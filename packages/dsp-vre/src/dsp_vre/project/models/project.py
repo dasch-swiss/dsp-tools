@@ -2,14 +2,27 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from dsp_vre.utils.cleaning import clean_and_turn_input_list_into_string_list
+
 
 @dataclass(frozen=True, kw_only=True)
 class NewProject:
     shortcode: str
     shortname: str
     longname: str
-    descriptions: list[Descriptions]
     keywords: list[str]
+    descriptions: Descriptions
+
+    @classmethod
+    def new(
+        cls, *, shortcode: str, shortname: str, longname: str, keywords: list[str], descriptions: Descriptions
+    ) -> NewProject:
+        cleaned_keywords = clean_and_turn_input_list_into_string_list(keywords)
+        if len(cleaned_keywords) == 0:
+            raise ValueError()  # TODO: make correct error
+        return cls(
+            shortcode=shortcode, shortname=shortname, longname=longname, keywords=keywords, descriptions=descriptions
+        )
 
 
 @dataclass(frozen=True, kw_only=True)

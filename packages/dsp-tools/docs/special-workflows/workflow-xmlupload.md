@@ -168,7 +168,7 @@ Use `ingest-xmlupload` only for the first import of data into a project.
 #### What Happens
 
 DSP-TOOLS validates the data, then sends all resources to the server in one bulk data import.
-The server creates the resources, values, and files together, or none of them.
+The server creates either all resources at once, or none at all.
 If a resource has a preset IRI or ARK in the XML file, DSP-TOOLS keeps it. 
 It must belong to the project.
 Every file needs a license, a copyright holder and an authorship, also on test servers.

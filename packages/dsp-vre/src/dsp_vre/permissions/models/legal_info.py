@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum, auto
+from enum import Enum
+from enum import auto
 
 
 class DataLicense(Enum):
@@ -15,11 +16,9 @@ class DataLegalInformation:
     copyright_holder: str
     default_authorship: set[str]
 
-
     @classmethod
     def new(cls, *, license: DataLicense, copyright_holder: str, default_authorship: set[str]) -> DataLegalInformation:
         return cls(license=license, copyright_holder=copyright_holder, default_authorship=default_authorship)
 
     def validate(self):
-        pass # TODO: implement
-
+        pass  # TODO: implement

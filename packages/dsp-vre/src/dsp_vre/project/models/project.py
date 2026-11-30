@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from dsp_vre.utils.cleaning import clean_and_turn_input_list_into_string_list
+from dsp_vre.validation.validation_results import ValidationResult
 
 
 @dataclass(frozen=True, kw_only=True)
-class NewProject:
+class Project:
     shortcode: str
     shortname: str
     longname: str
@@ -16,13 +16,18 @@ class NewProject:
     @classmethod
     def new(
         cls, *, shortcode: str, shortname: str, longname: str, keywords: list[str], descriptions: Descriptions
-    ) -> NewProject:
-        cleaned_keywords = clean_and_turn_input_list_into_string_list(keywords)
-        if len(cleaned_keywords) == 0:
-            raise ValueError()  # TODO: make correct error
+    ) -> Project:
         return cls(
-            shortcode=shortcode, shortname=shortname, longname=longname, keywords=keywords, descriptions=descriptions
+            shortcode=shortcode,
+            shortname=shortname,
+            longname=longname,
+            keywords=keywords,
+            descriptions=descriptions,
         )
+
+    def validate(self) -> ValidationResult:
+        pass
+        # TODO: make validation code with correct result
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -43,3 +48,6 @@ class Descriptions:
         rm: str | None = None,
     ) -> Descriptions:
         return cls(en=en, de=de, fr=fr, it=it, rm=rm)
+
+    def valitdate(self) -> ValidationResult:
+        pass  # TODO

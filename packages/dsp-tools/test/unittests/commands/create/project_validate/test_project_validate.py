@@ -1,4 +1,7 @@
+import json
 import logging
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -17,6 +20,21 @@ class TestValidateWithJsonSchema:
             with pytest.raises(ProjectJsonSchemaValidationError):
                 _validate_with_json_schema({})
         assert len(caplog.records) == 1
+
+    def test_hide_data_on_test_true_is_valid(self) -> None:
+        _validate_with_json_schema(_minimal_project_with(hide_data_on_test=True))
+
+    def test_hide_data_on_test_string_is_invalid(self) -> None:
+        with pytest.raises(ProjectJsonSchemaValidationError, match="hide_data_on_test"):
+            _validate_with_json_schema(_minimal_project_with(hide_data_on_test="true"))
+
+
+def _minimal_project_with(**project_keys: Any) -> dict[str, Any]:
+    project_definition: dict[str, Any] = json.loads(
+        Path("testdata/json-project/minimal-project-4124.json").read_text(encoding="utf-8")
+    )
+    project_definition["project"].update(project_keys)
+    return project_definition
 
 
 @pytest.fixture

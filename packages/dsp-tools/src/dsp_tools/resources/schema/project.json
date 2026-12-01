@@ -1420,6 +1420,10 @@
                         "private"
                     ]
                 },
+                "hide_data_on_test": {
+                    "type": "boolean",
+                    "description": "If true, the data of the project is private on a test server, independent of 'default_permissions' and 'default_permissions_overrule'. Not allowed on prod-like servers. This is not an embargo."
+                },
                 "default_permissions_overrule": {
                     "type": "object",
                     "properties": {

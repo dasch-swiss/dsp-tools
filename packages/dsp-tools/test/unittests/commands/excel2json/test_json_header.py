@@ -298,6 +298,23 @@ class TestCheckProject:
         assert problem.excel_position.column == "default_permissions"
         assert problem.excel_position.row == 2
 
+    @pytest.mark.parametrize("value", [True, False, "true", "FALSE", None])
+    def test_hide_data_on_test_valid(self, project_good_no_zero: pd.DataFrame, value: bool | str | None) -> None:
+        project_good_no_zero["hide_data_on_test"] = [value]
+        assert not _check_project_sheet(project_good_no_zero)
+
+    def test_hide_data_on_test_invalid(self, project_good_no_zero: pd.DataFrame) -> None:
+        project_good_no_zero["hide_data_on_test"] = ["yes"]
+        result = _check_project_sheet(project_good_no_zero)
+        assert isinstance(result, ExcelSheetProblem)
+        assert len(result.problems) == 1
+        problem = result.problems[0]
+        assert isinstance(problem, InvalidExcelContentProblem)
+        assert problem.expected_content == "One of: true, false"
+        assert problem.actual_content == "yes"
+        assert problem.excel_position.column == "hide_data_on_test"
+        assert problem.excel_position.row == 2
+
 
 class TestCheckDescription:
     def test_good(self, description_good: pd.DataFrame) -> None:
@@ -571,6 +588,25 @@ class TestExtractProject:
         assert result.data_legal_settings.data_copyright_holder is None
         assert result.data_legal_settings.default_data_authorship == []
         assert not result.users
+
+    @pytest.mark.parametrize(("value", "expected"), [(True, True), ("TRUE", True), ("false", False), (None, False)])
+    def test_hide_data_on_test(
+        self,
+        project_good_no_zero: pd.DataFrame,
+        description_good: pd.DataFrame,
+        keywords_good: pd.DataFrame,
+        value: bool | str | None,
+        expected: bool,
+    ) -> None:
+        project_good_no_zero["hide_data_on_test"] = [value]
+        test_dict = {"project": project_good_no_zero, "description": description_good, "keywords": keywords_good}
+        assert _extract_project(test_dict).hide_data_on_test is expected
+
+    def test_hide_data_on_test_column_absent(
+        self, project_good_no_zero: pd.DataFrame, description_good: pd.DataFrame, keywords_good: pd.DataFrame
+    ) -> None:
+        test_dict = {"project": project_good_no_zero, "description": description_good, "keywords": keywords_good}
+        assert _extract_project(test_dict).hide_data_on_test is False
 
 
 def test_extract_descriptions(description_good: pd.DataFrame) -> None:

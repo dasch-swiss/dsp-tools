@@ -15,6 +15,7 @@ from dsp_tools.commands.create.create_on_server.group_users import get_existing_
 from dsp_tools.commands.create.create_on_server.lists import create_lists
 from dsp_tools.commands.create.create_on_server.lists import get_existing_lists_on_server
 from dsp_tools.commands.create.create_on_server.project import create_project
+from dsp_tools.commands.create.hide_data_check import check_hide_data_on_test_allowed
 from dsp_tools.commands.create.models.parsed_project import ParsedProject
 from dsp_tools.commands.create.project_validate import parse_and_validate_project
 from dsp_tools.error.exceptions import UnreachableCodeError
@@ -35,6 +36,7 @@ def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -
 
     match parsing_result:
         case ParsedProject():
+            check_hide_data_on_test_allowed(parsing_result.permissions, creds.server)
             check_dsp_admin_account_exists(parsing_result, creds.server)
             return _execute_create(parsing_result, creds, exit_if_exists)
         case list():

@@ -59,6 +59,7 @@ class ParsedPermissions:
     default_permissions: DefaultPermissions
     overrule_private: list[str] | None
     overrule_limited_view: LimitedViewPermissionsSelection | LimitedViewClasses | GlobalLimitedViewPermission
+    hide_data_on_test: bool = False
 
 
 @dataclass

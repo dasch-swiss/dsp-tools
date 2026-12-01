@@ -206,6 +206,7 @@ The sheets should be filled as follows:
     - At least one prefix has to be declared
 - **Project**
     - All columns are mandatory: shortcode, shortname, longname, default_permissions.
+    - Optional column: [`hide_data_on_test`](./json-project/overview.md#hide_data_on_test) (`true` or `false`).
     - Only one row may be filled.
 - **Description**
     - The langauge options are: en, de, fr, it, rm

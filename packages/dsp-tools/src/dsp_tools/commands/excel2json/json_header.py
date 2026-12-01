@@ -153,7 +153,28 @@ def _check_project_sheet(df: pd.DataFrame) -> ExcelSheetProblem | None:
             excel_position=PositionInExcel(column="default_permissions", row=2),
         )
         return ExcelSheetProblem("project", [prob])
+    if hide_problem := _check_hide_data_on_test(df):
+        return ExcelSheetProblem("project", [hide_problem])
     return None
+
+
+def _check_hide_data_on_test(df: pd.DataFrame) -> InvalidExcelContentProblem | None:
+    if "hide_data_on_test" not in df.columns or pd.isna(df.loc[0, "hide_data_on_test"]):
+        return None
+    value = str(df.loc[0, "hide_data_on_test"]).strip().lower()
+    if value in ["true", "false"]:
+        return None
+    return InvalidExcelContentProblem(
+        expected_content="One of: true, false",
+        actual_content=value,
+        excel_position=PositionInExcel(column="hide_data_on_test", row=2),
+    )
+
+
+def _extract_hide_data_on_test(project_df: pd.DataFrame) -> bool:
+    if "hide_data_on_test" not in project_df.columns or pd.isna(project_df.loc[0, "hide_data_on_test"]):
+        return False
+    return str(project_df.loc[0, "hide_data_on_test"]).strip().lower() == "true"
 
 
 def _check_descriptions(df: pd.DataFrame) -> ExcelSheetProblem | None:
@@ -302,6 +323,7 @@ def _extract_project(df_dict: dict[str, pd.DataFrame]) -> Project:
         data_legal_settings=legal_settings,
         users=all_users,
         default_permissions=default_permissions,
+        hide_data_on_test=_extract_hide_data_on_test(project_df),
     )
 
 

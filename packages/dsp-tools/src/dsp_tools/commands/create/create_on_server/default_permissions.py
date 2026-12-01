@@ -32,6 +32,8 @@ def create_default_permissions(
         print("    WARNING: Cannot delete the existing default permissions")
         logger.warning("Cannot delete the existing default permissions")
         return False
+    if validated_permissions.hide_data_on_test:
+        return _create_hidden_doap(perm_client)
     if not _create_new_doap(perm_client, validated_permissions.default_permissions):
         print("    WARNING: Cannot create default permissions")
         logger.warning("Cannot create default permissions")
@@ -46,6 +48,17 @@ def create_default_permissions(
             return False
     print("    Default permissions have been set")
     logger.info("Default permissions have been set")
+    return True
+
+
+def _create_hidden_doap(perm_client: PermissionsClient) -> bool:
+    if not _create_new_doap(perm_client, DefaultPermissions.PRIVATE):
+        print("    WARNING: Cannot create default permissions")
+        logger.warning("Cannot create default permissions")
+        return False
+    msg = "Default permissions have been set to private, because 'hide_data_on_test' is true"
+    print(f"    {msg}")
+    logger.info(msg)
     return True
 
 

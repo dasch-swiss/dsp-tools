@@ -62,6 +62,7 @@ class Project:
     data_legal_settings: DataLegalSettings
     users: Users | None
     default_permissions: str
+    hide_data_on_test: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         proj_dict: dict[str, Any] = {
@@ -74,6 +75,8 @@ class Project:
         }
         proj_dict.update(self.data_legal_settings.to_dict())
         proj_dict["default_permissions"] = self.default_permissions
+        if self.hide_data_on_test:
+            proj_dict["hide_data_on_test"] = True
         if self.users:
             proj_dict["users"] = self.users.to_dict()
         return proj_dict

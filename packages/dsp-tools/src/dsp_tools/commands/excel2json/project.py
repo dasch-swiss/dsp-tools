@@ -243,6 +243,7 @@ def _sort_project_dict(unsorted_project_dict: dict[str, Any]) -> dict[str, Any]:
         "default_data_authorship",
         "default_permissions",
         "default_permissions_overrule",
+        "hide_data_on_test",
         "users",
         "groups",
         "lists",

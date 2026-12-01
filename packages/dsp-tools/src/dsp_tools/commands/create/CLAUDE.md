@@ -58,6 +58,9 @@ JSON file → JSON Schema validation → Parse to models → Complex validation
   it depends on the server, and it raises (fail fast, see ADR 0001) instead of collecting a problem.
   Every entry point that consumes a `ParsedProject` must call it: today `create()` and `validate_project_only()`.
   `--lists-only` does not parse users, so it does not call it
+- **hide_data_check.py**: Raises if `hide_data_on_test` is true on a prod-like server.
+  Called next to `admin_account_check.py`, by the same entry points and for the same reasons.
+  `--lists-only` creates no DOAPs, so it does not call it.
 - **create.py**: Main workflow orchestration
 - **communicate_problems.py**: User-facing error reporting
 - **exceptions.py**: Custom exceptions
@@ -235,6 +238,7 @@ Cardinalities can be sorted by ontology, as they do not have any inter-ontology 
 - Creates DOAP (Default Object Access Permission) settings
 - Uses created IRIs from ontology creation
 - Accepts the post-validation `ParsedPermissions` (where `overrule_limited_view` is already a `LimitedViewClasses | GlobalLimitedViewPermission`)
+- If `hide_data_on_test` is true: creates one private project DOAP and skips the overrules
 
 ### Why This Order Matters
 
@@ -366,6 +370,7 @@ After successful creation:
 - **`ProjectJsonSchemaValidationError`**: JSON Schema validation failures
 - **`DspAdminAccountNotInProjectFileError`**: on prod-like servers, the project file does not define the
   project admin account with admin rights
+- **`HideDataOnTestOnProdServerError`**: `hide_data_on_test` is true on a prod-like server
 
 ## Client Usage
 

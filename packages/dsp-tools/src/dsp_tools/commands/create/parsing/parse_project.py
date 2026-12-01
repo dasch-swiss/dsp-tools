@@ -98,6 +98,7 @@ def _parse_permissions(
         default_permissions=cast(DefaultPermissions, default_perm),
         overrule_private=resolved_private,
         overrule_limited_view=cast(LimitedViewPermissionsSelection | GlobalLimitedViewPermission, limited_resolved),
+        hide_data_on_test=project_json.get("hide_data_on_test", False),
     ), None
 
 

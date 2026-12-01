@@ -125,6 +125,13 @@ The two available restriction levels are:
 }
 ```
 
+### `hide_data_on_test` (optional)
+
+To keep the data private on a test server and still keep the final permissions in the JSON file,
+set `"hide_data_on_test": true`.
+It is not allowed on prod-like servers, and it is not an embargo.
+See [`hide_data_on_test`](./data-model/json-project/overview.md#hide_data_on_test) for the limitations.
+
 ## Layer 2: Per-Resource Overrides (XML)
 
 The XML data file lets you override the project defaults for individual resources, values,

@@ -8,6 +8,7 @@ from dsp_tools.commands.create.models.parsed_project import GlobalLimitedViewPer
 from dsp_tools.commands.create.models.parsed_project import LimitedViewClasses
 from dsp_tools.commands.create.models.parsed_project import ParsedPermissions
 from dsp_tools.commands.create.models.server_project_info import CreatedIriCollection
+from dsp_tools.utils.rdf_constants import KNORA_ADMIN_PREFIX
 from dsp_tools.utils.rdf_constants import KNORA_API_HAS_AUDIO_FILE_VALUE
 from dsp_tools.utils.rdf_constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
 from dsp_tools.utils.rdf_constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
@@ -256,3 +257,25 @@ def test_create_default_permissions_create_doap_failure(
     )
 
     assert result is False
+
+
+def test_create_default_permissions_hide_data_on_test(
+    mock_permissions_client: MagicMock, created_iris: CreatedIriCollection
+) -> None:
+    result = create_default_permissions(
+        perm_client=mock_permissions_client,
+        validated_permissions=ParsedPermissions(
+            default_permissions=DefaultPermissions.PUBLIC,
+            overrule_private=[f"{ONTO_NAMESPACE_STR}privateProp"],
+            overrule_limited_view=GlobalLimitedViewPermission.ALL,
+            hide_data_on_test=True,
+        ),
+        created_iris=created_iris,
+    )
+
+    assert result is True
+    mock_permissions_client.delete_doap.assert_called_once()
+    calls = mock_permissions_client.create_new_doap.call_args_list
+    assert len(calls) == 1
+    groups = {perm["additionalInformation"] for perm in calls[0][0][0]["hasPermissions"]}
+    assert groups == {f"{KNORA_ADMIN_PREFIX}ProjectAdmin", f"{KNORA_ADMIN_PREFIX}ProjectMember"}

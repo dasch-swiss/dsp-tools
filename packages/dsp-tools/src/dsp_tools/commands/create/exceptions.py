@@ -22,5 +22,9 @@ class DspAdminAccountNotInProjectFileError(UserError):
     """Class if the project file does not define the project admin account with admin rights."""
 
 
+class HideDataOnTestOnProdServerError(UserError):
+    """Class if the project file sets 'hide_data_on_test' to true for a prod-like server."""
+
+
 class UnableToCreateProjectError(InternalError):
     """Class if a project cannot be created."""

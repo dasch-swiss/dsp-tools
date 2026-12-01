@@ -51,6 +51,7 @@ A complete project definition looks like this:
         "private": [...],
         "limited_view": "all" | [...],
     }
+    "hide_data_on_test": true|false,
     "groups": [
       ...
     ],
@@ -125,6 +126,7 @@ The `project` object contains the basic metadata about the project. The followin
 The following fields are optional (if one or more of these fields are not used, they should be omitted):
 
 - default_permissions_overrule (only if default_permissions = public)
+- hide_data_on_test
 - data_license
 - data_copyright_holder
 - default_data_authorship
@@ -317,6 +319,36 @@ you can define exceptions, by marking certain classes or properties as `private`
 If you work with the Excel templates,
 these settings are available in the [`resources.xlsx` file](../excel2json.md#the-resources-section)
 and in the [`properties.xlsx` file](../excel2json.md#the-properties-section).
+
+
+### `hide_data_on_test`
+
+(optional)
+
+`"hide_data_on_test": true|false`
+
+Keeps the data private on a test server,
+while `default_permissions` and `default_permissions_overrule` contain the final permissions for the prod server.
+
+- `true`: `create` makes the project-wide default `private` and ignores `default_permissions_overrule`.
+- `false` or absent: `create` applies `default_permissions` and `default_permissions_overrule`.
+
+Limitations:
+
+- On a prod-like server (`api.dasch.swiss`, `api.rdu.dasch.swiss`, `api.stage.dasch.swiss`),
+  `true` is not allowed and `create` stops with an error.
+  Remove the key or set it to `false` before you create the project on such a server.
+- The key only changes the project-wide defaults.
+  A `permissions` attribute in the XML data file still applies.
+  For example, a resource with `permissions="public"` is public on the test server.
+- `get` returns `"default_permissions": "private"` for such a project. It does not return `hide_data_on_test`.
+
+!!! warning
+
+    `hide_data_on_test` is only a convenience for tests. It is not an embargo.
+
+If you work with the Excel templates,
+this setting is available in the [`json_header.xlsx` file](../excel2json.md#the-json_headerxlsx).
 
 
 

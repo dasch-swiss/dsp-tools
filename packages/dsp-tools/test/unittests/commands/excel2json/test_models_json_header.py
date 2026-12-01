@@ -225,3 +225,12 @@ class TestDataLegalSettings:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+def test_project_to_dict_hide_data_on_test_true(project_no_users: Project) -> None:
+    project_no_users.hide_data_on_test = True
+    assert project_no_users.to_dict()["hide_data_on_test"] is True
+
+
+def test_project_to_dict_hide_data_on_test_false(project_no_users: Project) -> None:
+    assert "hide_data_on_test" not in project_no_users.to_dict()

@@ -74,6 +74,19 @@ class TestParsePermissions:
         assert perm.overrule_private is None
         assert perm.overrule_limited_view == GlobalLimitedViewPermission.NONE
 
+    def test_parse_permissions_hide_data_on_test_absent(self, prefixes):
+        perm, _ = _parse_permissions({"default_permissions": "public"}, prefixes)
+        assert isinstance(perm, ParsedPermissions)
+        assert perm.hide_data_on_test is False
+
+    def test_parse_permissions_hide_data_on_test_true(self, prefixes):
+        proj = {"default_permissions": "public", "hide_data_on_test": True}
+        perm, problems = _parse_permissions(proj, prefixes)
+        assert problems is None
+        assert isinstance(perm, ParsedPermissions)
+        assert perm.default_permissions == DefaultPermissions.PUBLIC
+        assert perm.hide_data_on_test is True
+
     def test_parse_permissions_limited_view_all(self, prefixes):
         proj = {
             "default_permissions": "public",

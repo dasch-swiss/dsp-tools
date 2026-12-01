@@ -147,8 +147,8 @@ but in most cases it doesn't make sense to omit them.)
     "fr": "Citation"
   },
   "comments": {
-    "en": "Quote, as written in the original story",
-    "fr": "Citation, telle qu'elle est écrite dans l'histoire originale"
+    "en": "Words that the character speaks, copied exactly from the original text",
+    "fr": "Paroles du personnage, copiées exactement du texte original"
   },
   "gui_element": "Richtext"
 }
@@ -295,7 +295,7 @@ Example:
     "en": "Dangerous"
   },
   "comments": {
-    "en": "Is the event dangerous?"
+    "en": "Checked if the event puts a character in danger, for example the fall down the rabbit hole"
   },
   "gui_element": "Checkbox"
 }
@@ -326,7 +326,7 @@ Example:
     "en": "Colour"
   },
   "comments": {
-    "en": "Colour"
+    "en": "Main colour of the book cover, used to compare the designs of the editions"
   },
   "gui_element": "Colorpicker"
 }
@@ -357,7 +357,7 @@ Example:
     "en": "Publication Date"
   },
   "comments": {
-    "en": "Date of publication"
+    "en": "Date when the edition was published, not the date when the story was written"
   },
   "gui_element": "Date"
 }
@@ -389,7 +389,7 @@ Example:
     "en": "File Size (Mb)"
   },
   "comments": {
-    "en": "Size of the file in Mb"
+    "en": "Size of the original file in megabytes, before the upload to DSP"
   },
   "gui_element": "SimpleText"
 }
@@ -424,7 +424,7 @@ Example:
     "en": "Geolocation"
   },
   "comments": {
-    "en": "Coordinates of the location"
+    "en": "Exact point of a real-world location, for example a building in Oxford"
   },
   "gui_element": "Geolocation"
 }
@@ -456,7 +456,7 @@ Example:
     "en": "Geoname"
   },
   "comments": {
-    "en": "Link to the place on geonames website"
+    "en": "Town or region in the real world where a scene of the story takes place"
   },
   "gui_element": "Geonames"
 }
@@ -489,7 +489,7 @@ Example:
     "en": "Amount of Guests"
   },
   "comments": {
-    "en": "Amount of guests to the event"
+    "en": "Number of characters who attend a social event, for example the mad tea party"
   },
   "gui_element": "SimpleText"
 }
@@ -524,7 +524,7 @@ Example:
     "en": "Role"
   },
   "comments": {
-    "en": "Importance of the character in the story"
+    "en": "Tells if the character is a main character or a secondary character"
   },
   "gui_element": "List",
   "gui_attributes": {
@@ -560,7 +560,7 @@ Example:
     "en": "Image preview"
   },
   "comments": {
-    "en": "preview of the image annotation"
+    "en": "Region of an illustration that shows the character, displayed as a cropped image"
   },
   "gui_element": "RegionPreview"
 }
@@ -618,7 +618,7 @@ Example:
     "en": "Cast"
   },
   "comments": {
-    "en": "Cast members who appear on the media"
+    "en": "Actors of the film adaptation and the characters they play, one actor per line"
   },
   "gui_element": "Textarea"
 }
@@ -679,7 +679,7 @@ Example:
     "en": "Time Stamp (file)"
   },
   "comments": {
-    "en": "Time stamp"
+    "en": "Date and time of the last change to the original file, as given by the file system"
   },
   "gui_element": "TimeStamp"
 }
@@ -709,7 +709,7 @@ Example:
     "en": "Wikidata ID"
   },
   "comments": {
-    "en": "link to the corresponding Wikidata entry"
+    "en": "Wikidata entry of the same character, with more data and identifiers in other databases"
   },
   "gui_element": "SimpleText"
 }
@@ -757,7 +757,7 @@ Example:
     "en": "Protagonist(s)"
   },
   "comments": {
-    "en": "internal link to Protagonist(s)"
+    "en": "Character on whose side the reader stands in the conflict, for example Alice at the trial"
   },
   "gui_element": "Searchbox"
 }
@@ -828,15 +828,15 @@ Example:
         "super": ["isPartOf"],
         "object": ":Character",
         "labels": {"en": "Character(s) on the image"},
-        "comments": {"en": "Character(s) on the image"},
+        "comments": {"en": "Character on the image. All images of a character form one compound object."},
         "gui_element": "Searchbox"
     },
     {
         "name": "hasSeqnum",
         "super": ["seqnum"],
         "object": "IntValue",
-        "labels": {"en": "Seqnum"},
-        "comments": {"en": "Sequence number used for compound object"},
+        "labels": {"en": "Position"},
+        "comments": {"en": "Position of the image among all images of the character"},
         "gui_element": "SimpleText"
     }
 ],

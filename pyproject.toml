@@ -15,7 +15,9 @@ dev = [
     "mkdocs",
     "mkdocstrings[python]",
     "mypy",
-    "pandas-stubs",
+    # pandas-stubs 3.1: the .loc/.at getters return types that pd.isna() and the setters do not accept.
+    # Raise the bound when https://github.com/pandas-dev/pandas-stubs/issues/2063 is fixed.
+    "pandas-stubs<3.1",
     "pre-commit",
     "pytest-cov",
     "pytest-unordered",

@@ -14,9 +14,9 @@ An ontology thus has to offer at least two things:
 - **properties** describing these resources. These properties are linked either to a final value or may define a 
   relationship to another resource. 
 
-Let's assume that we define a resource class called `Event` and two properties called `hasGuestAmount` and
+Let's assume that we define a resource class called `Event` and two properties called `hasNumberOfGuests` and
 `linkToCharacter`.
-For a specific **instance** of an `Event`, `hasGuestAmount` will have a final value such as "12", whereas
+For a specific **instance** of an `Event`, `hasNumberOfGuests` will have a final value such as "12", whereas
 `linkToCharacter` will link to an instance of a `Character`.
 
 Within DSP, properties may be re-used for different resources. E.g. a property `hasDescription` may be used for a
@@ -480,13 +480,13 @@ Example:
 
 ```json
 {
-  "name": "hasGuestAmount",
+  "name": "hasNumberOfGuests",
   "super": [
     "hasValue"
   ],
   "object": "IntValue",
   "labels": {
-    "en": "Amount of Guests"
+    "en": "Number of Guests"
   },
   "comments": {
     "en": "Number of characters who attend a social event, for example the mad tea party"

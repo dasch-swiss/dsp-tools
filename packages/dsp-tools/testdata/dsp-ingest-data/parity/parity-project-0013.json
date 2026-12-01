@@ -75,6 +75,9 @@
                         "labels": {
                             "en": "hasText"
                         },
+                        "comments": {
+                            "en": "Property hasText for the parity test"
+                        },
                         "gui_element": "SimpleText"
                     },
                     {
@@ -85,6 +88,9 @@
                         "object": "TextValue",
                         "labels": {
                             "en": "hasRichtext"
+                        },
+                        "comments": {
+                            "en": "Property hasRichtext for the parity test"
                         },
                         "gui_element": "Richtext"
                     },
@@ -97,6 +103,9 @@
                         "labels": {
                             "en": "hasInt"
                         },
+                        "comments": {
+                            "en": "Property hasInt for the parity test"
+                        },
                         "gui_element": "Spinbox"
                     },
                     {
@@ -107,6 +116,9 @@
                         "object": "DecimalValue",
                         "labels": {
                             "en": "hasDecimal"
+                        },
+                        "comments": {
+                            "en": "Property hasDecimal for the parity test"
                         },
                         "gui_element": "Spinbox"
                     },
@@ -119,6 +131,9 @@
                         "labels": {
                             "en": "hasBool"
                         },
+                        "comments": {
+                            "en": "Property hasBool for the parity test"
+                        },
                         "gui_element": "Checkbox"
                     },
                     {
@@ -129,6 +144,9 @@
                         "object": "DateValue",
                         "labels": {
                             "en": "hasDate"
+                        },
+                        "comments": {
+                            "en": "Property hasDate for the parity test"
                         },
                         "gui_element": "Date"
                     },
@@ -141,6 +159,9 @@
                         "labels": {
                             "en": "hasUri"
                         },
+                        "comments": {
+                            "en": "Property hasUri for the parity test"
+                        },
                         "gui_element": "SimpleText"
                     },
                     {
@@ -151,6 +172,9 @@
                         "object": "ListValue",
                         "labels": {
                             "en": "hasListItem"
+                        },
+                        "comments": {
+                            "en": "Property hasListItem for the parity test"
                         },
                         "gui_element": "List",
                         "gui_attributes": {
@@ -166,6 +190,9 @@
                         "labels": {
                             "en": "hasLink"
                         },
+                        "comments": {
+                            "en": "Property hasLink for the parity test"
+                        },
                         "gui_element": "Searchbox"
                     }
                 ],
@@ -175,6 +202,9 @@
                         "super": "Resource",
                         "labels": {
                             "en": "Parity thing"
+                        },
+                        "comments": {
+                            "en": "Resource class ParityThing for the parity test"
                         },
                         "cardinalities": [
                             {
@@ -220,6 +250,9 @@
                         "super": "StillImageRepresentation",
                         "labels": {
                             "en": "Parity image"
+                        },
+                        "comments": {
+                            "en": "Resource class ParityImage for the parity test"
                         }
                     }
                 ]

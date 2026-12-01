@@ -14,15 +14,17 @@ An ontology thus has to offer at least two things:
 - **properties** describing these resources. These properties are linked either to a final value or may define a 
   relationship to another resource. 
 
-Let's assume that we define a resource class called `Person` and two properties called `hasBirthday` and `hasParent`. 
-For a specific **instance** of a `Person`, `hasBirthday` will have a final value such as "1960-05-21", whereas
-`hasParent` will link to another instance of a `Person`.
+Let's assume that we define a resource class called `Event` and two properties called `hasNumberOfGuests` and
+`linkToCharacter`.
+For a specific **instance** of an `Event`, `hasNumberOfGuests` will have a final value such as "12", whereas
+`linkToCharacter` will link to an instance of a `Character`.
 
-Within DSP, properties may be re-used for different resources. E.g. a property "description" may be used for a resource
-called "image" as well as "movie". Therefore, the list of properties is separated from the list of resources. The
-properties are assigned to the resources by defining "**cardinalities**". A cardinality indicates if a property is
-mandatory or can be omitted (e.g. if unknown), and if a property may be used several times on the same instance of a
-resource or not. The cardinality definitions are explained [further below](#resource-cardinalities).
+Within DSP, properties may be re-used for different resources. E.g. a property `hasDescription` may be used for a
+resource called `Character` as well as `Event`. Therefore, the list of properties is separated from the list of
+resources. The properties are assigned to the resources by defining "**cardinalities**".
+A cardinality indicates if a property is mandatory or can be omitted (e.g. if unknown),
+and if a property may be used several times on the same instance of a resource or not.
+The cardinality definitions are explained [further below](#resource-cardinalities).
 
 
 
@@ -32,9 +34,9 @@ Example of an ontology object:
 
 ```json
 {
-  "name": "seworon",
-  "label": "Secrets of the World Ontology",
-  "comment": "This is an example ontology",
+  "name": "daschland",
+  "label": "Alice in DaSCHland",
+  "comment": "Data model for the two stories about Alice by Lewis Carroll, their editions, illustrations and adaptations",
   "properties": [
     ...
   ],
@@ -90,13 +92,13 @@ The following fields are mandatory:
 
 - `name`
 - `labels`
+- `comments`
 - `super`
 - `object`
 - `gui_element`
 
 The following fields are optional:
 
-- `comments` 
 - `subject`
 - `gui_attributes`
 
@@ -119,12 +121,9 @@ A resource object needs to have the following fields:
 
 - `name`
 - `labels`
+- `comments`
 - `super`
 - `cardinalities`*
-
-The following field is optional:
-
-- `comments` 
 
 A detailed description of `resources` can be found [below](#the-resource-object).
 
@@ -137,18 +136,21 @@ but in most cases it doesn't make sense to omit them.)
 
 ```json
 {
-  "name": "id",
-  "subject": ":School",
+  "name": "hasQuote",
+  "subject": ":Character",
   "object": "TextValue",
   "super": [
       "hasValue"
   ],
   "labels": {
-    "en": "School ID",
-    "de": "ID der Schule",
-    "fr": "ID de l'école"
+    "en": "Quote",
+    "fr": "Citation"
   },
-  "gui_element": "SimpleText"
+  "comments": {
+    "en": "Words that the character speaks, copied exactly from the original text",
+    "fr": "Paroles du personnage, copiées exactement du texte original"
+  },
+  "gui_element": "Richtext"
 }
 ```
 
@@ -160,7 +162,7 @@ but in most cases it doesn't make sense to omit them.)
 
 `"name": "<string>"`
 
-A name for the property, e.g. `pageOf`, `hasBirthdate`, `createdBy`. It should be in the form of
+A name for the property, e.g. `hasChapterNumber`, `linkToLocation`, `isPartOfCharacter`. It should be in the form of
 a [xsd:NCNAME](https://www.w3.org/TR/xmlschema11-2/#NCName). This means a string without blanks or special characters
 but `-` and `_` are allowed (although not as first character).
 
@@ -176,17 +178,22 @@ By convention, property names start with a lower case letter.
 
 Collection of `labels` for the property as strings with language tag 
 (currently, `en`, `de`, `fr`, `it`, and `rm` are supported).
+The `labels` must contain `en`.
+Each label and each comment must contain at least one character that is not whitespace.
+`labels` and `comments` must have the same languages.
+For example, if there is a `de` label, there must also be a `de` comment, and the reverse.
 
 
 
 ### Property: `comments`
 
-(optional)
+(required)
 
 `"comments": { "<lang>": "<comment>", "<lang>": "<comment>", ... }`
 
 Comments with language tags. Currently, `de`, `en`, `fr`, `it`, and `rm` are supported. 
-The `comments` element is optional.
+The `comments` must contain `en`, and they must have the same languages as the [`labels`](#property-label).
+See [how to write a good comment](#how-to-write-a-good-comment).
 
 
 
@@ -279,13 +286,16 @@ Example:
 
 ```json
 {
-  "name": "hasBoolean",
+  "name": "isDangerous",
   "super": [
     "hasValue"
   ],
   "object": "BooleanValue",
   "labels": {
-    "en": "Boolean value"
+    "en": "Dangerous"
+  },
+  "comments": {
+    "en": "Checked if the event puts a character in danger, for example the fall down the rabbit hole"
   },
   "gui_element": "Checkbox"
 }
@@ -313,7 +323,10 @@ Example:
   ],
   "object": "ColorValue",
   "labels": {
-    "en": "Color"
+    "en": "Colour"
+  },
+  "comments": {
+    "en": "Main colour of the book cover, used to compare the designs of the editions"
   },
   "gui_element": "Colorpicker"
 }
@@ -341,7 +354,10 @@ Example:
   ],
   "object": "DateValue",
   "labels": {
-    "en": "Date"
+    "en": "Publication Date"
+  },
+  "comments": {
+    "en": "Date when the edition was published, not the date when the story was written"
   },
   "gui_element": "Date"
 }
@@ -364,13 +380,16 @@ Example:
 
 ```json
 {
-  "name": "hasDecimal",
+  "name": "hasFileSize",
   "super": [
     "hasValue"
   ],
   "object": "DecimalValue",
   "labels": {
-    "en": "Decimal number"
+    "en": "File Size (Mb)"
+  },
+  "comments": {
+    "en": "Size of the original file in megabytes, before the upload to DSP"
   },
   "gui_element": "SimpleText"
 }
@@ -396,13 +415,16 @@ Example:
 
 ```json
 {
-  "name": "hasFindspot",
+  "name": "hasGeolocation",
   "super": [
     "hasValue"
   ],
   "object": "GeolocationValue",
   "labels": {
-    "en": "Findspot"
+    "en": "Geolocation"
+  },
+  "comments": {
+    "en": "Exact point of a real-world location, for example a building in Oxford"
   },
   "gui_element": "Geolocation"
 }
@@ -433,6 +455,9 @@ Example:
   "labels": {
     "en": "Geoname"
   },
+  "comments": {
+    "en": "Town or region in the real world where a scene of the story takes place"
+  },
   "gui_element": "Geonames"
 }
 ```
@@ -455,15 +480,18 @@ Example:
 
 ```json
 {
-  "name": "hasInteger",
+  "name": "hasNumberOfGuests",
   "super": [
     "hasValue"
   ],
   "object": "IntValue",
   "labels": {
-    "en": "Integer"
+    "en": "Number of Guests"
   },
-  "gui_element": "Spinbox"
+  "comments": {
+    "en": "Number of characters who attend a social event, for example the mad tea party"
+  },
+  "gui_element": "SimpleText"
 }
 ```
 
@@ -487,17 +515,20 @@ Example:
 
 ```json
 {
-  "name": "hasListItem",
+  "name": "hasRoleList",
   "super": [
     "hasValue"
   ],
   "object": "ListValue",
   "labels": {
-    "en": "List element"
+    "en": "Role"
+  },
+  "comments": {
+    "en": "Tells if the character is a main character or a secondary character"
   },
   "gui_element": "List",
   "gui_attributes": {
-    "hlist": "treelistroot"
+    "hlist": "Role"
   }
 }
 ```
@@ -520,15 +551,18 @@ Example:
 
 ```json
 {
-    "name": "hasPreview",
-    "super": [
-        "hasRegionPreview"
-    ],
-    "object": "RegionPreviewValue",
-    "labels": {
-        "en": "hasRegionPreview"
-    },
-    "gui_element": "RegionPreview"
+  "name": "hasPreview",
+  "super": [
+    "hasRegionPreview"
+  ],
+  "object": "RegionPreviewValue",
+  "labels": {
+    "en": "Image preview"
+  },
+  "comments": {
+    "en": "Region of an illustration that shows the character, displayed as a cropped image"
+  },
+  "gui_element": "RegionPreview"
 }
 ```
 
@@ -575,15 +609,18 @@ Example:
 
 ```json
 {
-  "name": "hasPictureTitle",
+  "name": "hasCast",
   "super": [
     "hasValue"
   ],
   "object": "TextValue",
   "labels": {
-    "en": "Title"
+    "en": "Cast"
   },
-  "gui_element": "SimpleText"
+  "comments": {
+    "en": "Actors of the film adaptation and the characters they play, one actor per line"
+  },
+  "gui_element": "Textarea"
 }
 ```
 
@@ -598,17 +635,22 @@ Example:
 
 ```json
 {
-    "name": "hasComment",
-    "super": [
-      "hasComment"
-    ],
-    "object": "TextValue",
-    "labels": {
-      "de": "Kommentar",
-      "en": "Comment",
-      "fr": "Commentaire"
-    },
-    "gui_element": "Richtext"
+  "name": "hasEditorialNote",
+  "super": [
+    "hasComment"
+  ],
+  "object": "TextValue",
+  "labels": {
+    "de": "Redaktionelle Anmerkung",
+    "en": "Editorial note",
+    "fr": "Note éditoriale"
+  },
+  "comments": {
+    "de": "Anmerkung der Redaktion, wie die Figur in den Ausgaben und Verfilmungen dargestellt wird",
+    "en": "Note by the editors on how the character is portrayed in the editions and film adaptations",
+    "fr": "Note des éditeurs sur la représentation du personnage dans les éditions et les adaptations"
+  },
+  "gui_element": "Richtext"
 }
 ```
 
@@ -628,13 +670,16 @@ Example:
 
 ```json
 {
-  "name": "hasTime",
+  "name": "hasTimeStamp",
   "super": [
     "hasValue"
   ],
   "object": "TimeValue",
   "labels": {
-    "en": "Time"
+    "en": "Time Stamp (file)"
+  },
+  "comments": {
+    "en": "Date and time of the last change to the original file, as given by the file system"
   },
   "gui_element": "TimeStamp"
 }
@@ -655,13 +700,16 @@ Example:
 
 ```json
 {
-  "name": "hasUri",
+  "name": "hasWikidataLink",
   "super": [
     "hasValue"
   ],
   "object": "UriValue",
   "labels": {
-    "en": "URI"
+    "en": "Wikidata ID"
+  },
+  "comments": {
+    "en": "Wikidata entry of the same character, with more data and identifiers in other databases"
   },
   "gui_element": "SimpleText"
 }
@@ -700,13 +748,16 @@ Example:
 
 ```json
 {
-  "name": "hasOtherThing",
+  "name": "linkToCharacterProtagonist",
   "super": [
     "hasLinkTo"
   ],
-  "object": ":Thing",
+  "object": ":Character",
   "labels": {
-    "en": "Another thing"
+    "en": "Protagonist(s)"
+  },
+  "comments": {
+    "en": "Character on whose side the reader stands in the conflict, for example Alice at the trial"
   },
   "gui_element": "Searchbox"
 }
@@ -731,16 +782,19 @@ Example:
 
 ```json
 {
-    "name": "hasRep",
-    "super": [
-        "hasRepresentation"
-    ],
-    "object": "Representation",
-    "labels": {
-        "en": "Represented by"
-    },
-        "gui_element": "Searchbox"
-    }
+  "name": "hasIllustration",
+  "super": [
+    "hasRepresentation"
+  ],
+  "object": "Representation",
+  "labels": {
+    "en": "Illustration"
+  },
+  "comments": {
+    "en": "Image, audio recording or film scene that illustrates the chapter"
+  },
+  "gui_element": "Searchbox"
+}
 ```
 
 
@@ -770,39 +824,43 @@ Example:
 ```json
 "properties": [
     {
-        "name": "partOfBook",
+        "name": "isPartOfCharacter",
         "super": ["isPartOf"],
-        "object": ":Book",
-        "labels": {"en": "is part of"},
+        "object": ":Character",
+        "labels": {"en": "Character(s) on the image"},
+        "comments": {"en": "Character on the image. All images of a character form one compound object."},
         "gui_element": "Searchbox"
     },
     {
-        "name": "hasPageNumber",
+        "name": "hasSeqnum",
         "super": ["seqnum"],
         "object": "IntValue",
-        "labels": {"en": "has page number"},
+        "labels": {"en": "Position"},
+        "comments": {"en": "Position of the image among all images of the character"},
         "gui_element": "SimpleText"
     }
 ],
 "resources": [
     {
-        "name": "Page",
-        "labels": {"en": "Page using properties derived from 'isPartOf' and 'seqnum'"},
+        "name": "Image",
+        "labels": {"en": "06. Image"},
+        "comments": {"en": "Images that illustrate the original and alternative stories."},
         "super": "StillImageRepresentation",
         "cardinalities": [
             {
-                "propname": ":partOfBook",
-                "cardinality": "1"
+                "propname": ":isPartOfCharacter",
+                "cardinality": "0-n"
             },
             {
-                "propname": ":hasPageNumber",
-                "cardinality": "1"
+                "propname": ":hasSeqnum",
+                "cardinality": "0-1"
             }
         ]
     },
     {
-        "name": "MinimalisticPage",
-        "labels": {"en": "Page using 'isPartOf' and 'seqnum' directly"},
+        "name": "ManuscriptPage",
+        "labels": {"en": "Manuscript Page"},
+        "comments": {"en": "Scan of one page of the handwritten manuscript of a story, in the order of the manuscript"},
         "super": "StillImageRepresentation",
         "cardinalities": [
             {
@@ -842,35 +900,35 @@ Example: See the [`isPartOf` Property](#ispartof-property) above.
 
 ```json
 {
-  "name": "school",
+  "name": "BookEdition",
   "labels": {
-    "de": "Schule",
-    "en": "School",
-    "fr": "Ecole",
-    "it": "Scuola"
+    "de": "07. Ausgabe",
+    "en": "07. Edition",
+    "fr": "07. Edition",
+    "it": "07. Edizione"
   },
-  "super": "Resource",
+  "super": "DocumentRepresentation",
   "comments": {
-    "de": "Eine Bildungsinstitution für Grundbildung",
-    "en": "An education institution for basic education",
-    "fr": "Une institution de formation de base",
-    "it": "Un'istituzione educativa per l'istruzione di base"
+    "de": "Ausgaben der Geschichten. Jede Ausgabe ist mit der darin enthaltenen Geschichte verknüpft.",
+    "en": "Editions of the stories. Each edition is linked to the story they contain.",
+    "fr": "Éditions des récits. Chaque édition est liée au récit qu'elle contient.",
+    "it": "Edizioni delle storie. Ogni edizione è collegata alla storia che contiene."
   },
   "cardinalities": [
     {
-      "propname": ":schulcode",
+      "propname": ":hasDescription",
       "gui_order": 1,
-      "cardinality": "1"
-    },
-    {
-      "propname": ":schulname",
-      "gui_order": 2,
-      "cardinality": "1"
-    },
-    {
-      "propname": ":bildungsgang",
-      "gui_order": 3,
       "cardinality": "0-n"
+    },
+    {
+      "propname": ":hasDate",
+      "gui_order": 2,
+      "cardinality": "0-1"
+    },
+    {
+      "propname": ":hasWikidataLink",
+      "gui_order": 3,
+      "cardinality": "0-1"
     }
   ]
 }
@@ -884,7 +942,7 @@ Example: See the [`isPartOf` Property](#ispartof-property) above.
 
 `"name": "<string>"`
 
-A name for the resource, e.g. "Book", "Manuscript", "Person". It should be in the form of
+A name for the resource, e.g. "Story", "Character", "Location". It should be in the form of
 a [xsd:NCNAME](https://www.w3.org/TR/xmlschema11-2/#NCName). This means a string without blanks or special characters
 but `-` and `_` are allowed (although not as first character).
 
@@ -900,6 +958,10 @@ By convention, resource names start with an upper case letter.
 
 Collection of `labels` for the resource as strings with language tag 
 (currently, `en`, `de`, `fr`, `it`, and `rm` are supported).
+The `labels` must contain `en`.
+Each label and each comment must contain at least one character that is not whitespace.
+`labels` and `comments` must have the same languages.
+For example, if there is a `de` label, there must also be a `de` comment, and the reverse.
 
 
 ### Resource: `super`
@@ -942,7 +1004,7 @@ The following base resources can be used as super-resource:
 ```json
 "cardinalities": [
   {
-    "propname": ":hasText",
+    "propname": ":hasQuote",
     "gui_order": 1,
     "cardinality": "1-n"
   },
@@ -979,10 +1041,27 @@ If this is not the case then no properties can be used with this class.)
 
 ### Resource: `comments`
 
-(optional)
+(required)
 
 `"comments": { "<lang>": "<comment>", "<lang>": "<comment>", ... }`
 
 Comments with language tags
 (currently, `en`, `de`, `fr`, `it`, and `rm` are supported).
-The `comments` element is optional.
+The `comments` must contain `en`, and they must have the same languages as the [`labels`](#resource-labels).
+See [how to write a good comment](#how-to-write-a-good-comment).
+
+
+
+## How to Write a Good Comment
+
+A comment explains what a resource class or a property means in your project.
+Other users read it to understand your data model.
+
+- Tell what the values describe, where they come from, and how to interpret them.
+- Tell how a resource class relates to other resource classes.
+- Do not repeat the label, the value type, or the GUI element.
+
+Example for the property `hasChapterNumber`, with the label "Chapter Number":
+
+- Bad: "Number of the chapter". The label already says this.
+- Good: "Position of the chapter in its story, as numbered in the first edition".

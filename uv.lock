@@ -510,7 +510,7 @@ wheels = [
 
 [[package]]
 name = "dsp-tools"
-version = "19.4.0"
+version = "20.0.0"
 source = { editable = "packages/dsp-tools" }
 dependencies = [
     { name = "argparse" },

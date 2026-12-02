@@ -510,7 +510,7 @@ wheels = [
 
 [[package]]
 name = "dsp-tools"
-version = "19.4.0"
+version = "20.0.0"
 source = { editable = "packages/dsp-tools" }
 dependencies = [
     { name = "argparse" },
@@ -567,7 +567,7 @@ requires-dist = [
 
 [[package]]
 name = "dsp-vre"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/dsp-vre" }
 dependencies = [
     { name = "rdflib" },

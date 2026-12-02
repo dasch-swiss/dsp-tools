@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.1.0...dsp-vre-v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ingest-xmlupload:** send the project as one bulk data import (DEV-8033) ([#2513](https://github.com/dasch-swiss/dsp-tools/issues/2513))
+
+### Enhancements
+
+* **ingest-xmlupload:** send the project as one bulk data import (DEV-8033) ([#2513](https://github.com/dasch-swiss/dsp-tools/issues/2513)) ([e404b91](https://github.com/dasch-swiss/dsp-tools/commit/e404b91a575854dc662c527775a05645962dd7f3))
+
 ## 0.1.0 (2026-11-25)
 
 

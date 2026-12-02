@@ -175,10 +175,12 @@ jobs:
             fi
             echo "$pr"
             key="${package//-/_}"
+            # The version is the title's last word. The words before it depend on the title pattern
+            # and on how release-please spaces `${component}`, so no step matches them.
             {
               echo "${key}_url=$(jq -r .url <<<"$pr")"
               echo "${key}_branch=$(jq -r .headRefName <<<"$pr")"
-              echo "${key}_title=$(jq -r .title <<<"$pr")"
+              echo "${key}_version=$(jq -r '.title | split(" ") | last' <<<"$pr")"
             } >> "$GITHUB_OUTPUT"
           done
 
@@ -192,21 +194,20 @@ jobs:
         if: steps.find_prs.outputs.dsp_tools_url != '' || steps.find_prs.outputs.dsp_vre_url != ''
         env:
           VRE_BRANCH: ${{ steps.find_prs.outputs.dsp_vre_branch }}
-          VRE_TITLE: ${{ steps.find_prs.outputs.dsp_vre_title }}
+          VRE_VERSION: ${{ steps.find_prs.outputs.dsp_vre_version }}
           TOOLS_BRANCH: ${{ steps.find_prs.outputs.dsp_tools_branch }}
-          TOOLS_TITLE: ${{ steps.find_prs.outputs.dsp_tools_title }}
+          TOOLS_VERSION: ${{ steps.find_prs.outputs.dsp_tools_version }}
         run: |
           set -euo pipefail
           # release-please derives the title, the manifest and pyproject.toml from the same conventional commits.
           # Disagreement means the PR was hand-edited or a run was interrupted —
           # never something to merge unattended.
           verify() {
-            local branch=$1 title=$2 title_prefix=$3 package_path=$4
+            local branch=$1 title_version=$2 package_path=$3
             if [[ -z "$branch" ]]; then
               return 0
             fi
             git fetch --depth=1 origin "$branch"
-            local title_version="${title#"$title_prefix"}"
             local manifest_version pyproject_version
             manifest_version=$(git show "FETCH_HEAD:.github/release-please-manifest.json" \
               | jq -r --arg k "$package_path" '.[$k]')
@@ -218,8 +219,8 @@ jobs:
               return 1
             fi
           }
-          verify "$VRE_BRANCH" "$VRE_TITLE" "chore: release dsp-vre " packages/dsp-vre
-          verify "$TOOLS_BRANCH" "$TOOLS_TITLE" "chore: release " packages/dsp-tools
+          verify "$VRE_BRANCH" "$VRE_VERSION" packages/dsp-vre
+          verify "$TOOLS_BRANCH" "$TOOLS_VERSION" packages/dsp-tools
 
       # The App is a review-bypass actor, which is what lets a bot-authored PR
       # merge without a human approval; `actions: write` is what lets
@@ -255,10 +256,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR_URL: ${{ steps.find_prs.outputs.dsp_vre_url }}
-          VRE_TITLE: ${{ steps.find_prs.outputs.dsp_vre_title }}
+          version: ${{ steps.find_prs.outputs.dsp_vre_version }}
         run: |
           set -euo pipefail
-          version="${VRE_TITLE#chore: release dsp-vre }"
           merge_sha=$(gh pr view "$PR_URL" --repo "$REPO" --json mergeCommit --jq .mergeCommit.oid)
           deadline=$((SECONDS + 45 * 60))
           wait_for() {

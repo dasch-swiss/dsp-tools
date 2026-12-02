@@ -1,5 +1,25 @@
 # Changelog
 
+## [20.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v19.4.0...v20.0.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* require English labels and comments on classes and properties (RDU-206) ([#2515](https://github.com/dasch-swiss/dsp-tools/issues/2515))
+* **ingest-xmlupload:** send the project as one bulk data import (DEV-8033) ([#2513](https://github.com/dasch-swiss/dsp-tools/issues/2513))
+
+### Enhancements
+
+* **create:** add the optional JSON key hide_data_on_test (RDU-207) ([#2518](https://github.com/dasch-swiss/dsp-tools/issues/2518)) ([0cb9d3c](https://github.com/dasch-swiss/dsp-tools/commit/0cb9d3c684bf45d9a5ea594580fbfdcca0980965))
+* **ingest-xmlupload:** send the project as one bulk data import (DEV-8033) ([#2513](https://github.com/dasch-swiss/dsp-tools/issues/2513)) ([e404b91](https://github.com/dasch-swiss/dsp-tools/commit/e404b91a575854dc662c527775a05645962dd7f3))
+* require English labels and comments on classes and properties (RDU-206) ([#2515](https://github.com/dasch-swiss/dsp-tools/issues/2515)) ([ee8469c](https://github.com/dasch-swiss/dsp-tools/commit/ee8469c7053d508197f326d5857dd0d37b12a3d4))
+
+
+### Maintenance
+
+* **deps:** bump all dependencies, including loguru to 0.8 ([#2519](https://github.com/dasch-swiss/dsp-tools/issues/2519)) ([c6e9738](https://github.com/dasch-swiss/dsp-tools/commit/c6e973804f62965178bfc09d7c88f46bac5dabf8))
+* **start-stack:** bump versions to 2026.12.01 ([#2521](https://github.com/dasch-swiss/dsp-tools/issues/2521)) ([2551308](https://github.com/dasch-swiss/dsp-tools/commit/2551308b74d5c2358f8329210d1d67e105163535))
+
 ## [19.4.0](https://github.com/dasch-swiss/dsp-tools/compare/v19.3.4...v19.4.0) (2026-11-25)
 
 

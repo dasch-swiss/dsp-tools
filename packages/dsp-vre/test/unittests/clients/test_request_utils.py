@@ -244,6 +244,10 @@ def test_no_retry_env_disables_all_retries(monkeypatch: pytest.MonkeyPatch) -> N
         ("Wed, 21 Oct 2015 07:28:00 GMT", 0.0),  # a date in the past means: retry now
         ("soon", None),
         ("-1", None),
+        ("86400", 300.0),
+        ("9" * 400, 300.0),
+        ("²", None),
+        ("Wed, 21 Oct 2999 07:28:00 GMT", 300.0),
         ("", None),
         (None, None),
     ],

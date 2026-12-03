@@ -95,7 +95,8 @@ def _upload_all_resources(clients: UploadClients, upload_state: UploadState) -> 
         upload_state: the current state of the upload
 
     Raises:
-        XmlUploadInterruptedError: if the connection to the DSP server was permanently lost
+        XmlUploadInterruptedError: if the connection to the DSP server was permanently lost,
+            or if it is unclear whether a resource was created
         BadCredentialsError: if the DSP server rejected the credentials
         KeyboardInterrupt: if the user interrupted the upload
 

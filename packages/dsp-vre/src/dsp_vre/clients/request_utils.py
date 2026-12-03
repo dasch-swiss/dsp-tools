@@ -58,34 +58,36 @@ class ResponseCodeAndText:
     retry_after: float | None = None
 
 
-def response_code_and_text(response: Response) -> ResponseCodeAndText:
+def response_code_and_text(response: Response, v3_errors: list[ApiV3ErrorDetails] | None = None) -> ResponseCodeAndText:
     """Keep what a caller needs of a non-ok response, including whether the request may be resent."""
-    not_processed, retry_after = _retry_headers(response.headers)
-    return ResponseCodeAndText(response.status_code, response.text, None, not_processed, retry_after)
-
-
-def _retry_headers(headers: Mapping[str, str]) -> tuple[bool, float | None]:
+    headers: Mapping[str, str] = response.headers
     not_processed = headers.get(NOT_PROCESSED_HEADER)
-    return (
-        isinstance(not_processed, str) and not_processed.strip().lower() == "true",
-        parse_retry_after(headers.get("Retry-After")),
+    return ResponseCodeAndText(
+        response.status_code,
+        response.text,
+        v3_errors,
+        not_processed=isinstance(not_processed, str) and not_processed.strip().lower() == "true",
+        retry_after=parse_retry_after(headers.get("Retry-After")),
     )
 
 
 def parse_retry_after(value: str | None) -> float | None:
-    """Return the seconds a Retry-After header value asks to wait (delay-seconds or HTTP date), or None."""
+    """
+    Return the seconds a Retry-After header value asks to wait (delay-seconds or HTTP date), or None.
+    The result is capped at the longest backoff, so that a server cannot make the client wait for days.
+    """
     if not isinstance(value, str) or not value.strip():
         return None
     value = value.strip()
-    if value.isdigit():
-        return float(value)
+    if value.isascii() and value.isdigit():
+        return min(float(value), _MAX_BACKOFF_SECONDS)
     try:
         retry_at = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
     if retry_at.tzinfo is None:
         retry_at = retry_at.replace(tzinfo=UTC)
-    return max((retry_at - datetime.now(UTC)).total_seconds(), 0.0)
+    return min(max((retry_at - datetime.now(UTC)).total_seconds(), 0.0), _MAX_BACKOFF_SECONDS)
 
 
 @dataclass
@@ -231,6 +233,8 @@ def log_request_failure_and_sleep(
     """
     Log the reason for a request failure and sleep.
     The sleep is the backoff below, or the Retry-After of the server if that is longer, with jitter (see retry_delay).
+
+    The table is before jitter and Retry-After.
 
     =============  ================  =============================
     retry_counter  seconds to sleep  cumulative waiting time (min)
@@ -409,5 +413,4 @@ def parse_api_v3_error(response: Response) -> ResponseCodeAndText:
             ]
     except (json.decoder.JSONDecodeError, KeyError):
         pass
-    not_processed, retry_after = _retry_headers(response.headers)
-    return ResponseCodeAndText(response.status_code, response.text, v3_errors, not_processed, retry_after)
+    return response_code_and_text(response, v3_errors)

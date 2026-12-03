@@ -71,6 +71,9 @@ extend = "../../pyproject.toml"
 # The dependency goes in one direction only: dsp-tools uses dsp-vre, never the reverse.
 "dsp_tools".msg = "dsp_vre must not import dsp_tools"
 "loguru".msg = "dsp_vre logs with the standard logging module (ADR 0001)"
+"requests.adapters.Retry".msg = "An adapter cannot see a refusal's headers; retry with request_utils.send_with_retries"
+"urllib3.util.Retry".msg = "An adapter cannot see a refusal's headers; retry with request_utils.send_with_retries"
+"urllib3.util.retry.Retry".msg = "An adapter cannot see a refusal's headers; retry with request_utils.send_with_retries"
 
 
 [tool.vulture]

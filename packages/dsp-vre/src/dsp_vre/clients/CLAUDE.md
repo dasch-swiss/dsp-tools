@@ -223,7 +223,9 @@ def post_resource(self, resource_json: dict[str, Any], resource_has_bitstream: b
 
 ### Retries
 
-Only `request_utils.py` decides whether a request is sent again. Do not write a retry rule of your own.
+Only `request_utils.py` decides whether a request is sent again after a failure. Do not write a retry rule of
+your own; a command may add one for a refusal that only its route gives (`create`: an outdated last modification
+date). An urllib3 `Retry` adapter is banned by ruff (`TID251`).
 
 - `is_retryable_response(method, response_code_and_text)` and `is_retryable_error(method, exception)` decide it.
   A read (GET, HEAD, OPTIONS) is retried on a 5xx, a 429, a "try again later" or any connection error.

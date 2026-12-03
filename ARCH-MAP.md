@@ -63,7 +63,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `ResourceClient`/`ResourceClientLive`, `ProjectClient`/`ProjectClientLive`, `GroupClient`/`GroupClientLive`,
   `UserClient`/`UserClientLive`, `OntologyGetClient`/`OntologyCreateClient`, `LegalInfoClient`,
   `BulkIngestClient`, `DspIngestClientLive`, `DataImportClient`/`DataImportClientLive`,
-  `RequestParameters`, `is_retryable_response`, `is_retryable_error`, `send_with_retries`, `DspVreBaseError`,
+  `RequestParameters`, `is_retryable_response`, `is_retryable_error`, `send_with_retries`, `retry_delay`,
+  `response_code_and_text`, `DspVreBaseError`,
   `DspVreUserError`, `DspVreInternalError`, `notify`
 - **Public interface**: the names re-exported in `clients/__init__.py` (`__all__`), and each domain's
   `Protocol` plus its `*Live` class, imported and instantiated directly by the command that needs it — no
@@ -99,7 +100,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
     - Only `request_utils.py` decides whether a request is sent again; a write is retried only if the server
-    cannot have processed it. (enforcement: review, `REVIEW.md`)
+    cannot have processed it. (enforcement: static-analysis for urllib3 `Retry` adapters, ruff `TID251` in
+    `packages/dsp-vre/pyproject.toml`; review otherwise, `REVIEW.md`)
     - The env var `DSP_VRE_NO_RETRY=true` turns off all retries (set in the CI workflows).
     (enforcement: docs-only, `.env.example`)
 - **Durable state**: `AuthenticationClientLive._token` (bearer-token cache, single writer `_get_token()`,

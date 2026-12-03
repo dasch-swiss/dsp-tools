@@ -39,8 +39,13 @@ def handle_keyboard_interrupt() -> Never:
 
 
 def handle_permanent_timeout(err: TimeoutError | ReadTimeout, res_id: str) -> Never:
-    warnings.warn(DspToolsUserWarning(f"{type(err).__name__}: Tidying up, then exit..."))
-    msg = _unclear_creation_outcome_msg(type(err).__name__, res_id)
+    handle_unclear_creation_outcome(type(err).__name__, res_id)
+
+
+def handle_unclear_creation_outcome(reason: str, res_id: str) -> Never:
+    """Stop the upload, because the server may or may not have created the resource; it stays pending for resume."""
+    warnings.warn(DspToolsUserWarning(f"{reason}: Tidying up, then exit..."))
+    msg = _unclear_creation_outcome_msg(reason, res_id)
     logger.exception(msg)
     raise XmlUploadInterruptedError(msg) from None
 

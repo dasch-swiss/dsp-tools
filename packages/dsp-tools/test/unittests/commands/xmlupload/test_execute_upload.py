@@ -1,4 +1,3 @@
-import os
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
@@ -96,6 +95,11 @@ def iri_lookups() -> IRILookups:
 def patch_sleep():
     with patch("dsp_vre.clients.request_utils.time.sleep"):
         yield
+
+
+@pytest.fixture
+def retries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # in CI, this variable suppresses the retrying mechanism
 
 
 class TestExecuteOneUpload:
@@ -251,49 +255,119 @@ class TestResourceDataUpload:
         assert result is None
         assert resource_client.post_resource.call_count == 1
 
+    @pytest.mark.usefixtures("retries_on")
     def test_data_upload_retry_then_success(
         self,
         resource: ProcessedResource,
         resource_client: MagicMock,
         iri_lookups: IRILookups,
     ) -> None:
-        resource_client.post_resource.side_effect = [DspApiRequestError("err"), RES_IRI]
+        resource_client.post_resource.side_effect = [DspApiRequestError("err", never_sent=True), RES_IRI]
         result = _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
         assert result == RES_IRI
         assert resource_client.post_resource.call_count == 2
 
+    @pytest.mark.usefixtures("retries_on")
     def test_data_upload_does_not_log_traceback_twice(
         self,
         resource: ProcessedResource,
         resource_client: MagicMock,
         iri_lookups: IRILookups,
     ) -> None:
-        resource_client.post_resource.side_effect = [DspApiRequestError("err"), RES_IRI]
+        resource_client.post_resource.side_effect = [DspApiRequestError("err", never_sent=True), RES_IRI]
         with patch("dsp_tools.commands.xmlupload.execute_upload.log_request_failure_and_sleep") as log_mock:
             _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
         log_mock.assert_called_once_with("Connection Error", 0, exc_info=False)
 
+    @pytest.mark.usefixtures("retries_on")
     def test_data_upload_retry_exhaustion(
         self,
         resource: ProcessedResource,
         resource_client: MagicMock,
         iri_lookups: IRILookups,
     ) -> None:
-        resource_client.post_resource.side_effect = DspApiRequestError("err")
+        resource_client.post_resource.side_effect = DspApiRequestError("err", never_sent=True)
         with pytest.raises(PermanentConnectionError):
             _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
         assert resource_client.post_resource.call_count == 24
 
-    def test_data_upload_try_again_later_is_retried(
+    @pytest.mark.usefixtures("retries_on")
+    def test_data_upload_not_processed_503_is_retried_after_retry_after(
         self,
         resource: ProcessedResource,
         resource_client: MagicMock,
         iri_lookups: IRILookups,
     ) -> None:
-        # the retry evaluation function is programmed not to retry if it is in a testing environment,
-        # since we want to ensure that we will retry, this needs to be patched here
-        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
-            resource_client.post_resource.side_effect = [ResponseCodeAndText(503, "please try again later"), RES_IRI]
+        refusal = ResponseCodeAndText(503, "", not_processed=True, retry_after=5.0)
+        resource_client.post_resource.side_effect = [refusal, RES_IRI]
+        with patch("dsp_tools.commands.xmlupload.execute_upload.log_request_failure_and_sleep") as log_mock:
             result = _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
-            assert result == RES_IRI
-            assert resource_client.post_resource.call_count == 2
+        assert result == RES_IRI
+        assert resource_client.post_resource.call_count == 2
+        log_mock.assert_called_once_with("Transient Error", 0, exc_info=False, retry_after=5.0)
+
+    @pytest.mark.usefixtures("retries_on")
+    def test_data_upload_429_is_retried(
+        self,
+        resource: ProcessedResource,
+        resource_client: MagicMock,
+        iri_lookups: IRILookups,
+    ) -> None:
+        resource_client.post_resource.side_effect = [ResponseCodeAndText(429, ""), RES_IRI]
+        result = _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
+        assert result == RES_IRI
+        assert resource_client.post_resource.call_count == 2
+
+    @pytest.mark.usefixtures("retries_on")
+    def test_data_upload_500_fails_the_resource_without_retry(
+        self,
+        resource: ProcessedResource,
+        resource_client: MagicMock,
+        iri_lookups: IRILookups,
+    ) -> None:
+        resource_client.post_resource.return_value = ResponseCodeAndText(500, "please try again later")
+        result = _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
+        assert result is None
+        assert resource_client.post_resource.call_count == 1
+
+    def test_data_upload_never_sent_without_retries_is_a_permanent_connection_error(
+        self,
+        resource: ProcessedResource,
+        resource_client: MagicMock,
+        iri_lookups: IRILookups,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("DSP_VRE_NO_RETRY", "true")
+        resource_client.post_resource.side_effect = DspApiRequestError("err", never_sent=True)
+        with pytest.raises(PermanentConnectionError):
+            _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
+        assert resource_client.post_resource.call_count == 1
+
+
+@pytest.mark.usefixtures("retries_on")
+class TestUnclearCreationOutcome:
+    @pytest.mark.parametrize(
+        "creation_result",
+        [
+            DspApiRequestError("reset after send"),
+            ResponseCodeAndText(502, ""),
+            ResponseCodeAndText(503, "", retry_after=5.0),
+            ResponseCodeAndText(504, ""),
+        ],
+    )
+    def test_upload_stops_and_keeps_the_resource_pending(
+        self,
+        creation_result: DspApiRequestError | ResponseCodeAndText,
+        resource: ProcessedResource,
+        upload_state: UploadState,
+        resource_client: MagicMock,
+        ingest_client: MagicMock,
+        iri_lookups: IRILookups,
+    ) -> None:
+        resource_client.post_resource.side_effect = [creation_result, RES_IRI]
+        with pytest.warns(DspToolsUserWarning):
+            with pytest.raises(XmlUploadInterruptedError, match="It is unclear if the resource 'res_id' was created"):
+                _execute_one_resource_upload(resource, upload_state, resource_client, ingest_client, iri_lookups)
+        assert resource_client.post_resource.call_count == 1
+        assert not upload_state.failed_uploads
+        assert upload_state.pending_resources == [resource]

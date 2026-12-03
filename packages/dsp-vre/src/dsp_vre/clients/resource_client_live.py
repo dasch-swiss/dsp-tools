@@ -19,6 +19,7 @@ from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
 from dsp_vre.clients.request_utils import notify_and_raise_timeouts
+from dsp_vre.clients.request_utils import response_code_and_text
 from dsp_vre.clients.resource_client import ResourceClient
 
 TIMEOUT_1800 = 1800
@@ -68,7 +69,7 @@ class ResourceClientLive(ResourceClient):
             case HTTPStatus.FORBIDDEN:
                 raise BadCredentialsError("You don't have permission to create resources in this project.")
             case _:
-                return ResponseCodeAndText(response.status_code, response.text)
+                return response_code_and_text(response)
 
     def get_resource(self, resource_iri: str) -> dict[str, Any] | ResponseCodeAndText:
         url = f"{self.server}/v2/resources/{quote_plus(resource_iri)}"

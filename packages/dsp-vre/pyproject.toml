@@ -19,6 +19,7 @@ dependencies = [
     "rdflib",
     "regex",
     "requests",
+    "urllib3>=2",
 ]
 
 

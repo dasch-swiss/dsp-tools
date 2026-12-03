@@ -19,6 +19,11 @@ ONTO_2_IRI = "http://0.0.0.0:3333/ontology/9999/onto-2/v2"
 
 
 @pytest.fixture
+def retries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # in CI, this variable suppresses the retrying mechanism
+
+
+@pytest.fixture
 def onto_1():
     return ParsedOntology(
         name="onto-1", label="Test Ontology", comment="A test ontology", classes=[], properties=[], cardinalities=[]
@@ -42,48 +47,55 @@ class TestCreateOneOntology:
         assert result is None
         mock_client.post_new_ontology.assert_called_once()
 
+    @pytest.mark.usefixtures("retries_on")
+    @patch("dsp_tools.commands.create.create_on_server.ontology.time.sleep")
     @patch("dsp_tools.commands.create.create_on_server.ontology.serialise_ontology_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.ontology.should_retry_request")
-    def test_success_after_retry(self, mock_should_retry_request, mock_serialise, onto_1):
+    def test_success_after_retry(self, mock_serialise, mock_sleep, onto_1):
         mock_client = MagicMock()
-        first_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error")
+        first_response = ResponseCodeAndText(HTTPStatus.SERVICE_UNAVAILABLE, "", not_processed=True, retry_after=7)
         mock_client.post_new_ontology.side_effect = [first_response, None]
         mock_serialise.return_value = {"@graph": []}
-        mock_should_retry_request.return_value = True
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert result is None
         assert mock_client.post_new_ontology.call_count == 2
-        mock_should_retry_request.assert_called_once_with(first_response)
+        assert mock_sleep.call_args.args[0] >= 7
 
+    @pytest.mark.usefixtures("retries_on")
+    @patch("dsp_tools.commands.create.create_on_server.ontology.time.sleep")
     @patch("dsp_tools.commands.create.create_on_server.ontology.serialise_ontology_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.ontology.should_retry_request")
-    def test_failure_after_retry(self, mock_should_retry_request, mock_serialise, onto_1):
+    def test_failure_after_retry(self, mock_serialise, mock_sleep, onto_1):  # noqa: ARG002
         mock_client = MagicMock()
-        first_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error 1")
-        second_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error 2")
+        first_response = ResponseCodeAndText(HTTPStatus.SERVICE_UNAVAILABLE, "Server error 1", not_processed=True)
+        second_response = ResponseCodeAndText(HTTPStatus.SERVICE_UNAVAILABLE, "Server error 2", not_processed=True)
         mock_client.post_new_ontology.side_effect = [first_response, second_response]
         mock_serialise.return_value = {"@graph": []}
-        mock_should_retry_request.return_value = True
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert isinstance(result, UploadProblem)
         assert result.problem == UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED
         assert result.problematic_object == second_response.text
         assert mock_client.post_new_ontology.call_count == 2
 
+    @pytest.mark.usefixtures("retries_on")
+    @pytest.mark.parametrize(
+        "response",
+        [
+            ResponseCodeAndText(HTTPStatus.BAD_REQUEST, "Invalid ontology definition"),
+            ResponseCodeAndText(HTTPStatus.INTERNAL_SERVER_ERROR, "Server error"),
+            ResponseCodeAndText(HTTPStatus.SERVICE_UNAVAILABLE, "Service unavailable"),
+        ],
+    )
+    @patch("dsp_tools.commands.create.create_on_server.ontology.time.sleep")
     @patch("dsp_tools.commands.create.create_on_server.ontology.serialise_ontology_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.ontology.should_retry_request")
-    def test_non_retryable_failure(self, mock_should_retry_request, mock_serialise, onto_1):
+    def test_non_retryable_failure(self, mock_serialise, mock_sleep, response, onto_1):
         mock_client = MagicMock()
-        error_text = "Invalid ontology definition"
-        response = ResponseCodeAndText(status_code=HTTPStatus.BAD_REQUEST, text=error_text)
         mock_client.post_new_ontology.return_value = response
         mock_serialise.return_value = {"@graph": []}
-        mock_should_retry_request.return_value = False
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert isinstance(result, UploadProblem)
         assert result.problem == UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED
-        assert result.problematic_object == error_text
+        assert result.problematic_object == response.text
         mock_client.post_new_ontology.assert_called_once()
+        mock_sleep.assert_not_called()
 
 
 class TestCreateAllOntologies:

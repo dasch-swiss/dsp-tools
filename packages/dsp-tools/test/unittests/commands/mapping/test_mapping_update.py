@@ -1,3 +1,4 @@
+import os
 from http import HTTPStatus
 from pathlib import Path
 from unittest.mock import Mock
@@ -46,6 +47,8 @@ MAPPING_CONFIG = MappingConfig(shortcode=SHORTCODE, ontology=ONTO_NAME, excel_fi
 TARGET_TTL = "<target> a <Ontology> ."
 OTHER_TTL = "<other> a <Ontology> ."
 OTHER_IRI = "http://other/onto"
+
+NOT_PROCESSED = ResponseCodeAndText(status_code=503, text="server error", not_processed=True)
 
 
 class TestCheckProjectAndGetOntologyTtl:
@@ -147,29 +150,37 @@ class TestAddClassesMappings:
     def test_retryable_then_success(self):
         client = Mock()
         client.put_class_mapping.side_effect = [
-            ResponseCodeAndText(status_code=500, text="server error"),
+            NOT_PROCESSED,
             None,
         ]
         classes = [ResolvedClassMapping(iri=CLASS_IRI, mapping_iris=[MAPPING_IRI])]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _add_classes_mappings(client, classes)
         assert result == []
         assert client.put_class_mapping.call_count == 2
 
     def test_retryable_then_still_fails(self):
-        err_response = ResponseCodeAndText(
-            status_code=500,
-            text="server error",
-        )
+        err_response = NOT_PROCESSED
         client = Mock()
         client.put_class_mapping.side_effect = [err_response, err_response]
         classes = [ResolvedClassMapping(iri=CLASS_IRI, mapping_iris=[MAPPING_IRI])]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _add_classes_mappings(client, classes)
         assert len(result) == 1
         assert client.put_class_mapping.call_count == 2
+
+    def test_500_is_not_retried(self):
+        client = Mock()
+        client.put_class_mapping.return_value = ResponseCodeAndText(status_code=500, text="server error")
+        classes = [ResolvedClassMapping(iri=CLASS_IRI, mapping_iris=[MAPPING_IRI])]
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
+            with patch("dsp_tools.commands.mapping.mapping_update.time.sleep") as sleep_mock:
+                result = _add_classes_mappings(client, classes)
+        assert len(result) == 1
+        assert client.put_class_mapping.call_count == 1
+        sleep_mock.assert_not_called()
 
 
 class TestAddPropertiesMappings:
@@ -204,11 +215,11 @@ class TestAddPropertiesMappings:
     def test_retryable_then_success(self):
         client = Mock()
         client.put_property_mapping.side_effect = [
-            ResponseCodeAndText(status_code=503, text="unavailable"),
+            NOT_PROCESSED,
             None,
         ]
         props = [ResolvedPropertyMapping(iri=PROP_IRI, mapping_iris=[MAPPING_IRI])]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _add_properties_mappings(client, props)
         assert result == []
@@ -219,7 +230,7 @@ class TestAddPropertiesMappings:
         client = Mock()
         client.put_property_mapping.side_effect = [err_response, err_response]
         props = [ResolvedPropertyMapping(iri=PROP_IRI, mapping_iris=[MAPPING_IRI])]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _add_properties_mappings(client, props)
         assert len(result) == 1
@@ -259,22 +270,22 @@ class TestDeleteClassMappings:
     def test_retryable_then_success(self):
         client = Mock()
         client.delete_class_mapping.side_effect = [
-            ResponseCodeAndText(status_code=500, text="server error"),
+            NOT_PROCESSED,
             None,
         ]
         deletions = [MappingDeletion(entity_iri=CLASS_IRI, mapping_iri=MAPPING_IRI)]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _delete_class_mappings(client, deletions)
         assert result == []
         assert client.delete_class_mapping.call_count == 2
 
     def test_retryable_then_still_fails(self):
-        err_response = ResponseCodeAndText(status_code=500, text="server error")
+        err_response = NOT_PROCESSED
         client = Mock()
         client.delete_class_mapping.side_effect = [err_response, err_response]
         deletions = [MappingDeletion(entity_iri=CLASS_IRI, mapping_iri=MAPPING_IRI)]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _delete_class_mappings(client, deletions)
         assert len(result) == 1
@@ -323,11 +334,11 @@ class TestDeletePropertyMappings:
     def test_retryable_then_success(self):
         client = Mock()
         client.delete_property_mapping.side_effect = [
-            ResponseCodeAndText(status_code=503, text="unavailable"),
+            NOT_PROCESSED,
             None,
         ]
         deletions = [MappingDeletion(entity_iri=PROP_IRI, mapping_iri=MAPPING_IRI)]
-        with patch("dsp_tools.commands.mapping.mapping_update.should_retry_request", return_value=True):
+        with patch.dict(os.environ, {"DSP_VRE_NO_RETRY": "false"}):
             with patch("dsp_tools.commands.mapping.mapping_update.time.sleep"):
                 result = _delete_property_mappings(client, deletions)
         assert result == []

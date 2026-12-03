@@ -94,4 +94,4 @@ class ResourceClientLive(ResourceClient):
             case HTTPStatus.FORBIDDEN:
                 raise BadCredentialsError("You don't have permission to retrieve this resource.")
             case _:
-                return ResponseCodeAndText(response.status_code, response.text)
+                return response_code_and_text(response)

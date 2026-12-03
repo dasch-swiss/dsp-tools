@@ -144,7 +144,7 @@ class TestIsPropertyBlocked:
 
 class TestCreateOneProperty:
     @patch("dsp_tools.commands.create.create_on_server.properties.serialise_property_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_ontology_write")
     def test_success_on_first_attempt(self, mock_should_retry, mock_serialise):
         prop = make_test_property("TestProp")
         list_iri = None
@@ -163,7 +163,7 @@ class TestCreateOneProperty:
         mock_client.get_last_modification_date.assert_not_called()
 
     @patch("dsp_tools.commands.create.create_on_server.properties.serialise_property_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_ontology_write")
     def test_success_after_retry(self, mock_should_retry, mock_serialise):
         prop = make_test_property("TestProp")
         list_iri = None
@@ -186,7 +186,7 @@ class TestCreateOneProperty:
         assert mock_serialise.call_count == 2
 
     @patch("dsp_tools.commands.create.create_on_server.properties.serialise_property_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_ontology_write")
     def test_bad_request_failure(self, mock_should_retry, mock_serialise):
         prop = make_test_property("TestProp")
         list_iri = None
@@ -207,7 +207,7 @@ class TestCreateOneProperty:
         assert result.problem == error_text
 
     @patch("dsp_tools.commands.create.create_on_server.properties.serialise_property_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_ontology_write")
     def test_non_retryable_failure(self, mock_should_retry, mock_serialise):
         prop = make_test_property("TestProp")
         list_iri = None
@@ -229,7 +229,7 @@ class TestCreateOneProperty:
         assert result.problem == UploadProblemType.PROPERTY_COULD_NOT_BE_CREATED
 
     @patch("dsp_tools.commands.create.create_on_server.properties.serialise_property_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.properties.should_retry_ontology_write")
     def test_retry_fails_again(self, mock_should_retry, mock_serialise):
         """Test that when retry is triggered but second attempt also fails, appropriate problem is returned."""
         prop = make_test_property("TestProp")

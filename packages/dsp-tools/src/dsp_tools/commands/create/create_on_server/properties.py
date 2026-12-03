@@ -8,7 +8,7 @@ from rdflib import URIRef
 from tqdm import tqdm
 
 from dsp_tools.commands.create.create_on_server.onto_utils import get_modification_date_onto_lookup
-from dsp_tools.commands.create.create_on_server.onto_utils import should_retry_request
+from dsp_tools.commands.create.create_on_server.onto_utils import should_retry_ontology_write
 from dsp_tools.commands.create.create_on_server.onto_utils import sort_for_upload
 from dsp_tools.commands.create.models.create_problems import CollectedProblems
 from dsp_tools.commands.create.models.create_problems import CreateProblem
@@ -108,7 +108,7 @@ def _create_one_property(
     request_result = client.post_new_property(prop_serialised)
     if isinstance(request_result, Literal):
         return request_result
-    if should_retry_request(request_result):
+    if should_retry_ontology_write(request_result):
         new_mod_date = client.get_last_modification_date(onto_lookup.project_iri, prop.onto_iri)
         prop_serialised = serialise_property_graph_for_request(prop, list_iri, URIRef(prop.onto_iri), new_mod_date)
         request_result = client.post_new_property(prop_serialised)

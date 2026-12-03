@@ -20,6 +20,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
+from dsp_vre.clients.request_utils import response_code_and_text
 
 KNORA_API = Namespace("http://api.knora.org/ontology/knora-api/v2#")
 TIMEOUT_60 = 60
@@ -60,7 +61,7 @@ class OntologyCreateClientLive(OntologyCreateClient):
                 "Only a SystemAdmin or ProjectAdmin can add cardinalities to resource classes. "
                 "Your permissions are insufficient for this action."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)
 
     def post_new_property(self, property_graph: dict[str, Any]) -> Literal | ResponseCodeAndText:
         url = f"{self.server}/v2/ontologies/properties"
@@ -76,7 +77,7 @@ class OntologyCreateClientLive(OntologyCreateClient):
                 "Only a SystemAdmin or ProjectAdmin can create properties. "
                 "Your permissions are insufficient for this action."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)
 
     def post_new_class(self, class_graph: dict[str, Any]) -> Literal | ResponseCodeAndText:
         url = f"{self.server}/v2/ontologies/classes"
@@ -92,7 +93,7 @@ class OntologyCreateClientLive(OntologyCreateClient):
                 "Only a SystemAdmin or ProjectAdmin can create classes. "
                 "Your permissions are insufficient for this action."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)
 
     def post_new_ontology(self, onto_graph: dict[str, Any]) -> str | ResponseCodeAndText:
         url = f"{self.server}/v2/ontologies"
@@ -109,7 +110,7 @@ class OntologyCreateClientLive(OntologyCreateClient):
                 "Only a SystemAdmin or ProjectAdmin can create new ontologies. "
                 "Your permissions are insufficient for this action."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)
 
     def _post_and_log_request(
         self,

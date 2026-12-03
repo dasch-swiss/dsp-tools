@@ -304,13 +304,6 @@ def log_and_warn_unexpected_non_ok_response(status_code: int, response_text: str
     warnings.warn(DspVreUnexpectedStatusCodeWarning(msg))
 
 
-def should_retry_request(response: ResponseCodeAndText) -> bool:
-    """Returns the decision if a retry of a request is sensible."""
-    retriable_status = _is_retriable_status_code(response.status_code)
-    try_again_later = "try again later" in response.text.lower()
-    return (retriable_status or try_again_later) and not _retries_off()
-
-
 def is_retryable_response(method: str, response: ResponseCodeAndText) -> bool:
     """
     Whether a request that got this non-ok response may be sent again.
@@ -324,7 +317,7 @@ def is_retryable_response(method: str, response: ResponseCodeAndText) -> bool:
     if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
         return True
     if method.upper() in _SAFE_METHODS:
-        return should_retry_request(response)
+        return is_server_error(response.status_code) or "try again later" in response.text.lower()
     return response.not_processed
 
 
@@ -362,12 +355,6 @@ def connection_never_established(error: BaseException) -> bool:
 
 def _retries_off() -> bool:
     return os.getenv("DSP_VRE_NO_RETRY") == "true"  # set in the test workflows in .github/workflows/
-
-
-def _is_retriable_status_code(status_code: int) -> bool:
-    in_500_range = is_server_error(status_code)
-    rate_limiting = status_code == HTTPStatus.TOO_MANY_REQUESTS
-    return in_500_range or rate_limiting
 
 
 def is_server_error(status_code: int) -> bool:

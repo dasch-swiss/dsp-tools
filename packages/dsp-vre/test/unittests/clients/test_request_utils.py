@@ -23,7 +23,6 @@ from urllib3.exceptions import ProtocolError
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import ResponseCodeAndText
-from dsp_vre.clients.request_utils import _is_retriable_status_code
 from dsp_vre.clients.request_utils import is_retryable_error
 from dsp_vre.clients.request_utils import is_retryable_response
 from dsp_vre.clients.request_utils import log_and_raise_request_exception
@@ -35,7 +34,6 @@ from dsp_vre.clients.request_utils import parse_api_v3_error
 from dsp_vre.clients.request_utils import parse_retry_after
 from dsp_vre.clients.request_utils import response_code_and_text
 from dsp_vre.clients.request_utils import retry_delay
-from dsp_vre.clients.request_utils import should_retry_request
 
 
 def _make_response(status_code: int, headers: Mapping[str, Any], text: str):
@@ -120,49 +118,6 @@ def test_log_response_warning() -> None:
         warning_mock.assert_called_once_with(f"RESPONSE: {json.dumps(expected_output)}")
 
 
-@pytest.mark.parametrize(
-    ("status_code", "expected"),
-    [
-        (500, True),
-        (503, True),
-        (511, True),
-        (429, True),
-        (200, False),
-        (404, False),
-        (400, False),
-    ],
-)
-def test_is_retriable_status_code(status_code: int, expected: bool) -> None:
-    result = _is_retriable_status_code(status_code)
-    assert result == expected
-
-
-@pytest.mark.parametrize(
-    ("env_value", "response", "expected"),
-    [
-        (None, ResponseCodeAndText(500, ""), True),
-        ("false", ResponseCodeAndText(500, ""), True),
-        ("true", ResponseCodeAndText(500, ""), False),
-        (None, ResponseCodeAndText(200, "try again later"), True),
-        ("true", ResponseCodeAndText(200, "try again later"), False),
-        (None, ResponseCodeAndText(200, ""), False),
-        ("false", ResponseCodeAndText(429, "try again later"), True),
-        ("true", ResponseCodeAndText(429, "try again later"), False),
-    ],
-)
-def test_should_retry_request(
-    monkeypatch: pytest.MonkeyPatch,
-    env_value: str | None,
-    response: ResponseCodeAndText,
-    expected: bool,
-) -> None:
-    if env_value is None:
-        monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)
-    else:
-        monkeypatch.setenv("DSP_VRE_NO_RETRY", env_value)
-    assert should_retry_request(response) == expected
-
-
 class TestParseApiV3Errors:
     def test_several_errors(self):
         response_json = {
@@ -241,6 +196,8 @@ def _reset_after_send() -> RequestsConnectionError:
         ("GET", ResponseCodeAndText(500, ""), True),
         ("GET", ResponseCodeAndText(200, "try again later"), True),
         ("GET", ResponseCodeAndText(404, ""), False),
+        ("GET", ResponseCodeAndText(429, ""), True),
+        ("GET", ResponseCodeAndText(511, ""), True),
     ],
 )
 def test_is_retryable_response(method: str, response: ResponseCodeAndText, expected: bool) -> None:

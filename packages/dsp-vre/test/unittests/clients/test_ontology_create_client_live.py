@@ -176,6 +176,7 @@ class TestCardinalities:
     ) -> None:
         # Mock successful response
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = True
         mock_response.status_code = HTTPStatus.OK.value
         mock_response.text = json.dumps(ok_response_onto_graph)
@@ -195,6 +196,7 @@ class TestCardinalities:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.FORBIDDEN.value
 
@@ -212,6 +214,7 @@ class TestCardinalities:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.INTERNAL_SERVER_ERROR.value
         mock_response.text = "Internal Server Error"
@@ -250,6 +253,7 @@ class TestProperties:
     ) -> None:
         # Mock successful response
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = True
         mock_response.status_code = HTTPStatus.OK.value
         mock_response.text = json.dumps(ok_response_onto_graph)
@@ -269,6 +273,7 @@ class TestProperties:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.FORBIDDEN.value
 
@@ -286,6 +291,7 @@ class TestProperties:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.INTERNAL_SERVER_ERROR.value
         mock_response.text = "Internal Server Error"
@@ -323,6 +329,7 @@ class TestClasses:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = True
         mock_response.status_code = HTTPStatus.OK.value
         mock_response.text = json.dumps(ok_response_onto_graph)
@@ -341,6 +348,7 @@ class TestClasses:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.FORBIDDEN.value
 
@@ -358,6 +366,7 @@ class TestClasses:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.INTERNAL_SERVER_ERROR.value
         mock_response.text = "Internal Server Error"
@@ -395,6 +404,7 @@ class TestOntology:
     ) -> None:
         # Mock successful response
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = True
         mock_response.status_code = HTTPStatus.OK.value
         mock_response.json.return_value = ok_response_new_onto_graph
@@ -413,6 +423,7 @@ class TestOntology:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.FORBIDDEN.value
 
@@ -430,6 +441,7 @@ class TestOntology:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.INTERNAL_SERVER_ERROR.value
         mock_response.text = "Internal Server Error"
@@ -512,6 +524,7 @@ class TestUtilFunctions:
         self, ontology_client: OntologyCreateClientLive, monkeypatch: pytest.MonkeyPatch, ok_response_onto_graph
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = True
         mock_response.status_code = HTTPStatus.OK.value
         mock_response.text = json.dumps(ok_response_onto_graph)
@@ -528,6 +541,7 @@ class TestUtilFunctions:
         self, ontology_client: OntologyCreateClientLive, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         mock_response = Mock(spec=Response)
+        mock_response.headers = {}
         mock_response.ok = False
         mock_response.status_code = HTTPStatus.FORBIDDEN.value
         mock_response.text = "text"

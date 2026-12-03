@@ -127,7 +127,7 @@ class TestIsClassBlocked:
 
 class TestCreateOneClass:
     @patch("dsp_tools.commands.create.create_on_server.classes.serialise_class_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_ontology_write")
     def test_success_on_first_attempt(self, mock_should_retry, mock_serialise):
         cls = make_test_class("TestClass")
         onto_lookup = OntoLastModDateLookup(
@@ -145,7 +145,7 @@ class TestCreateOneClass:
         mock_client.get_last_modification_date.assert_not_called()
 
     @patch("dsp_tools.commands.create.create_on_server.classes.serialise_class_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_ontology_write")
     def test_success_after_retry(self, mock_should_retry, mock_serialise):
         cls = make_test_class("TestClass")
         onto_lookup = OntoLastModDateLookup(
@@ -167,7 +167,7 @@ class TestCreateOneClass:
         assert mock_serialise.call_count == 2
 
     @patch("dsp_tools.commands.create.create_on_server.classes.serialise_class_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_ontology_write")
     def test_bad_request_failure(self, mock_should_retry, mock_serialise):
         cls = make_test_class("TestClass")
         onto_lookup = OntoLastModDateLookup(
@@ -187,7 +187,7 @@ class TestCreateOneClass:
         assert result.problem == error_text
 
     @patch("dsp_tools.commands.create.create_on_server.classes.serialise_class_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_ontology_write")
     def test_non_retryable_failure(self, mock_should_retry, mock_serialise):
         cls = make_test_class("TestClass")
         onto_lookup = OntoLastModDateLookup(
@@ -208,7 +208,7 @@ class TestCreateOneClass:
         assert result.problem == UploadProblemType.CLASS_COULD_NOT_BE_CREATED
 
     @patch("dsp_tools.commands.create.create_on_server.classes.serialise_class_graph_for_request")
-    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_request")
+    @patch("dsp_tools.commands.create.create_on_server.classes.should_retry_ontology_write")
     def test_retry_fails_again(self, mock_should_retry, mock_serialise):
         """Test that when retry is triggered but second attempt also fails, appropriate problem is returned."""
         cls = make_test_class("TestClass")

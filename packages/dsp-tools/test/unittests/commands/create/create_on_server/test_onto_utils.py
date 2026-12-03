@@ -9,10 +9,12 @@ from rdflib import URIRef
 
 from dsp_tools.commands.create.create_on_server.onto_utils import get_modification_date_onto_lookup
 from dsp_tools.commands.create.create_on_server.onto_utils import get_project_iri_lookup
+from dsp_tools.commands.create.create_on_server.onto_utils import should_retry_ontology_write
 from dsp_tools.commands.create.create_on_server.onto_utils import sort_for_upload
 from dsp_tools.commands.create.exceptions import CircularOntologyDependencyError
 from dsp_tools.commands.create.models.server_project_info import ProjectIriLookup
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
+from dsp_vre.clients.request_utils import ResponseCodeAndText
 
 PROJECT_IRI = "http://rdfh.ch/projects/1234"
 API_URL = "http://0.0.0.0:3333"
@@ -123,3 +125,27 @@ class TestOntoLookup:
         result = get_project_iri_lookup(API_URL, "1234", PROJECT_IRI)
         assert result.project_iri == PROJECT_IRI
         assert result.onto_iris == {}
+
+
+class TestShouldRetryOntologyWrite:
+    @pytest.fixture(autouse=True)
+    def retries_on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # in CI, this variable suppresses the retrying mechanism
+
+    @patch("dsp_tools.commands.create.create_on_server.onto_utils.time.sleep")
+    def test_outdated_last_modification_date_is_retried_at_once(self, sleep_mock: Mock) -> None:
+        response = ResponseCodeAndText(400, "Ontology http://x/v2 modified since the given date")
+        assert should_retry_ontology_write(response)
+        sleep_mock.assert_not_called()
+
+    @patch("dsp_tools.commands.create.create_on_server.onto_utils.time.sleep")
+    def test_not_processed_is_retried_after_retry_after(self, sleep_mock: Mock) -> None:
+        response = ResponseCodeAndText(503, "", not_processed=True, retry_after=8)
+        assert should_retry_ontology_write(response)
+        assert sleep_mock.call_args.args[0] >= 8
+
+    @pytest.mark.parametrize("status_code", [500, 503])
+    @patch("dsp_tools.commands.create.create_on_server.onto_utils.time.sleep")
+    def test_5xx_without_header_is_not_retried(self, sleep_mock: Mock, status_code: int) -> None:
+        assert not should_retry_ontology_write(ResponseCodeAndText(status_code, "Server error"))
+        sleep_mock.assert_not_called()

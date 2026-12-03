@@ -63,7 +63,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `ResourceClient`/`ResourceClientLive`, `ProjectClient`/`ProjectClientLive`, `GroupClient`/`GroupClientLive`,
   `UserClient`/`UserClientLive`, `OntologyGetClient`/`OntologyCreateClient`, `LegalInfoClient`,
   `BulkIngestClient`, `DspIngestClientLive`, `DataImportClient`/`DataImportClientLive`,
-  `RequestParameters`, `should_retry_request`, `DspVreBaseError`,
+  `RequestParameters`, `is_retryable_response`, `is_retryable_error`, `send_with_retries`, `DspVreBaseError`,
   `DspVreUserError`, `DspVreInternalError`, `notify`
 - **Public interface**: the names re-exported in `clients/__init__.py` (`__all__`), and each domain's
   `Protocol` plus its `*Live` class, imported and instantiated directly by the command that needs it — no
@@ -98,8 +98,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - Ingest answers 401 (not 403) for missing write access, so the ingest clients map both 401 and 403
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
-    - The env var `DSP_VRE_NO_RETRY=true` turns off the retries of `should_retry_request` (set in the CI
-    workflows). (enforcement: docs-only, `.env.example`)
+    - Only `request_utils.py` decides whether a request is sent again; a write is retried only if the server
+    cannot have processed it. (enforcement: review, `REVIEW.md`)
+    - The env var `DSP_VRE_NO_RETRY=true` turns off all retries (set in the CI workflows).
+    (enforcement: docs-only, `.env.example`)
 - **Durable state**: `AuthenticationClientLive._token` (bearer-token cache, single writer `_get_token()`,
   per-instance). `ConnectionLive.session` is a class-level default `Session()` that all instances share
   until `_renew_session()` replaces it per instance; `__post_init__` and `_renew_session()` both write its

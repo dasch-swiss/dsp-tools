@@ -238,7 +238,7 @@ Utils Layer (shared foundation):
 **Request Functions:**
 
 - Never make direct HTTP requests without `dsp_vre/clients/request_utils.py`
-- Ensures consistent logging and error handling. The commands own their retry loops.
+- Ensures consistent logging and error handling. Whether a request is sent again is decided there, too.
 
 **XML Processing:**
 

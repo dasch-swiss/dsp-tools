@@ -29,9 +29,13 @@ DSP-API (a remote/local Scala service). Linting: `ruff` (format + check), `mypy`
   One accepted exception: `ingest_xmlupload` imports from `xmlupload` (preparation, graph building, copyright
   holders), because both commands must produce the same data ([ADR 0006](docs/adr/0006-ingest-xmlupload-uses-bulk-data-import.md)).
   Do not extend it to other commands.
-- HTTP clients (`dsp_vre/clients/`) are generic and reusable. The client classes contain **no retry loops**.
-  The commands own their retry loops. They use the retry and logging helpers in
-  `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`.
+- HTTP clients (`dsp_vre/clients/`) are generic and reusable. **Only `request_utils.py` decides whether a request
+  is sent again** (`is_retryable_response`, `is_retryable_error`, `send_with_retries` in
+  `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`). Never write a retry rule of your own, in a client or in a
+  command. A read is retried on a transient failure. A write (any method but GET, HEAD and OPTIONS) is retried only
+  if the server cannot have processed it: on a 429, on a refusal with `DSP-Not-Processed: true`, or on an error
+  before a connection existed. A write on a pooled keep-alive connection that the server closed in between
+  (`RemoteDisconnected`) is not retried: the client cannot tell it from a reset after the send.
 - Never make raw HTTP requests — always go through `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`
   for consistent logging, sanitisation, error handling, and retries.
 - Build the HTTP call only from the `RequestParameters` object that `log_request()` received
@@ -159,7 +163,7 @@ and reviewers reuse; keep it current when a subsystem is added, moved, or rename
 | Subsystem | Path | Role & cross-cutting wiring |
 | --- | --- | --- |
 | CLI | `packages/dsp-tools/src/dsp_tools/cli/` | Command wiring in **three places**: `create_parsers.py` (argparse), `call_action.py` (dispatch), `call_action_files_only.py` (thin file-only wrappers). A new command touches all three. |
-| clients | `packages/dsp-vre/src/dsp_vre/clients` | Generic, reusable HTTP clients (no retry loops). |
+| clients | `packages/dsp-vre/src/dsp_vre/clients` | Generic, reusable HTTP clients. The retry rule is in `request_utils.py`. |
 | create | `packages/dsp-tools/src/dsp_tools/commands/create/` | JSON project file → server. Pipeline `parsing/` → `models/` → `serialisation/` → `create_on_server/`. Legal metadata (`data_license`, …) is sent via `LegalInfoClient`; `enabled_licenses` via the create payload. |
 | get | `packages/dsp-tools/src/dsp_tools/commands/get/` | Server → JSON project file (round-trip). Project modelling in `legacy_models/project.py`; permissions in `get_permissions.py`. |
 | excel2json | `packages/dsp-tools/src/dsp_tools/commands/excel2json/` | Excel → JSON project file. Project metadata in `models/json_header.py` + `json_header.py`. **`_sort_project_dict` in `project.py` raises `UnreachableCodeError` on any key not in its `ordered_keys` list** — a new top-level field must be added there or it errors at runtime. This is where `data_license` was missed. See `excel2json/CLAUDE.md` ("Column Processing Pattern"). |

@@ -165,7 +165,9 @@ def create_resource(self, resource_data: dict[str, Any]) -> str | None:
 ```
 
 Pattern 3: If the request is not successful, return a `ResponseCodeAndText` so the caller can decide how to handle it.
-Use this when the caller needs to inspect the status code and response text to apply retry logic or other strategies.
+Use this when the caller needs to inspect the status code and response text to decide on a retry or another strategy.
+Build it with `response_code_and_text(response)`: it also keeps whether the server refused the request without
+processing it (`not_processed`) and how long it asked to wait (`retry_after`).
 
 ```python
 def post_resource(self, resource_json: dict[str, Any], resource_has_bitstream: bool) -> str | ResponseCodeAndText:
@@ -192,7 +194,7 @@ def post_resource(self, resource_json: dict[str, Any], resource_has_bitstream: b
         case HTTPStatus.FORBIDDEN:
             raise BadCredentialsError("You don't have permission to create resources in this project.")
         case _:
-            return ResponseCodeAndText(response.status_code, response.text)
+            return response_code_and_text(response)
 ```
 
 ### Key Steps
@@ -218,6 +220,26 @@ def post_resource(self, resource_json: dict[str, Any], resource_has_bitstream: b
   (the user can solve the problem) or `DspVreInternalError` (the user cannot).
   Both subclass `DspVreBaseError`, which has a `message` attribute.
   Do not import the exceptions of dsp-tools. dsp-tools catches these base classes in `cli/entry_point.py`.
+
+### Retries
+
+Only `request_utils.py` decides whether a request is sent again. Do not write a retry rule of your own.
+
+- `is_retryable_response(method, response_code_and_text)` and `is_retryable_error(method, exception)` decide it.
+  A read (GET, HEAD, OPTIONS) is retried on a 5xx, a 429, a "try again later" or any connection error.
+  A write may already have been processed by the server, so it is retried only on a 429, on a refusal with
+  `DSP-Not-Processed: true`, or on an error before a connection existed (refused, unresolvable, connect timeout).
+  A reset after the send, a read timeout, a TLS or proxy error and a 5xx without the header are not retried.
+  A write on a pooled keep-alive connection that the server closed in between (`RemoteDisconnected`) is not retried
+  either: the client cannot tell it from a reset after the send.
+- Wait with `log_request_failure_and_sleep` (a loop) or `retry_delay` (a single retry):
+  the longer of the backoff and the server's `Retry-After`, plus 0-30 % jitter (never earlier than either).
+- `send_with_retries(method, send)` is the whole loop, for a client that retries itself (the ingest clients).
+  `send` builds the whole request on every call, so that a file body is read from its start again.
+  Do not mount an urllib3 `Retry` adapter: it cannot see the headers of a refusal.
+- `log_and_raise_request_exception` keeps the exception of the requests library as the cause of the
+  `DspApiRequestError`, and `DspApiRequestError.never_sent` says whether the request reached the server.
+- `DSP_VRE_NO_RETRY=true` turns off all retries (set in the CI workflows).
 
 ### 401 vs 403: Authentication vs Authorization
 

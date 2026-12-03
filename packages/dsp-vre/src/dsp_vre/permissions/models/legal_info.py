@@ -10,11 +10,11 @@ class DataLicense(Enum):
     # TODO: finish with all licenses in dsp
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(kw_only=True)
 class DataLegalInformation:
-    license: DataLicense
-    copyright_holder: str
-    default_authorship: set[str]
+    license: DataLicense | None = None
+    copyright_holder: str | None = None
+    default_authorship: set[str] | None = None
 
     @classmethod
     def new(cls, *, license: DataLicense, copyright_holder: str, default_authorship: set[str]) -> DataLegalInformation:

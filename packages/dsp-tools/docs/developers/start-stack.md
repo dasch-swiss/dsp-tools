@@ -10,14 +10,14 @@ For testing purposes, it is sometimes necessary to run DSP-API and DSP-APP on a 
 There are two ways to do this:
 
 - simple: run [`uvx dsp-tools start-stack`](../local-stack.md#start-stack)
-- advanced: execute commands from within the DSP-API/DSP-APP repositories
+- advanced: execute commands from within the DSP-API repository, which also holds DSP-APP
 
 Here's an overview of the two ways:
 
 |                             | simple                                    | advanced                                                                 |
 | --------------------------- | ----------------------------------------- | ------------------------------------------------------------------------ |
 | target group                | researchers, RDU employees                | developers of DSP-API or DSP-APP                                         |
-| how it works                | run `uvx dsp-tools start-stack`           | execute commands from within locally cloned DSP-API/DSP-APP repositories |
+| how it works                | run `uvx dsp-tools start-stack`           | execute commands from within the locally cloned DSP-API repository       |
 | software dependencies       | Docker, Python, DSP-TOOLS                 | XCode command line tools, Docker, sbt, Java, Angular, node, yarn         |
 | mechanism in the background | run pre-built Docker images               | build DSP-API and DSP-APP from a branch in the repository                |
 | available versions          | latest released version, or `main` branch | any branch, or locally modified working tree                             |
@@ -71,13 +71,14 @@ But after some uploads, DSP is cluttered with data, so you might want to restart
 If you want to run a specific branch of DSP-API / DSP-APP, or to modify them yourself, you need to:
 
 - install the dependencies: 
-  follow the instructions on [https://github.com/dasch-swiss/dsp-api](https://github.com/dasch-swiss/dsp-api)
-  and [https://github.com/dasch-swiss/dsp-app](https://github.com/dasch-swiss/dsp-app)
+  follow the instructions on [https://github.com/dasch-swiss/dsp-api](https://github.com/dasch-swiss/dsp-api);
+  DSP-APP lives in the same repository, in the folder
+  [`frontend/`](https://github.com/dasch-swiss/dsp-api/tree/main/frontend)
 - keep the dependencies up to date (keep in mind that dependencies might be replaced over time)
-- clone the repositories from GitHub
-- keep them up to date with `git pull`
-- execute commands from within the repositories (`just` for DSP-API, `angular` for DSP-APP)
-- take care that the repositories don't get cluttered with old data over time
+- clone the repository from GitHub
+- keep it up to date with `git pull`
+- execute commands from within the repository (`just` for DSP-API, and `just` in `frontend/` for DSP-APP)
+- take care that the repository doesn't get cluttered with old data over time
 
 
 ## Before Starting: Have in Mind the Subdomains of a DSP Server

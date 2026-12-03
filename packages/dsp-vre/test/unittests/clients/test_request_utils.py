@@ -1,24 +1,44 @@
 import json
 import logging
+from collections.abc import Mapping
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
+from email.utils import format_datetime
 from typing import Any
 from unittest.mock import create_autospec
 from unittest.mock import patch
 
 import pytest
+from requests import ConnectionError as RequestsConnectionError
+from requests import ConnectTimeout
+from requests import ReadTimeout
 from requests import Response
+from requests.exceptions import SSLError
+from requests.structures import CaseInsensitiveDict
+from urllib3.exceptions import MaxRetryError
+from urllib3.exceptions import NewConnectionError
+from urllib3.exceptions import ProtocolError
 
+from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import _is_retriable_status_code
+from dsp_vre.clients.request_utils import is_retryable_error
+from dsp_vre.clients.request_utils import is_retryable_response
+from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_request_failure_and_sleep
 from dsp_vre.clients.request_utils import log_response
 from dsp_vre.clients.request_utils import notify_and_raise_timeouts
 from dsp_vre.clients.request_utils import parse_api_v3_error
+from dsp_vre.clients.request_utils import parse_retry_after
+from dsp_vre.clients.request_utils import response_code_and_text
+from dsp_vre.clients.request_utils import retry_delay
 from dsp_vre.clients.request_utils import should_retry_request
 
 
-def _make_response(status_code: int, headers: dict[str, Any], text: str):
+def _make_response(status_code: int, headers: Mapping[str, Any], text: str):
     mock = create_autospec(Response, instance=True)
     mock.status_code = status_code
     mock.headers = headers
@@ -55,7 +75,10 @@ def test_notify_and_raise_timeouts_writes_a_notice_and_a_log_record(
 def test_log_request_failure_and_sleep_writes_the_text_once_as_a_log_record_and_once_as_a_notice(
     notice_records: list[logging.LogRecord], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with patch("dsp_vre.clients.request_utils.time.sleep"):
+    with (
+        patch("dsp_vre.clients.request_utils.time.sleep"),
+        patch("dsp_vre.clients.request_utils.random.uniform", return_value=1.0),
+    ):
         log_request_failure_and_sleep("Transient Error", retry_counter=2, exc_info=False)
     msg = "Transient Error: Try reconnecting to DSP server, next attempt in 4 seconds..."
     assert [(r.name, r.getMessage()) for r in notice_records] == [
@@ -188,3 +211,132 @@ class TestParseApiV3Errors:
         assert result.status_code == 400
         assert result.text == response_message
         assert result.v3_errors is None
+
+
+@pytest.fixture
+def retries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # in CI, this variable suppresses the retrying mechanism
+
+
+def _refused() -> RequestsConnectionError:
+    return RequestsConnectionError(MaxRetryError(None, "http://x", NewConnectionError(None, "refused")))  # type: ignore[arg-type]
+
+
+def _reset_after_send() -> RequestsConnectionError:
+    return RequestsConnectionError(ProtocolError("Connection aborted.", ConnectionResetError()))
+
+
+@pytest.mark.usefixtures("retries_on")
+@pytest.mark.parametrize(
+    ("method", "response", "expected"),
+    [
+        ("POST", ResponseCodeAndText(503, "", not_processed=True, retry_after=5), True),
+        ("POST", ResponseCodeAndText(503, ""), False),
+        ("POST", ResponseCodeAndText(500, "try again later"), False),
+        ("PUT", ResponseCodeAndText(502, ""), False),
+        ("DELETE", ResponseCodeAndText(503, "", not_processed=True), True),
+        ("POST", ResponseCodeAndText(429, ""), True),
+        ("POST", ResponseCodeAndText(400, ""), False),
+        ("GET", ResponseCodeAndText(503, ""), True),
+        ("GET", ResponseCodeAndText(500, ""), True),
+        ("GET", ResponseCodeAndText(200, "try again later"), True),
+        ("GET", ResponseCodeAndText(404, ""), False),
+    ],
+)
+def test_is_retryable_response(method: str, response: ResponseCodeAndText, expected: bool) -> None:
+    assert is_retryable_response(method, response) == expected
+
+
+@pytest.mark.usefixtures("retries_on")
+@pytest.mark.parametrize(
+    ("method", "error", "expected"),
+    [
+        ("POST", _refused(), True),
+        ("POST", ConnectTimeout(), True),
+        ("POST", ConnectionRefusedError(), True),
+        ("POST", _reset_after_send(), False),
+        ("POST", RequestsConnectionError(), False),
+        ("POST", ReadTimeout(), False),
+        ("POST", SSLError(MaxRetryError(None, "http://x", NewConnectionError(None, "tls"))), False),  # type: ignore[arg-type]
+        ("POST", DspApiRequestError("msg", never_sent=True), True),
+        ("POST", DspApiRequestError("msg"), False),
+        ("GET", _reset_after_send(), True),
+        ("GET", DspApiRequestError("msg"), True),
+    ],
+)
+def test_is_retryable_error(method: str, error: BaseException, expected: bool) -> None:
+    assert is_retryable_error(method, error) == expected
+
+
+def test_no_retry_env_disables_all_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DSP_VRE_NO_RETRY", "true")
+    assert not is_retryable_response("POST", ResponseCodeAndText(503, "", not_processed=True))
+    assert not is_retryable_response("GET", ResponseCodeAndText(503, ""))
+    assert not is_retryable_error("POST", _refused())
+    assert not is_retryable_error("GET", _reset_after_send())
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("5", 5.0),
+        (" 120 ", 120.0),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", 0.0),  # a date in the past means: retry now
+        ("soon", None),
+        ("-1", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_parse_retry_after(value: str | None, expected: float | None) -> None:
+    assert parse_retry_after(value) == expected
+
+
+def test_parse_retry_after_future_http_date() -> None:
+    in_one_minute = format_datetime(datetime.now(UTC) + timedelta(seconds=60), usegmt=True)
+    result = parse_retry_after(in_one_minute)
+    assert result is not None
+    assert 55 <= result <= 60
+
+
+def test_response_code_and_text_reads_the_retry_headers() -> None:
+    response = _make_response(503, CaseInsensitiveDict({"dsp-not-processed": "true", "Retry-After": "5"}), "")
+    assert response_code_and_text(response) == ResponseCodeAndText(503, "", None, not_processed=True, retry_after=5.0)
+
+
+def test_response_code_and_text_without_retry_headers() -> None:
+    response = _make_response(503, CaseInsensitiveDict(), "")
+    assert response_code_and_text(response) == ResponseCodeAndText(503, "")
+
+
+def test_retry_delay_is_the_longer_of_backoff_and_retry_after() -> None:
+    with patch("dsp_vre.clients.request_utils.random.uniform", return_value=1.0):
+        assert retry_delay(1, 5) == 5
+        assert retry_delay(16, 5) == 16
+        assert retry_delay(2, None) == 2
+
+
+def test_retry_delay_never_undercuts_retry_after() -> None:
+    delays = [retry_delay(4, 5) for _ in range(200)]
+    assert min(delays) >= 5
+    assert max(delays) <= 5 * 1.3
+
+
+def test_retry_delay_jitter_only_lengthens_the_backoff() -> None:
+    delays = [retry_delay(10, None) for _ in range(200)]
+    assert all(10 <= x <= 13 for x in delays)
+    assert len(set(delays)) > 1
+
+
+def test_log_and_raise_request_exception_keeps_the_cause() -> None:
+    err = _refused()
+    with pytest.raises(DspApiRequestError) as exc_info:
+        log_and_raise_request_exception(err)
+    assert exc_info.value.__cause__ is err
+    assert exc_info.value.never_sent
+
+
+def test_log_and_raise_request_exception_after_send() -> None:
+    with pytest.raises(DspApiRequestError) as exc_info:
+        log_and_raise_request_exception(_reset_after_send())
+    assert not exc_info.value.never_sent

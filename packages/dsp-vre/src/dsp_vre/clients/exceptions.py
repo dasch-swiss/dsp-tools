@@ -32,8 +32,17 @@ class PermanentConnectionError(DspVreInternalError):
     """This error is raised when all attempts to reconnect to DSP have failed."""
 
 
+@dataclass
 class DspApiRequestError(DspVreInternalError):
-    """This error is raised if an exception of the requests library occurs during an API call."""
+    """
+    This error is raised if an exception of the requests library occurs during an API call.
+
+    Attributes:
+        never_sent: True if no connection to the server was established,
+            so that the server cannot have processed the request
+    """
+
+    never_sent: bool = False
 
 
 class IngestError(DspVreInternalError):

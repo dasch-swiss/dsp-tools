@@ -161,7 +161,8 @@ Most handlers that end a running upload live in `handle_errors.py`.
 None of them exits the interpreter: the exception they raise determines the exit code
 in `entry_point.py` (see `docs/developers/architecture/error-handling.md`).
 The exception is `BadCredentialsError`: the DSP client raises it natively, and
-`execute_upload.py` only re-raises it (`except BadCredentialsError: raise`) to stop the upload.
+`execute_upload.py` only re-raises it (`except (BadCredentialsError, XmlUploadInterruptedError): raise`)
+to stop the upload.
 
 - Reaching the `--interrupt-after` limit is an expected outcome, not an error:
   `interruption_is_indicated()` is a predicate, and `_upload_all_resources()` returns `True`
@@ -169,8 +170,14 @@ The exception is `BadCredentialsError`: the DSP client raises it natively, and
 - `handle_keyboard_interrupt()` and `handle_keyboard_interrupt_during_creation()` raise
   `KeyboardInterrupt`, which exits with 130. Because `entry_point.py` prints nothing for a
   `KeyboardInterrupt`, these two handlers emit their message as a `DspToolsUserWarning`.
-- `handle_permanent_connection_error()` and `handle_permanent_timeout()` raise
-  `XmlUploadInterruptedError`, which exits with 1.
+- `handle_permanent_connection_error()`, `handle_permanent_timeout()` and `handle_unclear_creation_outcome()`
+  raise `XmlUploadInterruptedError`, which exits with 1.
+- The resource POST is retried only if the server cannot have processed it (see `request_utils.py` of dsp-vre).
+  A reset after the send, a read timeout or a 502, 503 or 504 without `DSP-Not-Processed: true` (a proxy may send
+  them after the server received the request) leave it unclear whether the resource was created,
+  so `handle_unclear_creation_outcome()` stops the upload and the resource stays pending.
+  Any other non-retryable response, a 500 included (the server answered after the creation failed),
+  registers the resource as failed, and the upload continues.
 - A `BadCredentialsError` stops the upload immediately instead of being registered as a failed
   resource: the credentials will not become valid by uploading the next resource.
 

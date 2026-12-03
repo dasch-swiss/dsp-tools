@@ -6,6 +6,7 @@ import os
 import random
 import time
 import warnings
+from collections.abc import Callable
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field
@@ -45,6 +46,7 @@ USER_AGENT = f"DSP-VRE/{version('dsp-vre')}"
 NOT_PROCESSED_HEADER = "DSP-Not-Processed"
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 _MAX_BACKOFF_SECONDS = 300
+MAX_ATTEMPTS = 24
 
 
 @dataclass
@@ -351,6 +353,35 @@ def connection_never_established(error: BaseException) -> bool:
     if isinstance(reason, MaxRetryError):
         reason = reason.reason
     return isinstance(reason, ConnectTimeoutError)  # NewConnectionError is a subclass
+
+
+def send_with_retries(method: str, send: Callable[[], Response]) -> Response:
+    """
+    Send a request, and send it again while is_retryable_error or is_retryable_response allow it,
+    at most MAX_ATTEMPTS times, waiting as log_request_failure_and_sleep does.
+    `send` builds the whole request on every call, so that a file body is read from its start again.
+
+    Returns:
+        the first ok response, the first response that does not allow a retry, or the response of the last attempt
+
+    Raises:
+        RequestException: the exception of the last attempt, or of an attempt that does not allow a retry
+    """
+    for retry_counter in range(MAX_ATTEMPTS - 1):
+        try:
+            response = send()
+        except RequestException as err:
+            if not is_retryable_error(method, err):
+                raise
+            log_request_failure_and_sleep("Connection Error raised", retry_counter, exc_info=True)
+            continue
+        if response.ok:
+            return response
+        result = response_code_and_text(response)
+        if not is_retryable_response(method, result):
+            return response
+        log_request_failure_and_sleep("Transient Error", retry_counter, exc_info=False, retry_after=result.retry_after)
+    return send()
 
 
 def _retries_off() -> bool:

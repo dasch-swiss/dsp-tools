@@ -3,6 +3,7 @@ import urllib.parse
 from collections.abc import Iterator
 from dataclasses import dataclass
 from dataclasses import field
+from functools import partial
 from http import HTTPStatus
 from pathlib import Path
 
@@ -11,8 +12,6 @@ from requests import JSONDecodeError
 from requests import RequestException
 from requests import Response
 from requests import Session
-from requests.adapters import HTTPAdapter
-from requests.adapters import Retry
 
 from dsp_vre.clients.authentication_client import AuthenticationClient
 from dsp_vre.clients.exceptions import BadCredentialsError
@@ -23,6 +22,7 @@ from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
 from dsp_vre.clients.request_utils import notify
+from dsp_vre.clients.request_utils import send_with_retries
 
 logger = logging.getLogger(__name__)
 
@@ -46,23 +46,9 @@ class BulkIngestClient:
     shortcode: str
     imgdir: Path = field(default=Path.cwd())
     log_file: Path | None = None
-    session: Session = field(init=False)
+    # No adapter-level retries: send_with_retries decides, because only it sees the headers of a refusal.
+    session: Session = field(init=False, default_factory=Session)
     retrieval_failures = 0
-
-    def __post_init__(self) -> None:
-        retries = 6
-        self.session = Session()
-        retry = Retry(
-            total=retries,
-            read=retries,
-            connect=retries,
-            backoff_factor=0.3,
-            allowed_methods=None,  # means all methods
-            status_forcelist=[HTTPStatus.INTERNAL_SERVER_ERROR, HTTPStatus.SERVICE_UNAVAILABLE],
-        )
-        adapter = HTTPAdapter(max_retries=retry)
-        self.session.mount("http://", adapter)
-        self.session.mount("https://", adapter)
 
     def upload_file(
         self,
@@ -90,8 +76,9 @@ class BulkIngestClient:
         }
         err_msg = f"Failed to upload '{filepath}' to '{url}'."
         params = RequestParameters("POST", url, timeout, headers=headers)
-        log_request(params)
-        try:
+
+        def send() -> Response:
+            log_request(params)
             with open(self.imgdir / filepath, "rb") as binary_io:
                 res = self.session.post(
                     url=params.url,
@@ -100,6 +87,10 @@ class BulkIngestClient:
                     timeout=params.timeout,
                 )
             log_response(res, status_code=res.status_code)
+            return res
+
+        try:
+            res = send_with_retries(params.method, send)
         except RequestException as e:
             logger.exception(err_msg)
             return UploadFailure(filepath, f"Exception of requests library: {e}")
@@ -134,9 +125,7 @@ class BulkIngestClient:
         timeout = 5
         headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
         params = RequestParameters("POST", url, timeout, headers=headers)
-        log_request(params)
-        res = self.session.post(params.url, timeout=params.timeout, headers=params.headers)
-        log_response(res, status_code=res.status_code)
+        res = send_with_retries(params.method, partial(self._send, params))
         _raise_if_no_write_access(
             res, f"The ingest server refused to start the ingest process for project {self.shortcode}."
         )
@@ -177,9 +166,7 @@ class BulkIngestClient:
         while True:
             headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
             params = RequestParameters("GET", url, timeout, headers=headers)
-            log_request(params)
-            res = self.session.get(params.url, timeout=params.timeout, headers=params.headers)
-            log_response(res, status_code=res.status_code)
+            res = send_with_retries(params.method, partial(self._send, params))
             _raise_if_no_write_access(
                 res, f"The ingest server refused to send the mapping CSV for project {self.shortcode}."
             )
@@ -201,6 +188,12 @@ class BulkIngestClient:
                 logger.info("Ingest process completed.")
                 break
         yield res.content.decode("utf-8")
+
+    def _send(self, params: RequestParameters) -> Response:
+        log_request(params)
+        res = self.session.request(params.method, params.url, timeout=params.timeout, headers=params.headers)
+        log_response(res, status_code=res.status_code)
+        return res
 
 
 def _raise_if_no_write_access(res: Response, refusal: str) -> None:

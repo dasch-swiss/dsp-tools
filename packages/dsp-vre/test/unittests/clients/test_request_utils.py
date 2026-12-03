@@ -6,6 +6,7 @@ from datetime import datetime
 from datetime import timedelta
 from email.utils import format_datetime
 from typing import Any
+from unittest.mock import Mock
 from unittest.mock import create_autospec
 from unittest.mock import patch
 
@@ -21,6 +22,7 @@ from urllib3.exceptions import NewConnectionError
 from urllib3.exceptions import ProtocolError
 
 from dsp_vre.clients.exceptions import DspApiRequestError
+from dsp_vre.clients.request_utils import MAX_ATTEMPTS
 from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import is_retryable_error
@@ -34,6 +36,7 @@ from dsp_vre.clients.request_utils import parse_api_v3_error
 from dsp_vre.clients.request_utils import parse_retry_after
 from dsp_vre.clients.request_utils import response_code_and_text
 from dsp_vre.clients.request_utils import retry_delay
+from dsp_vre.clients.request_utils import send_with_retries
 
 
 def _make_response(status_code: int, headers: Mapping[str, Any], text: str):
@@ -297,3 +300,63 @@ def test_log_and_raise_request_exception_after_send() -> None:
     with pytest.raises(DspApiRequestError) as exc_info:
         log_and_raise_request_exception(_reset_after_send())
     assert not exc_info.value.never_sent
+
+
+def _sent(*outcomes: Any) -> Mock:
+    def response(outcome: Any) -> Any:
+        if isinstance(outcome, BaseException):
+            return outcome
+        status_code, headers = outcome
+        return Mock(status_code=status_code, ok=status_code < 400, text="", headers=CaseInsensitiveDict(headers))
+
+    return Mock(side_effect=[response(x) for x in outcomes])
+
+
+NOT_PROCESSED_HEADERS = {"DSP-Not-Processed": "true", "Retry-After": "5"}
+
+
+@pytest.mark.usefixtures("retries_on")
+class TestSendWithRetries:
+    def test_not_processed_503_is_sent_again(self) -> None:
+        send = _sent((503, NOT_PROCESSED_HEADERS), (200, {}))
+        with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+            response = send_with_retries("POST", send)
+        assert response.status_code == 200
+        assert send.call_count == 2
+        assert sleep_mock.call_args.args[0] >= 5
+
+    def test_write_503_without_header_is_returned_at_once(self) -> None:
+        send = _sent((503, {}), (200, {}))
+        with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+            response = send_with_retries("POST", send)
+        assert response.status_code == 503
+        assert send.call_count == 1
+        sleep_mock.assert_not_called()
+
+    def test_read_503_is_sent_again(self) -> None:
+        send = _sent((503, {}), (200, {}))
+        with patch("dsp_vre.clients.request_utils.time.sleep"):
+            response = send_with_retries("GET", send)
+        assert response.status_code == 200
+
+    def test_refused_write_is_sent_again(self) -> None:
+        send = _sent(_refused(), (200, {}))
+        with patch("dsp_vre.clients.request_utils.time.sleep"):
+            response = send_with_retries("POST", send)
+        assert response.status_code == 200
+
+    def test_write_reset_after_send_is_raised(self) -> None:
+        reset = _reset_after_send()
+        send = _sent(reset, (200, {}))
+        with patch("dsp_vre.clients.request_utils.time.sleep"):
+            with pytest.raises(RequestsConnectionError) as exc_info:
+                send_with_retries("POST", send)
+        assert exc_info.value is reset
+        assert send.call_count == 1
+
+    def test_last_attempt_is_returned(self) -> None:
+        send = _sent(*[(503, NOT_PROCESSED_HEADERS)] * MAX_ATTEMPTS)
+        with patch("dsp_vre.clients.request_utils.time.sleep"):
+            response = send_with_retries("POST", send)
+        assert response.status_code == 503
+        assert send.call_count == MAX_ATTEMPTS

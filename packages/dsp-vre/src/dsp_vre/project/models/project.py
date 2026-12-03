@@ -29,8 +29,10 @@ class Project:
         )
 
 
-    def add_data_legal_info(self, *, license: DataLicense, copyright_holder: str, default_authorship: str) -> Project:
-        legal_info = DataLegalInformation().new(license)
+    def add_data_legal_info(self, *, data_licesne: DataLicense, copyright_holder: str, default_authorship: str) -> Project:
+        legal_info = DataLegalInformation().new(data_licesne=data_licesne, copyright_holder=copyright_holder, default_authorship=default_authorship)        
+        self.data_legal_info=legal_info
+        return self
 
     def validate(self) -> ValidationResult:
         pass
@@ -47,7 +49,7 @@ class Descriptions:
 
     @classmethod
     def new(
-        cls,
+        cls,*,
         en: str | None = None,
         de: str | None = None,
         fr: str | None = None,

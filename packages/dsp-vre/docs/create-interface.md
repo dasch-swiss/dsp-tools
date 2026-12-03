@@ -36,8 +36,15 @@ The code follows these conventions:
   Each variant has only the fields that it needs. There is no inheritance.
 - Enums are only for a small closed set without data, for example `CardinalityNumber`.
   Enums are plain `Enum`, not `StrEnum`. The mapping to server values is internal.
-- Factory functions are the intended way to build the objects, as in `xmllib`.
+- Each dataclass has a factory function. The factory is the documented way to build an object, as in `xmllib`.
+  The dataclasses are the types for annotations and for `match`.
+- A factory is a function in a module that acts as a namespace, for example `properties.integer`.
+  It is not a class method, because a class method shows the name of the dataclass again.
   The name of a factory matches the name of its dataclass, for example `properties.integer` and `IntegerProperty`.
+- The parameters of a factory are keyword-only. Their names and defaults are the fields of the dataclass.
+  A unit test checks this for each factory.
+- A factory accepts any sequence for a tuple field, for example a list, and converts it to a tuple.
+  A single string raises `TypeError`, because a string is also a sequence of characters.
 
 ### Validation
 
@@ -73,9 +80,9 @@ One aggregate operation sets up a complete project in one call:
 ```python
 result = set_up_project(
     conn,
-    project=Project(shortcode="0854", shortname="daschland", ...),
-    legal_settings=ProjectLegalSettings(...),
-    permission_settings=ProjectPermissionSettings(...),
+    project=projects.project(shortcode="0854", shortname="daschland", ...),
+    legal_settings=legal.settings(...),
+    permission_settings=project_permissions.settings(...),
     vocabularies=(vocabulary_1,),
     data_models=(data_model_1, data_model_2),
     groups=(...),
@@ -211,6 +218,18 @@ class Project:
     keywords: tuple[str, ...] = ()
 ```
 
+The factories build the project:
+
+```python
+projects.project(
+    shortcode="0854",
+    shortname="daschland",
+    longname="Daschland",
+    descriptions=projects.descriptions(en="A project", de="Ein Projekt"),
+    keywords=["art", "history"],
+)
+```
+
 Embargo and archive access rights need support in DSP-API first. They are not in this interface.
 
 ### Legal Information
@@ -234,6 +253,17 @@ class ProjectLegalSettings:
     data_license: License | None = None
     data_copyright_holder: str | None = None
     default_data_authorship: tuple[str, ...] = ()
+```
+
+The factory builds the legal settings:
+
+```python
+legal.settings(
+    enabled_licenses=[License.CC_BY_4_0, License.CC_BY_SA_4_0],
+    data_license=License.CC_BY_4_0,
+    data_copyright_holder="University of Basel",
+    default_data_authorship=["Hilma af Klint"],
+)
 ```
 
 The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
@@ -287,6 +317,15 @@ type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
 class ProjectPermissionSettings:
     visibility: Visibility = Visibility.PUBLIC
     restricted_view: RestrictedView | None = None
+```
+
+The factories build the settings:
+
+```python
+project_permissions.settings(visibility=Visibility.PRIVATE)
+project_permissions.settings(restricted_view=restricted_view.percent(percent=10))
+project_permissions.settings(restricted_view=restricted_view.square(max_pixels=512))
+project_permissions.settings(restricted_view=restricted_view.watermark())
 ```
 
 `validate()` checks these rules:

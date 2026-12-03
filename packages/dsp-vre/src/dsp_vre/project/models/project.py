@@ -2,16 +2,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from dsp_vre.permissions.models.legal_info import DataLicense, DataLegalInformation
+
 from dsp_vre.validation.validation_results import ValidationResult
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(kw_only=True)
 class Project:
     shortcode: str
     shortname: str
     longname: str
     keywords: list[str]
     descriptions: Descriptions
+    data_legal_info: DataLegalInformation | None = None
 
     @classmethod
     def new(
@@ -24,6 +27,10 @@ class Project:
             keywords=keywords,
             descriptions=descriptions,
         )
+
+
+    def add_data_legal_info(self, *, license: DataLicense, copyright_holder: str, default_authorship: str) -> Project:
+        legal_info = DataLegalInformation().new(license)
 
     def validate(self) -> ValidationResult:
         pass

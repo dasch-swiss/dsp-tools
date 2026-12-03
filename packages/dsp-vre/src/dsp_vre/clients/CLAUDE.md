@@ -224,8 +224,9 @@ def post_resource(self, resource_json: dict[str, Any], resource_has_bitstream: b
 ### Retries
 
 Only `request_utils.py` decides whether a request is sent again after a failure. Do not write a retry rule of
-your own (the one exception is named in `CONVENTIONS.md`). Importing urllib3's `Retry` is banned by ruff
-(`TID251`); do not mount any retrying adapter.
+your own (the one exception is named in `CONVENTIONS.md`). Importing urllib3's `Retry` or requests'
+`HTTPAdapter` is banned by ruff (`TID251`) in dsp-vre and dsp-tools: mount no adapter, since its
+`max_retries` cannot see a refusal's headers.
 
 - `is_retryable_response(method, response_code_and_text)` and `is_retryable_error(method, exception)` decide it.
   A read (GET, HEAD, OPTIONS) is retried on a 5xx, a 429, a "try again later" or any connection error.
@@ -238,7 +239,6 @@ your own (the one exception is named in `CONVENTIONS.md`). Importing urllib3's `
   the longer of the backoff and the server's `Retry-After`, plus 0-30 % jitter (never earlier than either).
 - `send_with_retries(method, send)` is the whole loop, for a client that retries itself (the ingest clients).
   `send` builds the whole request on every call, so that a file body is read from its start again.
-  Do not mount an urllib3 `Retry` adapter: it cannot see the headers of a refusal.
 - `log_and_raise_request_exception` keeps the exception of the requests library as the cause of the
   `DspApiRequestError`, and `DspApiRequestError.never_sent` says whether the request reached the server.
 - `DSP_VRE_NO_RETRY=true` turns off all retries (set in the CI workflows).

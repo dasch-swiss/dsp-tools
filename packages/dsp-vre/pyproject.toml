@@ -77,6 +77,7 @@ extend = "../../pyproject.toml"
 "urllib3.util.retry.Retry".msg = "An adapter cannot see a refusal's headers; retry with request_utils.send_with_retries"
 "urllib3.Retry".msg = "An adapter cannot see a refusal's headers; retry with request_utils.send_with_retries"
 "requests.packages.urllib3.util.retry.Retry".msg = "An adapter cannot see a refusal's headers; retry with request_utils.send_with_retries"
+"requests.adapters.HTTPAdapter".msg = "Mount no adapter: its max_retries cannot see a refusal's headers; retry with request_utils.send_with_retries"
 
 
 [tool.vulture]

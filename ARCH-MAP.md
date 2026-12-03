@@ -100,8 +100,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
     - Only `request_utils.py` decides whether a request is sent again; a write is retried only if the server
-    cannot have processed it. (enforcement: static-analysis for the import of urllib3's `Retry`, ruff `TID251`
-    in `packages/dsp-vre/pyproject.toml`; review otherwise, `REVIEW.md`)
+    cannot have processed it. (enforcement: static-analysis for the import of urllib3's `Retry` and requests'
+    `HTTPAdapter`, ruff `TID251` in the `pyproject.toml` of dsp-vre and dsp-tools; review otherwise, `REVIEW.md`)
     - The env var `DSP_VRE_NO_RETRY=true` turns off all retries (set in the CI workflows).
     (enforcement: docs-only, `.env.example`)
 - **Durable state**: `AuthenticationClientLive._token` (bearer-token cache, single writer `_get_token()`,
@@ -427,7 +427,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - **Stated rule violated**: 7 files import from `dsp_tools.error`, `dsp_tools.setup`, or
     `dsp_tools.utils.xml_parsing`: `internal/{exceptions,serialise_resource,serialise_values,
     xmllib_warnings,xmllib_warnings_util}.py`, `models/internal/file_values.py`, `models/root.py`.
-    (enforcement: docs-only; ruff `TID` is on, but no `banned-api` config exists)
+    (enforcement: docs-only; ruff `TID` is on, but no `banned-api` entry covers these imports)
     - Callers that bypass `__init__.py`: `setup/warnings_config.py` (`internal.xmllib_warnings`),
     `commands/excel2xml/excel2xml_lib.py` (`internal.input_converters`, `general_functions`), and
     `commands/update_legal/{models,xml_operations}.py` (`general_functions`,
@@ -782,5 +782,5 @@ per the error-handling doc. No durable state beyond each instance's own value.
 | A command imports directly from another command's package | Spreads blast radius silently; contradicts the stated rule | Move the shared logic into `utils/` or a new neutral module | docs-only (violated: `mapping`→`excel2json`, `validate-data`↔`create`, `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`; accepted by ADR 0006: `ingest-xmlupload`→`xmlupload`) |
 | A command imports from `cli/` | Inverts the `cli` → `commands/*` direction; CLI-argument types leak into command code | Define the shared argument type outside `cli/` (for example in `utils/`) and let `cli` build it | docs-only (violated: 14 files import `cli.args`, `mapping/config_file.py` imports `cli.utils` — see the `cli` entry) |
 | `utils/` importing from `commands/` | Inverts `utils`' leaf-dependency role; real circular-import risk since every command also imports `utils` | Move the shared type/constant into `utils/` itself | docs-only (violated: 5 files / 9 import sites — see the `utils` entry) |
-| `clients/` importing anything from `dsp_tools` | `clients/` is the separate package `dsp-vre`; an import of `dsp_tools` makes the dependency two-way | Define the shared type in `clients/`, or convert at the call site in dsp-tools | static-analysis (ruff `TID251` in `packages/dsp-vre/pyproject.toml`, `test_no_dsp_tools_import.py`; no violations) |
+| `clients/` importing anything from `dsp_tools` | `clients/` is the separate package `dsp-vre`; an import of `dsp_tools` makes the dependency two-way | Define the shared type in `clients/`, or convert at the call site in dsp-tools | static-analysis (ruff `TID251` in the `pyproject.toml` of dsp-vre and dsp-tools, `test_no_dsp_tools_import.py`; no violations) |
 | `xmllib` importing `dsp_tools.error`/`setup`, or `utils` outside shared constants and data-format utilities | ADR 0002 keeps `xmllib` conceptually independent of the rest of dsp-tools | Vendor the helper into `xmllib/internal/`. Shared constants and data-format utilities go in `utils/` and xmllib imports them from there (ADR 0002 exception) | docs-only (violated: 7 files — see the `xmllib` entry) |

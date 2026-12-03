@@ -154,15 +154,17 @@ class TestCreateOneClass:
             iri_to_last_modification_date={str(ONTO_IRI): LAST_MODIFICATION_DATE},
         )
         mock_client = MagicMock()
-        internal_error_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error")
+        not_processed_response = ResponseCodeAndText(
+            status_code=HTTPStatus.SERVICE_UNAVAILABLE, text="Not processed", not_processed=True
+        )
         mock_client.get_last_modification_date.return_value = LAST_MOD_2
-        mock_client.post_new_class.side_effect = [internal_error_response, LAST_MOD_3]
+        mock_client.post_new_class.side_effect = [not_processed_response, LAST_MOD_3]
         mock_serialise.return_value = {"@graph": []}
         mock_should_retry.return_value = True
         result = _create_one_class(cls, onto_lookup, mock_client)
         assert result == LAST_MOD_3
         assert mock_client.post_new_class.call_count == 2
-        mock_should_retry.assert_called_once_with(internal_error_response)
+        mock_should_retry.assert_called_once_with(not_processed_response)
         mock_client.get_last_modification_date.assert_called_once_with(onto_lookup.project_iri, str(ONTO_IRI))
         assert mock_serialise.call_count == 2
 
@@ -218,8 +220,12 @@ class TestCreateOneClass:
             iri_to_last_modification_date={str(ONTO_IRI): LAST_MODIFICATION_DATE},
         )
         mock_client = MagicMock()
-        first_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error 1")
-        second_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error 2")
+        first_response = ResponseCodeAndText(
+            status_code=HTTPStatus.SERVICE_UNAVAILABLE, text="Not processed", not_processed=True
+        )
+        second_response = ResponseCodeAndText(
+            status_code=HTTPStatus.SERVICE_UNAVAILABLE, text="Not processed", not_processed=True
+        )
         mock_client.post_new_class.side_effect = [first_response, second_response]
         mock_client.get_last_modification_date.return_value = LAST_MOD_2
         mock_serialise.return_value = {"@graph": []}

@@ -32,10 +32,11 @@ DSP-API (a remote/local Scala service). Linting: `ruff` (format + check), `mypy`
 - HTTP clients (`dsp_vre/clients/`) are generic and reusable. **Only `request_utils.py` decides whether a request
   is sent again** (`is_retryable_response`, `is_retryable_error`, `send_with_retries` in
   `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`). Never write a retry rule of your own, in a client or in a
-  command (a refusal that only one route gives, such as an outdated last modification date in `create`, may
-  add one). A read is retried on a transient failure. A write (any method but GET, HEAD and OPTIONS) is retried only
-  if the server cannot have processed it: on a 429, on a refusal with `DSP-Not-Processed: true`, or on an error
-  before a connection existed. A write on a pooled keep-alive connection that the server closed in between
+  command. The one exception: `create` resends a class or property refused for an outdated last modification
+  date (`should_retry_ontology_write` in `commands/create/create_on_server/onto_utils.py`).
+  A read is retried on a transient failure. A write (any method but GET, HEAD and OPTIONS) is retried only if the
+  server cannot have processed it: on a 429, on a refusal with `DSP-Not-Processed: true`, or on an error before a
+  connection existed. A write on a pooled keep-alive connection that the server closed in between
   (`RemoteDisconnected`) is not retried: the client cannot tell it from a reset after the send.
 - Never make raw HTTP requests — always go through `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`
   for consistent logging, sanitisation, error handling, and retries.

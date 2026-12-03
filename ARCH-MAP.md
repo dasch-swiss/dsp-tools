@@ -100,8 +100,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
     - Only `request_utils.py` decides whether a request is sent again; a write is retried only if the server
-    cannot have processed it. (enforcement: static-analysis for urllib3 `Retry` adapters, ruff `TID251` in
-    `packages/dsp-vre/pyproject.toml`; review otherwise, `REVIEW.md`)
+    cannot have processed it. (enforcement: static-analysis for the import of urllib3's `Retry`, ruff `TID251`
+    in `packages/dsp-vre/pyproject.toml`; review otherwise, `REVIEW.md`)
     - The env var `DSP_VRE_NO_RETRY=true` turns off all retries (set in the CI workflows).
     (enforcement: docs-only, `.env.example`)
 - **Durable state**: `AuthenticationClientLive._token` (bearer-token cache, single writer `_get_token()`,

@@ -57,12 +57,16 @@ Runtime conditions are results, for example a rejection by the server (ADR princ
 
 Each domain has its own operations, named by their intent:
 
-| Domain       | Operation                                 |
-|--------------|-------------------------------------------|
-| Projects     | `create_project`, `set_legal_settings`    |
-| Permissions  | `add_user`, `add_group`, `add_membership` |
-| Data Model   | `add_data_model`, `set_visibility`        |
-| Vocabularies | `add_vocabulary`                          |
+Each operation needs exactly one right (ADR principle 10).
+
+| Domain       | Operation                                 | Right         |
+|--------------|-------------------------------------------|---------------|
+| Projects     | `create_project`                          | System admin  |
+| Projects     | `set_legal_settings`                      | Project admin |
+| Permissions  | `set_permission_settings`                 | Project admin |
+| Permissions  | `add_user`, `add_group`, `add_membership` | Project admin |
+| Data Model   | `add_data_model`, `set_visibility`        | Project admin |
+| Vocabularies | `add_vocabulary`                          | Project admin |
 
 One aggregate operation sets up a complete project in one call:
 
@@ -71,6 +75,7 @@ result = set_up_project(
     conn,
     project=Project(shortcode="0854", shortname="daschland", ...),
     legal_settings=ProjectLegalSettings(...),
+    permission_settings=ProjectPermissionSettings(...),
     vocabularies=(vocabulary_1,),
     data_models=(data_model_1, data_model_2),
     groups=(...),
@@ -192,12 +197,9 @@ A user reference and a group reference are the name only.
 ### Project
 
 A system admin creates the project.
-`Project` holds the identity, the description and the visibility of the project.
-
-`visibility=Visibility.PRIVATE` makes all data of the project private.
-On the server, it is a project-wide default permission.
-It is the approximation of a private project until DSP-API supports private projects.
-See [Permissions](#permissions).
+`Project` holds the identity and the description of the project.
+It holds only what the creation of the project needs.
+The legal settings and the project permission settings need only a project admin, thus they are separate.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -207,7 +209,6 @@ class Project:
     longname: str
     descriptions: Descriptions | None = None
     keywords: tuple[str, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
 ```
 
 Embargo and archive access rights need support in DSP-API first. They are not in this interface.
@@ -235,15 +236,68 @@ class ProjectLegalSettings:
     default_data_authorship: tuple[str, ...] = ()
 ```
 
-| JSON project file (`project`)                                                          | Proposed field                     |
-|----------------------------------------------------------------------------------------|------------------------------------|
-| `shortcode`, `shortname`, `longname`, `keywords`                                       | `Project`: same names              |
-| `descriptions: {"en": "..."}`                                                          | `Project.descriptions`             |
-| `default_permissions`                                                                  | `Project.visibility`               |
-| `enabled_licenses`, `data_license`, `data_copyright_holder`, `default_data_authorship` | `ProjectLegalSettings`: same names |
-| License as a free string                                                               | `License`                          |
+The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
+`set_legal_settings` then enables the licenses in `enabled_licenses`.
+The server accepts only a `data_copyright_holder` that is in the allowed copyright holders of the project.
+Thus, `set_legal_settings` adds it to the allowed copyright holders first.
+
+| JSON project file (`project`)                                                          | Proposed field                         |
+|----------------------------------------------------------------------------------------|----------------------------------------|
+| `shortcode`, `shortname`, `longname`, `keywords`                                       | `Project`: same names                  |
+| `descriptions: {"en": "..."}`                                                          | `Project.descriptions`                 |
+| `default_permissions`                                                                  | `ProjectPermissionSettings.visibility` |
+| `enabled_licenses`, `data_license`, `data_copyright_holder`, `default_data_authorship` | `ProjectLegalSettings`: same names     |
+| License as a free string                                                               | `License`                              |
 
 ## Users and Permissions
+
+### Project Permission Settings
+
+A project admin sets the project permission settings.
+`ProjectPermissionSettings` is separate from `Project`.
+
+`visibility=Visibility.PRIVATE` makes all data of the project private.
+On the server, it is a project-wide default permission.
+It is the approximation of a private project until DSP-API supports private projects.
+See [Permissions](#permissions).
+
+`restricted_view` sets how a file with `FileVisibility.LIMITED_VIEW` is shown.
+`None` keeps the server default, a square of 128 pixels.
+A restricted view without a class with `LIMITED_VIEW`, or in a private project, is valid. It has no effect.
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class RestrictedPercent:
+    percent: int  # 1 to 99
+
+
+@dataclass(frozen=True, kw_only=True)
+class RestrictedSquare:
+    max_pixels: int  # more than 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class Watermark: ...
+
+
+type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectPermissionSettings:
+    visibility: Visibility = Visibility.PUBLIC
+    restricted_view: RestrictedView | None = None
+```
+
+`validate()` checks these rules:
+
+- `RestrictedPercent.percent` is from 1 to 99.
+- `RestrictedSquare.max_pixels` is more than 0.
+
+| JSON project file (`project`)  | Proposed field                                   |
+|--------------------------------|--------------------------------------------------|
+| `default_permissions`          | `ProjectPermissionSettings.visibility`           |
+| Not available                  | `ProjectPermissionSettings.restricted_view`      |
 
 ### User
 
@@ -614,13 +668,13 @@ The levels give these rights:
 
 A visibility applies to one of these targets:
 
-| Target                    | Field                          |
-|---------------------------|--------------------------------|
-| All data of the project   | `Project.visibility`           |
-| A class and its file      | `visibility` of the class      |
-| The file of a class       | `file_visibility` of the class |
-| A property on all classes | `visibility` of the property   |
-| A property on one class   | `Cardinality.visibility`       |
+| Target                    | Field                                  |
+|---------------------------|----------------------------------------|
+| All data of the project   | `ProjectPermissionSettings.visibility` |
+| A class and its file      | `visibility` of the class              |
+| The file of a class       | `file_visibility` of the class         |
+| A property on all classes | `visibility` of the property           |
+| A property on one class   | `Cardinality.visibility`               |
 
 The default value is always valid.
 With the default, the effective level is the most restricted level of the item and its parents.
@@ -631,7 +685,7 @@ An explicit value that is less restricted than its parent is a problem.
 `dsp-vre` checks these rules on the complete input:
 
 - A class with `visibility=PRIVATE` has no `file_visibility`. The private class already makes the file private.
-- If `Project.visibility` is `PRIVATE`, no class has `file_visibility` `PUBLIC` or `LIMITED_VIEW`.
+- If `ProjectPermissionSettings.visibility` is `PRIVATE`, no class has `file_visibility` `PUBLIC` or `LIMITED_VIEW`.
 
 On the server, a visibility is a default object access permission (DOAP).
 The server applies a DOAP only to data that it creates after the DOAP.
@@ -646,8 +700,8 @@ It needs no update of the data model. Its signature is not decided.
 
 | JSON project file (`project`)                      | Proposed field                                                               |
 |----------------------------------------------------|------------------------------------------------------------------------------|
-| `default_permissions: "public"`                    | `Project.visibility = PUBLIC` (default)                                      |
-| `default_permissions: "private"`                   | `Project.visibility = PRIVATE`                                               |
+| `default_permissions: "public"`                    | `ProjectPermissionSettings.visibility = PUBLIC` (default)                    |
+| `default_permissions: "private"`                   | `ProjectPermissionSettings.visibility = PRIVATE`                             |
 | `default_permissions_overrule.private` (class)     | `visibility = PRIVATE` of the class                                          |
 | `default_permissions_overrule.private` (property)  | `visibility = PRIVATE` of the property                                       |
 | `default_permissions_overrule.limited_view: [...]` | `file_visibility = LIMITED_VIEW` of the class                                |

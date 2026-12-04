@@ -37,3 +37,8 @@ def empty_problems(value: str | None, field: str, context: Context | None) -> tu
     if value is None or value.strip():
         return ()
     return (ProblemDetails(detail=EmptyValue(field=field), context=context),)
+
+
+def empty_item_problems(values: tuple[str, ...], field: str, context: Context | None) -> tuple[ProblemDetails, ...]:
+    """One `EmptyValue` for each item of `values` that has only whitespace."""
+    return tuple(problem for value in values for problem in empty_problems(value, field, context))

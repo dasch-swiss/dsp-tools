@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._sequences import to_tuple
+from dsp_vre.project.models.project import Project
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
     from dsp_vre.models.texts import Descriptions
-    from dsp_vre.project.models.project import Project
 
 
 def project(
@@ -22,7 +24,13 @@ def project(
     keywords: Sequence[str] = (),
 ) -> Project:
     """Build a project."""
-    raise NotImplementedError
+    return Project(
+        shortcode=shortcode,
+        shortname=shortname,
+        longname=longname,
+        descriptions=descriptions,
+        keywords=to_tuple(keywords, "keywords"),
+    )
 
 
 def create_project(session: Session, *, project: Project) -> Result:

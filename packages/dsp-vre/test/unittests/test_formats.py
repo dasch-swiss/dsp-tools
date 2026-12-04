@@ -1,6 +1,7 @@
 import pytest
 
 from dsp_vre.models import _formats
+from dsp_vre.models._formats import empty_item_problems
 from dsp_vre.models._formats import empty_problems
 from dsp_vre.models._formats import format_problems
 from dsp_vre.models.contexts import DataModelContext
@@ -86,3 +87,8 @@ def test_group_name_valid(value: str) -> None:
 @pytest.mark.parametrize("value", ["", "a:b", "a/b"])
 def test_group_name_invalid(value: str) -> None:
     assert not _formats.GROUP_NAME.fullmatch(value)
+
+
+def test_empty_item_problems_one_for_each_empty_item() -> None:
+    expected = (ProblemDetails(detail=EmptyValue(field="keywords"), context=CONTEXT),) * 2
+    assert empty_item_problems(("art", "", " "), "keywords", CONTEXT) == expected

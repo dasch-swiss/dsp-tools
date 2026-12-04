@@ -1,0 +1,75 @@
+"""
+The names of classes and properties. A name holds its data model, thus it identifies the item.
+
+A name is the context of the problems of its item, and it refers to the item from other items.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dsp_vre.models import _serialisation
+
+if TYPE_CHECKING:
+    from dsp_vre.models.contexts import Context
+    from dsp_vre.models.problems import ProblemDetails
+
+
+@dataclass(frozen=True, kw_only=True)
+class ClassName:
+    data_model: str
+    name: str
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def to_json(self) -> str:
+        return _serialisation.to_json(self)
+
+    def to_string(self) -> str:
+        """The prefixed name, for example `biblio:Book`."""
+        return f"{self.data_model}:{self.name}"
+
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
+class PropertyName:
+    data_model: str
+    name: str
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def to_json(self) -> str:
+        return _serialisation.to_json(self)
+
+    def to_string(self) -> str:
+        """The prefixed name, for example `biblio:Book`."""
+        return f"{self.data_model}:{self.name}"
+
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
+class DataModelNames:
+    """Names with a bound data model, for example `names("biblio").cls("Book")`."""
+
+    data_model: str
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def cls(self, name: str) -> ClassName:
+        raise NotImplementedError
+
+    def prop(self, name: str) -> PropertyName:
+        raise NotImplementedError

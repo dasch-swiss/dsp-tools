@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._sequences import to_tuple
+from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
+from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
-    from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
     from dsp_vre.models.texts import Comments
@@ -23,7 +25,7 @@ def controlled_vocabulary(
     nodes: Sequence[ControlledVocabularyNode],
 ) -> ControlledVocabulary:
     """Build a controlled vocabulary."""
-    raise NotImplementedError
+    return ControlledVocabulary(name=name, labels=labels, comments=comments, nodes=to_tuple(nodes, "nodes"))
 
 
 def node(
@@ -34,7 +36,7 @@ def node(
     nodes: Sequence[ControlledVocabularyNode] = (),
 ) -> ControlledVocabularyNode:
     """Build a node of a controlled vocabulary."""
-    raise NotImplementedError
+    return ControlledVocabularyNode(name=name, labels=labels, comments=comments, nodes=to_tuple(nodes, "nodes"))
 
 
 def add_controlled_vocabulary(

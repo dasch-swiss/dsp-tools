@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._sequences import to_tuple
+from dsp_vre.project.models.legal_settings import ProjectLegalSettings
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
     from dsp_vre.project.models.legal_settings import License
-    from dsp_vre.project.models.legal_settings import ProjectLegalSettings
 
 
 def settings(
@@ -21,7 +23,12 @@ def settings(
     default_data_authorship: Sequence[str] = (),
 ) -> ProjectLegalSettings:
     """Build the legal settings of a project."""
-    raise NotImplementedError
+    return ProjectLegalSettings(
+        enabled_licenses=to_tuple(enabled_licenses, "enabled_licenses"),
+        data_license=data_license,
+        data_copyright_holder=data_copyright_holder,
+        default_data_authorship=to_tuple(default_data_authorship, "default_data_authorship"),
+    )
 
 
 def set_legal_settings(session: Session, *, shortcode: str, settings: ProjectLegalSettings) -> Result:

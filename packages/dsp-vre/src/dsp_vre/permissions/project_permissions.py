@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
-    from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
     from dsp_vre.permissions.models.project_permission_settings import RestrictedView
 
 
@@ -19,7 +19,7 @@ def settings(
     restricted_view: RestrictedView | None = None,
 ) -> ProjectPermissionSettings:
     """Build the project-wide permissions."""
-    raise NotImplementedError
+    return ProjectPermissionSettings(visibility=visibility, restricted_view=restricted_view)
 
 
 def set_permission_settings(session: Session, *, shortcode: str, settings: ProjectPermissionSettings) -> Result:

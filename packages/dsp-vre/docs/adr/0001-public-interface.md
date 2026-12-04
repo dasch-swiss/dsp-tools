@@ -60,7 +60,7 @@ If the interface is not known, the documentation names the capability, and there
 6. **Results, not exceptions per item.**
    A bulk operation returns a result with the created items and the failures.
 7. **Each domain covers create, read, update and delete.**
-   The names of the operations state the intent, for example `add_data_model` or `set_visibility`.
+   The names of the operations state the intent, for example `add_data_model`.
     - An operation that creates one kind of item fails if the item exists.
     - An aggregate operation, for example `set_up_project`, skips the items that exist.
       Its result reports the skipped items.

@@ -12,7 +12,5 @@ class Operation(Enum):
     ADD_GROUP = auto()
     ADD_MEMBERSHIP = auto()
     ADD_DATA_MODEL = auto()
-    SET_VISIBILITY = auto()
-    SET_FILE_VISIBILITY = auto()
     ADD_VOCABULARY = auto()
     SET_UP_PROJECT = auto()

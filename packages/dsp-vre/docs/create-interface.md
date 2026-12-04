@@ -93,8 +93,7 @@ Each operation needs exactly one right (ADR principle 10).
 | Projects     | `set_legal_settings`                      | Project admin |
 | Permissions  | `set_permission_settings`                 | Project admin |
 | Permissions  | `add_user`, `add_group`, `add_membership` | Project admin |
-| Data Model   | `add_data_model`, `set_visibility`        | Project admin |
-| Data Model   | `set_file_visibility`                     | Project admin |
+| Data Model   | `add_data_model`                          | Project admin |
 | Vocabularies | `add_vocabulary`                          | Project admin |
 
 Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
@@ -780,9 +779,6 @@ A file is a value of the resource, and Sipi uses only the permissions of the fil
 Thus, for a private class, `dsp-vre` also creates a DOAP for the file value.
 The user does not see this DOAP.
 
-`set_visibility` sets the visibility of an item in an existing data model.
-It needs no update of the data model. Its signature is not decided.
-
 | JSON project file (`project`)                      | Proposed field                                                               |
 |----------------------------------------------------|------------------------------------------------------------------------------|
 | `default_permissions: "public"`                    | `ProjectPermissionSettings.visibility = PUBLIC` (default)                    |
@@ -841,11 +837,10 @@ The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 6. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
 7. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-8. `set_visibility` and `set_file_visibility` are separate, because `Visibility` and `FileVisibility` are different types.
-9. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
-10. Two ways build a cardinality and a reference:
-    `cardinalities.cardinality(...)` and `cardinalities.one(...)`, `refs.class_ref(...)` and `refs("biblio").cls(...)`.
-11. Several checks can report problems of one object. In the validation example, `Book` gets two `Problem` objects.
+8. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
+9. Two ways build a cardinality and a reference:
+   `cardinalities.cardinality(...)` and `cardinalities.one(...)`, `refs.class_ref(...)` and `refs("biblio").cls(...)`.
+10. Several checks can report problems of one object. In the validation example, `Book` gets two `Problem` objects.
     Does `DataModel.validate()` merge them into one `Problem` for each object?
 
 ## Not Supported

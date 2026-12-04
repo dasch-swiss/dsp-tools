@@ -60,6 +60,12 @@ The checks have three steps:
 3. Each action checks the complete input. For this, it gets the existing data models of the project from the server.
    This check also finds the references that do not resolve.
 
+`__post_init__` lists all fields with a wrong type in one `TypeError`. A `bool` is not an `int`.
+
+`validate()` of an object includes the problems of its texts, its own name, its external mappings and its restricted view.
+It does not check the references to other items, for example `project_super_classes` or the cardinalities.
+The check on the complete input reports a reference that does not resolve.
+
 If there are problems, the action returns `Failure` with all problems and writes nothing.
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
 Runtime conditions are also a `Failure`, for example bad credentials or a rejection by the server (ADR principle 11).
@@ -115,6 +121,25 @@ The problems are always a flat tuple. No `ProblemDetails` contains other problem
 `sort_problems()` sorts them by the context, then by the detail.
 The contexts sort first by their kind, in the order of the set-up, then by their fields.
 A problem without context comes first.
+
+### Formats
+
+`validate()` checks the formats of the JSON project file of `dsp-tools`.
+`InvalidFormat(field, value)` reports a value that does not match its pattern.
+`EmptyValue(field)` reports a string with only whitespace. A `None` is not empty.
+
+| Field                                                                   | Rule                                              | Problem            |
+|-------------------------------------------------------------------------|---------------------------------------------------|--------------------|
+| `data_model` and `name` of `ClassName` and `PropertyName`               | NCName: `[a-zA-Z_][\w.-]*`                        | `InvalidFormat`    |
+| `DataModel.name`, `Project.shortname`                                   | NCName                                            | `InvalidFormat`    |
+| `Project.shortcode`                                                     | 4 hexadecimal digits in upper case                | `InvalidShortcode` |
+| `User.username`                                                         | 3 to 50 characters of `[a-zA-Z0-9._-]`, see below | `InvalidFormat`    |
+| `User.email`                                                            | The email pattern of the JSON project file        | `InvalidFormat`    |
+| `ExternalIri.iri`                                                       | Starts with `http://` or `https://`               | `InvalidFormat`    |
+| `Group.name`                                                            | `[-\w .]+`                                        | `InvalidFormat`    |
+| Other strings, for example `DataModel.label` or each `Project.keywords` | Not empty                                         | `EmptyValue`       |
+
+A username does not start or end with `.`, `_` or `-`, and does not have two of them in sequence.
 
 ## Operations
 
@@ -397,6 +422,8 @@ legal.settings(
 
 The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
 `set_legal_settings` then enables the licenses in `enabled_licenses`.
+`validate()` reports `DataLicenseNotEnabled` if `data_license` is not in `enabled_licenses`.
+If `enabled_licenses` is empty, the server enables its recommended licenses. Thus, `validate()` does not check it.
 The server accepts only a `data_copyright_holder` that is in the allowed copyright holders of the project.
 Thus, `set_legal_settings` adds it to the allowed copyright holders first.
 
@@ -500,6 +527,7 @@ class Group:
 ### Project Membership
 
 `ProjectMembership` connects a user to the project.
+`validate()` reports a group that occurs more than once as `DuplicateName`.
 It sets the project role of the user and the custom groups of the user.
 A user has one project role in a project.
 It is separate from `User`, because a user can exist before the project and be a member of many projects.
@@ -946,6 +974,10 @@ colours = controlled_vocabularies.controlled_vocabulary(
 )
 ```
 
+`validate()` of a vocabulary includes the problems of all nodes in the tree.
+It reports one `DuplicateName` for each node name that occurs more than once in the tree.
+A node name must also be unique in the project. The check on the complete input checks this rule.
+
 DSP-API requires comments on a controlled vocabulary, but not on a node.
 The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must supply comments if the file has none.
 
@@ -1045,18 +1077,10 @@ Thus, a reference to a data model that is already on the server also resolves.
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
 ```python
-# check_tuple_of() also checks each item with check_type()
-def check_type(value: object, expected: type | tuple[type, ...], field: str) -> None:
-    if not isinstance(value, expected):
-        types = expected if isinstance(expected, tuple) else (expected,)
-        names = " or ".join(t.__name__ for t in types)
-        raise TypeError(f"{field} must be {names}, not {type(value).__name__}: {value!r}")
-
-
 # classes.py: the factory builds the name, accepts any sequence and stores a tuple
 def plain(*, data_model: str, name: str, labels: Labels, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
     class_name = ClassName(data_model=data_model, name=name)
-    return PlainClass(name=class_name, labels=labels, cardinalities=to_tuple(cardinalities))
+    return PlainClass(name=class_name, labels=labels, cardinalities=to_tuple(cardinalities, "cardinalities"))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1066,10 +1090,13 @@ class PlainClass:
     cardinalities: tuple[Cardinality, ...] = ()
 
     def __post_init__(self) -> None:
-        # a wrong Python type is a bug of the caller: raise at once, with the field and the value
-        check_type(self.name, ClassName, "PlainClass.name")
-        check_type(self.labels, Labels, "PlainClass.labels")
-        check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
+        # a wrong Python type is a bug of the caller: raise at once, with all wrong fields in one TypeError
+        errors = [
+            type_error(self.name, ClassName, "name"),
+            type_error(self.labels, Labels, "labels"),
+            tuple_type_error(self.cardinalities, Cardinality, "cardinalities"),
+        ]
+        raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
         return self.name
@@ -1077,9 +1104,8 @@ class PlainClass:
     def validate(self) -> tuple[ProblemDetails, ...]:
         # the types are correct here. The name holds the data model, thus the context is complete
         context = self.as_context()
-        cardinality_problems = tuple(p for c in self.cardinalities for p in c.validate(parent=context))
         duplicate_problems = _duplicate_cardinalities(self.cardinalities, context)
-        return self.labels.validate(parent=context) + cardinality_problems + duplicate_problems
+        return self.name.validate(context) + self.labels.validate(context) + duplicate_problems
 
 
 def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName) -> tuple[ProblemDetails, ...]:
@@ -1107,7 +1133,8 @@ def _unknown_properties(
 
 # A wrong type raises when the object is built
 classes.plain(data_model="biblio", name=1, labels=Labels(en="Book"))
-# TypeError: ClassName.name must be str, not int: 1
+# TypeError: ClassName has fields with a wrong type:
+# - name expects str, got 1
 
 # All domain problems are a flat tuple, one ProblemDetails for each issue
 book = classes.plain(

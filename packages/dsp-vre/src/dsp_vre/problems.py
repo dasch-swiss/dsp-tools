@@ -1,13 +1,12 @@
-"""Problems of the input or of the server. One `Problem` holds all problems of one object."""
+"""Problems of the input or of the server. One `Problem` holds one issue of one object."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from enum import auto
 
-from dsp_vre.refs import CardinalityRef
-from dsp_vre.refs import ClassRef
 from dsp_vre.refs import PropertyRef
 from dsp_vre.refs import VocabularyRef
 
@@ -105,17 +104,21 @@ class DataModelInfo:
 
 @dataclass(frozen=True, kw_only=True)
 class ClassInfo:
-    class_ref: ClassRef
+    name: str
+    data_model: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
 class PropertyInfo:
-    property_ref: PropertyRef
+    name: str
+    data_model: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
 class CardinalityInfo:
-    cardinality_ref: CardinalityRef
+    class_name: str
+    property_ref: PropertyRef
+    data_model: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -125,11 +128,12 @@ class VocabularyInfo:
 
 @dataclass(frozen=True, kw_only=True)
 class VocabularyNodeInfo:
-    vocabulary_ref: VocabularyRef
     name: str
+    vocabulary_ref: VocabularyRef | None = None
 
 
-# Identifies the object with problems. A new kind of object is a new variant.
+# Identifies the object with a problem. A new kind of object is a new variant.
+# A nested object does not know its parent: the field of the parent is `None`, and the parent fills it.
 type ObjectInfo = (
     ServerInfo
     | ProjectInfo
@@ -148,15 +152,15 @@ type ObjectInfo = (
 
 
 @dataclass(frozen=True, kw_only=True)
-class ProblemDetail:
+class Problem:
+    """One issue of one object. An object with several issues has several `Problem` objects."""
+
+    erroneous_object_info: ObjectInfo
     problem_type: ProblemType
     message: str
     field: str | None = None
 
 
-@dataclass(frozen=True, kw_only=True)
-class Problem:
-    """All problems of one object, for example several problems of its cardinalities."""
-
-    erroneous_object_info: ObjectInfo
-    details: tuple[ProblemDetail, ...]
+def sort_problems(problems: Sequence[Problem]) -> tuple[Problem, ...]:
+    """Sort by location (project, data model, class, property or cardinality), then by problem type."""
+    raise NotImplementedError

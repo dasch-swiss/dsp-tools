@@ -60,26 +60,28 @@ If there are problems, the action returns `Failure` with all problems and writes
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
 Runtime conditions are also a `Failure`, for example bad credentials or a rejection by the server (ADR principle 11).
 
-One `Problem` holds all problems of one object, for example several problems of its cardinalities:
+One `Problem` holds one issue of one object. An object with several issues has several `Problem` objects:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
-class ProblemDetail:
+class Problem:
+    erroneous_object_info: ObjectInfo
     problem_type: ProblemType
     message: str
     field: str | None = None
-
-
-@dataclass(frozen=True, kw_only=True)
-class Problem:
-    erroneous_object_info: ObjectInfo
-    details: tuple[ProblemDetail, ...]
 ```
+
+The problems are always a flat tuple. No `Problem` contains other problems.
+`validate()` returns the problems in no fixed order.
+`sort_problems()` sorts them by location (project, data model, class, property or cardinality), then by problem type.
 
 `ProblemType` is a union of one enum for each domain:
 `ServerProblem`, `TextProblem`, `ProjectProblem`, `PermissionProblem`, `DataModelProblem` and `VocabularyProblem`.
-`ObjectInfo` is a union of one dataclass for each kind of object, for example `ClassInfo(class_ref=...)`.
+`ObjectInfo` is a union of one dataclass for each kind of object, for example `ClassInfo(name="Book")`.
 A new kind of object is a new variant.
+A nested object does not know its parent, for example `PlainClass` does not know its data model.
+Thus, the field of the parent is optional, for example `ClassInfo.data_model`.
+`validate()` of the parent fills it with `dataclasses.replace()`.
 
 ## Operations
 
@@ -826,23 +828,18 @@ class VocabularyNode:
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `validate()` of a nested object cannot fill its `ObjectInfo`.
-   `PlainClass.validate()` does not know its data model, thus it cannot build `ClassRef` for `ClassInfo`.
-   `ProjectPermissionSettings.validate()` does not know the shortcode, thus `shortcode` of its info is optional.
-2. `Labels`, `Comments` and `Descriptions` belong to no domain. The stubs add the enum `TextProblem` for them.
-3. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
+1. `Labels`, `Comments` and `Descriptions` belong to no domain. The stubs add the enum `TextProblem` for them.
+2. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
    A rename to `property_ref` removes it.
-4. `add_user` has no shortcode, because a user exists without a project.
+3. `add_user` has no shortcode, because a user exists without a project.
    But the right "project admin" applies to one project. Which project gives the right?
-5. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
-6. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+4. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
+5. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
-7. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-8. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
-9. Two ways build a cardinality and a reference:
+6. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+7. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
+8. Two ways build a cardinality and a reference:
    `cardinalities.cardinality(...)` and `cardinalities.one(...)`, `refs.class_ref(...)` and `refs("biblio").cls(...)`.
-10. Several checks can report problems of one object. In the validation example, `Book` gets two `Problem` objects.
-    Does `DataModel.validate()` merge them into one `Problem` for each object?
 
 ## Not Supported
 
@@ -953,19 +950,18 @@ class PlainClass:
         check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
     def validate(self) -> tuple[Problem, ...]:
-        # the types are correct here. _label_details() has the same checks as Labels.validate()
-        details = _label_details(self.labels) + _duplicate_cardinalities(self.cardinalities)
-        if not details:
-            return ()
-        info = ClassInfo(class_ref=ClassRef(data_model=..., name=self.name))  # open question 1
-        return (Problem(erroneous_object_info=info, details=details),)
+        # the types are correct here. _label_problems() has the same checks as Labels.validate()
+        # the class does not know its data model: DataModel.validate() fills ClassInfo.data_model
+        info = ClassInfo(name=self.name)
+        return _label_problems(self.labels, info) + _duplicate_cardinalities(self.cardinalities, info)
 
 
-def _duplicate_cardinalities(cards: tuple[Cardinality, ...]) -> tuple[ProblemDetail, ...]:
+def _duplicate_cardinalities(cards: tuple[Cardinality, ...], info: ClassInfo) -> tuple[Problem, ...]:
     names = [c.property.name for c in cards]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     return tuple(
-        ProblemDetail(
+        Problem(
+            erroneous_object_info=info,
             problem_type=DataModelProblem.DUPLICATE_CARDINALITY,
             message=f"Property {n!r} has more than one cardinality.",
             field="cardinalities",
@@ -982,38 +978,39 @@ class DataModel:
     properties: tuple[Property, ...] = ()
 
     def validate(self) -> tuple[Problem, ...]:
-        class_problems = tuple(p for cls in self.classes for p in cls.validate())
+        class_problems = tuple(self._fill_data_model(p) for cls in self.classes for p in cls.validate())
         return class_problems + self._unknown_properties()
+
+    def _fill_data_model(self, problem: Problem) -> Problem:
+        info = replace(problem.erroneous_object_info, data_model=self.name)
+        return replace(problem, erroneous_object_info=info)
 
     def _unknown_properties(self) -> tuple[Problem, ...]:
         known = {p.name for p in self.properties}
-        problems = []
-        for cls in self.classes:
-            details = tuple(
-                ProblemDetail(
-                    problem_type=DataModelProblem.UNRESOLVED_REFERENCE,
-                    message=f"Property {c.property.name!r} is not in the data model.",
-                    field="cardinalities",
-                )
-                for c in cls.cardinalities
-                # a reference to another data model is checked on the complete input
-                if c.property.data_model == self.name and c.property.name not in known
+        return tuple(
+            Problem(
+                erroneous_object_info=ClassInfo(name=cls.name, data_model=self.name),
+                problem_type=DataModelProblem.UNRESOLVED_REFERENCE,
+                message=f"Property {c.property.name!r} is not in the data model.",
+                field="cardinalities",
             )
-            if details:
-                info = ClassInfo(class_ref=ClassRef(data_model=self.name, name=cls.name))
-                problems.append(Problem(erroneous_object_info=info, details=details))
-        return tuple(problems)
+            for cls in self.classes
+            for c in cls.cardinalities
+            # a reference to another data model is checked on the complete input
+            if c.property.data_model == self.name and c.property.name not in known
+        )
 
 
 # A wrong type raises when the object is built
 classes.plain(name=1, labels=Labels(en="Book"))
 # TypeError: PlainClass.name must be str, not int: 1
 
-# One call returns all domain problems, one Problem for each object
+# One call returns all domain problems as a flat tuple, one Problem for each issue
 book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
-DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)).validate()
-# (Problem(erroneous_object_info=ClassInfo(...Book...),
-#          details=(ProblemDetail(problem_type=TextProblem.MISSING_LANGUAGE, field="labels", ...),)),
-#  Problem(erroneous_object_info=ClassInfo(...Book...),
-#          details=(ProblemDetail(problem_type=DataModelProblem.UNRESOLVED_REFERENCE, field="cardinalities", ...),)))
+problems = DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)).validate()
+sort_problems(problems)
+# (Problem(erroneous_object_info=ClassInfo(name="Book", data_model="biblio"),
+#          problem_type=TextProblem.MISSING_LANGUAGE, field="labels", ...),
+#  Problem(erroneous_object_info=ClassInfo(name="Book", data_model="biblio"),
+#          problem_type=DataModelProblem.UNRESOLVED_REFERENCE, field="cardinalities", ...))
 ```

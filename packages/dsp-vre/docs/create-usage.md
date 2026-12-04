@@ -9,15 +9,9 @@ It starts with the Python objects that the parsing gives.
 
 ## Decisions for This Sketch
 
-- `set_up_project()` blocks until it is done. It reports the progress through the callback `on_progress`.
-- A progress event says when a step starts, when an item is done, and when a step ends.
-  It does not name the item.
-- `dsp-vre` has no resume. A second run of `create` skips the items that exist, thus it continues an interrupted run.
-- If the user presses Ctrl-C, `KeyboardInterrupt` goes through `set_up_project()` to `dsp-tools`.
-  The result does not report the items that the stopped run created. The next run skips them.
-- `--exit-if-exists` becomes `fail_if_project_exists=True`.
+- `--exit-if-exists` becomes `fail_if_project_exists=True`. An existing project gives the exit code `3`, as today.
 - `dsp-tools` prints the problems as one flat list, sorted by `sort_problems()`.
-- The sketch shows two cases: the happy path, and invalid input.
+- The sketch shows three cases: the happy path, invalid input, and a project that exists.
 
 ## The Flow
 
@@ -52,34 +46,38 @@ project = projects.project(shortcode="0854", shortname="daschland", longname="Da
 
 ## The Command
 
-`create()` in `dsp-tools` returns `True` if the command succeeded. The CLI converts it to the exit code.
+`create()` in `dsp-tools` returns the exit code. The CLI gives it to `sys.exit()`.
 
 ```python
-def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -> bool:
+EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
+
+
+def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -> int:
     parsed = parse_project_file(project_file)  # gives the dsp-vre objects, not in this sketch
 
     match connect(server=creds.server, email=creds.user, password=creds.password):
         case Failure(problems=problems):
             _print_problems("Cannot log in.", problems)
-            return False
+            return 1
         case Connected(session=session):
             pass
 
-    result = set_up_project(
-        session,
-        project=parsed.project,
-        legal_settings=parsed.legal_settings,
-        permission_settings=parsed.permission_settings,
-        controlled_vocabularies=parsed.controlled_vocabularies,
-        data_models=parsed.data_models,
-        classes=parsed.classes,
-        properties=parsed.properties,
-        groups=parsed.groups,
-        users=parsed.users,
-        memberships=parsed.memberships,
-        fail_if_project_exists=exit_if_exists,
-        on_progress=_progress_bars(),
-    )
+    with _progress_bars() as on_progress:
+        result = set_up_project(
+            session,
+            project=parsed.project,
+            legal_settings=parsed.legal_settings,
+            permission_settings=parsed.permission_settings,
+            controlled_vocabularies=parsed.controlled_vocabularies,
+            data_models=parsed.data_models,
+            classes=parsed.classes,
+            properties=parsed.properties,
+            groups=parsed.groups,
+            users=parsed.users,
+            memberships=parsed.memberships,
+            fail_if_project_exists=exit_if_exists,
+            on_progress=on_progress,
+        )
     return _report(result)
 ```
 
@@ -88,14 +86,16 @@ def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -
 `dsp-vre` calls `on_progress` with one of three events:
 
 - `StepStarted(step, total)` before the first item of a step.
-- `ItemDone(step, done, total)` after each item.
+- `ItemDone(step, done, total)` after each item. An item that exists on the server also counts as done.
 - `StepFinished(step)` after the last item.
 
 `dsp-tools` shows one `tqdm` bar for each step.
-The callback must remember the bars between calls. A closure holds them:
+The callback must remember the bars between calls. A closure holds them.
+A context manager closes the open bars if the user presses Ctrl-C:
 
 ```python
-def _progress_bars() -> Callable[[ProgressEvent], None]:
+@contextmanager
+def _progress_bars() -> Iterator[Callable[[ProgressEvent], None]]:
     bars: dict[ProgressStep, tqdm] = {}
 
     def on_progress(event: ProgressEvent) -> None:
@@ -108,7 +108,11 @@ def _progress_bars() -> Callable[[ProgressEvent], None]:
             case StepFinished(step=step):
                 bars.pop(step).close()
 
-    return on_progress
+    try:
+        yield on_progress
+    finally:
+        for bar in bars.values():
+            bar.close()
 
 
 _STEP_NAMES = {
@@ -122,27 +126,32 @@ _STEP_NAMES = {
 ```
 
 `ProgressStep` is an enum, thus `dsp-tools` chooses the text of each step.
+`VALIDATION` has one item: the complete input.
 A step with no items in the input sends no events.
 
 ## The Result
 
 `set_up_project()` returns `Success`, `PartialSuccess` or `Failure`.
-`match` checks that `dsp-tools` handles each variant:
+`match` checks that `dsp-tools` handles each variant.
+A `Failure` with only `AlreadyExists` on the project comes from `fail_if_project_exists=True`:
 
 ```python
-def _report(result: Success | PartialSuccess | Failure) -> bool:
+def _report(result: Success | PartialSuccess | Failure) -> int:
     match result:
         case Success(created=created, skipped=skipped):
             _print_items(created, skipped)
             print("The project is set up.")
-            return True
+            return 0
         case PartialSuccess(created=created, skipped=skipped, failed=failed):
             _print_items(created, skipped)
             _print_problems("Some items were not created.", failed)
-            return False
+            return 1
+        case Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=ProjectContext()),) as problems):
+            _print_problems("The project exists. Nothing was written to the server.", problems)
+            return EXIT_CODE_PROJECT_ALREADY_EXISTS
         case Failure(problems=problems):
-            _print_problems("The input has problems. Nothing was written to the server.", problems)
-            return False
+            _print_problems("Nothing was written to the server.", problems)
+            return 1
 
 
 def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
@@ -153,13 +162,17 @@ def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
 
 
 def _print_items(created: tuple[CreatedItem, ...], skipped: tuple[SkippedItem, ...]) -> None:
-    print(f"Created {len(created)} items. Skipped {len(skipped)} items that exist on the server.")
+    print(f"Items created: {len(created)}. Items skipped because they exist on the server: {len(skipped)}.")
     for item in skipped:
-        match item.part:
-            case WholeItem():
-                print(f"    - {item.context.to_string()} exists")
-            case PropertyName() as prop:
-                print(f"    - {item.context.to_string()}: the cardinality of {prop.to_string()} exists")
+        print(f"    - {_describe(item.context, item.part)}")
+
+
+def _describe(context: Context, part: WholeItem | PropertyName) -> str:
+    match part:
+        case WholeItem():
+            return context.to_string()
+        case PropertyName() as prop:
+            return f"{context.to_string()}: the cardinality of {prop.to_string()}"
 ```
 
 ## Case 1: Happy Path
@@ -172,7 +185,7 @@ project                  100%|██████████| 1/1
 data models              100%|██████████| 1/1
 properties               100%|██████████| 2/2
 classes                  100%|██████████| 1/1
-Created 5 items. Skipped 0 items that exist on the server.
+Items created: 5. Items skipped because they exist on the server: 0.
 The project is set up.
 ```
 
@@ -185,18 +198,22 @@ The second run shows:
 
 ```text
 validation               100%|██████████| 1/1
+project                  100%|██████████| 1/1
+data models              100%|██████████| 1/1
+properties               100%|██████████| 2/2
 classes                  100%|██████████| 1/1
-Created 1 items. Skipped 5 items that exist on the server.
-    - shortcode='0854' exists
-    - data_model='biblio' exists
-    - biblio:note exists
-    - biblio:title exists
-    - biblio:Book: the cardinality of biblio:title exists
+Items created: 1. Items skipped because they exist on the server: 5.
+    - shortcode='0854'
+    - data_model='biblio'
+    - biblio:title
+    - biblio:note
+    - biblio:Book: the cardinality of biblio:title
 The project is set up.
 ```
 
-`biblio:Book` is not complete on the server, thus its skipped item names only the cardinality that exists.
-The created item is `biblio:Book`, because the cardinality of `note` that the run adds reports its class.
+The skipped items are in the order of the writes.
+`biblio:Book` exists, thus the run adds only the cardinality of `note`.
+The result reports it as `CreatedItem(context=ClassName(...Book), part=PropertyName(...note), iri=...)`.
 
 ## Case 2: Invalid Input
 
@@ -206,11 +223,24 @@ The project shortcode is `85`.
 
 ```text
 validation               100%|██████████| 1/1
-The input has problems. Nothing was written to the server.
+Nothing was written to the server.
     - shortcode='85': The shortcode '85' is not valid.
     - biblio:Book: The labels have no language.
     - biblio:Book: The reference to 'biblio:author' does not resolve.
 ```
 
 The exit code is `1`.
-The order comes from `sort_problems()`: first by the context, then by the detail.
+The order comes from `sort_problems()`: first by the kind of context, in the order of the set-up.
+Thus, the project comes before the class. Then the problems sort by the fields of the context, and by the detail.
+
+## Case 3: The Project Exists
+
+The user gives `--exit-if-exists`, and the project `0854` exists on the server. The console shows:
+
+```text
+validation               100%|██████████| 1/1
+The project exists. Nothing was written to the server.
+    - shortcode='0854': The item already exists on the server.
+```
+
+The exit code is `3`.

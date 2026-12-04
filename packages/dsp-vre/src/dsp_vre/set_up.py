@@ -45,6 +45,7 @@ def set_up_project(  # noqa: PLR0913  # one parameter for each part of the proje
 
     `fail_if_project_exists=True` returns a `Failure` with `AlreadyExists` if the project exists, and writes nothing.
     `on_progress` gets a `StepStarted`, an `ItemDone` for each item, and a `StepFinished` for each step.
+    An item that exists counts as done. A step with no items in the input sends no events.
 
     Validates the complete input against the existing data models of the project on the server first.
     `dry_run=True` only validates and writes nothing.

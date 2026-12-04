@@ -113,6 +113,8 @@ It builds `LegalSettingsContext`, `PermissionSettingsContext` or `MembershipCont
 
 The problems are always a flat tuple. No `ProblemDetails` contains other problems.
 `sort_problems()` sorts them by the context, then by the detail.
+The contexts sort first by their kind, in the order of the set-up, then by their fields.
+A problem without context comes first.
 
 ## Operations
 
@@ -162,6 +164,8 @@ result = set_up_project(
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
 The steps are a `ProgressStep` enum, in the order of the set-up: `VALIDATION`, `PROJECT`, `SETTINGS`, and so on.
+`VALIDATION` has one item: the complete input. An item that exists counts as done.
+A step with no items in the input sends no events.
 
 ```python
 type ProgressEvent = StepStarted | ItemDone | StepFinished
@@ -195,11 +199,18 @@ Failure(problems: tuple[ProblemDetails, ...])
 ```
 
 `CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
-`SkippedItem.part` says which part of the item exists on the server:
+Their `part` says which part of the item the run created, or which part exists on the server:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
 class WholeItem: ...
+
+
+@dataclass(frozen=True, kw_only=True)
+class CreatedItem:
+    context: Context
+    part: WholeItem | PropertyName  # PropertyName: a cardinality added to a class that exists
+    iri: str  # for a cardinality: the IRI of its class
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -212,7 +223,8 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=WholeItem(
 SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=PropertyName(data_model="biblio", name="title"))
 ```
 
-A created class reports the class only, not each of its cardinalities.
+A created class is one `CreatedItem` with `part=WholeItem()`, not one item for each of its cardinalities.
+The result lists the items in the order of the writes.
 
 An operation has no resume. A second run of `set_up_project()` skips the items that exist,
 thus it continues an interrupted run. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.

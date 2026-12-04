@@ -14,14 +14,23 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class CreatedItem:
-    context: Context
-    iri: str
+class WholeItem:
+    """The complete item of a `CreatedItem` or a `SkippedItem`, not one part of it."""
 
 
 @dataclass(frozen=True, kw_only=True)
-class WholeItem:
-    """The complete item of a `SkippedItem`, not one part of it."""
+class CreatedItem:
+    """
+    An item that the run wrote to the server.
+
+    `part` is `WholeItem()` if the run created the complete item.
+    For a class that exists, it is the property of a cardinality that the run added.
+    `iri` is the IRI of the item, for a cardinality the IRI of its class.
+    """
+
+    context: Context
+    part: WholeItem | PropertyName
+    iri: str
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -38,7 +47,11 @@ class SkippedItem:
 
 
 class ProgressStep(Enum):
-    """The steps of `set_up_project()`, in their order."""
+    """
+    The steps of `set_up_project()`, in their order.
+
+    `VALIDATION` has one item: the complete input.
+    """
 
     VALIDATION = auto()
     PROJECT = auto()

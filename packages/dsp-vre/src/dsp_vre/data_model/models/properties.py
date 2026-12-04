@@ -6,13 +6,11 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.models.contexts import DataModelContext
-    from dsp_vre.models.contexts import PropertyContext
+    from dsp_vre.models.names import ClassName
+    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.problems import ProblemDetails
-    from dsp_vre.models.refs import ClassRef
     from dsp_vre.models.refs import ControlledVocabularyRef
     from dsp_vre.models.refs import ExternalIri
-    from dsp_vre.models.refs import PropertyRef
     from dsp_vre.models.texts import Comments
     from dsp_vre.models.texts import Labels
 
@@ -21,11 +19,11 @@ if TYPE_CHECKING:
 class BooleanProperty:
     """A property for a yes or no value."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -33,11 +31,11 @@ class BooleanProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -45,11 +43,11 @@ class BooleanProperty:
 class ColorProperty:
     """A property for a color."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -57,11 +55,11 @@ class ColorProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -69,11 +67,11 @@ class ColorProperty:
 class CommentProperty:
     """A property for a comment."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -81,11 +79,11 @@ class CommentProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -93,11 +91,11 @@ class CommentProperty:
 class ControlledVocabularyProperty:
     """A property for a node of a controlled vocabulary."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
     controlled_vocabulary: ControlledVocabularyRef
@@ -106,11 +104,11 @@ class ControlledVocabularyProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -118,11 +116,11 @@ class ControlledVocabularyProperty:
 class DateProperty:
     """A property for a date."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -130,11 +128,11 @@ class DateProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -142,11 +140,11 @@ class DateProperty:
 class DecimalProperty:
     """A property for a decimal number."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -154,11 +152,11 @@ class DecimalProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -166,11 +164,11 @@ class DecimalProperty:
 class GeolocationProperty:
     """A property for a geolocation."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -178,11 +176,11 @@ class GeolocationProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -190,11 +188,11 @@ class GeolocationProperty:
 class GeonameProperty:
     """A property for a place from GeoNames."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -202,11 +200,11 @@ class GeonameProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -214,11 +212,11 @@ class GeonameProperty:
 class IntegerProperty:
     """A property for an integer."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -226,11 +224,11 @@ class IntegerProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -238,24 +236,24 @@ class IntegerProperty:
 class LinkProperty:
     """A property for a link to a resource. `target_restriction=None` allows any resource."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
-    target_restriction: ClassRef | None = None
+    target_restriction: ClassName | None = None
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -263,24 +261,24 @@ class LinkProperty:
 class LinkToClassWithFileProperty:
     """A property for a link to a resource with a file. `target_restriction=None` allows any resource with a file."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
-    target_restriction: ClassRef | None = None
+    target_restriction: ClassName | None = None
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -288,11 +286,11 @@ class LinkToClassWithFileProperty:
 class RegionPreviewProperty:
     """A property for the preview of a region."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -300,11 +298,11 @@ class RegionPreviewProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -312,11 +310,11 @@ class RegionPreviewProperty:
 class TextFormattedProperty:
     """A property for a formatted text."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -324,11 +322,11 @@ class TextFormattedProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -336,11 +334,11 @@ class TextFormattedProperty:
 class TextMultiLineProperty:
     """A property for a text with many lines."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -348,11 +346,11 @@ class TextMultiLineProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -360,11 +358,11 @@ class TextMultiLineProperty:
 class TextOneLineProperty:
     """A property for a text in one line."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -372,11 +370,11 @@ class TextOneLineProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -384,11 +382,11 @@ class TextOneLineProperty:
 class TimeProperty:
     """A property for a time stamp."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -396,11 +394,11 @@ class TimeProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -408,11 +406,11 @@ class TimeProperty:
 class UriProperty:
     """A property for a URI."""
 
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -420,11 +418,11 @@ class UriProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PropertyContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

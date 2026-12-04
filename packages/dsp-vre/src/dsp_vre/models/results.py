@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
+    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -17,10 +18,21 @@ class CreatedItem:
 
 
 @dataclass(frozen=True, kw_only=True)
+class WholeItem:
+    """The complete item of a `SkippedItem`, not one part of it."""
+
+
+@dataclass(frozen=True, kw_only=True)
 class SkippedItem:
-    """An item that exists on the server."""
+    """
+    An item that exists on the server.
+
+    `part` is `WholeItem()` if the complete item exists.
+    For a class, it is the property of a cardinality that exists on the class.
+    """
 
     context: Context
+    part: WholeItem | PropertyName
 
 
 @dataclass(frozen=True, kw_only=True)

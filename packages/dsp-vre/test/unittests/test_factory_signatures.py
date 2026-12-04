@@ -1,10 +1,17 @@
-"""Each factory has one keyword-only parameter for each field of its dataclass, with the same default."""
+"""
+Each factory has one keyword-only parameter for each field of its dataclass, with the same default.
+
+A class or a property is the exception: the factory builds the field `name` from `data_model` and `name`.
+"""
 
 import dataclasses
 import importlib
 import inspect
 
 import pytest
+
+# the factories of these dataclass modules take `data_model` and `name` for the field `name`
+NAME_FROM_DATA_MODEL = {"data_model.models.classes", "data_model.models.properties"}
 
 # factory module, factory, dataclass module, dataclass
 FACTORIES = [
@@ -47,9 +54,8 @@ FACTORIES = [
     ("permissions.users", "user", "permissions.models.users", "User"),
     ("project.legal", "settings", "project.models.legal_settings", "ProjectLegalSettings"),
     ("project.projects", "project", "project.models.project", "Project"),
-    ("refs", "class_ref", "models.refs", "ClassRef"),
-    ("refs", "property_ref", "models.refs", "PropertyRef"),
-    ("refs", "cardinality_ref", "models.refs", "CardinalityRef"),
+    ("names", "class_name", "models.names", "ClassName"),
+    ("names", "property_name", "models.names", "PropertyName"),
     ("refs", "controlled_vocabulary_ref", "models.refs", "ControlledVocabularyRef"),
     ("refs", "external_iri", "models.refs", "ExternalIri"),
     ("texts", "labels", "models.texts", "Labels"),
@@ -83,7 +89,10 @@ def test_factory_parameters_match_dataclass_fields(
     factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
 ) -> None:
     signature, cls = _load(factory_module, factory, dataclass_module, dataclass_name)
-    assert set(signature.parameters) == {f.name for f in dataclasses.fields(cls)}
+    expected = {f.name for f in dataclasses.fields(cls)}
+    if dataclass_module in NAME_FROM_DATA_MODEL:
+        expected.add("data_model")
+    assert set(signature.parameters) == expected
     assert all(p.kind == inspect.Parameter.KEYWORD_ONLY for p in signature.parameters.values())
 
 

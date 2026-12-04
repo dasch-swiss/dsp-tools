@@ -7,10 +7,8 @@ from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.data_model.models.cardinality import Cardinality
-    from dsp_vre.models.contexts import ClassContext
-    from dsp_vre.models.contexts import DataModelContext
+    from dsp_vre.models.names import ClassName
     from dsp_vre.models.problems import ProblemDetails
-    from dsp_vre.models.refs import ClassRef
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
     from dsp_vre.models.texts import Labels
@@ -21,10 +19,10 @@ if TYPE_CHECKING:
 class AudioClass:
     """A class of the data model. On the server, a sub-class of `AudioRepresentation`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -34,11 +32,11 @@ class AudioClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -46,10 +44,10 @@ class AudioClass:
 class CompressedArchiveClass:
     """A class of the data model. On the server, a sub-class of `ArchiveRepresentation`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -59,11 +57,11 @@ class CompressedArchiveClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -71,10 +69,10 @@ class CompressedArchiveClass:
 class DocumentClass:
     """A class of the data model. On the server, a sub-class of `DocumentRepresentation`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -84,11 +82,11 @@ class DocumentClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -96,25 +94,25 @@ class DocumentClass:
 class ImageClass:
     """A class of the data model. On the server, a sub-class of `StillImageRepresentation`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
     file_visibility: FileVisibility | None = None
-    part_of: ClassRef | None = None
+    part_of: ClassName | None = None
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -122,10 +120,10 @@ class ImageClass:
 class PlainClass:
     """A class of the data model. On the server, a sub-class of `Resource`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -134,11 +132,11 @@ class PlainClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -146,10 +144,10 @@ class PlainClass:
 class TextClass:
     """A class of the data model. On the server, a sub-class of `TextRepresentation`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -159,11 +157,11 @@ class TextClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -171,10 +169,10 @@ class TextClass:
 class VideoClass:
     """A class of the data model. On the server, a sub-class of `MovingImageRepresentation`."""
 
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -184,11 +182,11 @@ class VideoClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> ClassContext:
-        """The context of this object. The parent fields are `None`."""
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

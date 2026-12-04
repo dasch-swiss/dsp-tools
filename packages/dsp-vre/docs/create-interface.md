@@ -29,8 +29,9 @@ The code follows these conventions:
 - All dataclasses are `frozen=True, kw_only=True`. Optional fields have a default.
 - Collections are tuples. An empty tuple is the default, not `None`.
 - The public types contain no `Mapping`, `dict` or `list`.
-- References are typed objects, for example `ClassRef`, not strings.
+- References are typed objects, for example `ClassName`, not strings.
   Names and identifiers of one item stay strings, for example a username or a shortcode.
+  A class and a property are the exception: their name is a `ClassName` or a `PropertyName` with the data model.
 - Multilingual texts have their own class, for example `Labels`.
 - Variants are a union of dataclasses with a type alias, one dataclass for each variant.
   Each variant has only the fields that it needs. There is no inheritance.
@@ -41,22 +42,23 @@ The code follows these conventions:
 - A factory is a function in a module that acts as a namespace, for example `properties.integer`.
   It is not a class method, because a class method shows the name of the dataclass again.
 - The dataclasses and enums are in a `models/` package. The factories and operations are in the module above it,
-  for example `ClassRef` in `models/refs.py` and `class_ref` in `refs.py`. A module never mixes both.
+  for example `ClassName` in `models/names.py` and `class_name` in `names.py`. A module never mixes both.
   The name of a factory matches the name of its dataclass, for example `properties.integer` and `IntegerProperty`.
 - The parameters of a factory are keyword-only. Their names and defaults are the fields of the dataclass.
   A unit test checks this for each factory.
+  The factory of a class or a property takes `data_model` and `name`, and builds the field `name` from them.
 - A factory accepts any sequence for a tuple field, for example a list, and converts it to a tuple.
   A single string raises `TypeError`, because a string is also a sequence of characters.
 
 ### Validation
 
-The checks have four steps:
+The checks have three steps:
 
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
 2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
-3. `DataModel.validate()` also checks the references inside the data model.
-4. Each action checks the complete input. For this, it gets the existing data models of the project from the server.
+3. Each action checks the complete input. For this, it gets the existing data models of the project from the server.
+   This check also finds the references that do not resolve.
 
 If there are problems, the action returns `Failure` with all problems and writes nothing.
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
@@ -81,27 +83,32 @@ Its `to_string()` gives the message, and its `to_json()` gives the values and th
 A union lets `dsp-tools` check with `match` that it handles each kind.
 
 `Context` is a `Protocol` with `to_string()` and `to_json()`.
-Each kind of object has its own context, for example `ClassContext(data_model="biblio", class_name="Book")`.
+Each kind of object has its own context, for example `ProjectContext(shortcode="0854")`.
+The name of a class or a property is its context, for example `ClassName(data_model="biblio", name="Book")`.
 `to_json()` has sorted keys, thus the output is stable:
 
 ```python
 problem = ProblemDetails(
     detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
-    context=ClassContext(data_model="biblio", class_name="Page"),
+    context=ClassName(data_model="biblio", name="Page"),
 )
 problem.to_string()
-# "data_model='biblio', class_name='Page': The file visibility is PUBLIC, but the project is private."
+# "data_model='biblio', name='Page': The file visibility is PUBLIC, but the project is private."
 problem.to_json()
-# '{"context": {"class_name": "Page", "data_model": "biblio"},
+# '{"context": {"data_model": "biblio", "name": "Page"},
 #   "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"}}'
 ```
 
-`as_context()` of an object returns its context with only its own fields, for example `ClassContext(class_name="Book")`.
-The parent fields are `None`, because a nested object does not know its parents.
-Thus, the parent fields of a context are optional, for example `ClassContext.data_model`.
-The parent passes its own context to `validate(parent)` of the object, which fills the parent fields.
-An object without a context of its own, for example `Labels`, uses the context of its owner unchanged.
-Without `parent`, its problems have no context.
+A context holds only the fields that identify its object. It has no parent and no other object.
+The data model of a class or a property is part of its identity, not a parent.
+`as_context()` of an object returns its context.
+
+An object without a context of its own, for example `Labels` or `Cardinality`, gets the context of its owner:
+`validate(parent)` uses the context of the owner unchanged. Without `parent`, the problems have no context.
+If a problem is about another object, the detail names it.
+For example, a duplicate cardinality has the class as context, and `DuplicateCardinality.property` names the property.
+The project settings have no shortcode, thus `validate(parent)` takes the project context
+and builds `LegalSettingsContext` or `PermissionSettingsContext` from it.
 
 The problems are always a flat tuple. No `ProblemDetails` contains other problems.
 `sort_problems()` sorts them by the context, then by the detail.
@@ -171,6 +178,24 @@ Interrupted(created: ..., state: ContinuationState)
 ```
 
 `CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
+`SkippedItem.part` says which part of the item exists on the server:
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class WholeItem: ...
+
+
+@dataclass(frozen=True, kw_only=True)
+class SkippedItem:
+    context: Context
+    part: WholeItem | PropertyName  # PropertyName: a cardinality of a class
+
+
+SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=WholeItem())
+SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=PropertyName(data_model="biblio", name="title"))
+```
+
+A created class reports the class only, not each of its cardinalities.
 
 `resume(session, state=...)` continues an interrupted operation.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
@@ -222,20 +247,20 @@ Labels(en="Book", de="Buch")
 | `descriptions: {"en": "..."}`  | `Descriptions(en="...")`         |
 | Language code as a free string | Field of `Labels`, or `Language` |
 
-### References
+### Names and References
 
 The user refers to items by their local names (ADR principle 4).
-A reference is a typed object, not a string:
+A class or a property has a name with its data model. The name identifies the item and refers to it from other items:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
-class ClassRef:
+class ClassName:
     data_model: str
     name: str
 
 
 @dataclass(frozen=True, kw_only=True)
-class PropertyRef:
+class PropertyName:
     data_model: str
     name: str
 
@@ -250,7 +275,8 @@ class ExternalIri:
     iri: str
 ```
 
-The typed references have these advantages:
+The other references are also typed objects.
+The typed names and references have these advantages:
 
 - A malformed reference fails when the object is built.
 - The type checker finds a class where a property is necessary.
@@ -259,10 +285,10 @@ The typed references have these advantages:
 A helper binds the name of the data model:
 
 ```python
-biblio = refs("biblio")
+biblio = names("biblio")
 
-biblio.cls("Book")  # ClassRef(data_model="biblio", name="Book")
-biblio.prop("hasAuthor")  # PropertyRef(data_model="biblio", name="hasAuthor")
+biblio.cls("Book")  # ClassName(data_model="biblio", name="Book")
+biblio.prop("hasAuthor")  # PropertyName(data_model="biblio", name="hasAuthor")
 ```
 
 A vocabulary belongs to the project, thus `ControlledVocabularyRef` has no data model.
@@ -502,7 +528,10 @@ also the permissions that `xmlupload`, DSP-APP or the API set.
 
 ### DataModel
 
-`DataModel` holds the classes and the properties of one data model.
+`DataModel` holds the ontology of a data model, without its classes and properties.
+Each class and each property names its data model, thus the classes and properties are separate from it.
+An operation takes data models, classes and properties as separate sequences.
+A class can be in a data model of the input or in a data model on the server.
 The label is one string and the comment is optional.
 They are not `Labels` and `Comments`, because the server supports only one language for a data model.
 
@@ -512,8 +541,6 @@ class DataModel:
     name: str
     label: str
     comment: str | None = None
-    classes: tuple[ResourceClass, ...] = ()
-    properties: tuple[Property, ...] = ()
 ```
 
 ### Resource Classes
@@ -545,10 +572,10 @@ The naming pattern of these two properties is not decided.
 ```python
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
-    name: str
+    name: ClassName
     labels: Labels
     comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
+    project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
@@ -564,7 +591,7 @@ class DocumentClass:
 class ImageClass:
     # ... the fields of PlainClass
     file_visibility: FileVisibility | None = None
-    part_of: ClassRef | None = None
+    part_of: ClassName | None = None
 
 
 type ResourceClass = (
@@ -575,9 +602,9 @@ type ResourceClass = (
 The factories build the classes:
 
 ```python
-classes.plain("Book", labels=Labels(en="Book"))
-classes.image("Page", labels=Labels(en="Page"), part_of=biblio.cls("Book"))
-classes.image("Photo", labels=Labels(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
+classes.plain(data_model="biblio", name="Book", labels=Labels(en="Book"))
+classes.image(data_model="biblio", name="Page", labels=Labels(en="Page"), part_of=biblio.cls("Book"))
+classes.image(data_model="biblio", name="Photo", labels=Labels(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
 ```
 
 | Factory                      | Dataclass                | `knora-api` super-class     |
@@ -615,7 +642,7 @@ class CardinalityNumber(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class Cardinality:
-    property: PropertyRef
+    property: PropertyName
     cardinality: CardinalityNumber
     visibility: Visibility = Visibility.PUBLIC
 ```
@@ -653,11 +680,11 @@ As with classes, `project_super_properties` gives inheritance and `external_mapp
 ```python
 @dataclass(frozen=True, kw_only=True)
 class TextOneLineProperty:
-    name: str
+    name: PropertyName
     labels: Labels
     comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -665,7 +692,7 @@ class TextOneLineProperty:
 @dataclass(frozen=True, kw_only=True)
 class LinkProperty:
     # ... the fields of TextOneLineProperty
-    target_restriction: ClassRef | None = None
+    target_restriction: ClassName | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -698,10 +725,15 @@ type Property = (
 The factories build the properties:
 
 ```python
-properties.text_one_line("title", labels=Labels(en="Title", de="Titel"))
-properties.link("hasAuthor", target_restriction=biblio.cls("Person"), labels=Labels(en="Author"))
+properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title", de="Titel"))
+properties.link(
+    data_model="biblio", name="hasAuthor", target_restriction=biblio.cls("Person"), labels=Labels(en="Author")
+)
 properties.controlled_vocabulary(
-    "hasGenre", controlled_vocabulary=ControlledVocabularyRef(name="genres"), labels=Labels(en="Genre")
+    data_model="biblio",
+    name="hasGenre",
+    controlled_vocabulary=ControlledVocabularyRef(name="genres"),
+    labels=Labels(en="Genre"),
 )
 ```
 
@@ -738,12 +770,13 @@ The JSON project file also allows `SimpleText`. This is a breaking change.
 | JSON project file                                               | Proposed field                                       |
 |-----------------------------------------------------------------|------------------------------------------------------|
 | `ontologies[].name`, `label`, `comment`                         | `DataModel`: same names                              |
+| `ontologies[].resources`, `properties`                          | `classes`, `properties` of the operation             |
 | `resources[].labels`, `comments`                                | `labels`, `comments` of the class                    |
 | `resources[].super` (project class)                             | `project_super_classes` of the class                 |
 | `resources[].super` (external class)                            | `external_mappings` of the class                     |
 | `resources[].super: Resource`                                   | `classes.plain`                                      |
 | `resources[].super: StillImageRepresentation` (and other files) | `classes.image` (and other file factories)           |
-| `cardinalities[].propname`, `cardinality`                       | `cardinalities.<factory>(PropertyRef)`               |
+| `cardinalities[].propname`, `cardinality`                       | `cardinalities.<factory>(PropertyName)`              |
 | `cardinalities[].gui_order`                                     | Order of `cardinalities` of the class                |
 | `properties[].super: isPartOf`, `seqnum`                        | `ImageClass.part_of`                                 |
 | `properties[].labels`, `comments`                               | `labels`, `comments` of the property                 |
@@ -887,15 +920,16 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
 1. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
-   A rename to `property_ref` removes it.
+   A rename to `property_name` removes it.
 2. `add_user` has no shortcode, because a user exists without a project.
    But the right "project admin" applies to one project. Which project gives the right?
 3. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
 4. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
 5. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-6. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
-7. Two ways build a reference: `refs.class_ref(...)` and `refs("biblio").cls(...)`.
+6. The factories of the classes and of 3 properties have 9 or 10 parameters, and `set_up_project` has 13.
+   The ruff limit is 8, thus they need a `noqa`.
+7. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 
@@ -904,7 +938,7 @@ They are the exceptions to the parity rule in the ADR.
 
 | JSON project file                                                       | Reason                                                                     |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| `prefixes`                                                              | Replaced by the [References](#references) rule.                            |
+| `prefixes`                                                              | Replaced by the [Names and References](#names-and-references) rule.        |
 | `gui_attributes` other than `hlist`                                     | `dsp-tools create` ignores them today.                                     |
 | `gui_element`: `Radio`, `Pulldown`                                      | `dsp-tools create` does not support them today.                            |
 | `gui_element: SimpleText` for `IntValue`, `DecimalValue`                | `DecimalProperty` and `IntegerProperty` always use `Spinbox`.              |
@@ -919,15 +953,19 @@ The example sets up a public project with 2 classes, 3 properties and 5 cardinal
 Outside users see the images of `Page` only at a lower resolution.
 
 ```python
-biblio = refs("biblio")  # binds the data model name, for short references
+biblio = names("biblio")  # binds the data model name, for short names in references
+
+# Data model
+data_model = DataModel(name="biblio", label="Bibliography")
 
 # Properties
-title = properties.text_one_line(name="title", labels=Labels(en="Title"))
-publication_date = properties.date(name="publicationDate", labels=Labels(en="Publication date"))
-note = properties.text_multi_line(name="note", labels=Labels(en="Note"))
+title = properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title"))
+publication_date = properties.date(data_model="biblio", name="publicationDate", labels=Labels(en="Publication date"))
+note = properties.text_multi_line(data_model="biblio", name="note", labels=Labels(en="Note"))
 
 # Classes
 book = classes.plain(
+    data_model="biblio",
     name="Book",
     labels=Labels(en="Book"),
     cardinalities=(  # the order is the display order in the user interface
@@ -937,6 +975,7 @@ book = classes.plain(
     ),
 )
 page = classes.image(
+    data_model="biblio",
     name="Page",
     labels=Labels(en="Page"),
     cardinalities=(
@@ -945,14 +984,6 @@ page = classes.image(
     ),
     part_of=biblio.cls("Book"),  # a page of a book: dsp-vre adds the isPartOf and seqnum properties
     file_visibility=FileVisibility.LIMITED_VIEW,  # outside users see a restricted view of the image
-)
-
-# Data model
-data_model = DataModel(
-    name="biblio",
-    label="Bibliography",
-    properties=(title, publication_date, note),
-    classes=(book, page),
 )
 
 # Project and its permissions
@@ -966,14 +997,16 @@ result = set_up_project(
     project=project,
     permission_settings=permission_settings,
     data_models=(data_model,),
+    classes=(book, page),
+    properties=(title, publication_date, note),
 )
 ```
 
 ## Example: Validate a Plain Class
 
-The example shows the four steps of the [Validation](#validation) for a `PlainClass`.
+The example shows the three steps of the [Validation](#validation) for a `PlainClass`.
 
-Note: the check on the complete input of a project validates all its data models.
+Note: the check on the complete input of a project validates all its data models, classes and properties.
 For this check, `dsp-vre` first gets the existing data models of the project from the server.
 Thus, a reference to a data model that is already on the server also resolves.
 
@@ -988,98 +1021,69 @@ def check_type(value: object, expected: type | tuple[type, ...], field: str) -> 
         raise TypeError(f"{field} must be {names}, not {type(value).__name__}: {value!r}")
 
 
-# classes.py: the factory accepts any sequence and stores a tuple
-def plain(*, name: str, labels: Labels, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
-    return PlainClass(name=name, labels=labels, cardinalities=to_tuple(cardinalities))
+# classes.py: the factory builds the name, accepts any sequence and stores a tuple
+def plain(*, data_model: str, name: str, labels: Labels, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
+    class_name = ClassName(data_model=data_model, name=name)
+    return PlainClass(name=class_name, labels=labels, cardinalities=to_tuple(cardinalities))
 
 
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
-    name: str
+    name: ClassName
     labels: Labels
     cardinalities: tuple[Cardinality, ...] = ()
 
     def __post_init__(self) -> None:
         # a wrong Python type is a bug of the caller: raise at once, with the field and the value
-        check_type(self.name, str, "PlainClass.name")
+        check_type(self.name, ClassName, "PlainClass.name")
         check_type(self.labels, Labels, "PlainClass.labels")
         check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
-    def as_context(self) -> ClassContext:
-        return ClassContext(class_name=self.name)
+    def as_context(self) -> ClassName:
+        return self.name
 
-    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
-        # the types are correct here. The data model passes its context, thus the class knows its data model
-        context = replace(self.as_context(), data_model=parent.data_model if parent else None)
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        # the types are correct here. The name holds the data model, thus the context is complete
+        context = self.as_context()
         cardinality_problems = tuple(p for c in self.cardinalities for p in c.validate(parent=context))
-        return (
-            self.labels.validate(parent=context)
-            + cardinality_problems
-            + _duplicate_cardinalities(self.cardinalities, context)
-        )
+        duplicate_problems = _duplicate_cardinalities(self.cardinalities, context)
+        return self.labels.validate(parent=context) + cardinality_problems + duplicate_problems
 
 
-def _duplicate_cardinalities(cards: tuple[Cardinality, ...], parent: ClassContext) -> tuple[ProblemDetails, ...]:
-    refs = [c.property for c in cards]
-    duplicates = sorted({r for r in refs if refs.count(r) > 1}, key=lambda r: (r.data_model, r.name))
+def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName) -> tuple[ProblemDetails, ...]:
+    props = [c.property for c in cards]
+    duplicates = sorted({p for p in props if props.count(p) > 1}, key=lambda p: (p.data_model, p.name))
+    # the context is the class, the detail names the property
+    return tuple(ProblemDetails(detail=DuplicateCardinality(property=p), context=context) for p in duplicates)
+
+
+# The check of the complete input: each property of a cardinality resolves
+def _unknown_properties(
+    classes: tuple[ResourceClass, ...], properties: tuple[Property, ...], on_server: frozenset[PropertyName]
+) -> tuple[ProblemDetails, ...]:
+    known = {p.name for p in properties} | on_server
     return tuple(
         ProblemDetails(
-            detail=DuplicateCardinality(),
-            context=CardinalityContext(
-                data_model=parent.data_model,
-                class_name=parent.class_name,
-                property_data_model=r.data_model,
-                property_name=r.name,
-            ),
+            detail=UnresolvedReference(target=f"{c.property.data_model}:{c.property.name}"),
+            context=cls.name,
         )
-        for r in duplicates
+        for cls in classes
+        for c in cls.cardinalities
+        if c.property not in known
     )
 
 
-@dataclass(frozen=True, kw_only=True)
-class DataModel:
-    name: str
-    label: str
-    classes: tuple[ResourceClass, ...] = ()
-    properties: tuple[Property, ...] = ()
-
-    def as_context(self) -> DataModelContext:
-        return DataModelContext(data_model=self.name)
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        context = self.as_context()
-        class_problems = tuple(p for cls in self.classes for p in cls.validate(parent=context))
-        return class_problems + self._unknown_properties()
-
-    def _unknown_properties(self) -> tuple[ProblemDetails, ...]:
-        known = {p.name for p in self.properties}
-        return tuple(
-            ProblemDetails(
-                detail=UnresolvedReference(target=f"{self.name}:{c.property.name}"),
-                context=CardinalityContext(
-                    data_model=self.name,
-                    class_name=cls.name,
-                    property_data_model=c.property.data_model,
-                    property_name=c.property.name,
-                ),
-            )
-            for cls in self.classes
-            for c in cls.cardinalities
-            # a reference to another data model is checked on the complete input
-            if c.property.data_model == self.name and c.property.name not in known
-        )
-
-
 # A wrong type raises when the object is built
-classes.plain(name=1, labels=Labels(en="Book"))
-# TypeError: PlainClass.name must be str, not int: 1
+classes.plain(data_model="biblio", name=1, labels=Labels(en="Book"))
+# TypeError: ClassName.name must be str, not int: 1
 
-# One call returns all domain problems as a flat tuple, one ProblemDetails for each issue
-book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
-problems = DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)).validate()
+# All domain problems are a flat tuple, one ProblemDetails for each issue
+book = classes.plain(
+    data_model="biblio", name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),)
+)
+problems = book.validate() + _unknown_properties((book,), (title,), on_server=frozenset())
 for problem in sort_problems(problems):
     print(problem.to_string())
-# data_model='biblio', class_name='Book': The labels have no language.
-# data_model='biblio', class_name='Book', property_data_model='biblio', property_name='author':
-#     The reference to 'biblio:author' does not resolve.
+# data_model='biblio', name='Book': The labels have no language.
+# data_model='biblio', name='Book': The reference to 'biblio:author' does not resolve.
 ```

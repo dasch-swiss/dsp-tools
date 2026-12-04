@@ -7,7 +7,6 @@ from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
-    from dsp_vre.models.contexts import PermissionSettingsContext
     from dsp_vre.models.contexts import ProjectContext
     from dsp_vre.models.problems import ProblemDetails
 
@@ -65,9 +64,6 @@ class ProjectPermissionSettings:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> PermissionSettingsContext:
-        """The context of this object. The parent fields are `None`."""
-        raise NotImplementedError
-
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
+        """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
         raise NotImplementedError

@@ -26,21 +26,22 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import TextOneLineProperty
     from dsp_vre.data_model.models.properties import TimeProperty
     from dsp_vre.data_model.models.properties import UriProperty
-    from dsp_vre.models.refs import ClassRef
+    from dsp_vre.models.names import ClassName
+    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.refs import ControlledVocabularyRef
     from dsp_vre.models.refs import ExternalIri
-    from dsp_vre.models.refs import PropertyRef
     from dsp_vre.models.texts import Comments
     from dsp_vre.models.texts import Labels
 
 
 def boolean(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> BooleanProperty:
@@ -50,11 +51,12 @@ def boolean(
 
 def color(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> ColorProperty:
@@ -64,11 +66,12 @@ def color(
 
 def comment(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> CommentProperty:
@@ -76,13 +79,14 @@ def comment(
     raise NotImplementedError
 
 
-def controlled_vocabulary(
+def controlled_vocabulary(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
     controlled_vocabulary: ControlledVocabularyRef,
@@ -93,11 +97,12 @@ def controlled_vocabulary(
 
 def date(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> DateProperty:
@@ -107,11 +112,12 @@ def date(
 
 def decimal(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> DecimalProperty:
@@ -121,11 +127,12 @@ def decimal(
 
 def geolocation(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> GeolocationProperty:
@@ -135,11 +142,12 @@ def geolocation(
 
 def geoname(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> GeonameProperty:
@@ -149,11 +157,12 @@ def geoname(
 
 def integer(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> IntegerProperty:
@@ -161,31 +170,33 @@ def integer(
     raise NotImplementedError
 
 
-def link(
+def link(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
-    target_restriction: ClassRef | None = None,
+    target_restriction: ClassName | None = None,
 ) -> LinkProperty:
     """Build a property for a link to a resource."""
     raise NotImplementedError
 
 
-def link_to_class_with_file(
+def link_to_class_with_file(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
-    target_restriction: ClassRef | None = None,
+    target_restriction: ClassName | None = None,
 ) -> LinkToClassWithFileProperty:
     """Build a property for a link to a resource with a file."""
     raise NotImplementedError
@@ -193,11 +204,12 @@ def link_to_class_with_file(
 
 def region_preview(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> RegionPreviewProperty:
@@ -207,11 +219,12 @@ def region_preview(
 
 def text_formatted(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextFormattedProperty:
@@ -221,11 +234,12 @@ def text_formatted(
 
 def text_multi_line(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextMultiLineProperty:
@@ -235,11 +249,12 @@ def text_multi_line(
 
 def text_one_line(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextOneLineProperty:
@@ -249,11 +264,12 @@ def text_one_line(
 
 def time(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TimeProperty:
@@ -263,11 +279,12 @@ def time(
 
 def uri(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    subject_class: ClassRef | None = None,
-    project_super_properties: Sequence[PropertyRef] = (),
+    subject_class: ClassName | None = None,
+    project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> UriProperty:

@@ -1,4 +1,4 @@
-"""Data models: their factory and the operations. A project admin adds them."""
+"""Data models with their classes and properties: the factory and the operation. A project admin adds them."""
 
 from __future__ import annotations
 
@@ -19,8 +19,6 @@ def data_model(
     name: str,
     label: str,
     comment: str | None = None,
-    classes: Sequence[ResourceClass] = (),
-    properties: Sequence[Property] = (),
 ) -> DataModel:
     """Build a data model."""
     raise NotImplementedError
@@ -30,7 +28,14 @@ def add_data_model(
     session: Session,
     *,
     shortcode: str,
-    data_models: DataModel | Sequence[DataModel],
+    data_models: DataModel | Sequence[DataModel] = (),
+    classes: Sequence[ResourceClass] = (),
+    properties: Sequence[Property] = (),
 ) -> Result:
-    """Add one or more data models to the project. Validates against the data models on the server first."""
+    """
+    Add data models, classes and properties to the project.
+
+    A class or a property can be in a new data model or in one on the server.
+    Validates the input together with the data models on the server first.
+    """
     raise NotImplementedError

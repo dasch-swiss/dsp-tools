@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from dsp_vre.models import _serialisation
 
 if TYPE_CHECKING:
+    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.texts import Language
     from dsp_vre.permissions.models.rights import Operation
     from dsp_vre.permissions.models.visibility import FileVisibility
@@ -181,8 +182,10 @@ class FileVisibilityInPrivateProject:
 
 @dataclass(frozen=True, kw_only=True)
 class DuplicateCardinality:
+    property: PropertyName
+
     def to_string(self) -> str:
-        return "The property has more than one cardinality on the class."
+        return f"The property {self.property.to_string()} has more than one cardinality on the class."
 
     def to_json(self) -> str:
         return _serialisation.to_json(self, type=type(self).__name__)

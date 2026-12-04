@@ -1,8 +1,8 @@
 """
 Identify the object of a problem, a created item or a skipped item.
 
-Each kind of object has its own context. `as_context()` of an object sets only its own fields:
-its parent fields are `None`. The parent passes its context to `validate(parent)` of the object, which fills them.
+A context holds only the fields that identify its object: no parent and no other object.
+The names of classes and properties in `models/names.py` are also contexts.
 """
 
 from __future__ import annotations
@@ -15,11 +15,11 @@ from dsp_vre.models import _serialisation
 
 class Context(Protocol):
     def to_json(self) -> str:
-        """Serialise all fields as JSON with sorted keys. A parent that is not filled is `null`."""
+        """Serialise all fields as JSON with sorted keys."""
         ...
 
     def to_string(self) -> str:
-        """Serialise the filled fields as text, the parents first."""
+        """Serialise the fields as text, in the order of the dataclass."""
         ...
 
 
@@ -47,7 +47,7 @@ class ProjectContext:
 
 @dataclass(frozen=True, kw_only=True)
 class LegalSettingsContext:
-    shortcode: str | None = None
+    shortcode: str
 
     def to_json(self) -> str:
         return _serialisation.to_json(self)
@@ -58,7 +58,7 @@ class LegalSettingsContext:
 
 @dataclass(frozen=True, kw_only=True)
 class PermissionSettingsContext:
-    shortcode: str | None = None
+    shortcode: str
 
     def to_json(self) -> str:
         return _serialisation.to_json(self)
@@ -112,46 +112,6 @@ class DataModelContext:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ClassContext:
-    data_model: str | None = None
-    class_name: str
-
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
-
-    def to_string(self) -> str:
-        return _serialisation.to_string(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class PropertyContext:
-    data_model: str | None = None
-    property_name: str
-
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
-
-    def to_string(self) -> str:
-        return _serialisation.to_string(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class CardinalityContext:
-    """The cardinality of a property on a class. The property can be in another data model than the class."""
-
-    data_model: str | None = None
-    class_name: str | None = None
-    property_data_model: str
-    property_name: str
-
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
-
-    def to_string(self) -> str:
-        return _serialisation.to_string(self)
-
-
-@dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyContext:
     controlled_vocabulary: str
 
@@ -164,7 +124,8 @@ class ControlledVocabularyContext:
 
 @dataclass(frozen=True, kw_only=True)
 class NodeContext:
-    controlled_vocabulary: str | None = None
+    """The name of a node is unique in the project."""
+
     node: str
 
     def to_json(self) -> str:

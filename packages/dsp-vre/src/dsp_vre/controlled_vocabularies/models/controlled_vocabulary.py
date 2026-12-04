@@ -25,10 +25,10 @@ class ControlledVocabularyNode:
         ...
 
     def as_context(self) -> NodeContext:
-        """The context of this object. The parent fields are `None`."""
+        """The context of this object."""
         raise NotImplementedError
 
-    def validate(self, parent: ControlledVocabularyContext | NodeContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

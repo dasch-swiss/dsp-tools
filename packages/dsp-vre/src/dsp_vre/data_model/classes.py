@@ -17,19 +17,20 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.classes import PlainClass
     from dsp_vre.data_model.models.classes import TextClass
     from dsp_vre.data_model.models.classes import VideoClass
-    from dsp_vre.models.refs import ClassRef
+    from dsp_vre.models.names import ClassName
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
     from dsp_vre.models.texts import Labels
     from dsp_vre.permissions.models.visibility import FileVisibility
 
 
-def audio(
+def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
@@ -39,12 +40,13 @@ def audio(
     raise NotImplementedError
 
 
-def compressed_archive(
+def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
@@ -54,12 +56,13 @@ def compressed_archive(
     raise NotImplementedError
 
 
-def document(
+def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
@@ -71,15 +74,16 @@ def document(
 
 def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
-    part_of: ClassRef | None = None,
+    part_of: ClassName | None = None,
 ) -> ImageClass:
     """Build a class with the super-class `StillImageRepresentation`."""
     raise NotImplementedError
@@ -87,10 +91,11 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
 
 def plain(
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
@@ -99,12 +104,13 @@ def plain(
     raise NotImplementedError
 
 
-def text(
+def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
@@ -114,12 +120,13 @@ def text(
     raise NotImplementedError
 
 
-def video(
+def video(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
     *,
+    data_model: str,
     name: str,
     labels: Labels,
     comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
+    project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,

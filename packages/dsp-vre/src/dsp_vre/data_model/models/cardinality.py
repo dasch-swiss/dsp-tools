@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.models.contexts import CardinalityContext
-    from dsp_vre.models.contexts import ClassContext
+    from dsp_vre.models.names import ClassName
+    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.problems import ProblemDetails
-    from dsp_vre.models.refs import PropertyRef
 
 
 class CardinalityNumber(Enum):
@@ -28,7 +27,7 @@ class Cardinality:
     `visibility` applies only to this property on this class, not to the property on other classes.
     """
 
-    property: PropertyRef
+    property: PropertyName
     cardinality: CardinalityNumber
     visibility: Visibility = Visibility.PUBLIC
 
@@ -36,9 +35,10 @@ class Cardinality:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def as_context(self) -> CardinalityContext:
-        """The context of this object. The parent fields are `None`."""
-        raise NotImplementedError
+    def validate(self, parent: ClassName | None = None) -> tuple[ProblemDetails, ...]:
+        """
+        A cardinality has no context of its own. Its problems get the name of the class as context.
 
-    def validate(self, parent: ClassContext | None = None) -> tuple[ProblemDetails, ...]:
+        The problems name the property in their detail.
+        """
         raise NotImplementedError

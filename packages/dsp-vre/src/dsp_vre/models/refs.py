@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from dsp_vre.models.contexts import Context
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -18,7 +19,8 @@ class ClassRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -31,7 +33,8 @@ class PropertyRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -46,7 +49,8 @@ class CardinalityRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -58,7 +62,8 @@ class ControlledVocabularyRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -70,7 +75,8 @@ class ExternalIri:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 

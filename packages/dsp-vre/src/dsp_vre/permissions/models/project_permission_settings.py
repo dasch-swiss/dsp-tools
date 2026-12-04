@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
+    from dsp_vre.models.contexts import Context
+    from dsp_vre.models.contexts import PermissionSettingsContext
+    from dsp_vre.models.contexts import ProjectContext
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -19,7 +22,8 @@ class RestrictedPercent:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -33,7 +37,8 @@ class RestrictedSquare:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -41,7 +46,8 @@ class RestrictedSquare:
 class Watermark:
     """A limited view shows the image with a watermark."""
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
         raise NotImplementedError
 
 
@@ -59,5 +65,9 @@ class ProjectPermissionSettings:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PermissionSettingsContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

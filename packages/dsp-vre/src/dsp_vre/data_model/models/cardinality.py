@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
+    from dsp_vre.models.contexts import CardinalityContext
+    from dsp_vre.models.contexts import ClassContext
     from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.refs import PropertyRef
 
@@ -34,5 +36,9 @@ class Cardinality:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> CardinalityContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: ClassContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

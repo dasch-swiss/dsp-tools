@@ -6,6 +6,8 @@ from enum import auto
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from dsp_vre.models.contexts import LegalSettingsContext
+    from dsp_vre.models.contexts import ProjectContext
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -41,5 +43,9 @@ class ProjectLegalSettings:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> LegalSettingsContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

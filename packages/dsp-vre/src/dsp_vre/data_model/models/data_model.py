@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from dsp_vre.data_model.models.classes import ResourceClass
     from dsp_vre.data_model.models.properties import Property
+    from dsp_vre.models.contexts import DataModelContext
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -23,10 +24,14 @@ class DataModel:
         # raises TypeError if a field has a wrong Python type
         ...
 
+    def as_context(self) -> DataModelContext:
+        """The context of this object."""
+        raise NotImplementedError
+
     def validate(self) -> tuple[ProblemDetails, ...]:
         """
         Validate the classes, the properties and the references inside this data model.
 
-        Fills `data_model` in the context of each problem of a class, a property or a cardinality.
+        Passes its context to `validate()` of each class and each property.
         """
         raise NotImplementedError

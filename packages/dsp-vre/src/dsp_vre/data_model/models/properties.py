@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
+    from dsp_vre.models.contexts import DataModelContext
+    from dsp_vre.models.contexts import PropertyContext
     from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.refs import ClassRef
     from dsp_vre.models.refs import ControlledVocabularyRef
@@ -31,7 +33,11 @@ class BooleanProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -51,7 +57,11 @@ class ColorProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -71,7 +81,11 @@ class CommentProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -92,7 +106,11 @@ class ControlledVocabularyProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -112,7 +130,11 @@ class DateProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -132,7 +154,11 @@ class DecimalProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -152,7 +178,11 @@ class GeolocationProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -172,7 +202,11 @@ class GeonameProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -192,7 +226,11 @@ class IntegerProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -213,7 +251,11 @@ class LinkProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -234,7 +276,11 @@ class LinkToClassWithFileProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -254,7 +300,11 @@ class RegionPreviewProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -274,7 +324,11 @@ class TextFormattedProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -294,7 +348,11 @@ class TextMultiLineProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -314,7 +372,11 @@ class TextOneLineProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -334,7 +396,11 @@ class TimeProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -354,7 +420,11 @@ class UriProperty:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> PropertyContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

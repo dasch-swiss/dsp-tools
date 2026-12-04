@@ -1,8 +1,8 @@
 """
 Identify the object of a problem, a created item or a skipped item.
 
-Each kind of object has its own context. A nested object does not know its parents:
-its parent fields are `None`, and `validate()` of the parent fills them.
+Each kind of object has its own context. `as_context()` of an object sets only its own fields:
+its parent fields are `None`. The parent passes its context to `validate(parent)` of the object, which fills them.
 """
 
 from __future__ import annotations

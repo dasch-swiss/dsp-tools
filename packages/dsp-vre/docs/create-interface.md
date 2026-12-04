@@ -96,11 +96,12 @@ problem.to_json()
 #   "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"}}'
 ```
 
-A nested object does not know its parents, for example `PlainClass` does not know its data model.
+`as_context()` of an object returns its context with only its own fields, for example `ClassContext(class_name="Book")`.
+The parent fields are `None`, because a nested object does not know its parents.
 Thus, the parent fields of a context are optional, for example `ClassContext.data_model`.
-`validate()` of the parent fills them.
-An object that does not know its owner returns problems without context, for example `Labels`.
-`validate()` of the owner sets the context.
+The parent passes its own context to `validate(parent)` of the object, which fills the parent fields.
+An object without a context of its own, for example `Labels`, uses the context of its owner unchanged.
+Without `parent`, its problems have no context.
 
 The problems are always a flat tuple. No `ProblemDetails` contains other problems.
 `sort_problems()` sorts them by the context, then by the detail.
@@ -1004,20 +1005,32 @@ class PlainClass:
         check_type(self.labels, Labels, "PlainClass.labels")
         check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        # the types are correct here. The class does not know its data model: DataModel.validate() fills it
-        context = ClassContext(class_name=self.name)
-        label_problems = tuple(replace(p, context=context) for p in self.labels.validate())
-        return label_problems + _duplicate_cardinalities(self.cardinalities, self.name)
+    def as_context(self) -> ClassContext:
+        return ClassContext(class_name=self.name)
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
+        # the types are correct here. The data model passes its context, thus the class knows its data model
+        context = replace(self.as_context(), data_model=parent.data_model if parent else None)
+        cardinality_problems = tuple(p for c in self.cardinalities for p in c.validate(parent=context))
+        return (
+            self.labels.validate(parent=context)
+            + cardinality_problems
+            + _duplicate_cardinalities(self.cardinalities, context)
+        )
 
 
-def _duplicate_cardinalities(cards: tuple[Cardinality, ...], class_name: str) -> tuple[ProblemDetails, ...]:
+def _duplicate_cardinalities(cards: tuple[Cardinality, ...], parent: ClassContext) -> tuple[ProblemDetails, ...]:
     refs = [c.property for c in cards]
     duplicates = sorted({r for r in refs if refs.count(r) > 1}, key=lambda r: (r.data_model, r.name))
     return tuple(
         ProblemDetails(
             detail=DuplicateCardinality(),
-            context=CardinalityContext(class_name=class_name, property_data_model=r.data_model, property_name=r.name),
+            context=CardinalityContext(
+                data_model=parent.data_model,
+                class_name=parent.class_name,
+                property_data_model=r.data_model,
+                property_name=r.name,
+            ),
         )
         for r in duplicates
     )
@@ -1030,8 +1043,12 @@ class DataModel:
     classes: tuple[ResourceClass, ...] = ()
     properties: tuple[Property, ...] = ()
 
+    def as_context(self) -> DataModelContext:
+        return DataModelContext(data_model=self.name)
+
     def validate(self) -> tuple[ProblemDetails, ...]:
-        class_problems = tuple(_fill_data_model(p, self.name) for cls in self.classes for p in cls.validate())
+        context = self.as_context()
+        class_problems = tuple(p for cls in self.classes for p in cls.validate(parent=context))
         return class_problems + self._unknown_properties()
 
     def _unknown_properties(self) -> tuple[ProblemDetails, ...]:
@@ -1051,15 +1068,6 @@ class DataModel:
             # a reference to another data model is checked on the complete input
             if c.property.data_model == self.name and c.property.name not in known
         )
-
-
-def _fill_data_model(problem: ProblemDetails, data_model: str) -> ProblemDetails:
-    # match narrows the type: only these contexts have the field data_model
-    match problem.context:
-        case ClassContext() | PropertyContext() | CardinalityContext() as context:
-            return replace(problem, context=replace(context, data_model=data_model))
-        case _:
-            return problem
 
 
 # A wrong type raises when the object is built

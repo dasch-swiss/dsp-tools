@@ -7,6 +7,8 @@ from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.data_model.models.cardinality import Cardinality
+    from dsp_vre.models.contexts import ClassContext
+    from dsp_vre.models.contexts import DataModelContext
     from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.refs import ClassRef
     from dsp_vre.models.refs import ExternalIri
@@ -32,7 +34,11 @@ class AudioClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -53,7 +59,11 @@ class CompressedArchiveClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -74,7 +84,11 @@ class DocumentClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -96,7 +110,11 @@ class ImageClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -116,7 +134,11 @@ class PlainClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -137,7 +159,11 @@ class TextClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -158,7 +184,11 @@ class VideoClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def as_context(self) -> ClassContext:
+        """The context of this object. The parent fields are `None`."""
+        raise NotImplementedError
+
+    def validate(self, parent: DataModelContext | None = None) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

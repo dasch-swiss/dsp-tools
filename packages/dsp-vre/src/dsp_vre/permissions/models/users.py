@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING
 from dsp_vre.models.texts import Language
 
 if TYPE_CHECKING:
+    from dsp_vre.models.contexts import GroupContext
+    from dsp_vre.models.contexts import MembershipContext
+    from dsp_vre.models.contexts import UserContext
     from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.texts import Descriptions
 
@@ -27,6 +30,10 @@ class User:
         # raises TypeError if a field has a wrong Python type
         ...
 
+    def as_context(self) -> UserContext:
+        """The context of this object."""
+        raise NotImplementedError
+
     def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
@@ -41,6 +48,10 @@ class Group:
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
         ...
+
+    def as_context(self) -> GroupContext:
+        """The context of this object."""
+        raise NotImplementedError
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
@@ -63,6 +74,10 @@ class ProjectMembership:
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
         ...
+
+    def as_context(self) -> MembershipContext:
+        """The context of this object."""
+        raise NotImplementedError
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

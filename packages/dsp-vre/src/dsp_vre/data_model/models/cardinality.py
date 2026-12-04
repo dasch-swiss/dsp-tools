@@ -27,7 +27,7 @@ class Cardinality:
     `visibility` applies only to this property on this class, not to the property on other classes.
     """
 
-    property: PropertyName
+    property_name: PropertyName
     cardinality: CardinalityNumber
     visibility: Visibility = Visibility.PUBLIC
 

@@ -91,6 +91,9 @@ class GroupContext:
 
 @dataclass(frozen=True, kw_only=True)
 class MembershipContext:
+    """A membership is a user in one project."""
+
+    shortcode: str
     username: str
 
     def to_json(self) -> str:

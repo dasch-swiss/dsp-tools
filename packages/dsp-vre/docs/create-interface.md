@@ -107,9 +107,9 @@ The data model of a class or a property is part of its identity, not a parent.
 An object without a context of its own, for example `Labels` or `Cardinality`, gets the context of its owner:
 `validate(parent)` uses the context of the owner unchanged. Without `parent`, the problems have no context.
 If a problem is about another object, the detail names it.
-For example, a duplicate cardinality has the class as context, and `DuplicateCardinality.property` names the property.
-The project settings have no shortcode, thus `validate(parent)` takes the project context
-and builds `LegalSettingsContext` or `PermissionSettingsContext` from it.
+For example, a duplicate cardinality has the class as context, and `DuplicateCardinality.property_name` names the property.
+The project settings and a project membership have no shortcode, thus `validate(parent)` takes the project context.
+It builds `LegalSettingsContext`, `PermissionSettingsContext` or `MembershipContext` from it.
 
 The problems are always a flat tuple. No `ProblemDetails` contains other problems.
 `sort_problems()` sorts them by the context, then by the detail.
@@ -643,7 +643,7 @@ class CardinalityNumber(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class Cardinality:
-    property: PropertyName
+    property_name: PropertyName
     cardinality: CardinalityNumber
     visibility: Visibility = Visibility.PUBLIC
 ```
@@ -920,17 +920,15 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
-   A rename to `property_name` removes it.
-2. `add_user` has no shortcode, because a user exists without a project.
+1. `add_user` has no shortcode, because a user exists without a project.
    But the right "project admin" applies to one project. Which project gives the right?
-3. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
-4. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+2. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
+3. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
-5. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-6. The factories of the classes and of 3 properties have 9 or 10 parameters, and `set_up_project` has 13.
+4. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+5. The factories of the classes and of 3 properties have 9 or 10 parameters, and `set_up_project` has 13.
    The ruff limit is 8, thus they need a `noqa`.
-7. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+6. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 
@@ -1052,10 +1050,10 @@ class PlainClass:
 
 
 def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName) -> tuple[ProblemDetails, ...]:
-    props = [c.property for c in cards]
+    props = [c.property_name for c in cards]
     duplicates = sorted({p for p in props if props.count(p) > 1}, key=lambda p: (p.data_model, p.name))
     # the context is the class, the detail names the property
-    return tuple(ProblemDetails(detail=DuplicateCardinality(property=p), context=context) for p in duplicates)
+    return tuple(ProblemDetails(detail=DuplicateCardinality(property_name=p), context=context) for p in duplicates)
 
 
 # The check of the complete input: each property of a cardinality resolves
@@ -1065,12 +1063,12 @@ def _unknown_properties(
     known = {p.name for p in properties} | on_server
     return tuple(
         ProblemDetails(
-            detail=UnresolvedReference(target=c.property.to_string()),
+            detail=UnresolvedReference(target=c.property_name.to_string()),
             context=cls.name,
         )
         for cls in classes
         for c in cls.cardinalities
-        if c.property not in known
+        if c.property_name not in known
     )
 
 

@@ -1,5 +1,6 @@
 import json
 
+from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
 from dsp_vre.models.problem_types import DuplicateCardinality
@@ -64,8 +65,13 @@ def test_problem_to_json_with_context() -> None:
 
 def test_cardinality_problem_has_the_class_as_context_and_the_property_in_the_detail() -> None:
     problem = ProblemDetails(
-        detail=DuplicateCardinality(property=PropertyName(data_model="biblio", name="title")),
+        detail=DuplicateCardinality(property_name=PropertyName(data_model="biblio", name="title")),
         context=ClassName(data_model="biblio", name="Book"),
     )
     expected = "biblio:Book: The property biblio:title has more than one cardinality on the class."
     assert problem.to_string() == expected
+
+
+def test_membership_context_has_the_shortcode_and_the_username() -> None:
+    context = MembershipContext(shortcode="0854", username="jdoe")
+    assert context.to_string() == "shortcode='0854', username='jdoe'"

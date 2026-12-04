@@ -873,6 +873,11 @@ The validation has two levels. Nothing raises. The action raises one exception w
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
 ```python
+# classes.py: the factory accepts any sequence and stores a tuple
+def plain(*, name: str, labels: Labels, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
+    return PlainClass(name=name, labels=labels, cardinalities=to_tuple(cardinalities))
+
+
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
     name: str

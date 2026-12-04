@@ -806,3 +806,51 @@ They are the exceptions to the parity rule in the ADR.
 | `isPartOf`, `seqnum` other than on an image class, with cardinality `1` | DSP shows a compound object as a sequence of images. See `part_of`.        |
 | `isPartOf` with a target that has a file                                | The target of a compound object is a `PlainClass`.                         |
 | `users[].projects` of other projects                                    | `dsp-tools create` ignores them today. The project is a function argument. |
+
+## Example: Set Up a Project
+
+The example sets up a public project with 2 classes, 3 properties and 5 cardinalities.
+Outside users see the images of `Page` only at a lower resolution.
+
+```python
+biblio = refs("biblio")  # binds the data model name, for short references
+
+data_model = DataModel(
+    name="biblio",
+    label="Bibliography",
+    properties=(
+        properties.text_one_line(name="title", labels=Labels(en="Title")),
+        properties.date(name="publicationDate", labels=Labels(en="Publication date")),
+        properties.text_multi_line(name="note", labels=Labels(en="Note")),
+    ),
+    classes=(
+        classes.plain(
+            name="Book",
+            labels=Labels(en="Book"),
+            cardinalities=(  # the order is the display order in the user interface
+                cardinalities.one(biblio.prop("title")),
+                cardinalities.zero_or_one(biblio.prop("publicationDate")),
+                cardinalities.zero_or_more(biblio.prop("note")),
+            ),
+        ),
+        classes.image(
+            name="Page",
+            labels=Labels(en="Page"),
+            cardinalities=(
+                cardinalities.zero_or_one(biblio.prop("title")),
+                cardinalities.zero_or_more(biblio.prop("note")),
+            ),
+            part_of=biblio.cls("Book"),  # a page of a book: dsp-vre adds the isPartOf and seqnum properties
+            file_visibility=FileVisibility.LIMITED_VIEW,  # outside users see a restricted view of the image
+        ),
+    ),
+)
+
+result = set_up_project(
+    conn,
+    project=projects.project(shortcode="0854", shortname="daschland", longname="Daschland"),
+    # the project is public by default. The restricted view shows images at 10% of their size
+    permission_settings=project_permissions.settings(restricted_view=restricted_view.percent(percent=10)),
+    data_models=(data_model,),
+)
+```

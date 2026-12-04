@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre.data_model.models.cardinality import Cardinality
+from dsp_vre.data_model.models.cardinality import CardinalityNumber
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.data_model.models.cardinality import Cardinality
     from dsp_vre.models.names import PropertyName
 
 
@@ -18,7 +19,7 @@ def zero_or_one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLI
 
 def one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
     """The class has exactly one value of the property."""
-    raise NotImplementedError
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ONE, visibility=visibility)
 
 
 def zero_or_more(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:

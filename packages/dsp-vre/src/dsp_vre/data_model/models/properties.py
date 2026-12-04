@@ -3,16 +3,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import tuple_type_error
+from dsp_vre.models._type_check import type_error
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.names import PropertyName
+from dsp_vre.models.refs import ExternalIri
+from dsp_vre.models.texts import Comments
+from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import validate_labels_and_comments
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.models.names import ClassName
-    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.refs import ControlledVocabularyRef
-    from dsp_vre.models.refs import ExternalIri
-    from dsp_vre.models.texts import Comments
-    from dsp_vre.models.texts import Labels
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -246,15 +250,24 @@ class LinkProperty:
     target_restriction: ClassName | None = None
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.name, PropertyName, "name"),
+            type_error(self.labels, Labels, "labels"),
+            type_error(self.comments, Comments | None, "comments"),
+            type_error(self.subject_class, ClassName | None, "subject_class"),
+            tuple_type_error(self.project_super_properties, PropertyName, "project_super_properties"),
+            tuple_type_error(self.external_mappings, ExternalIri, "external_mappings"),
+            type_error(self.visibility, Visibility, "visibility"),
+            type_error(self.target_restriction, ClassName | None, "target_restriction"),
+        ]
+        raise_type_errors(self, errors)
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return validate_labels_and_comments(self.labels, self.comments, self.as_context())
 
 
 @dataclass(frozen=True, kw_only=True)

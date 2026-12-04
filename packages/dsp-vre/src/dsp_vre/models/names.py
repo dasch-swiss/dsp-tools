@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dsp_vre.models import _serialisation
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import type_error
 
 if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
@@ -22,8 +24,11 @@ class ClassName:
     name: str
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.data_model, str, "data_model"),
+            type_error(self.name, str, "name"),
+        ]
+        raise_type_errors(self, errors)
 
     def to_json(self) -> str:
         return _serialisation.to_json(self)
@@ -43,8 +48,11 @@ class PropertyName:
     name: str
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.data_model, str, "data_model"),
+            type_error(self.name, str, "name"),
+        ]
+        raise_type_errors(self, errors)
 
     def to_json(self) -> str:
         return _serialisation.to_json(self)

@@ -1,0 +1,96 @@
+from dsp_vre.models.contexts import MembershipContext
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.names import PropertyName
+from dsp_vre.models.problem_types import DuplicateCardinality
+from dsp_vre.models.problem_types import EmptyText
+from dsp_vre.models.problem_types import EmptyValue
+from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
+from dsp_vre.models.problem_types import InvalidFormat
+from dsp_vre.models.problem_types import InvalidRestrictedView
+from dsp_vre.models.problem_types import MissingLanguage
+from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.texts import Language
+from dsp_vre.permissions.models.visibility import FileVisibility
+
+
+def test_context_to_dict() -> None:
+    context = ClassName(data_model="biblio", name="Book")
+    assert context.to_dict() == {"data_model": "biblio", "name": "Book"}
+
+
+def test_class_name_to_string_is_the_prefixed_name() -> None:
+    assert ClassName(data_model="biblio", name="Book").to_string() == "biblio:Book"
+
+
+def test_property_name_to_string_is_the_prefixed_name() -> None:
+    assert PropertyName(data_model="biblio", name="author").to_string() == "biblio:author"
+
+
+def test_detail_to_dict_has_the_type_and_the_values() -> None:
+    detail = EmptyText(field="labels", language=Language.DE)
+    assert detail.to_dict() == {"field": "labels", "language": "DE", "type": "EmptyText"}
+
+
+def test_detail_to_dict_keeps_an_int() -> None:
+    assert InvalidRestrictedView(value=100).to_dict() == {"value": 100, "type": "InvalidRestrictedView"}
+
+
+def test_detail_to_dict_nests_a_name() -> None:
+    detail = DuplicateCardinality(property_name=PropertyName(data_model="biblio", name="title"))
+    expected = {"property_name": {"data_model": "biblio", "name": "title"}, "type": "DuplicateCardinality"}
+    assert detail.to_dict() == expected
+
+
+def test_problem_to_string_without_context() -> None:
+    problem = ProblemDetails(detail=MissingLanguage(field="labels"))
+    assert problem.to_string() == "The labels have no language."
+
+
+def test_problem_to_string_with_context() -> None:
+    problem = ProblemDetails(
+        detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+        context=ClassName(data_model="biblio", name="Page"),
+    )
+    expected = "biblio:Page: The file visibility is PUBLIC, but the project is private."
+    assert problem.to_string() == expected
+
+
+def test_problem_to_dict_without_context() -> None:
+    problem = ProblemDetails(detail=MissingLanguage(field="labels"))
+    assert problem.to_dict() == {
+        "detail": {"type": "MissingLanguage", "field": "labels"},
+        "context": None,
+    }
+
+
+def test_problem_to_dict_with_context() -> None:
+    problem = ProblemDetails(
+        detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+        context=ClassName(data_model="biblio", name="Page"),
+    )
+    assert problem.to_dict() == {
+        "context": {"data_model": "biblio", "name": "Page"},
+        "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"},
+    }
+
+
+def test_cardinality_problem_has_the_class_as_context_and_the_property_in_the_detail() -> None:
+    problem = ProblemDetails(
+        detail=DuplicateCardinality(property_name=PropertyName(data_model="biblio", name="title")),
+        context=ClassName(data_model="biblio", name="Book"),
+    )
+    expected = "biblio:Book: The property biblio:title has more than one cardinality on the class."
+    assert problem.to_string() == expected
+
+
+def test_membership_context_has_the_shortcode_and_the_username() -> None:
+    context = MembershipContext(shortcode="0854", username="jdoe")
+    assert context.to_string() == "shortcode='0854', username='jdoe'"
+
+
+def test_invalid_format_to_string() -> None:
+    assert InvalidFormat(field="name", value="1a").to_string() == "The name '1a' has an invalid format."
+
+
+def test_empty_value_to_string() -> None:
+    assert EmptyValue(field="label").to_string() == "The label is empty."

@@ -8,6 +8,8 @@ The decisions about its interface are in `docs/adr/` of this package, the interf
 
 - `dsp_vre` never imports `dsp_tools`. The dependency goes in one direction only.
   The ruff rule `TID251` (banned-api in `pyproject.toml`) enforces this.
+- The dataclasses and enums are in a `models/` package. The factories and operations are in the module above it,
+  for example `ClassName` in `models/names.py` and `class_name` in `names.py`. A module never mixes both.
 - The package has no file formats: no parsing or writing of JSON project files, XML data files or Excel files.
   Input and output are Python objects.
 

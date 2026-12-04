@@ -68,6 +68,13 @@ DSP-API (a remote/local Scala service). Linting: `ruff` (format + check), `mypy`
 - Use the `regex` package for regular expressions, never the standard-library `re`. This holds for source code and
   tests. `regex` is a dependency of `dsp-tools`.
 - Use modern Python syntax and patterns.
+- Put an import that only type annotations need under `if TYPE_CHECKING:`.
+    - Reason: a runtime import can create a circular import. The cycle gives an `ImportError` or a partly
+      initialized module.
+    - Advantage: the guard removes the runtime import, and the cycle is gone. Python also does not load modules that
+      only type annotations need.
+    - Condition: use the guarded names only in annotations. A runtime use (for example `isinstance` or a default
+      value) raises `NameError`.
 
 ### Naming
 

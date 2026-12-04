@@ -1,0 +1,284 @@
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+
+from dsp_vre.data_model.models.cardinality import Cardinality
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import tuple_type_error
+from dsp_vre.models._type_check import type_error
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.problem_types import DuplicateCardinality
+from dsp_vre.models.problem_types import FileVisibilityOnPrivateClass
+from dsp_vre.models.problem_types import LimitedViewNotAllowed
+from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.refs import ExternalIri
+from dsp_vre.models.texts import Comments
+from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import validate_labels_and_comments
+from dsp_vre.permissions.models.visibility import FileVisibility
+from dsp_vre.permissions.models.visibility import Visibility
+
+
+@dataclass(frozen=True, kw_only=True)
+class AudioClass:
+    """A class of the data model. On the server, a sub-class of `AudioRepresentation`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self) + _validate_file_visibility(
+            self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class CompressedArchiveClass:
+    """A class of the data model. On the server, a sub-class of `ArchiveRepresentation`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self) + _validate_file_visibility(
+            self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class DocumentClass:
+    """A class of the data model. On the server, a sub-class of `DocumentRepresentation`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self) + _validate_file_visibility(
+            self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class ImageClass:
+    """A class of the data model. On the server, a sub-class of `StillImageRepresentation`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+    part_of: ClassName | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
+            type_error(self.part_of, ClassName | None, "part_of"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self) + _validate_file_visibility(
+            self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlainClass:
+    """A class of the data model. On the server, a sub-class of `Resource`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextClass:
+    """A class of the data model. On the server, a sub-class of `TextRepresentation`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self) + _validate_file_visibility(
+            self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class VideoClass:
+    """A class of the data model. On the server, a sub-class of `MovingImageRepresentation`."""
+
+    name: ClassName
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> ClassName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self) + _validate_file_visibility(
+            self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
+        )
+
+
+type ResourceClass = (
+    AudioClass | CompressedArchiveClass | DocumentClass | ImageClass | PlainClass | TextClass | VideoClass
+)
+
+
+def _shared_type_errors(cls: ResourceClass) -> list[str | None]:
+    """The type errors of the fields that all classes have."""
+    return [
+        type_error(cls.name, ClassName, "name"),
+        type_error(cls.labels, Labels, "labels"),
+        type_error(cls.comments, Comments | None, "comments"),
+        tuple_type_error(cls.project_super_classes, ClassName, "project_super_classes"),
+        tuple_type_error(cls.external_mappings, ExternalIri, "external_mappings"),
+        tuple_type_error(cls.cardinalities, Cardinality, "cardinalities"),
+        type_error(cls.visibility, Visibility, "visibility"),
+    ]
+
+
+def _validate_shared(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
+    """
+    The problems of the own name, the texts, the external mappings and the cardinalities, with the name as context.
+    """
+    context = cls.as_context()
+    mapping_problems = tuple(problem for iri in cls.external_mappings for problem in iri.validate(context))
+    return (
+        cls.name.validate(context)
+        + validate_labels_and_comments(cls.labels, cls.comments, context)
+        + mapping_problems
+        + _duplicate_cardinalities(cls.cardinalities, context)
+    )
+
+
+def _duplicate_cardinalities(cardinalities: tuple[Cardinality, ...], context: ClassName) -> tuple[ProblemDetails, ...]:
+    """One problem for each property with more than one cardinality."""
+    counts = Counter(cardinality.property_name for cardinality in cardinalities)
+    return tuple(
+        ProblemDetails(detail=DuplicateCardinality(property_name=name), context=context)
+        for name, count in counts.items()
+        if count > 1
+    )
+
+
+def _validate_file_visibility(
+    visibility: Visibility,
+    file_visibility: FileVisibility | None,
+    *,
+    limited_view_allowed: bool,
+    context: ClassName,
+) -> tuple[ProblemDetails, ...]:
+    problems: list[ProblemDetails] = []
+    if file_visibility is FileVisibility.LIMITED_VIEW and not limited_view_allowed:
+        problems.append(ProblemDetails(detail=LimitedViewNotAllowed(), context=context))
+    if visibility is Visibility.PRIVATE and file_visibility is not None:
+        problems.append(
+            ProblemDetails(detail=FileVisibilityOnPrivateClass(file_visibility=file_visibility), context=context)
+        )
+    return tuple(problems)

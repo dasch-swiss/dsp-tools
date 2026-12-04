@@ -16,9 +16,12 @@ def test_context_to_json_has_sorted_keys() -> None:
     assert context.to_json() == '{"data_model": "biblio", "name": "Book"}'
 
 
-def test_context_to_string_lists_the_fields_in_order() -> None:
-    context = PropertyName(data_model="biblio", name="author")
-    assert context.to_string() == "data_model='biblio', name='author'"
+def test_class_name_to_string_is_the_prefixed_name() -> None:
+    assert ClassName(data_model="biblio", name="Book").to_string() == "biblio:Book"
+
+
+def test_property_name_to_string_is_the_prefixed_name() -> None:
+    assert PropertyName(data_model="biblio", name="author").to_string() == "biblio:author"
 
 
 def test_detail_to_json_has_the_type_and_the_values() -> None:
@@ -36,7 +39,7 @@ def test_problem_to_string_with_context() -> None:
         detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
         context=ClassName(data_model="biblio", name="Page"),
     )
-    expected = "data_model='biblio', name='Page': The file visibility is PUBLIC, but the project is private."
+    expected = "biblio:Page: The file visibility is PUBLIC, but the project is private."
     assert problem.to_string() == expected
 
 
@@ -64,8 +67,5 @@ def test_cardinality_problem_has_the_class_as_context_and_the_property_in_the_de
         detail=DuplicateCardinality(property=PropertyName(data_model="biblio", name="title")),
         context=ClassName(data_model="biblio", name="Book"),
     )
-    expected = (
-        "data_model='biblio', name='Book': "
-        "The property data_model='biblio', name='title' has more than one cardinality on the class."
-    )
+    expected = "biblio:Book: The property biblio:title has more than one cardinality on the class."
     assert problem.to_string() == expected

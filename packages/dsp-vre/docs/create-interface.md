@@ -85,6 +85,7 @@ A union lets `dsp-tools` check with `match` that it handles each kind.
 `Context` is a `Protocol` with `to_string()` and `to_json()`.
 Each kind of object has its own context, for example `ProjectContext(shortcode="0854")`.
 The name of a class or a property is its context, for example `ClassName(data_model="biblio", name="Book")`.
+Its `to_string()` gives the prefixed name, for example `biblio:Book`. Its `to_json()` gives both fields.
 `to_json()` has sorted keys, thus the output is stable:
 
 ```python
@@ -93,7 +94,7 @@ problem = ProblemDetails(
     context=ClassName(data_model="biblio", name="Page"),
 )
 problem.to_string()
-# "data_model='biblio', name='Page': The file visibility is PUBLIC, but the project is private."
+# "biblio:Page: The file visibility is PUBLIC, but the project is private."
 problem.to_json()
 # '{"context": {"data_model": "biblio", "name": "Page"},
 #   "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"}}'
@@ -1064,7 +1065,7 @@ def _unknown_properties(
     known = {p.name for p in properties} | on_server
     return tuple(
         ProblemDetails(
-            detail=UnresolvedReference(target=f"{c.property.data_model}:{c.property.name}"),
+            detail=UnresolvedReference(target=c.property.to_string()),
             context=cls.name,
         )
         for cls in classes
@@ -1084,6 +1085,6 @@ book = classes.plain(
 problems = book.validate() + _unknown_properties((book,), (title,), on_server=frozenset())
 for problem in sort_problems(problems):
     print(problem.to_string())
-# data_model='biblio', name='Book': The labels have no language.
-# data_model='biblio', name='Book': The reference to 'biblio:author' does not resolve.
+# biblio:Book: The labels have no language.
+# biblio:Book: The reference to 'biblio:author' does not resolve.
 ```

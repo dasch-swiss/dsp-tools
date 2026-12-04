@@ -29,7 +29,8 @@ class ClassName:
         return _serialisation.to_json(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        """The prefixed name, for example `biblio:Book`."""
+        return f"{self.data_model}:{self.name}"
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
@@ -49,7 +50,8 @@ class PropertyName:
         return _serialisation.to_json(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        """The prefixed name, for example `biblio:Book`."""
+        return f"{self.data_model}:{self.name}"
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""

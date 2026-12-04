@@ -1,7 +1,7 @@
 """
 The kinds of problems. Each kind holds the values that describe it.
 
-`to_string()` gives the message. `to_json()` gives all values and the name of the kind as `type`.
+`to_string()` gives the message. `to_dict()` gives all values and the name of the kind as `type`.
 The context of the `ProblemDetails` says where the problem is, not the problem type.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from typing import Any
 
 from dsp_vre.models import _serialisation
 
@@ -25,8 +26,8 @@ class BadCredentials:
     def to_string(self) -> str:
         return "The server rejected the credentials."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -34,8 +35,8 @@ class ServerUnreachable:
     def to_string(self) -> str:
         return "The server cannot be reached."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -45,8 +46,8 @@ class RejectedByServer:
     def to_string(self) -> str:
         return f"The server rejected the input: {self.reason}"
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -56,8 +57,8 @@ class MissingRight:
     def to_string(self) -> str:
         return f"The user has no right for the operation {self.operation.name}."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -67,8 +68,8 @@ class UnsupportedByServer:
     def to_string(self) -> str:
         return f"The server does not support {self.feature}."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -76,8 +77,8 @@ class AlreadyExists:
     def to_string(self) -> str:
         return "The item already exists on the server."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -87,8 +88,8 @@ class DuplicateName:
     def to_string(self) -> str:
         return f"The name '{self.name}' occurs more than once."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -98,8 +99,8 @@ class UnresolvedReference:
     def to_string(self) -> str:
         return f"The reference to '{self.target}' does not resolve."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -109,8 +110,8 @@ class MissingLanguage:
     def to_string(self) -> str:
         return f"The {self.field} have no language."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -121,8 +122,8 @@ class EmptyText:
     def to_string(self) -> str:
         return f"The {self.field} are empty in the language {self.language.name}."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -132,8 +133,8 @@ class InvalidShortcode:
     def to_string(self) -> str:
         return f"The shortcode '{self.shortcode}' is not valid."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -143,8 +144,8 @@ class DataLicenseNotEnabled:
     def to_string(self) -> str:
         return f"The data license {self.data_license.name} is not an enabled license."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -154,8 +155,8 @@ class InvalidRestrictedView:
     def to_string(self) -> str:
         return f"The value {self.value} of the restricted view is out of range."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -165,8 +166,8 @@ class FileVisibilityOnPrivateClass:
     def to_string(self) -> str:
         return f"The class is private, thus it cannot have the file visibility {self.file_visibility.name}."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -176,8 +177,8 @@ class FileVisibilityInPrivateProject:
     def to_string(self) -> str:
         return f"The file visibility is {self.file_visibility.name}, but the project is private."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -187,8 +188,8 @@ class DuplicateCardinality:
     def to_string(self) -> str:
         return f"The property {self.property_name.to_string()} has more than one cardinality on the class."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -196,8 +197,8 @@ class LimitedViewNotAllowed:
     def to_string(self) -> str:
         return "Only an image, video or audio class can have the file visibility LIMITED_VIEW."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -207,8 +208,8 @@ class PartOfTargetNotPlain:
     def to_string(self) -> str:
         return f"The target '{self.target}' of part_of is not a plain class."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -218,8 +219,8 @@ class LinkTargetWithoutFile:
     def to_string(self) -> str:
         return f"The target class '{self.target}' has no file."
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self, type=type(self).__name__)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
 
 
 type ProblemType = (

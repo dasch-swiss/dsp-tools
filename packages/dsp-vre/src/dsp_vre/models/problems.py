@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from typing import Any
 
 if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
@@ -28,7 +28,6 @@ class ProblemDetails:
             return self.detail.to_string()
         return f"{self.context.to_string()}: {self.detail.to_string()}"
 
-    def to_json(self) -> str:
-        context = None if self.context is None else json.loads(self.context.to_json())
-        detail = json.loads(self.detail.to_json())
-        return json.dumps({"detail": detail, "context": context}, sort_keys=True)
+    def to_dict(self) -> dict[str, Any]:
+        context = None if self.context is None else self.context.to_dict()
+        return {"detail": self.detail.to_dict(), "context": context}

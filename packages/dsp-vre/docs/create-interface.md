@@ -73,20 +73,20 @@ class ProblemDetails:
     context: Context | None = None  # where it is
 
     def to_string(self) -> str: ...
-    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
 ```
 
 `ProblemType` is a union of one dataclass for each kind of problem, for example `AlreadyExists()` or
 `FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC)`.
 Each dataclass holds the values that describe the problem.
-Its `to_string()` gives the message, and its `to_json()` gives the values and the name of the kind as `type`.
+Its `to_string()` gives the message, and its `to_dict()` gives the values and the name of the kind as `type`.
 A union lets `dsp-tools` check with `match` that it handles each kind.
 
-`Context` is a `Protocol` with `to_string()` and `to_json()`.
+`Context` is a `Protocol` with `to_string()` and `to_dict()`.
 Each kind of object has its own context, for example `ProjectContext(shortcode="0854")`.
 The name of a class or a property is its context, for example `ClassName(data_model="biblio", name="Book")`.
-Its `to_string()` gives the prefixed name, for example `biblio:Book`. Its `to_json()` gives both fields.
-`to_json()` has sorted keys, thus the output is stable:
+Its `to_string()` gives the prefixed name, for example `biblio:Book`. Its `to_dict()` gives both fields.
+`to_dict()` gives an enum as its name and a nested name as a dict. Other values keep their type:
 
 ```python
 problem = ProblemDetails(
@@ -95,9 +95,9 @@ problem = ProblemDetails(
 )
 problem.to_string()
 # "biblio:Page: The file visibility is PUBLIC, but the project is private."
-problem.to_json()
-# '{"context": {"data_model": "biblio", "name": "Page"},
-#   "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"}}'
+problem.to_dict()
+# {"detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"},
+#  "context": {"data_model": "biblio", "name": "Page"}}
 ```
 
 A context holds only the fields that identify its object. It has no parent and no other object.

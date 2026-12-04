@@ -4,18 +4,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._sequences import to_tuple
+from dsp_vre.permissions.models.users import ProjectMembership
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
-    from dsp_vre.permissions.models.users import ProjectMembership
     from dsp_vre.permissions.models.users import ProjectRole
 
 
 def membership(*, username: str, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
     """Build a project membership."""
-    raise NotImplementedError
+    return ProjectMembership(username=username, role=role, groups=to_tuple(groups, "groups"))
 
 
 def add_membership(

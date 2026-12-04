@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
 
 
-def sort_problems(problems: Sequence[Problem]) -> tuple[Problem, ...]:
-    """Sort by location (project, data model, class, property or cardinality), then by problem type."""
+def sort_problems(problems: Sequence[ProblemDetails]) -> tuple[ProblemDetails, ...]:
+    """Sort by the context, then by the detail. A problem without context comes first."""
     raise NotImplementedError

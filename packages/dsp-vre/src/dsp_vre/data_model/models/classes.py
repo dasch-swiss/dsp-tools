@@ -7,7 +7,7 @@ from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.data_model.models.cardinality import Cardinality
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.refs import ClassRef
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
@@ -31,7 +31,7 @@ class PlainClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -52,7 +52,7 @@ class CompressedArchiveClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -73,7 +73,7 @@ class AudioClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -94,7 +94,7 @@ class DocumentClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -115,7 +115,7 @@ class VideoClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -137,7 +137,7 @@ class ImageClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -158,7 +158,7 @@ class TextClass:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

@@ -6,14 +6,21 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.models.problems import ObjectInfo
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.contexts import Context
+    from dsp_vre.models.problems import ProblemDetails
 
 
 @dataclass(frozen=True, kw_only=True)
 class CreatedItem:
-    object_info: ObjectInfo
+    context: Context
     iri: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class SkippedItem:
+    """An item that exists on the server."""
+
+    context: Context
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -31,21 +38,21 @@ class ProgressEvent:
 @dataclass(frozen=True, kw_only=True)
 class Success:
     created: tuple[CreatedItem, ...] = ()
-    skipped: tuple[ObjectInfo, ...] = ()
+    skipped: tuple[SkippedItem, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
 class PartialSuccess:
     created: tuple[CreatedItem, ...] = ()
-    skipped: tuple[ObjectInfo, ...] = ()
-    failed: tuple[Problem, ...]
+    skipped: tuple[SkippedItem, ...] = ()
+    failed: tuple[ProblemDetails, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
 class Failure:
     """Nothing was written. Invalid input, bad credentials or a rejection by the server."""
 
-    problems: tuple[Problem, ...]
+    problems: tuple[ProblemDetails, ...]
 
 
 @dataclass(frozen=True, kw_only=True)

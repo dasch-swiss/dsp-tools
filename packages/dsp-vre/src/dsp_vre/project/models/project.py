@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.texts import Descriptions
 
 
@@ -22,5 +22,5 @@ class Project:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from dsp_vre.models.texts import Language
 
 if TYPE_CHECKING:
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.texts import Descriptions
 
 
@@ -27,7 +27,7 @@ class User:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -42,7 +42,7 @@ class Group:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -64,5 +64,5 @@ class ProjectMembership:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

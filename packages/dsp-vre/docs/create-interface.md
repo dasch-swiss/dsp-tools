@@ -54,7 +54,7 @@ The checks have four steps:
 
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
-2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `Problem`.
+2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
 3. `DataModel.validate()` also checks the references inside the data model.
 4. Each action checks the complete input. For this, it gets the existing data models of the project from the server.
 
@@ -62,28 +62,48 @@ If there are problems, the action returns `Failure` with all problems and writes
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
 Runtime conditions are also a `Failure`, for example bad credentials or a rejection by the server (ADR principle 11).
 
-One `Problem` holds one issue of one object. An object with several issues has several `Problem` objects:
+One `ProblemDetails` holds one issue of one object. An object with several issues has several `ProblemDetails` objects:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
-class Problem:
-    erroneous_object_info: ObjectInfo
-    problem_type: ProblemType
-    message: str
-    field: str | None = None
+class ProblemDetails:
+    detail: ProblemType  # what is wrong
+    context: Context | None = None  # where it is
+
+    def to_string(self) -> str: ...
+    def to_json(self) -> str: ...
 ```
 
-The problems are always a flat tuple. No `Problem` contains other problems.
-`validate()` returns the problems in no fixed order.
-`sort_problems()` sorts them by location (project, data model, class, property or cardinality), then by problem type.
+`ProblemType` is a union of one dataclass for each kind of problem, for example `AlreadyExists()` or
+`FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC)`.
+Each dataclass holds the values that describe the problem.
+Its `to_string()` gives the message, and its `to_json()` gives the values and the name of the kind as `type`.
+A union lets `dsp-tools` check with `match` that it handles each kind.
 
-`ProblemType` is a union of one enum for each domain:
-`ServerProblem`, `TextProblem`, `ProjectProblem`, `PermissionProblem`, `DataModelProblem` and `ControlledVocabularyProblem`.
-`ObjectInfo` is a union of one dataclass for each kind of object, for example `ClassInfo(name="Book")`.
-A new kind of object is a new variant.
-A nested object does not know its parent, for example `PlainClass` does not know its data model.
-Thus, the field of the parent is optional, for example `ClassInfo.data_model`.
-`validate()` of the parent fills it with `dataclasses.replace()`.
+`Context` is a `Protocol` with `to_string()` and `to_json()`.
+Each kind of object has its own context, for example `ClassContext(data_model="biblio", class_name="Book")`.
+`to_json()` has sorted keys, thus the output is stable:
+
+```python
+problem = ProblemDetails(
+    detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+    context=ClassContext(data_model="biblio", class_name="Page"),
+)
+problem.to_string()
+# "data_model='biblio', class_name='Page': The file visibility is PUBLIC, but the project is private."
+problem.to_json()
+# '{"context": {"class_name": "Page", "data_model": "biblio"},
+#   "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"}}'
+```
+
+A nested object does not know its parents, for example `PlainClass` does not know its data model.
+Thus, the parent fields of a context are optional, for example `ClassContext.data_model`.
+`validate()` of the parent fills them.
+An object that does not know its owner returns problems without context, for example `Labels`.
+`validate()` of the owner sets the context.
+
+The problems are always a flat tuple. No `ProblemDetails` contains other problems.
+`sort_problems()` sorts them by the context, then by the detail.
 
 ## Operations
 
@@ -143,11 +163,13 @@ Each operation returns a `Result`:
 ```python
 type Result = Success | PartialSuccess | Failure | Interrupted
 
-Success(created: tuple[CreatedItem, ...] = (), skipped: tuple[ObjectInfo, ...] = ())
-PartialSuccess(created: ..., skipped: ..., failed: tuple[Problem, ...])
-Failure(problems: tuple[Problem, ...])
+Success(created: tuple[CreatedItem, ...] = (), skipped: tuple[SkippedItem, ...] = ())
+PartialSuccess(created: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
+Failure(problems: tuple[ProblemDetails, ...])
 Interrupted(created: ..., state: ContinuationState)
 ```
+
+`CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
 
 `resume(session, state=...)` continues an interrupted operation.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
@@ -832,17 +854,16 @@ class ControlledVocabularyNode:
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `Labels`, `Comments` and `Descriptions` belong to no domain. The stubs add the enum `TextProblem` for them.
-2. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
+1. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
    A rename to `property_ref` removes it.
-3. `add_user` has no shortcode, because a user exists without a project.
+2. `add_user` has no shortcode, because a user exists without a project.
    But the right "project admin" applies to one project. Which project gives the right?
-4. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
-5. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+3. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
+4. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
-6. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-7. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
-8. Two ways build a cardinality and a reference:
+5. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+6. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
+7. Two ways build a cardinality and a reference:
    `cardinalities.cardinality(...)` and `cardinalities.one(...)`, `refs.class_ref(...)` and `refs("biblio").cls(...)`.
 
 ## Not Supported
@@ -953,24 +974,22 @@ class PlainClass:
         check_type(self.labels, Labels, "PlainClass.labels")
         check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
-    def validate(self) -> tuple[Problem, ...]:
-        # the types are correct here. _label_problems() has the same checks as Labels.validate()
-        # the class does not know its data model: DataModel.validate() fills ClassInfo.data_model
-        info = ClassInfo(name=self.name)
-        return _label_problems(self.labels, info) + _duplicate_cardinalities(self.cardinalities, info)
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        # the types are correct here. The class does not know its data model: DataModel.validate() fills it
+        context = ClassContext(class_name=self.name)
+        label_problems = tuple(replace(p, context=context) for p in self.labels.validate())
+        return label_problems + _duplicate_cardinalities(self.cardinalities, self.name)
 
 
-def _duplicate_cardinalities(cards: tuple[Cardinality, ...], info: ClassInfo) -> tuple[Problem, ...]:
-    names = [c.property.name for c in cards]
-    duplicates = sorted({n for n in names if names.count(n) > 1})
+def _duplicate_cardinalities(cards: tuple[Cardinality, ...], class_name: str) -> tuple[ProblemDetails, ...]:
+    refs = [c.property for c in cards]
+    duplicates = sorted({r for r in refs if refs.count(r) > 1}, key=lambda r: (r.data_model, r.name))
     return tuple(
-        Problem(
-            erroneous_object_info=info,
-            problem_type=DataModelProblem.DUPLICATE_CARDINALITY,
-            message=f"Property {n!r} has more than one cardinality.",
-            field="cardinalities",
+        ProblemDetails(
+            detail=DuplicateCardinality(),
+            context=CardinalityContext(class_name=class_name, property_data_model=r.data_model, property_name=r.name),
         )
-        for n in duplicates
+        for r in duplicates
     )
 
 
@@ -981,22 +1000,21 @@ class DataModel:
     classes: tuple[ResourceClass, ...] = ()
     properties: tuple[Property, ...] = ()
 
-    def validate(self) -> tuple[Problem, ...]:
-        class_problems = tuple(self._fill_data_model(p) for cls in self.classes for p in cls.validate())
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        class_problems = tuple(_fill_data_model(p, self.name) for cls in self.classes for p in cls.validate())
         return class_problems + self._unknown_properties()
 
-    def _fill_data_model(self, problem: Problem) -> Problem:
-        info = replace(problem.erroneous_object_info, data_model=self.name)
-        return replace(problem, erroneous_object_info=info)
-
-    def _unknown_properties(self) -> tuple[Problem, ...]:
+    def _unknown_properties(self) -> tuple[ProblemDetails, ...]:
         known = {p.name for p in self.properties}
         return tuple(
-            Problem(
-                erroneous_object_info=ClassInfo(name=cls.name, data_model=self.name),
-                problem_type=DataModelProblem.UNRESOLVED_REFERENCE,
-                message=f"Property {c.property.name!r} is not in the data model.",
-                field="cardinalities",
+            ProblemDetails(
+                detail=UnresolvedReference(target=f"{self.name}:{c.property.name}"),
+                context=CardinalityContext(
+                    data_model=self.name,
+                    class_name=cls.name,
+                    property_data_model=c.property.data_model,
+                    property_name=c.property.name,
+                ),
             )
             for cls in self.classes
             for c in cls.cardinalities
@@ -1005,16 +1023,25 @@ class DataModel:
         )
 
 
+def _fill_data_model(problem: ProblemDetails, data_model: str) -> ProblemDetails:
+    # match narrows the type: only these contexts have the field data_model
+    match problem.context:
+        case ClassContext() | PropertyContext() | CardinalityContext() as context:
+            return replace(problem, context=replace(context, data_model=data_model))
+        case _:
+            return problem
+
+
 # A wrong type raises when the object is built
 classes.plain(name=1, labels=Labels(en="Book"))
 # TypeError: PlainClass.name must be str, not int: 1
 
-# One call returns all domain problems as a flat tuple, one Problem for each issue
+# One call returns all domain problems as a flat tuple, one ProblemDetails for each issue
 book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
 problems = DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)).validate()
-sort_problems(problems)
-# (Problem(erroneous_object_info=ClassInfo(name="Book", data_model="biblio"),
-#          problem_type=TextProblem.MISSING_LANGUAGE, field="labels", ...),
-#  Problem(erroneous_object_info=ClassInfo(name="Book", data_model="biblio"),
-#          problem_type=DataModelProblem.UNRESOLVED_REFERENCE, field="cardinalities", ...))
+for problem in sort_problems(problems):
+    print(problem.to_string())
+# data_model='biblio', class_name='Book': The labels have no language.
+# data_model='biblio', class_name='Book', property_data_model='biblio', property_name='author':
+#     The reference to 'biblio:author' does not resolve.
 ```

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -18,7 +18,7 @@ class ClassRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -31,7 +31,7 @@ class PropertyRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -46,7 +46,7 @@ class CardinalityRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -58,7 +58,7 @@ class ControlledVocabularyRef:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -70,7 +70,7 @@ class ExternalIri:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 

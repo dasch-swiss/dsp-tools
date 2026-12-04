@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -19,7 +19,7 @@ class RestrictedPercent:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -33,7 +33,7 @@ class RestrictedSquare:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -41,7 +41,7 @@ class RestrictedSquare:
 class Watermark:
     """A limited view shows the image with a watermark."""
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError
 
 
@@ -59,5 +59,5 @@ class ProjectPermissionSettings:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

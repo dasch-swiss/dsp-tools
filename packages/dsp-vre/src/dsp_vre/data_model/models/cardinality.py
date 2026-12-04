@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.problems import ProblemDetails
     from dsp_vre.models.refs import PropertyRef
 
 
@@ -34,5 +34,5 @@ class Cardinality:
         # raises TypeError if a field has a wrong Python type
         ...
 
-    def validate(self) -> tuple[Problem, ...]:
+    def validate(self) -> tuple[ProblemDetails, ...]:
         raise NotImplementedError

@@ -71,7 +71,7 @@ class PlainClass:
         check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
     def validate(self) -> tuple[Problem, ...]:
-        """Check the rules that need only this class. The rules across objects are in `checks.py`."""
+        """Check the rules that need only this class. `DataModel.validate()` checks the references."""
         label_problems = tuple(
             Problem(field=f"{self.name}.{p.field}", message=p.message) for p in self.labels.validate()
         )
@@ -118,3 +118,19 @@ class DataModel:
     label: str
     classes: tuple[ResourceClass, ...] = ()
     properties: tuple[Property, ...] = ()
+
+    def validate(self) -> tuple[Problem, ...]:
+        """Check the classes and the references inside this data model. The complete input checks the rest."""
+        class_problems = tuple(p for cls in self.classes if isinstance(cls, PlainClass) for p in cls.validate())
+        return class_problems + self._unknown_properties()
+
+    def _unknown_properties(self) -> tuple[Problem, ...]:
+        known = {p.name for p in self.properties}
+        return tuple(
+            Problem(
+                field=f"{cls.name}.cardinalities", message=f"Property {c.property.name!r} is not in the data model."
+            )
+            for cls in self.classes
+            for c in cls.cardinalities
+            if c.property.data_model == self.name and c.property.name not in known
+        )

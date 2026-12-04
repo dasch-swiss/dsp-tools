@@ -1,5 +1,4 @@
 from dsp_vre.data_model import cardinalities
-from dsp_vre.data_model.checks import validate_data_model
 from dsp_vre.data_model.models import DataModel
 from dsp_vre.data_model.models import Labels
 from dsp_vre.data_model.models import PlainClass
@@ -43,7 +42,14 @@ def test_property_with_two_cardinalities() -> None:
 def test_data_model_collects_all_problems() -> None:
     book = PlainClass(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
     model = DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(TITLE,))
-    assert validate_data_model(model) == (
+    assert model.validate() == (
         Problem(field="Book.labels", message="Needs at least one language."),
         Problem(field="Book.cardinalities", message="Property 'author' is not in the data model."),
     )
+
+
+def test_data_model_leaves_references_to_other_data_models_to_the_complete_input() -> None:
+    book = PlainClass(
+        name="Book", labels=Labels(en="Book"), cardinalities=(cardinalities.one(refs("other").prop("x")),)
+    )
+    assert DataModel(name="biblio", label="Bibliography", classes=(book,)).validate() == ()

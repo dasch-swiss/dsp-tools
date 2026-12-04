@@ -869,9 +869,10 @@ The checks have three steps:
 
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError` at once.
 2. `validate()` of the class checks the domain rules that need only the class. It returns problems and does not raise.
-3. `validate_data_model()` adds the rules across objects, for example that each reference resolves.
+3. `DataModel.validate()` collects the problems of its classes and checks the references inside the data model.
+4. The action checks the complete input, for example references to other data models and the project settings.
 
-The action raises one exception with all problems from steps 2 and 3, and writes nothing.
+The action raises one exception with all problems from steps 2 to 4, and writes nothing.
 
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
@@ -918,19 +919,26 @@ def _duplicate_cardinalities(class_name: str, cards: tuple[Cardinality, ...]) ->
     )
 
 
-def validate_data_model(model: DataModel) -> tuple[Problem, ...]:
-    class_problems = tuple(p for cls in model.classes for p in cls.validate())
-    return class_problems + _unknown_properties(model)
+@dataclass(frozen=True, kw_only=True)
+class DataModel:
+    name: str
+    label: str
+    classes: tuple[ResourceClass, ...] = ()
+    properties: tuple[Property, ...] = ()
 
+    def validate(self) -> tuple[Problem, ...]:
+        class_problems = tuple(p for cls in self.classes for p in cls.validate())
+        return class_problems + self._unknown_properties()
 
-def _unknown_properties(model: DataModel) -> tuple[Problem, ...]:
-    known = {PropertyRef(data_model=model.name, name=p.name) for p in model.properties}
-    return tuple(
-        Problem(field=f"{cls.name}.cardinalities", message=f"Property {c.property.name!r} is not in the data model.")
-        for cls in model.classes
-        for c in cls.cardinalities
-        if c.property not in known
-    )
+    def _unknown_properties(self) -> tuple[Problem, ...]:
+        known = {p.name for p in self.properties}
+        return tuple(
+            Problem(field=f"{cls.name}.cardinalities", message=f"Property {c.property.name!r} is not in the data model.")
+            for cls in self.classes
+            for c in cls.cardinalities
+            # a reference to another data model is checked on the complete input
+            if c.property.data_model == self.name and c.property.name not in known
+        )
 
 
 # A wrong type raises when the object is built
@@ -939,7 +947,7 @@ classes.plain(name=1, labels=Labels(en="Book"))
 
 # One call returns all domain problems
 book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
-validate_data_model(DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)))
+DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)).validate()
 # (Problem(field="Book.labels", message="Needs at least one language."),
 #  Problem(field="Book.cardinalities", message="Property 'author' is not in the data model."))
 ```

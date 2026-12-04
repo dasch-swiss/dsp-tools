@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import Enum
 from enum import auto
 
+from dsp_vre.validation.validation_results import Problem
+
 
 class Visibility(Enum):
     PUBLIC = auto()
@@ -42,3 +44,12 @@ class ProjectPermissionSettings:
 
     visibility: Visibility = Visibility.PUBLIC
     restricted_view: RestrictedView | None = None
+
+    def validate(self) -> tuple[Problem, ...]:
+        match self.restricted_view:
+            case RestrictedPercent(percent=p) if not 1 <= p <= 99:
+                return (Problem(field="restricted_view.percent", message=f"Must be from 1 to 99, not {p}."),)
+            case RestrictedSquare(max_pixels=m) if m <= 0:
+                return (Problem(field="restricted_view.max_pixels", message=f"Must be more than 0, not {m}."),)
+            case _:
+                return ()

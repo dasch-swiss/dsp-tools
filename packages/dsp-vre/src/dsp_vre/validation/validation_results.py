@@ -1,16 +1,9 @@
-from __future__ import annotations
-
 from dataclasses import dataclass
-from enum import Enum
-from enum import auto
 
 
-@dataclass(frozen=True)
-class ValidationResult:
-    validation_result: ValidationResultType
-    detail: str
+@dataclass(frozen=True, kw_only=True)
+class Problem:
+    """A broken domain rule in an input object. `validate()` returns a tuple of problems, empty if valid."""
 
-
-class ValidationResultType(Enum):
-    VALID = auto()
-    INVALID = auto()
+    field: str
+    message: str

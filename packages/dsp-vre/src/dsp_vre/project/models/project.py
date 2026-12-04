@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from dsp_vre.validation.validation_results import ValidationResult
+from dsp_vre.validation.validation_results import Problem
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -15,8 +15,8 @@ class Project:
     descriptions: Descriptions | None = None
     keywords: tuple[str, ...] = ()
 
-    def validate(self) -> ValidationResult:
-        raise NotImplementedError
+    def validate(self) -> tuple[Problem, ...]:
+        return self.descriptions.validate() if self.descriptions else ()
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -27,5 +27,12 @@ class Descriptions:
     it: str | None = None
     rm: str | None = None
 
-    def validate(self) -> ValidationResult:
-        raise NotImplementedError
+    def validate(self) -> tuple[Problem, ...]:
+        texts = {lang: text for lang, text in vars(self).items() if text is not None}
+        if not texts:
+            return (Problem(field="descriptions", message="Needs at least one language."),)
+        return tuple(
+            Problem(field=f"descriptions.{lang}", message="Must not be empty.")
+            for lang, text in texts.items()
+            if not text.strip()
+        )

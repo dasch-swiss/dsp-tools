@@ -862,3 +862,58 @@ result = set_up_project(
     data_models=(data_model,),
 )
 ```
+
+## Example: Validate a Plain Class
+
+The validation has two levels. Nothing raises. The action raises one exception with all problems, and writes nothing.
+
+1. `validate()` of the class checks the rules that need only the class.
+2. `validate_data_model()` adds the rules across objects, for example that each reference resolves.
+
+`PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class PlainClass:
+    name: str
+    labels: Labels
+    cardinalities: tuple[Cardinality, ...] = ()
+
+    def validate(self) -> tuple[Problem, ...]:
+        # Labels.validate() checks: at least one language, no empty string
+        label_problems = tuple(
+            Problem(field=f"{self.name}.{p.field}", message=p.message) for p in self.labels.validate()
+        )
+        return label_problems + _duplicate_cardinalities(self.name, self.cardinalities)
+
+
+def _duplicate_cardinalities(class_name: str, cards: tuple[Cardinality, ...]) -> tuple[Problem, ...]:
+    names = [c.property.name for c in cards]
+    duplicates = sorted({n for n in names if names.count(n) > 1})
+    return tuple(
+        Problem(field=f"{class_name}.cardinalities", message=f"Property {n!r} has more than one cardinality.")
+        for n in duplicates
+    )
+
+
+def validate_data_model(model: DataModel) -> tuple[Problem, ...]:
+    class_problems = tuple(p for cls in model.classes for p in cls.validate())
+    return class_problems + _unknown_properties(model)
+
+
+def _unknown_properties(model: DataModel) -> tuple[Problem, ...]:
+    known = {PropertyRef(data_model=model.name, name=p.name) for p in model.properties}
+    return tuple(
+        Problem(field=f"{cls.name}.cardinalities", message=f"Property {c.property.name!r} is not in the data model.")
+        for cls in model.classes
+        for c in cls.cardinalities
+        if c.property not in known
+    )
+
+
+# One call returns all problems
+book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
+validate_data_model(DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)))
+# (Problem(field="Book.labels", message="Needs at least one language."),
+#  Problem(field="Book.cardinalities", message="Property 'author' is not in the data model."))
+```

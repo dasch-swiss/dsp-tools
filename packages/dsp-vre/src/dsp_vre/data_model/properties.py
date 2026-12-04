@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._sequences import to_tuple
+from dsp_vre.data_model.models.properties import LinkProperty
+from dsp_vre.models.names import PropertyName
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
@@ -18,7 +21,6 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import GeolocationProperty
     from dsp_vre.data_model.models.properties import GeonameProperty
     from dsp_vre.data_model.models.properties import IntegerProperty
-    from dsp_vre.data_model.models.properties import LinkProperty
     from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
     from dsp_vre.data_model.models.properties import RegionPreviewProperty
     from dsp_vre.data_model.models.properties import TextFormattedProperty
@@ -27,7 +29,6 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import TimeProperty
     from dsp_vre.data_model.models.properties import UriProperty
     from dsp_vre.models.names import ClassName
-    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.refs import ControlledVocabularyRef
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
@@ -183,7 +184,16 @@ def link(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
     target_restriction: ClassName | None = None,
 ) -> LinkProperty:
     """Build a property for a link to a resource."""
-    raise NotImplementedError
+    return LinkProperty(
+        name=PropertyName(data_model=data_model, name=name),
+        labels=labels,
+        comments=comments,
+        subject_class=subject_class,
+        project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
+        external_mappings=to_tuple(external_mappings, "external_mappings"),
+        visibility=visibility,
+        target_restriction=target_restriction,
+    )
 
 
 def link_to_class_with_file(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field

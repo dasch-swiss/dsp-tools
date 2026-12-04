@@ -245,6 +245,7 @@ Not in this document:
 `Labels` holds a maximum of one label for each language.
 `Comments` and `Descriptions` have the same fields as `Labels`.
 `validate()` checks that there is a minimum of one language and no empty string.
+A string with only whitespace counts as empty.
 
 Comments are optional, as in `dsp-tools` today.
 If `dsp-tools` wants stricter rules, it checks them before it calls `dsp-vre`.
@@ -647,9 +648,11 @@ classes.image(data_model="biblio", name="Photo", labels=Labels(en="Photo"), file
 | `classes.text`               | `TextClass`              | `TextRepresentation`        |
 | `classes.video`              | `VideoClass`             | `MovingImageRepresentation` |
 
-`validate()` checks this rule:
+`validate()` checks these rules:
 
 - `LIMITED_VIEW` is only on `ImageClass`, `VideoClass` or `AudioClass`.
+- A class with `visibility=PRIVATE` has no `file_visibility`. The private class already makes the file private.
+- A property has a maximum of one cardinality on the class.
 
 `dsp-vre` checks these rules on the complete input:
 
@@ -859,9 +862,9 @@ For example, a public property on a private class is private.
 `Visibility.PUBLIC` is the default, thus an explicit `PUBLIC` has the same effect.
 
 An explicit value that is less restricted than its parent is a problem.
-`dsp-vre` checks these rules on the complete input:
+`validate()` of a class checks that a private class has no `file_visibility`.
+`dsp-vre` checks this rule on the complete input:
 
-- A class with `visibility=PRIVATE` has no `file_visibility`. The private class already makes the file private.
 - If `ProjectPermissionSettings.visibility` is `PRIVATE`, no class has `file_visibility` `PUBLIC` or `LIMITED_VIEW`.
 
 On the server, a visibility is a default object access permission (DOAP).

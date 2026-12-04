@@ -5,11 +5,13 @@ from enum import Enum
 from enum import auto
 from typing import TYPE_CHECKING
 
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import type_error
+from dsp_vre.models.names import PropertyName
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.models.names import ClassName
-    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -32,8 +34,12 @@ class Cardinality:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.property_name, PropertyName, "property_name"),
+            type_error(self.cardinality, CardinalityNumber, "cardinality"),
+            type_error(self.visibility, Visibility, "visibility"),
+        ]
+        raise_type_errors(self, errors)
 
     def validate(self, parent: ClassName | None = None) -> tuple[ProblemDetails, ...]:
         """

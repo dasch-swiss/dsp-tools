@@ -8,6 +8,7 @@ from dsp_vre.models._type_check import tuple_type_error
 from dsp_vre.models._type_check import type_error
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
+from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.refs import ExternalIri
 from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
@@ -16,7 +17,6 @@ from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from dsp_vre.models.problems import ProblemDetails
-    from dsp_vre.models.refs import ControlledVocabularyRef
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -32,15 +32,14 @@ class BooleanProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -56,15 +55,14 @@ class ColorProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -80,15 +78,14 @@ class CommentProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -105,15 +102,18 @@ class ControlledVocabularyProperty:
     controlled_vocabulary: ControlledVocabularyRef
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.controlled_vocabulary, ControlledVocabularyRef, "controlled_vocabulary"),
+        ]
+        raise_type_errors(self, errors)
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -129,15 +129,14 @@ class DateProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -153,15 +152,14 @@ class DecimalProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -177,15 +175,14 @@ class GeolocationProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -201,15 +198,14 @@ class GeonameProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -225,15 +221,14 @@ class IntegerProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -251,13 +246,7 @@ class LinkProperty:
 
     def __post_init__(self) -> None:
         errors = [
-            type_error(self.name, PropertyName, "name"),
-            type_error(self.labels, Labels, "labels"),
-            type_error(self.comments, Comments | None, "comments"),
-            type_error(self.subject_class, ClassName | None, "subject_class"),
-            tuple_type_error(self.project_super_properties, PropertyName, "project_super_properties"),
-            tuple_type_error(self.external_mappings, ExternalIri, "external_mappings"),
-            type_error(self.visibility, Visibility, "visibility"),
+            *_shared_type_errors(self),
             type_error(self.target_restriction, ClassName | None, "target_restriction"),
         ]
         raise_type_errors(self, errors)
@@ -267,7 +256,7 @@ class LinkProperty:
         return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        return validate_labels_and_comments(self.labels, self.comments, self.as_context())
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -284,15 +273,18 @@ class LinkToClassWithFileProperty:
     target_restriction: ClassName | None = None
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.target_restriction, ClassName | None, "target_restriction"),
+        ]
+        raise_type_errors(self, errors)
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -308,15 +300,14 @@ class RegionPreviewProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -332,15 +323,14 @@ class TextFormattedProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -356,15 +346,14 @@ class TextMultiLineProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -380,15 +369,14 @@ class TextOneLineProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -404,15 +392,14 @@ class TimeProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -428,15 +415,14 @@ class UriProperty:
     visibility: Visibility = Visibility.PUBLIC
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> PropertyName:
         """The name is the context of this object."""
-        raise NotImplementedError
+        return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        return _validate_shared(self)
 
 
 type Property = (
@@ -458,3 +444,27 @@ type Property = (
     | TimeProperty
     | UriProperty
 )
+
+
+def _shared_type_errors(prop: Property) -> list[str | None]:
+    """The type errors of the fields that all properties have."""
+    return [
+        type_error(prop.name, PropertyName, "name"),
+        type_error(prop.labels, Labels, "labels"),
+        type_error(prop.comments, Comments | None, "comments"),
+        type_error(prop.subject_class, ClassName | None, "subject_class"),
+        tuple_type_error(prop.project_super_properties, PropertyName, "project_super_properties"),
+        tuple_type_error(prop.external_mappings, ExternalIri, "external_mappings"),
+        type_error(prop.visibility, Visibility, "visibility"),
+    ]
+
+
+def _validate_shared(prop: Property) -> tuple[ProblemDetails, ...]:
+    """The problems of the own name, the texts and the external mappings, with the name as context."""
+    context = prop.as_context()
+    mapping_problems = tuple(problem for iri in prop.external_mappings for problem in iri.validate(context))
+    return (
+        prop.name.validate(context)
+        + validate_labels_and_comments(prop.labels, prop.comments, context)
+        + mapping_problems
+    )

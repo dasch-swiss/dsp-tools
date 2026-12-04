@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
     from dsp_vre.permissions.models.users import ProjectMembership
     from dsp_vre.permissions.models.users import ProjectRole
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
 
 
 def membership(*, username: str, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:

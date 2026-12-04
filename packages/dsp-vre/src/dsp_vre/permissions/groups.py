@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
+    from dsp_vre.models.texts import Descriptions
     from dsp_vre.permissions.models.users import Group
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
-    from dsp_vre.texts import Descriptions
 
 
 def group(*, name: str, descriptions: Descriptions | None = None) -> Group:

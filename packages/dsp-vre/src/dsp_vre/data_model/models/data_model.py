@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from dsp_vre.data_model.models.classes import ResourceClass
     from dsp_vre.data_model.models.properties import Property
-    from dsp_vre.problems import Problem
+    from dsp_vre.models.problems import Problem
 
 
 @dataclass(frozen=True, kw_only=True)

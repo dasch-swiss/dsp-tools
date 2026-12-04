@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dsp_vre.texts import Language
+from dsp_vre.models.texts import Language
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
     from dsp_vre.permissions.models.users import User
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
 
 
 def user(

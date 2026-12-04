@@ -6,7 +6,7 @@ from enum import auto
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.problems import Problem
+    from dsp_vre.models.problems import Problem
 
 
 class License(Enum):

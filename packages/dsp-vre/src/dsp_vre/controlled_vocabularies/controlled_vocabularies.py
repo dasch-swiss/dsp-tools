@@ -9,10 +9,10 @@ if TYPE_CHECKING:
 
     from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
     from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
-    from dsp_vre.texts import Comments
-    from dsp_vre.texts import Labels
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
+    from dsp_vre.models.texts import Comments
+    from dsp_vre.models.texts import Labels
 
 
 def controlled_vocabulary(

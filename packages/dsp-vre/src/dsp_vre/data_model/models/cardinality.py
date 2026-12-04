@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.problems import Problem
-    from dsp_vre.refs import PropertyRef
+    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.refs import PropertyRef
 
 
 class CardinalityNumber(Enum):

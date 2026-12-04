@@ -9,7 +9,7 @@ from dsp_vre.permissions.models.visibility import Visibility
 if TYPE_CHECKING:
     from dsp_vre.data_model.models.cardinality import Cardinality
     from dsp_vre.data_model.models.cardinality import CardinalityNumber
-    from dsp_vre.refs import PropertyRef
+    from dsp_vre.models.refs import PropertyRef
 
 
 def cardinality(

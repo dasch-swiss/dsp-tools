@@ -1,96 +1,16 @@
-"""Typed references to items by their local names, and their factories."""
+"""Factories of the typed references."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.problems import Problem
-
-# TODO: this is not cleanly separated, the classes and functions are mixed, this is not done this way in others. This should be a convention.
-
-
-@dataclass(frozen=True, kw_only=True)
-class ClassRef:
-    data_model: str
-    name: str
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[Problem, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class PropertyRef:
-    data_model: str
-    name: str
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[Problem, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class CardinalityRef:
-    """The cardinality of one property on one class, for example to set its visibility."""
-
-    class_ref: ClassRef
-    property_ref: PropertyRef
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[Problem, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class ControlledVocabularyRef:
-    name: str
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[Problem, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class ExternalIri:
-    iri: str
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[Problem, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class DataModelRefs:
-    """References with a bound data model name, for example `refs("biblio").cls("Book")`."""
-
-    data_model: str
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def cls(self, name: str) -> ClassRef:
-        raise NotImplementedError
-
-    def prop(self, name: str) -> PropertyRef:
-        raise NotImplementedError
+    from dsp_vre.models.refs import CardinalityRef
+    from dsp_vre.models.refs import ClassRef
+    from dsp_vre.models.refs import ControlledVocabularyRef
+    from dsp_vre.models.refs import DataModelRefs
+    from dsp_vre.models.refs import ExternalIri
+    from dsp_vre.models.refs import PropertyRef
 
 
 def refs(data_model: str) -> DataModelRefs:

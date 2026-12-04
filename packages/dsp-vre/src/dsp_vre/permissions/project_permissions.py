@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
     from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
     from dsp_vre.permissions.models.project_permission_settings import RestrictedView
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
 
 
 def settings(

@@ -5,11 +5,11 @@ from enum import Enum
 from enum import auto
 from typing import TYPE_CHECKING
 
-from dsp_vre.texts import Language
+from dsp_vre.models.texts import Language
 
 if TYPE_CHECKING:
-    from dsp_vre.problems import Problem
-    from dsp_vre.texts import Descriptions
+    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.texts import Descriptions
 
 
 @dataclass(frozen=True, kw_only=True)

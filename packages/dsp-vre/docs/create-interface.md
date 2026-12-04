@@ -40,6 +40,8 @@ The code follows these conventions:
   The dataclasses are the types for annotations and for `match`.
 - A factory is a function in a module that acts as a namespace, for example `properties.integer`.
   It is not a class method, because a class method shows the name of the dataclass again.
+- The dataclasses and enums are in a `models/` package. The factories and operations are in the module above it,
+  for example `ClassRef` in `models/refs.py` and `class_ref` in `refs.py`. A module never mixes both.
   The name of a factory matches the name of its dataclass, for example `properties.integer` and `IntegerProperty`.
 - The parameters of a factory are keyword-only. Their names and defaults are the fields of the dataclass.
   A unit test checks this for each factory.

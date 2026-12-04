@@ -10,15 +10,15 @@ if TYPE_CHECKING:
 
     from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
     from dsp_vre.data_model.models.data_model import DataModel
+    from dsp_vre.models.results import ProgressEvent
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
     from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
     from dsp_vre.permissions.models.users import Group
     from dsp_vre.permissions.models.users import ProjectMembership
     from dsp_vre.permissions.models.users import User
     from dsp_vre.project.models.legal_settings import ProjectLegalSettings
     from dsp_vre.project.models.project import Project
-    from dsp_vre.results import ProgressEvent
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
 
 
 def set_up_project(  # noqa: PLR0913  # one parameter for each part of the project

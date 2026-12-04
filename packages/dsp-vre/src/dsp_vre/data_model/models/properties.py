@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
-    from dsp_vre.problems import Problem
-    from dsp_vre.refs import ClassRef
-    from dsp_vre.refs import ControlledVocabularyRef
-    from dsp_vre.refs import ExternalIri
-    from dsp_vre.refs import PropertyRef
-    from dsp_vre.texts import Comments
-    from dsp_vre.texts import Labels
+    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.refs import ClassRef
+    from dsp_vre.models.refs import ControlledVocabularyRef
+    from dsp_vre.models.refs import ExternalIri
+    from dsp_vre.models.refs import PropertyRef
+    from dsp_vre.models.texts import Comments
+    from dsp_vre.models.texts import Labels
 
 
 @dataclass(frozen=True, kw_only=True)

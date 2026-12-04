@@ -17,11 +17,11 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.classes import PlainClass
     from dsp_vre.data_model.models.classes import TextClass
     from dsp_vre.data_model.models.classes import VideoClass
+    from dsp_vre.models.refs import ClassRef
+    from dsp_vre.models.refs import ExternalIri
+    from dsp_vre.models.texts import Comments
+    from dsp_vre.models.texts import Labels
     from dsp_vre.permissions.models.visibility import FileVisibility
-    from dsp_vre.refs import ClassRef
-    from dsp_vre.refs import ExternalIri
-    from dsp_vre.texts import Comments
-    from dsp_vre.texts import Labels
 
 
 def plain(

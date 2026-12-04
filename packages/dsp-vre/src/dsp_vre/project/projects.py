@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
+    from dsp_vre.models.texts import Descriptions
     from dsp_vre.project.models.project import Project
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
-    from dsp_vre.texts import Descriptions
 
 
 def project(

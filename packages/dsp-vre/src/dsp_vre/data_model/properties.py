@@ -26,12 +26,12 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import TextOneLineProperty
     from dsp_vre.data_model.models.properties import TimeProperty
     from dsp_vre.data_model.models.properties import UriProperty
-    from dsp_vre.refs import ClassRef
-    from dsp_vre.refs import ControlledVocabularyRef
-    from dsp_vre.refs import ExternalIri
-    from dsp_vre.refs import PropertyRef
-    from dsp_vre.texts import Comments
-    from dsp_vre.texts import Labels
+    from dsp_vre.models.refs import ClassRef
+    from dsp_vre.models.refs import ControlledVocabularyRef
+    from dsp_vre.models.refs import ExternalIri
+    from dsp_vre.models.refs import PropertyRef
+    from dsp_vre.models.texts import Comments
+    from dsp_vre.models.texts import Labels
 
 
 def boolean(

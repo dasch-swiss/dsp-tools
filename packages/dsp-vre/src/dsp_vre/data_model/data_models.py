@@ -10,8 +10,8 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.classes import ResourceClass
     from dsp_vre.data_model.models.data_model import DataModel
     from dsp_vre.data_model.models.properties import Property
-    from dsp_vre.results import Result
-    from dsp_vre.session import Session
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
 
 
 def data_model(

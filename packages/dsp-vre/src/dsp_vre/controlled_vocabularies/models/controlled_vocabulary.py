@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.problems import Problem
-    from dsp_vre.texts import Comments
-    from dsp_vre.texts import Labels
+    from dsp_vre.models.problems import Problem
+    from dsp_vre.models.texts import Comments
+    from dsp_vre.models.texts import Labels
 
 
 @dataclass(frozen=True, kw_only=True)

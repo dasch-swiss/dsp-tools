@@ -167,6 +167,6 @@ def get_canonical_server_and_dsp_ingest_url(
     dsp_ingest_url = f"{server}/ingest"
 
     logger.info(f"Using DSP server '{server}' and ingest URL '{dsp_ingest_url}'")
-    print(f"Using DSP server '{server}' and ingest URL '{dsp_ingest_url}'")
+    print(f"Using DSP server '{server}'.")
 
     return server, dsp_ingest_url

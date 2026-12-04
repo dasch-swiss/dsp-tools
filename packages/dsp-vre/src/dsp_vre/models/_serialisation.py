@@ -25,4 +25,5 @@ def to_string(obj: DataclassInstance) -> str:
 def _enum_name(value: object) -> str:
     if isinstance(value, Enum):
         return value.name
+    # json.dumps requires default() to raise for an unknown type, else the value becomes null
     raise TypeError(f"{type(value).__name__} is not serialisable: {value!r}")

@@ -127,6 +127,29 @@ class EmptyText:
 
 
 @dataclass(frozen=True, kw_only=True)
+class InvalidFormat:
+    field: str
+    value: str
+
+    def to_string(self) -> str:
+        return f"The {self.field} '{self.value}' has an invalid format."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class EmptyValue:
+    field: str
+
+    def to_string(self) -> str:
+        return f"The {self.field} is empty."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class InvalidShortcode:
     shortcode: str
 
@@ -234,6 +257,8 @@ type ProblemType = (
     | UnresolvedReference
     | MissingLanguage
     | EmptyText
+    | InvalidFormat
+    | EmptyValue
     | InvalidShortcode
     | DataLicenseNotEnabled
     | InvalidRestrictedView

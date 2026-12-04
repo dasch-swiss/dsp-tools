@@ -33,7 +33,7 @@ FACTORIES = [
     ("data_model.properties", "comment", "data_model.models.properties", "CommentProperty"),
     ("data_model.properties", "link", "data_model.models.properties", "LinkProperty"),
     ("data_model.properties", "link_to_class_with_file", "data_model.models.properties", "LinkToClassWithFileProperty"),
-    ("data_model.properties", "vocabulary", "data_model.models.properties", "VocabularyProperty"),
+    ("data_model.properties", "controlled_vocabulary", "data_model.models.properties", "ControlledVocabularyProperty"),
     ("permissions.groups", "group", "permissions.models.users", "Group"),
     ("permissions.memberships", "membership", "permissions.models.users", "ProjectMembership"),
     (
@@ -51,13 +51,23 @@ FACTORIES = [
     ("refs", "class_ref", "refs", "ClassRef"),
     ("refs", "property_ref", "refs", "PropertyRef"),
     ("refs", "cardinality_ref", "refs", "CardinalityRef"),
-    ("refs", "vocabulary_ref", "refs", "VocabularyRef"),
+    ("refs", "controlled_vocabulary_ref", "refs", "ControlledVocabularyRef"),
     ("refs", "external_iri", "refs", "ExternalIri"),
     ("texts", "labels", "texts", "Labels"),
     ("texts", "comments", "texts", "Comments"),
     ("texts", "descriptions", "texts", "Descriptions"),
-    ("vocabularies.vocabularies", "vocabulary", "vocabularies.models.vocabulary", "ControlledVocabulary"),
-    ("vocabularies.vocabularies", "node", "vocabularies.models.vocabulary", "VocabularyNode"),
+    (
+        "controlled_vocabularies.controlled_vocabularies",
+        "controlled_vocabulary",
+        "controlled_vocabularies.models.controlled_vocabulary",
+        "ControlledVocabulary",
+    ),
+    (
+        "controlled_vocabularies.controlled_vocabularies",
+        "node",
+        "controlled_vocabularies.models.controlled_vocabulary",
+        "ControlledVocabularyNode",
+    ),
 ]
 
 

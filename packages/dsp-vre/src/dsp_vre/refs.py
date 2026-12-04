@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from dsp_vre.problems import Problem
 
+# TODO: this is not cleanly separated, the classes and functions are mixed, this is not done this way in others. This should be a convention.
+
 
 @dataclass(frozen=True, kw_only=True)
 class ClassRef:
@@ -51,7 +53,7 @@ class CardinalityRef:
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyRef:
+class ControlledVocabularyRef:
     name: str
 
     def __post_init__(self) -> None:
@@ -111,7 +113,7 @@ def cardinality_ref(*, class_ref: ClassRef, property_ref: PropertyRef) -> Cardin
     raise NotImplementedError
 
 
-def vocabulary_ref(*, name: str) -> VocabularyRef:
+def controlled_vocabulary_ref(*, name: str) -> ControlledVocabularyRef:
     """Build a reference to a controlled vocabulary of the project."""
     raise NotImplementedError
 

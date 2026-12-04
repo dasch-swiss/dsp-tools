@@ -12,5 +12,5 @@ class Operation(Enum):
     ADD_GROUP = auto()
     ADD_MEMBERSHIP = auto()
     ADD_DATA_MODEL = auto()
-    ADD_VOCABULARY = auto()
+    ADD_CONTROLLED_VOCABULARY = auto()
     SET_UP_PROJECT = auto()

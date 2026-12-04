@@ -163,15 +163,15 @@ flowchart LR
     projects["Projects<br/>metadata, legal info,<br/>migration"]
     permissions["Permissions<br/>users, project roles,<br/>groups, rights"]
     datamodel["Data model<br/>ontologies, classes,<br/>properties, mappings"]
-    vocabularies["Vocabularies<br/>lists, nodes"]
+    controlled_vocabularies["Controlled Vocabularies<br/>lists, nodes"]
     data["Data<br/>create, validate"]
 
     projects --> connection
     permissions --> projects
     datamodel --> projects
-    vocabularies --> projects
+    controlled_vocabularies --> projects
     data --> datamodel
-    data --> vocabularies
+    data --> controlled_vocabularies
     data -->|legal info| projects
     data -->|project roles| permissions
 ```
@@ -209,7 +209,7 @@ Future work:
 - Ontologies, classes, properties, cardinalities and their visibility.
 - External mappings of classes and properties.
 
-#### Vocabularies
+#### Controlled Vocabularies
 
 - Lists and nodes.
 

@@ -76,7 +76,7 @@ The problems are always a flat tuple. No `Problem` contains other problems.
 `sort_problems()` sorts them by location (project, data model, class, property or cardinality), then by problem type.
 
 `ProblemType` is a union of one enum for each domain:
-`ServerProblem`, `TextProblem`, `ProjectProblem`, `PermissionProblem`, `DataModelProblem` and `VocabularyProblem`.
+`ServerProblem`, `TextProblem`, `ProjectProblem`, `PermissionProblem`, `DataModelProblem` and `ControlledVocabularyProblem`.
 `ObjectInfo` is a union of one dataclass for each kind of object, for example `ClassInfo(name="Book")`.
 A new kind of object is a new variant.
 A nested object does not know its parent, for example `PlainClass` does not know its data model.
@@ -89,14 +89,14 @@ Each domain has its own operations, named by their intent:
 
 Each operation needs exactly one right (ADR principle 10).
 
-| Domain       | Operation                                 | Right         |
-|--------------|-------------------------------------------|---------------|
-| Projects     | `create_project`                          | System admin  |
-| Projects     | `set_legal_settings`                      | Project admin |
-| Permissions  | `set_permission_settings`                 | Project admin |
-| Permissions  | `add_user`, `add_group`, `add_membership` | Project admin |
-| Data Model   | `add_data_model`                          | Project admin |
-| Vocabularies | `add_vocabulary`                          | Project admin |
+| Domain                  | Operation                                 | Right         |
+|-------------------------|-------------------------------------------|---------------|
+| Projects                | `create_project`                          | System admin  |
+| Projects                | `set_legal_settings`                      | Project admin |
+| Permissions             | `set_permission_settings`                 | Project admin |
+| Permissions             | `add_user`, `add_group`, `add_membership` | Project admin |
+| Data Model              | `add_data_model`                          | Project admin |
+| Controlled Vocabularies | `add_controlled_vocabulary`               | Project admin |
 
 Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
 
@@ -116,7 +116,7 @@ result = set_up_project(
     project=projects.project(shortcode="0854", shortname="daschland", ...),
     legal_settings=legal.settings(...),
     permission_settings=project_permissions.settings(...),
-    vocabularies=(vocabulary_1,),
+    controlled_vocabularies=(controlled_vocabulary_1,),
     data_models=(data_model_1, data_model_2),
     groups=(...),
     users=(...),
@@ -216,7 +216,7 @@ class PropertyRef:
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyRef:
+class ControlledVocabularyRef:
     name: str
 
 
@@ -240,7 +240,7 @@ biblio.cls("Book")  # ClassRef(data_model="biblio", name="Book")
 biblio.prop("hasAuthor")  # PropertyRef(data_model="biblio", name="hasAuthor")
 ```
 
-A vocabulary belongs to the project, thus `VocabularyRef` has no data model.
+A vocabulary belongs to the project, thus `ControlledVocabularyRef` has no data model.
 A user reference and a group reference are the name only.
 
 `dsp-vre` has no prefixes.
@@ -623,7 +623,7 @@ As with classes, `project_super_properties` gives inheritance and `external_mapp
 
 `LinkProperty.target_restriction` is the class that a link points to.
 `None` means that the link can point to any resource.
-`VocabularyProperty.vocabulary` is the controlled vocabulary of the property.
+`ControlledVocabularyProperty.controlled_vocabulary` is the controlled vocabulary of the property.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -644,9 +644,9 @@ class LinkProperty:
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyProperty:
+class ControlledVocabularyProperty:
     # ... the fields of TextOneLineProperty
-    vocabulary: VocabularyRef
+    controlled_vocabulary: ControlledVocabularyRef
 
 
 type Property = (
@@ -666,7 +666,7 @@ type Property = (
     | CommentProperty
     | LinkProperty
     | LinkToClassWithFileProperty
-    | VocabularyProperty
+    | ControlledVocabularyProperty
 )
 ```
 
@@ -675,7 +675,9 @@ The factories build the properties:
 ```python
 properties.text_one_line("title", labels=Labels(en="Title", de="Titel"))
 properties.link("hasAuthor", target_restriction=biblio.cls("Person"), labels=Labels(en="Author"))
-properties.vocabulary("hasGenre", vocabulary=VocabularyRef(name="genres"), labels=Labels(en="Genre"))
+properties.controlled_vocabulary(
+    "hasGenre", controlled_vocabulary=ControlledVocabularyRef(name="genres"), labels=Labels(en="Genre")
+)
 ```
 
 `dsp-vre` checks these rules on the complete input:
@@ -685,48 +687,48 @@ properties.vocabulary("hasGenre", vocabulary=VocabularyRef(name="genres"), label
 
 The table shows which dataclass replaces which combination in the JSON project file.
 
-| Factory                              | Dataclass                     | `super`             | `object`                               | `gui_element`   |
-|--------------------------------------|-------------------------------|---------------------|----------------------------------------|-----------------|
-| `properties.boolean`                 | `BooleanProperty`             | `hasValue`          | `BooleanValue`                         | `Checkbox`      |
-| `properties.color`                   | `ColorProperty`               | `hasColor`          | `ColorValue`                           | `Colorpicker`   |
-| `properties.date`                    | `DateProperty`                | `hasValue`          | `DateValue`                            | `Date`          |
-| `properties.decimal`                 | `DecimalProperty`             | `hasValue`          | `DecimalValue`                         | `Spinbox`       |
-| `properties.geolocation`             | `GeolocationProperty`         | `hasValue`          | `GeolocationValue`                     | `Geolocation`   |
-| `properties.geoname`                 | `GeonameProperty`             | `hasValue`          | `GeonameValue`                         | `Geonames`      |
-| `properties.integer`                 | `IntegerProperty`             | `hasValue`          | `IntValue`                             | `Spinbox`       |
-| `properties.region_preview`          | `RegionPreviewProperty`       | `hasRegionPreview`  | `RegionPreviewValue`                   | `RegionPreview` |
-| `properties.text_one_line`           | `TextOneLineProperty`         | `hasValue`          | `TextValue`                            | `SimpleText`    |
-| `properties.text_multi_line`         | `TextMultiLineProperty`       | `hasValue`          | `TextValue`                            | `Textarea`      |
-| `properties.text_formatted`          | `TextFormattedProperty`       | `hasValue`          | `TextValue`                            | `Richtext`      |
-| `properties.time`                    | `TimeProperty`                | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
-| `properties.uri`                     | `UriProperty`                 | `hasValue`          | `UriValue`                             | `SimpleText`    |
-| `properties.comment`                 | `CommentProperty`             | `hasComment`        | `TextValue`                            | `Richtext`      |
-| `properties.link`                    | `LinkProperty`                | `hasLinkTo`         | a class, or `Resource`                 | `Searchbox`     |
-| `properties.link_to_class_with_file` | `LinkToClassWithFileProperty` | `hasRepresentation` | a class with file, or `Representation` | `Searchbox`     |
-| `properties.vocabulary`              | `VocabularyProperty`          | `hasValue`          | `ListValue`                            | `List`          |
+| Factory                              | Dataclass                      | `super`             | `object`                               | `gui_element`   |
+|--------------------------------------|--------------------------------|---------------------|----------------------------------------|-----------------|
+| `properties.boolean`                 | `BooleanProperty`              | `hasValue`          | `BooleanValue`                         | `Checkbox`      |
+| `properties.color`                   | `ColorProperty`                | `hasColor`          | `ColorValue`                           | `Colorpicker`   |
+| `properties.date`                    | `DateProperty`                 | `hasValue`          | `DateValue`                            | `Date`          |
+| `properties.decimal`                 | `DecimalProperty`              | `hasValue`          | `DecimalValue`                         | `Spinbox`       |
+| `properties.geolocation`             | `GeolocationProperty`          | `hasValue`          | `GeolocationValue`                     | `Geolocation`   |
+| `properties.geoname`                 | `GeonameProperty`              | `hasValue`          | `GeonameValue`                         | `Geonames`      |
+| `properties.integer`                 | `IntegerProperty`              | `hasValue`          | `IntValue`                             | `Spinbox`       |
+| `properties.region_preview`          | `RegionPreviewProperty`        | `hasRegionPreview`  | `RegionPreviewValue`                   | `RegionPreview` |
+| `properties.text_one_line`           | `TextOneLineProperty`          | `hasValue`          | `TextValue`                            | `SimpleText`    |
+| `properties.text_multi_line`         | `TextMultiLineProperty`        | `hasValue`          | `TextValue`                            | `Textarea`      |
+| `properties.text_formatted`          | `TextFormattedProperty`        | `hasValue`          | `TextValue`                            | `Richtext`      |
+| `properties.time`                    | `TimeProperty`                 | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
+| `properties.uri`                     | `UriProperty`                  | `hasValue`          | `UriValue`                             | `SimpleText`    |
+| `properties.comment`                 | `CommentProperty`              | `hasComment`        | `TextValue`                            | `Richtext`      |
+| `properties.link`                    | `LinkProperty`                 | `hasLinkTo`         | a class, or `Resource`                 | `Searchbox`     |
+| `properties.link_to_class_with_file` | `LinkToClassWithFileProperty`  | `hasRepresentation` | a class with file, or `Representation` | `Searchbox`     |
+| `properties.controlled_vocabulary`   | `ControlledVocabularyProperty` | `hasValue`          | `ListValue`                            | `List`          |
 
 `DecimalProperty` and `IntegerProperty` always use `Spinbox`, as in DSP-APP.
 The JSON project file also allows `SimpleText`. This is a breaking change.
 
-| JSON project file                                               | Proposed field                             |
-|-----------------------------------------------------------------|--------------------------------------------|
-| `ontologies[].name`, `label`, `comment`                         | `DataModel`: same names                    |
-| `resources[].labels`, `comments`                                | `labels`, `comments` of the class          |
-| `resources[].super` (project class)                             | `project_super_classes` of the class       |
-| `resources[].super` (external class)                            | `external_mappings` of the class           |
-| `resources[].super: Resource`                                   | `classes.plain`                            |
-| `resources[].super: StillImageRepresentation` (and other files) | `classes.image` (and other file factories) |
-| `cardinalities[].propname`, `cardinality`                       | `cardinalities.<factory>(PropertyRef)`     |
-| `cardinalities[].gui_order`                                     | Order of `cardinalities` of the class      |
-| `properties[].super: isPartOf`, `seqnum`                        | `ImageClass.part_of`                       |
-| `properties[].labels`, `comments`                               | `labels`, `comments` of the property       |
-| `properties[].super` (project property)                         | `project_super_properties` of the property |
-| `properties[].super` (external property)                        | `external_mappings` of the property        |
-| `properties[].subject`                                          | `subject_class` of the property            |
-| `properties[].super`, `object`, `gui_element`                   | `properties.<factory>`                     |
-| `properties[].object` (class name)                              | `target_restriction` of the link property  |
-| `properties[].object: Resource`, `Representation`               | `target_restriction = None`                |
-| `properties[].gui_attributes: {"hlist": ...}`                   | `VocabularyProperty.vocabulary`            |
+| JSON project file                                               | Proposed field                                       |
+|-----------------------------------------------------------------|------------------------------------------------------|
+| `ontologies[].name`, `label`, `comment`                         | `DataModel`: same names                              |
+| `resources[].labels`, `comments`                                | `labels`, `comments` of the class                    |
+| `resources[].super` (project class)                             | `project_super_classes` of the class                 |
+| `resources[].super` (external class)                            | `external_mappings` of the class                     |
+| `resources[].super: Resource`                                   | `classes.plain`                                      |
+| `resources[].super: StillImageRepresentation` (and other files) | `classes.image` (and other file factories)           |
+| `cardinalities[].propname`, `cardinality`                       | `cardinalities.<factory>(PropertyRef)`               |
+| `cardinalities[].gui_order`                                     | Order of `cardinalities` of the class                |
+| `properties[].super: isPartOf`, `seqnum`                        | `ImageClass.part_of`                                 |
+| `properties[].labels`, `comments`                               | `labels`, `comments` of the property                 |
+| `properties[].super` (project property)                         | `project_super_properties` of the property           |
+| `properties[].super` (external property)                        | `external_mappings` of the property                  |
+| `properties[].subject`                                          | `subject_class` of the property                      |
+| `properties[].super`, `object`, `gui_element`                   | `properties.<factory>`                               |
+| `properties[].object` (class name)                              | `target_restriction` of the link property            |
+| `properties[].object: Resource`, `Representation`               | `target_restriction = None`                          |
+| `properties[].gui_attributes: {"hlist": ...}`                   | `ControlledVocabularyProperty.controlled_vocabulary` |
 
 ### Permissions
 
@@ -793,10 +795,10 @@ The user does not see this DOAP.
 | Not available                                      | `Cardinality.visibility`                                                     |
 | Not available                                      | `FileVisibility.PRIVATE`                                                     |
 
-## Vocabularies
+## Controlled Vocabularies
 
 `ControlledVocabulary` is a tree of nodes. The JSON project file calls it a list.
-`VocabularyNode` can have sub-nodes, thus the tree can have many levels.
+`ControlledVocabularyNode` can have sub-nodes, thus the tree can have many levels.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -804,25 +806,25 @@ class ControlledVocabulary:
     name: str
     labels: Labels
     comments: Comments | None = None
-    nodes: tuple[VocabularyNode, ...]
+    nodes: tuple[ControlledVocabularyNode, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyNode:
+class ControlledVocabularyNode:
     name: str
     labels: Labels
     comments: Comments | None = None
-    nodes: tuple[VocabularyNode, ...] = ()
+    nodes: tuple[ControlledVocabularyNode, ...] = ()
 ```
 
-| JSON project file (`lists`)  | Proposed field                            |
-|------------------------------|-------------------------------------------|
-| `lists[].name`               | `ControlledVocabulary.name`               |
-| `lists[].labels`, `comments` | `ControlledVocabulary.labels`, `comments` |
-| `lists[].nodes`              | `ControlledVocabulary.nodes`              |
-| `nodes[].name`               | `VocabularyNode.name`                     |
-| `nodes[].labels`, `comments` | `VocabularyNode.labels`, `comments`       |
-| `nodes[].nodes`              | `VocabularyNode.nodes`                    |
+| JSON project file (`lists`)  | Proposed field                                |
+|------------------------------|-----------------------------------------------|
+| `lists[].name`               | `ControlledVocabulary.name`                   |
+| `lists[].labels`, `comments` | `ControlledVocabulary.labels`, `comments`     |
+| `lists[].nodes`              | `ControlledVocabulary.nodes`                  |
+| `nodes[].name`               | `ControlledVocabularyNode.name`               |
+| `nodes[].labels`, `comments` | `ControlledVocabularyNode.labels`, `comments` |
+| `nodes[].nodes`              | `ControlledVocabularyNode.nodes`              |
 
 ## Open Questions
 

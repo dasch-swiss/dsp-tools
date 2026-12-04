@@ -8,9 +8,9 @@ from dsp_vre.permissions.models.visibility import Visibility
 if TYPE_CHECKING:
     from dsp_vre.problems import Problem
     from dsp_vre.refs import ClassRef
+    from dsp_vre.refs import ControlledVocabularyRef
     from dsp_vre.refs import ExternalIri
     from dsp_vre.refs import PropertyRef
-    from dsp_vre.refs import VocabularyRef
     from dsp_vre.texts import Comments
     from dsp_vre.texts import Labels
 
@@ -338,7 +338,7 @@ class LinkToClassWithFileProperty:
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyProperty:
+class ControlledVocabularyProperty:
     """A property for a node of a controlled vocabulary."""
 
     name: str
@@ -348,7 +348,7 @@ class VocabularyProperty:
     project_super_properties: tuple[PropertyRef, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
-    vocabulary: VocabularyRef
+    controlled_vocabulary: ControlledVocabularyRef
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
@@ -375,5 +375,5 @@ type Property = (
     | CommentProperty
     | LinkProperty
     | LinkToClassWithFileProperty
-    | VocabularyProperty
+    | ControlledVocabularyProperty
 )

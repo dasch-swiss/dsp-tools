@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Sequence
 
+    from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
     from dsp_vre.data_model.models.data_model import DataModel
     from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
     from dsp_vre.permissions.models.users import Group
@@ -18,7 +19,6 @@ if TYPE_CHECKING:
     from dsp_vre.results import ProgressEvent
     from dsp_vre.results import Result
     from dsp_vre.session import Session
-    from dsp_vre.vocabularies.models.vocabulary import ControlledVocabulary
 
 
 def set_up_project(  # noqa: PLR0913  # one parameter for each part of the project
@@ -27,7 +27,7 @@ def set_up_project(  # noqa: PLR0913  # one parameter for each part of the proje
     project: Project,
     legal_settings: ProjectLegalSettings | None = None,
     permission_settings: ProjectPermissionSettings | None = None,
-    vocabularies: Sequence[ControlledVocabulary] = (),
+    controlled_vocabularies: Sequence[ControlledVocabulary] = (),
     data_models: Sequence[DataModel] = (),
     groups: Sequence[Group] = (),
     users: Sequence[User] = (),

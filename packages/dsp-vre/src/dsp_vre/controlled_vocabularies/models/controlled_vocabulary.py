@@ -10,13 +10,13 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyNode:
+class ControlledVocabularyNode:
     """A node of a controlled vocabulary. Its sub-nodes make a tree with many levels."""
 
     name: str
     labels: Labels
     comments: Comments | None = None
-    nodes: tuple[VocabularyNode, ...] = ()
+    nodes: tuple[ControlledVocabularyNode, ...] = ()
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
@@ -33,7 +33,7 @@ class ControlledVocabulary:
     name: str
     labels: Labels
     comments: Comments | None = None
-    nodes: tuple[VocabularyNode, ...]
+    nodes: tuple[ControlledVocabularyNode, ...]
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type

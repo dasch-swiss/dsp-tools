@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import BooleanProperty
     from dsp_vre.data_model.models.properties import ColorProperty
     from dsp_vre.data_model.models.properties import CommentProperty
+    from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
     from dsp_vre.data_model.models.properties import DateProperty
     from dsp_vre.data_model.models.properties import DecimalProperty
     from dsp_vre.data_model.models.properties import GeolocationProperty
@@ -25,11 +26,10 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import TextOneLineProperty
     from dsp_vre.data_model.models.properties import TimeProperty
     from dsp_vre.data_model.models.properties import UriProperty
-    from dsp_vre.data_model.models.properties import VocabularyProperty
     from dsp_vre.refs import ClassRef
+    from dsp_vre.refs import ControlledVocabularyRef
     from dsp_vre.refs import ExternalIri
     from dsp_vre.refs import PropertyRef
-    from dsp_vre.refs import VocabularyRef
     from dsp_vre.texts import Comments
     from dsp_vre.texts import Labels
 
@@ -260,7 +260,7 @@ def link_to_class_with_file(
     raise NotImplementedError
 
 
-def vocabulary(
+def controlled_vocabulary(
     *,
     name: str,
     labels: Labels,
@@ -269,7 +269,7 @@ def vocabulary(
     project_super_properties: Sequence[PropertyRef] = (),
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
-    vocabulary: VocabularyRef,
-) -> VocabularyProperty:
+    controlled_vocabulary: ControlledVocabularyRef,
+) -> ControlledVocabularyProperty:
     """Build a property for a node of a controlled vocabulary."""
     raise NotImplementedError

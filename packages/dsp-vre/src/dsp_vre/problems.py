@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from enum import Enum
 from enum import auto
 
+from dsp_vre.refs import ControlledVocabularyRef
 from dsp_vre.refs import PropertyRef
-from dsp_vre.refs import VocabularyRef
 
 
 class ServerProblem(Enum):
@@ -52,13 +52,13 @@ class DataModelProblem(Enum):
     LINK_TARGET_WITHOUT_FILE = auto()
 
 
-class VocabularyProblem(Enum):
-    VOCABULARY_EXISTS = auto()
+class ControlledVocabularyProblem(Enum):
+    CONTROLLED_VOCABULARY_EXISTS = auto()
     DUPLICATE_NODE_NAME = auto()
 
 
 type ProblemType = (
-    ServerProblem | TextProblem | ProjectProblem | PermissionProblem | DataModelProblem | VocabularyProblem
+    ServerProblem | TextProblem | ProjectProblem | PermissionProblem | DataModelProblem | ControlledVocabularyProblem
 )
 
 
@@ -122,14 +122,14 @@ class CardinalityInfo:
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyInfo:
-    vocabulary_ref: VocabularyRef
+class ControlledVocabularyInfo:
+    controlled_vocabulary_ref: ControlledVocabularyRef
 
 
 @dataclass(frozen=True, kw_only=True)
-class VocabularyNodeInfo:
+class ControlledVocabularyNodeInfo:
     name: str
-    vocabulary_ref: VocabularyRef | None = None
+    controlled_vocabulary_ref: ControlledVocabularyRef | None = None
 
 
 # Identifies the object with a problem. A new kind of object is a new variant.
@@ -146,8 +146,8 @@ type ObjectInfo = (
     | ClassInfo
     | PropertyInfo
     | CardinalityInfo
-    | VocabularyInfo
-    | VocabularyNodeInfo
+    | ControlledVocabularyInfo
+    | ControlledVocabularyNodeInfo
 )
 
 

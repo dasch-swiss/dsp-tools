@@ -66,7 +66,7 @@ class TextOneLineProperty:
 class LinkProperty:
     name: str
     labels: Labels
-    target: ClassRef | None = None
+    target_restriction: ClassRef | None = None
 
 
 type ResourceClass = PlainClass | ImageClass

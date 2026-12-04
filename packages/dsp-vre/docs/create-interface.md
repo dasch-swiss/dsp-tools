@@ -574,7 +574,7 @@ The dataclass replaces the combination of `super`, `object` and `gui_element` in
 
 As with classes, `project_super_properties` gives inheritance and `external_mappings` gives meaning only.
 
-`LinkProperty.target` is the class that a link points to.
+`LinkProperty.target_restriction` is the class that a link points to.
 `None` means that the link can point to any resource.
 `VocabularyProperty.vocabulary` is the controlled vocabulary of the property.
 
@@ -593,7 +593,7 @@ class TextOneLineProperty:
 @dataclass(frozen=True, kw_only=True)
 class LinkProperty:
     # ... the fields of TextOneLineProperty
-    target: ClassRef | None = None
+    target_restriction: ClassRef | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -627,13 +627,13 @@ The factories build the properties:
 
 ```python
 properties.text_one_line("title", labels=Labels(en="Title", de="Titel"))
-properties.link("hasAuthor", target=biblio.cls("Person"), labels=Labels(en="Author"))
+properties.link("hasAuthor", target_restriction=biblio.cls("Person"), labels=Labels(en="Author"))
 properties.vocabulary("hasGenre", vocabulary=VocabularyRef(name="genres"), labels=Labels(en="Genre"))
 ```
 
 `dsp-vre` checks these rules on the complete input:
 
-- The `target` of `LinkToClassWithFileProperty` is a class with a file, or `None`.
+- The `target_restriction` of `LinkToClassWithFileProperty` is a class with a file, or `None`.
 - Each reference resolves.
 
 The table shows which dataclass replaces which combination in the JSON project file.
@@ -677,8 +677,8 @@ The JSON project file also allows `SimpleText`. This is a breaking change.
 | `properties[].super` (external property)                        | `external_mappings` of the property        |
 | `properties[].subject`                                          | `subject_class` of the property            |
 | `properties[].super`, `object`, `gui_element`                   | `properties.<factory>`                     |
-| `properties[].object` (class name)                              | `target` of the link property              |
-| `properties[].object: Resource`, `Representation`               | `target = None`                            |
+| `properties[].object` (class name)                              | `target_restriction` of the link property  |
+| `properties[].object: Resource`, `Representation`               | `target_restriction = None`                |
 | `properties[].gui_attributes: {"hlist": ...}`                   | `VocabularyProperty.vocabulary`            |
 
 ### Permissions

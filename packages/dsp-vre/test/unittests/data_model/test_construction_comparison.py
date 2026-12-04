@@ -26,7 +26,7 @@ def _with_constructors() -> DataModel:
             LinkProperty(
                 name="hasAuthor",
                 labels=Labels(en="Author"),
-                target=ClassRef(data_model="biblio", name="Person"),
+                target_restriction=ClassRef(data_model="biblio", name="Person"),
             ),
         ),
         classes=(
@@ -76,7 +76,7 @@ def _with_factories() -> DataModel:
             TextOneLineProperty(name="subtitle", labels=Labels(en="Subtitle")),
             TextOneLineProperty(name="isbn", labels=Labels(en="ISBN")),
             TextOneLineProperty(name="note", labels=Labels(en="Note")),
-            LinkProperty(name="hasAuthor", labels=Labels(en="Author"), target=biblio.cls("Person")),
+            LinkProperty(name="hasAuthor", labels=Labels(en="Author"), target_restriction=biblio.cls("Person")),
         ),
         classes=(
             PlainClass(name="Person", labels=Labels(en="Person")),

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre.data_model.models.data_model import DataModel
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.data_model.models.classes import ResourceClass
-    from dsp_vre.data_model.models.data_model import DataModel
     from dsp_vre.data_model.models.properties import Property
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
@@ -21,7 +22,7 @@ def data_model(
     comment: str | None = None,
 ) -> DataModel:
     """Build a data model."""
-    raise NotImplementedError
+    return DataModel(name=name, label=label, comment=comment)
 
 
 def add_data_model(

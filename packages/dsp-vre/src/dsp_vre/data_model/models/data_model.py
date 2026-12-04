@@ -3,8 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dsp_vre.models import _formats
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import type_error
+from dsp_vre.models.contexts import DataModelContext
+
 if TYPE_CHECKING:
-    from dsp_vre.models.contexts import DataModelContext
     from dsp_vre.models.problems import ProblemDetails
 
 
@@ -21,12 +25,21 @@ class DataModel:
     comment: str | None = None
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.name, str, "name"),
+            type_error(self.label, str, "label"),
+            type_error(self.comment, str | None, "comment"),
+        ]
+        raise_type_errors(self, errors)
 
     def as_context(self) -> DataModelContext:
         """The context of this object."""
-        raise NotImplementedError
+        return DataModelContext(data_model=self.name)
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
+        context = self.as_context()
+        return (
+            _formats.format_problems(self.name, _formats.NCNAME, "name", context)
+            + _formats.empty_problems(self.label, "label", context)
+            + _formats.empty_problems(self.comment, "comment", context)
+        )

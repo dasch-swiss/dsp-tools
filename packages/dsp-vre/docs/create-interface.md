@@ -567,7 +567,7 @@ class ImageClass:
 
 
 type ResourceClass = (
-    PlainClass | CompressedArchiveClass | AudioClass | DocumentClass | VideoClass | ImageClass | TextClass
+    AudioClass | CompressedArchiveClass | DocumentClass | ImageClass | PlainClass | TextClass | VideoClass
 )
 ```
 
@@ -581,13 +581,13 @@ classes.image("Photo", labels=Labels(en="Photo"), file_visibility=FileVisibility
 
 | Factory                      | Dataclass                | `knora-api` super-class     |
 |------------------------------|--------------------------|-----------------------------|
-| `classes.plain`              | `PlainClass`             | `Resource`                  |
-| `classes.compressed_archive` | `CompressedArchiveClass` | `ArchiveRepresentation`     |
 | `classes.audio`              | `AudioClass`             | `AudioRepresentation`       |
+| `classes.compressed_archive` | `CompressedArchiveClass` | `ArchiveRepresentation`     |
 | `classes.document`           | `DocumentClass`          | `DocumentRepresentation`    |
-| `classes.video`              | `VideoClass`             | `MovingImageRepresentation` |
 | `classes.image`              | `ImageClass`             | `StillImageRepresentation`  |
+| `classes.plain`              | `PlainClass`             | `Resource`                  |
 | `classes.text`               | `TextClass`              | `TextRepresentation`        |
+| `classes.video`              | `VideoClass`             | `MovingImageRepresentation` |
 
 `validate()` checks this rule:
 
@@ -676,21 +676,21 @@ class ControlledVocabularyProperty:
 type Property = (
     BooleanProperty
     | ColorProperty
+    | CommentProperty
+    | ControlledVocabularyProperty
     | DateProperty
     | DecimalProperty
     | GeolocationProperty
     | GeonameProperty
     | IntegerProperty
-    | RegionPreviewProperty
-    | TextOneLineProperty
-    | TextMultiLineProperty
-    | TextFormattedProperty
-    | TimeProperty
-    | UriProperty
-    | CommentProperty
     | LinkProperty
     | LinkToClassWithFileProperty
-    | ControlledVocabularyProperty
+    | RegionPreviewProperty
+    | TextFormattedProperty
+    | TextMultiLineProperty
+    | TextOneLineProperty
+    | TimeProperty
+    | UriProperty
 )
 ```
 
@@ -715,21 +715,21 @@ The table shows which dataclass replaces which combination in the JSON project f
 |--------------------------------------|--------------------------------|---------------------|----------------------------------------|-----------------|
 | `properties.boolean`                 | `BooleanProperty`              | `hasValue`          | `BooleanValue`                         | `Checkbox`      |
 | `properties.color`                   | `ColorProperty`                | `hasColor`          | `ColorValue`                           | `Colorpicker`   |
+| `properties.comment`                 | `CommentProperty`              | `hasComment`        | `TextValue`                            | `Richtext`      |
+| `properties.controlled_vocabulary`   | `ControlledVocabularyProperty` | `hasValue`          | `ListValue`                            | `List`          |
 | `properties.date`                    | `DateProperty`                 | `hasValue`          | `DateValue`                            | `Date`          |
 | `properties.decimal`                 | `DecimalProperty`              | `hasValue`          | `DecimalValue`                         | `Spinbox`       |
 | `properties.geolocation`             | `GeolocationProperty`          | `hasValue`          | `GeolocationValue`                     | `Geolocation`   |
 | `properties.geoname`                 | `GeonameProperty`              | `hasValue`          | `GeonameValue`                         | `Geonames`      |
 | `properties.integer`                 | `IntegerProperty`              | `hasValue`          | `IntValue`                             | `Spinbox`       |
-| `properties.region_preview`          | `RegionPreviewProperty`        | `hasRegionPreview`  | `RegionPreviewValue`                   | `RegionPreview` |
-| `properties.text_one_line`           | `TextOneLineProperty`          | `hasValue`          | `TextValue`                            | `SimpleText`    |
-| `properties.text_multi_line`         | `TextMultiLineProperty`        | `hasValue`          | `TextValue`                            | `Textarea`      |
-| `properties.text_formatted`          | `TextFormattedProperty`        | `hasValue`          | `TextValue`                            | `Richtext`      |
-| `properties.time`                    | `TimeProperty`                 | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
-| `properties.uri`                     | `UriProperty`                  | `hasValue`          | `UriValue`                             | `SimpleText`    |
-| `properties.comment`                 | `CommentProperty`              | `hasComment`        | `TextValue`                            | `Richtext`      |
 | `properties.link`                    | `LinkProperty`                 | `hasLinkTo`         | a class, or `Resource`                 | `Searchbox`     |
 | `properties.link_to_class_with_file` | `LinkToClassWithFileProperty`  | `hasRepresentation` | a class with file, or `Representation` | `Searchbox`     |
-| `properties.controlled_vocabulary`   | `ControlledVocabularyProperty` | `hasValue`          | `ListValue`                            | `List`          |
+| `properties.region_preview`          | `RegionPreviewProperty`        | `hasRegionPreview`  | `RegionPreviewValue`                   | `RegionPreview` |
+| `properties.text_formatted`          | `TextFormattedProperty`        | `hasValue`          | `TextValue`                            | `Richtext`      |
+| `properties.text_multi_line`         | `TextMultiLineProperty`        | `hasValue`          | `TextValue`                            | `Textarea`      |
+| `properties.text_one_line`           | `TextOneLineProperty`          | `hasValue`          | `TextValue`                            | `SimpleText`    |
+| `properties.time`                    | `TimeProperty`                 | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
+| `properties.uri`                     | `UriProperty`                  | `hasValue`          | `UriValue`                             | `SimpleText`    |
 
 `DecimalProperty` and `IntegerProperty` always use `Spinbox`, as in DSP-APP.
 The JSON project file also allows `SimpleText`. This is a breaking change.

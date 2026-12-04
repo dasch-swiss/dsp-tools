@@ -56,6 +56,47 @@ class ColorProperty:
 
 
 @dataclass(frozen=True, kw_only=True)
+class CommentProperty:
+    """A property for a comment."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassRef | None = None
+    project_super_properties: tuple[PropertyRef, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
+class ControlledVocabularyProperty:
+    """A property for a node of a controlled vocabulary."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassRef | None = None
+    project_super_properties: tuple[PropertyRef, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    controlled_vocabulary: ControlledVocabularyRef
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
 class DateProperty:
     """A property for a date."""
 
@@ -156,6 +197,48 @@ class IntegerProperty:
 
 
 @dataclass(frozen=True, kw_only=True)
+class LinkProperty:
+    """A property for a link to a resource. `target_restriction=None` allows any resource."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassRef | None = None
+    project_super_properties: tuple[PropertyRef, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    target_restriction: ClassRef | None = None
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
+class LinkToClassWithFileProperty:
+    """A property for a link to a resource with a file. `target_restriction=None` allows any resource with a file."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassRef | None = None
+    project_super_properties: tuple[PropertyRef, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    target_restriction: ClassRef | None = None
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
 class RegionPreviewProperty:
     """A property for the preview of a region."""
 
@@ -176,8 +259,8 @@ class RegionPreviewProperty:
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextOneLineProperty:
-    """A property for a text in one line."""
+class TextFormattedProperty:
+    """A property for a formatted text."""
 
     name: str
     labels: Labels
@@ -216,8 +299,8 @@ class TextMultiLineProperty:
 
 
 @dataclass(frozen=True, kw_only=True)
-class TextFormattedProperty:
-    """A property for a formatted text."""
+class TextOneLineProperty:
+    """A property for a text in one line."""
 
     name: str
     labels: Labels
@@ -275,105 +358,22 @@ class UriProperty:
         raise NotImplementedError
 
 
-@dataclass(frozen=True, kw_only=True)
-class CommentProperty:
-    """A property for a comment."""
-
-    name: str
-    labels: Labels
-    comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
-    external_mappings: tuple[ExternalIri, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class LinkProperty:
-    """A property for a link to a resource. `target_restriction=None` allows any resource."""
-
-    name: str
-    labels: Labels
-    comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
-    external_mappings: tuple[ExternalIri, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
-    target_restriction: ClassRef | None = None
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class LinkToClassWithFileProperty:
-    """A property for a link to a resource with a file. `target_restriction=None` allows any resource with a file."""
-
-    name: str
-    labels: Labels
-    comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
-    external_mappings: tuple[ExternalIri, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
-    target_restriction: ClassRef | None = None
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class ControlledVocabularyProperty:
-    """A property for a node of a controlled vocabulary."""
-
-    name: str
-    labels: Labels
-    comments: Comments | None = None
-    subject_class: ClassRef | None = None
-    project_super_properties: tuple[PropertyRef, ...] = ()
-    external_mappings: tuple[ExternalIri, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
-    controlled_vocabulary: ControlledVocabularyRef
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
-
-
 type Property = (
     BooleanProperty
     | ColorProperty
+    | CommentProperty
+    | ControlledVocabularyProperty
     | DateProperty
     | DecimalProperty
     | GeolocationProperty
     | GeonameProperty
     | IntegerProperty
-    | RegionPreviewProperty
-    | TextOneLineProperty
-    | TextMultiLineProperty
-    | TextFormattedProperty
-    | TimeProperty
-    | UriProperty
-    | CommentProperty
     | LinkProperty
     | LinkToClassWithFileProperty
-    | ControlledVocabularyProperty
+    | RegionPreviewProperty
+    | TextFormattedProperty
+    | TextMultiLineProperty
+    | TextOneLineProperty
+    | TimeProperty
+    | UriProperty
 )

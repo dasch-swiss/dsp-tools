@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlainClass:
-    """A class of the data model. On the server, a sub-class of `Resource`."""
+class AudioClass:
+    """A class of the data model. On the server, a sub-class of `AudioRepresentation`."""
 
     name: str
     labels: Labels
@@ -26,6 +26,7 @@ class PlainClass:
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
 
     def __post_init__(self) -> None:
         # raises TypeError if a field has a wrong Python type
@@ -57,50 +58,8 @@ class CompressedArchiveClass:
 
 
 @dataclass(frozen=True, kw_only=True)
-class AudioClass:
-    """A class of the data model. On the server, a sub-class of `AudioRepresentation`."""
-
-    name: str
-    labels: Labels
-    comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
-    external_mappings: tuple[ExternalIri, ...] = ()
-    cardinalities: tuple[Cardinality, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
-    file_visibility: FileVisibility | None = None
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
 class DocumentClass:
     """A class of the data model. On the server, a sub-class of `DocumentRepresentation`."""
-
-    name: str
-    labels: Labels
-    comments: Comments | None = None
-    project_super_classes: tuple[ClassRef, ...] = ()
-    external_mappings: tuple[ExternalIri, ...] = ()
-    cardinalities: tuple[Cardinality, ...] = ()
-    visibility: Visibility = Visibility.PUBLIC
-    file_visibility: FileVisibility | None = None
-
-    def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
-
-    def validate(self) -> tuple[ProblemDetails, ...]:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True, kw_only=True)
-class VideoClass:
-    """A class of the data model. On the server, a sub-class of `MovingImageRepresentation`."""
 
     name: str
     labels: Labels
@@ -142,6 +101,26 @@ class ImageClass:
 
 
 @dataclass(frozen=True, kw_only=True)
+class PlainClass:
+    """A class of the data model. On the server, a sub-class of `Resource`."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassRef, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
 class TextClass:
     """A class of the data model. On the server, a sub-class of `TextRepresentation`."""
 
@@ -162,6 +141,27 @@ class TextClass:
         raise NotImplementedError
 
 
+@dataclass(frozen=True, kw_only=True)
+class VideoClass:
+    """A class of the data model. On the server, a sub-class of `MovingImageRepresentation`."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    project_super_classes: tuple[ClassRef, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    cardinalities: tuple[Cardinality, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    file_visibility: FileVisibility | None = None
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        raise NotImplementedError
+
+
 type ResourceClass = (
-    PlainClass | CompressedArchiveClass | AudioClass | DocumentClass | VideoClass | ImageClass | TextClass
+    AudioClass | CompressedArchiveClass | DocumentClass | ImageClass | PlainClass | TextClass | VideoClass
 )

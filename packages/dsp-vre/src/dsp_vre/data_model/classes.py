@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from dsp_vre.permissions.models.visibility import FileVisibility
 
 
-def plain(
+def audio(
     *,
     name: str,
     labels: Labels,
@@ -33,8 +33,9 @@ def plain(
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
-) -> PlainClass:
-    """Build a class with the super-class `Resource`."""
+    file_visibility: FileVisibility | None = None,
+) -> AudioClass:
+    """Build a class with the super-class `AudioRepresentation`."""
     raise NotImplementedError
 
 
@@ -53,21 +54,6 @@ def compressed_archive(
     raise NotImplementedError
 
 
-def audio(
-    *,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
-    external_mappings: Sequence[ExternalIri] = (),
-    cardinalities: Sequence[Cardinality] = (),
-    visibility: Visibility = Visibility.PUBLIC,
-    file_visibility: FileVisibility | None = None,
-) -> AudioClass:
-    """Build a class with the super-class `AudioRepresentation`."""
-    raise NotImplementedError
-
-
 def document(
     *,
     name: str,
@@ -80,21 +66,6 @@ def document(
     file_visibility: FileVisibility | None = None,
 ) -> DocumentClass:
     """Build a class with the super-class `DocumentRepresentation`."""
-    raise NotImplementedError
-
-
-def video(
-    *,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
-    project_super_classes: Sequence[ClassRef] = (),
-    external_mappings: Sequence[ExternalIri] = (),
-    cardinalities: Sequence[Cardinality] = (),
-    visibility: Visibility = Visibility.PUBLIC,
-    file_visibility: FileVisibility | None = None,
-) -> VideoClass:
-    """Build a class with the super-class `MovingImageRepresentation`."""
     raise NotImplementedError
 
 
@@ -114,6 +85,20 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
     raise NotImplementedError
 
 
+def plain(
+    *,
+    name: str,
+    labels: Labels,
+    comments: Comments | None = None,
+    project_super_classes: Sequence[ClassRef] = (),
+    external_mappings: Sequence[ExternalIri] = (),
+    cardinalities: Sequence[Cardinality] = (),
+    visibility: Visibility = Visibility.PUBLIC,
+) -> PlainClass:
+    """Build a class with the super-class `Resource`."""
+    raise NotImplementedError
+
+
 def text(
     *,
     name: str,
@@ -126,4 +111,19 @@ def text(
     file_visibility: FileVisibility | None = None,
 ) -> TextClass:
     """Build a class with the super-class `TextRepresentation`."""
+    raise NotImplementedError
+
+
+def video(
+    *,
+    name: str,
+    labels: Labels,
+    comments: Comments | None = None,
+    project_super_classes: Sequence[ClassRef] = (),
+    external_mappings: Sequence[ExternalIri] = (),
+    cardinalities: Sequence[Cardinality] = (),
+    visibility: Visibility = Visibility.PUBLIC,
+    file_visibility: FileVisibility | None = None,
+) -> VideoClass:
+    """Build a class with the super-class `MovingImageRepresentation`."""
     raise NotImplementedError

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from typing import Any
 
 from dsp_vre.models import _serialisation
 from dsp_vre.models._type_check import raise_type_errors
@@ -30,8 +31,8 @@ class ClassName:
         ]
         raise_type_errors(self, errors)
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         """The prefixed name, for example `biblio:Book`."""
@@ -54,8 +55,8 @@ class PropertyName:
         ]
         raise_type_errors(self, errors)
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         """The prefixed name, for example `biblio:Book`."""

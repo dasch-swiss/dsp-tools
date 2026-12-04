@@ -8,14 +8,15 @@ The names of classes and properties in `models/names.py` are also contexts.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 from typing import Protocol
 
 from dsp_vre.models import _serialisation
 
 
 class Context(Protocol):
-    def to_json(self) -> str:
-        """Serialise all fields as JSON with sorted keys."""
+    def to_dict(self) -> dict[str, Any]:
+        """All fields. An enum becomes its name."""
         ...
 
     def to_string(self) -> str:
@@ -27,8 +28,8 @@ class Context(Protocol):
 class ServerContext:
     server: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -38,8 +39,8 @@ class ServerContext:
 class ProjectContext:
     shortcode: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -49,8 +50,8 @@ class ProjectContext:
 class LegalSettingsContext:
     shortcode: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -60,8 +61,8 @@ class LegalSettingsContext:
 class PermissionSettingsContext:
     shortcode: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -71,8 +72,8 @@ class PermissionSettingsContext:
 class UserContext:
     username: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -82,8 +83,8 @@ class UserContext:
 class GroupContext:
     group: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -96,8 +97,8 @@ class MembershipContext:
     shortcode: str
     username: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -107,8 +108,8 @@ class MembershipContext:
 class DataModelContext:
     data_model: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -118,8 +119,8 @@ class DataModelContext:
 class ControlledVocabularyContext:
     controlled_vocabulary: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
@@ -131,8 +132,8 @@ class NodeContext:
 
     node: str
 
-    def to_json(self) -> str:
-        return _serialisation.to_json(self)
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)

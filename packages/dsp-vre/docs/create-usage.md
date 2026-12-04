@@ -158,7 +158,7 @@ def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
     print(BOLD_RED + header + RESET_TO_DEFAULT)
     for problem in sort_problems(problems):
         print(f"    - {problem.to_string()}")
-        logger.error(problem.to_json())  # the log file gets the structured values
+        logger.error(problem.to_dict())  # the log file gets the structured values
 
 
 def _print_items(created: tuple[CreatedItem, ...], skipped: tuple[SkippedItem, ...]) -> None:

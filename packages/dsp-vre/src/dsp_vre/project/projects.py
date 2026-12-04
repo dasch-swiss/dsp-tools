@@ -1,10 +1,16 @@
-"""Factories for the project. A system admin creates the project."""
+"""The project: its factory and its creation. A system admin creates the project."""
 
-from collections.abc import Sequence
+from __future__ import annotations
 
-from dsp_vre.project.models.project import Descriptions
-from dsp_vre.project.models.project import Project
-from dsp_vre.utils.sequences import to_tuple
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dsp_vre.project.models.project import Project
+    from dsp_vre.results import Result
+    from dsp_vre.session import Session
+    from dsp_vre.texts import Descriptions
 
 
 def project(
@@ -16,22 +22,9 @@ def project(
     keywords: Sequence[str] = (),
 ) -> Project:
     """Build a project."""
-    return Project(
-        shortcode=shortcode,
-        shortname=shortname,
-        longname=longname,
-        descriptions=descriptions,
-        keywords=to_tuple(keywords),
-    )
+    raise NotImplementedError
 
 
-def descriptions(
-    *,
-    en: str | None = None,
-    de: str | None = None,
-    fr: str | None = None,
-    it: str | None = None,
-    rm: str | None = None,
-) -> Descriptions:
-    """Build the descriptions of a project, a maximum of one for each language."""
-    return Descriptions(en=en, de=de, fr=fr, it=it, rm=rm)
+def create_project(session: Session, *, project: Project) -> Result:
+    """Create the project on the server. Needs a system admin."""
+    raise NotImplementedError

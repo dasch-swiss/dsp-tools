@@ -1,0 +1,44 @@
+"""Set up a complete project in one call."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from collections.abc import Sequence
+
+    from dsp_vre.data_model.models.data_model import DataModel
+    from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
+    from dsp_vre.permissions.models.users import Group
+    from dsp_vre.permissions.models.users import ProjectMembership
+    from dsp_vre.permissions.models.users import User
+    from dsp_vre.project.models.legal_settings import ProjectLegalSettings
+    from dsp_vre.project.models.project import Project
+    from dsp_vre.results import ProgressEvent
+    from dsp_vre.results import Result
+    from dsp_vre.session import Session
+    from dsp_vre.vocabularies.models.vocabulary import ControlledVocabulary
+
+
+def set_up_project(  # noqa: PLR0913  # one parameter for each part of the project
+    session: Session,
+    *,
+    project: Project,
+    legal_settings: ProjectLegalSettings | None = None,
+    permission_settings: ProjectPermissionSettings | None = None,
+    vocabularies: Sequence[ControlledVocabulary] = (),
+    data_models: Sequence[DataModel] = (),
+    groups: Sequence[Group] = (),
+    users: Sequence[User] = (),
+    memberships: Sequence[ProjectMembership] = (),
+    dry_run: bool = False,
+    on_progress: Callable[[ProgressEvent], None] | None = None,
+) -> Result:
+    """
+    Create the project and everything in it. Skips the items that exist.
+
+    Validates the complete input against the existing data models of the project on the server first.
+    `dry_run=True` only validates and writes nothing.
+    """
+    raise NotImplementedError

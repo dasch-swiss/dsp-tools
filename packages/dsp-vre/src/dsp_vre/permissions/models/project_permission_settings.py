@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
-from enum import auto
+from typing import TYPE_CHECKING
 
-from dsp_vre.validation.validation_results import Problem
+from dsp_vre.permissions.models.visibility import Visibility
 
-
-class Visibility(Enum):
-    PUBLIC = auto()
-    PRIVATE = auto()
+if TYPE_CHECKING:
+    from dsp_vre.problems import Problem
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -18,6 +15,13 @@ class RestrictedPercent:
 
     percent: int
 
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError
+
 
 @dataclass(frozen=True, kw_only=True)
 class RestrictedSquare:
@@ -25,10 +29,20 @@ class RestrictedSquare:
 
     max_pixels: int
 
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError
+
 
 @dataclass(frozen=True, kw_only=True)
 class Watermark:
     """A limited view shows the image with a watermark."""
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError
 
 
 type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
@@ -36,20 +50,14 @@ type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectPermissionSettings:
-    """
-    The project-wide permissions. A project admin sets them.
-
-    `restricted_view=None` keeps the server default.
-    """
+    """The project-wide permissions. A project admin sets them. `restricted_view=None` keeps the server default."""
 
     visibility: Visibility = Visibility.PUBLIC
     restricted_view: RestrictedView | None = None
 
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
     def validate(self) -> tuple[Problem, ...]:
-        match self.restricted_view:
-            case RestrictedPercent(percent=p) if not 1 <= p <= 99:
-                return (Problem(field="restricted_view.percent", message=f"Must be from 1 to 99, not {p}."),)
-            case RestrictedSquare(max_pixels=m) if m <= 0:
-                return (Problem(field="restricted_view.max_pixels", message=f"Must be more than 0, not {m}."),)
-            case _:
-                return ()
+        raise NotImplementedError

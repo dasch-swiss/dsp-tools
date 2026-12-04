@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from dsp_vre.problems import Problem
+    from dsp_vre.texts import Comments
+    from dsp_vre.texts import Labels
+
+
+@dataclass(frozen=True, kw_only=True)
+class VocabularyNode:
+    """A node of a controlled vocabulary. Its sub-nodes make a tree with many levels."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    nodes: tuple[VocabularyNode, ...] = ()
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
+class ControlledVocabulary:
+    """A tree of nodes. The JSON project file calls it a list."""
+
+    name: str
+    labels: Labels
+    comments: Comments | None = None
+    nodes: tuple[VocabularyNode, ...]
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError

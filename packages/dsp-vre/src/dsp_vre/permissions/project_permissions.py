@@ -1,8 +1,16 @@
-"""Factories for the project-wide permissions. A project admin sets them."""
+"""The project-wide permissions: their factory and the operation. A project admin sets them."""
 
-from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
-from dsp_vre.permissions.models.project_permission_settings import RestrictedView
-from dsp_vre.permissions.models.project_permission_settings import Visibility
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dsp_vre.permissions.models.visibility import Visibility
+
+if TYPE_CHECKING:
+    from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
+    from dsp_vre.permissions.models.project_permission_settings import RestrictedView
+    from dsp_vre.results import Result
+    from dsp_vre.session import Session
 
 
 def settings(
@@ -10,9 +18,10 @@ def settings(
     visibility: Visibility = Visibility.PUBLIC,
     restricted_view: RestrictedView | None = None,
 ) -> ProjectPermissionSettings:
-    """
-    Build the project-wide permissions.
+    """Build the project-wide permissions."""
+    raise NotImplementedError
 
-    `restricted_view=None` keeps the server default.
-    """
-    return ProjectPermissionSettings(visibility=visibility, restricted_view=restricted_view)
+
+def set_permission_settings(session: Session, *, shortcode: str, settings: ProjectPermissionSettings) -> Result:
+    """Set the project-wide permissions."""
+    raise NotImplementedError

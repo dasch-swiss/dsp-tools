@@ -3,6 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from enum import auto
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from dsp_vre.problems import Problem
 
 
 class License(Enum):
@@ -32,3 +36,10 @@ class ProjectLegalSettings:
     data_license: License | None = None
     data_copyright_holder: str | None = None
     default_data_authorship: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError

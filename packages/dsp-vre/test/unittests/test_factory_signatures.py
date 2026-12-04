@@ -1,43 +1,88 @@
+"""Each factory has one keyword-only parameter for each field of its dataclass, with the same default."""
+
 import dataclasses
+import importlib
 import inspect
-from collections.abc import Callable
-from typing import Any
 
 import pytest
 
-from dsp_vre.permissions import project_permissions
-from dsp_vre.permissions import restricted_view
-from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
-from dsp_vre.permissions.models.project_permission_settings import RestrictedPercent
-from dsp_vre.permissions.models.project_permission_settings import RestrictedSquare
-from dsp_vre.permissions.models.project_permission_settings import Watermark
-from dsp_vre.project import legal
-from dsp_vre.project import projects
-from dsp_vre.project.models.legal_settings import ProjectLegalSettings
-from dsp_vre.project.models.project import Descriptions
-from dsp_vre.project.models.project import Project
-
-FACTORIES: list[tuple[Callable[..., Any], type]] = [
-    (projects.project, Project),
-    (projects.descriptions, Descriptions),
-    (legal.settings, ProjectLegalSettings),
-    (project_permissions.settings, ProjectPermissionSettings),
-    (restricted_view.percent, RestrictedPercent),
-    (restricted_view.square, RestrictedSquare),
-    (restricted_view.watermark, Watermark),
+# factory module, factory, dataclass module, dataclass
+FACTORIES = [
+    ("data_model.cardinalities", "cardinality", "data_model.models.cardinality", "Cardinality"),
+    ("data_model.classes", "plain", "data_model.models.classes", "PlainClass"),
+    ("data_model.classes", "compressed_archive", "data_model.models.classes", "CompressedArchiveClass"),
+    ("data_model.classes", "audio", "data_model.models.classes", "AudioClass"),
+    ("data_model.classes", "document", "data_model.models.classes", "DocumentClass"),
+    ("data_model.classes", "video", "data_model.models.classes", "VideoClass"),
+    ("data_model.classes", "image", "data_model.models.classes", "ImageClass"),
+    ("data_model.classes", "text", "data_model.models.classes", "TextClass"),
+    ("data_model.data_models", "data_model", "data_model.models.data_model", "DataModel"),
+    ("data_model.properties", "boolean", "data_model.models.properties", "BooleanProperty"),
+    ("data_model.properties", "color", "data_model.models.properties", "ColorProperty"),
+    ("data_model.properties", "date", "data_model.models.properties", "DateProperty"),
+    ("data_model.properties", "decimal", "data_model.models.properties", "DecimalProperty"),
+    ("data_model.properties", "geolocation", "data_model.models.properties", "GeolocationProperty"),
+    ("data_model.properties", "geoname", "data_model.models.properties", "GeonameProperty"),
+    ("data_model.properties", "integer", "data_model.models.properties", "IntegerProperty"),
+    ("data_model.properties", "region_preview", "data_model.models.properties", "RegionPreviewProperty"),
+    ("data_model.properties", "text_one_line", "data_model.models.properties", "TextOneLineProperty"),
+    ("data_model.properties", "text_multi_line", "data_model.models.properties", "TextMultiLineProperty"),
+    ("data_model.properties", "text_formatted", "data_model.models.properties", "TextFormattedProperty"),
+    ("data_model.properties", "time", "data_model.models.properties", "TimeProperty"),
+    ("data_model.properties", "uri", "data_model.models.properties", "UriProperty"),
+    ("data_model.properties", "comment", "data_model.models.properties", "CommentProperty"),
+    ("data_model.properties", "link", "data_model.models.properties", "LinkProperty"),
+    ("data_model.properties", "link_to_class_with_file", "data_model.models.properties", "LinkToClassWithFileProperty"),
+    ("data_model.properties", "vocabulary", "data_model.models.properties", "VocabularyProperty"),
+    ("permissions.groups", "group", "permissions.models.users", "Group"),
+    ("permissions.memberships", "membership", "permissions.models.users", "ProjectMembership"),
+    (
+        "permissions.project_permissions",
+        "settings",
+        "permissions.models.project_permission_settings",
+        "ProjectPermissionSettings",
+    ),
+    ("permissions.restricted_view", "percent", "permissions.models.project_permission_settings", "RestrictedPercent"),
+    ("permissions.restricted_view", "square", "permissions.models.project_permission_settings", "RestrictedSquare"),
+    ("permissions.restricted_view", "watermark", "permissions.models.project_permission_settings", "Watermark"),
+    ("permissions.users", "user", "permissions.models.users", "User"),
+    ("project.legal", "settings", "project.models.legal_settings", "ProjectLegalSettings"),
+    ("project.projects", "project", "project.models.project", "Project"),
+    ("refs", "class_ref", "refs", "ClassRef"),
+    ("refs", "property_ref", "refs", "PropertyRef"),
+    ("refs", "cardinality_ref", "refs", "CardinalityRef"),
+    ("refs", "vocabulary_ref", "refs", "VocabularyRef"),
+    ("refs", "external_iri", "refs", "ExternalIri"),
+    ("texts", "labels", "texts", "Labels"),
+    ("texts", "comments", "texts", "Comments"),
+    ("texts", "descriptions", "texts", "Descriptions"),
+    ("vocabularies.vocabularies", "vocabulary", "vocabularies.models.vocabulary", "ControlledVocabulary"),
+    ("vocabularies.vocabularies", "node", "vocabularies.models.vocabulary", "VocabularyNode"),
 ]
 
 
-@pytest.mark.parametrize(("factory", "dataclass_type"), FACTORIES)
-def test_factory_parameters_match_dataclass_fields(factory: Callable[..., Any], dataclass_type: type) -> None:
-    params = inspect.signature(factory).parameters
-    assert set(params) == {f.name for f in dataclasses.fields(dataclass_type)}
-    assert all(p.kind == inspect.Parameter.KEYWORD_ONLY for p in params.values())
+def _load(
+    factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
+) -> tuple[inspect.Signature, type]:
+    func = getattr(importlib.import_module(f"dsp_vre.{factory_module}"), factory)
+    cls = getattr(importlib.import_module(f"dsp_vre.{dataclass_module}"), dataclass_name)
+    return inspect.signature(func), cls
 
 
-@pytest.mark.parametrize(("factory", "dataclass_type"), FACTORIES)
-def test_factory_defaults_match_dataclass_defaults(factory: Callable[..., Any], dataclass_type: type) -> None:
-    params = inspect.signature(factory).parameters
-    for field in dataclasses.fields(dataclass_type):
+@pytest.mark.parametrize(("factory_module", "factory", "dataclass_module", "dataclass_name"), FACTORIES)
+def test_factory_parameters_match_dataclass_fields(
+    factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
+) -> None:
+    signature, cls = _load(factory_module, factory, dataclass_module, dataclass_name)
+    assert set(signature.parameters) == {f.name for f in dataclasses.fields(cls)}
+    assert all(p.kind == inspect.Parameter.KEYWORD_ONLY for p in signature.parameters.values())
+
+
+@pytest.mark.parametrize(("factory_module", "factory", "dataclass_module", "dataclass_name"), FACTORIES)
+def test_factory_defaults_match_dataclass_defaults(
+    factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
+) -> None:
+    signature, cls = _load(factory_module, factory, dataclass_module, dataclass_name)
+    for field in dataclasses.fields(cls):
         expected = inspect.Parameter.empty if field.default is dataclasses.MISSING else field.default
-        assert params[field.name].default == expected, field.name
+        assert signature.parameters[field.name].default == expected, field.name

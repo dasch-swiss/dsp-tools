@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from enum import auto
+from typing import TYPE_CHECKING
+
+from dsp_vre.texts import Language
+
+if TYPE_CHECKING:
+    from dsp_vre.problems import Problem
+    from dsp_vre.texts import Descriptions
+
+
+@dataclass(frozen=True, kw_only=True)
+class User:
+    """A person who can log in. A user exists without a project."""
+
+    username: str
+    email: str
+    given_name: str
+    family_name: str
+    password: str
+    language: Language = Language.EN
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, kw_only=True)
+class Group:
+    """A custom group of the project. It has members only."""
+
+    name: str
+    descriptions: Descriptions | None = None
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError
+
+
+class ProjectRole(Enum):
+    READ = auto()
+    WRITE = auto()
+    ADMIN = auto()
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectMembership:
+    """Connects a user to the project, with one project role and custom groups."""
+
+    username: str
+    role: ProjectRole
+    groups: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        # raises TypeError if a field has a wrong Python type
+        ...
+
+    def validate(self) -> tuple[Problem, ...]:
+        raise NotImplementedError

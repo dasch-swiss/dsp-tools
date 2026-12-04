@@ -19,7 +19,7 @@ def controlled_vocabulary(
     *,
     name: str,
     labels: Labels,
-    comments: Comments | None = None,
+    comments: Comments,
     nodes: Sequence[ControlledVocabularyNode],
 ) -> ControlledVocabulary:
     """Build a controlled vocabulary."""

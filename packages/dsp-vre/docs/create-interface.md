@@ -829,7 +829,7 @@ The user does not see this DOAP.
 class ControlledVocabulary:
     name: str
     labels: Labels
-    comments: Comments | None = None
+    comments: Comments
     nodes: tuple[ControlledVocabularyNode, ...]
 
 
@@ -849,6 +849,37 @@ class ControlledVocabularyNode:
 | `nodes[].name`               | `ControlledVocabularyNode.name`               |
 | `nodes[].labels`, `comments` | `ControlledVocabularyNode.labels`, `comments` |
 | `nodes[].nodes`              | `ControlledVocabularyNode.nodes`              |
+
+The `nodes` argument of `node()` builds the sub-nodes. The example has three levels:
+
+```python
+colours = controlled_vocabularies.controlled_vocabulary(
+    name="colours",
+    labels=Labels(en="Colours"),
+    comments=Comments(en="Colours of the objects"),
+    nodes=(
+        controlled_vocabularies.node(
+            name="warm",
+            labels=Labels(en="Warm colours"),
+            nodes=(
+                controlled_vocabularies.node(
+                    name="red",
+                    labels=Labels(en="Red"),
+                    nodes=(
+                        controlled_vocabularies.node(name="crimson", labels=Labels(en="Crimson")),
+                        controlled_vocabularies.node(name="scarlet", labels=Labels(en="Scarlet")),
+                    ),
+                ),
+                controlled_vocabularies.node(name="orange", labels=Labels(en="Orange")),
+            ),
+        ),
+        controlled_vocabularies.node(name="cold", labels=Labels(en="Cold colours")),
+    ),
+)
+```
+
+DSP-API requires comments on a controlled vocabulary, but not on a node.
+The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must supply comments if the file has none.
 
 ## Open Questions
 

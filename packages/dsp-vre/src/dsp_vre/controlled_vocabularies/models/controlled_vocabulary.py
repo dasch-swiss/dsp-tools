@@ -28,11 +28,11 @@ class ControlledVocabularyNode:
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabulary:
-    """A tree of nodes. The JSON project file calls it a list."""
+    """A tree of nodes. The JSON project file calls it a list. DSP-API requires its comments."""
 
     name: str
     labels: Labels
-    comments: Comments | None = None
+    comments: Comments
     nodes: tuple[ControlledVocabularyNode, ...]
 
     def __post_init__(self) -> None:

@@ -1,5 +1,17 @@
 # Changelog
 
+## [20.0.1](https://github.com/dasch-swiss/dsp-tools/compare/v20.0.0...v20.0.1) (2026-12-04)
+
+
+### Maintenance
+
+* **cli:** remove redundant ingest URL print statement ([#2527](https://github.com/dasch-swiss/dsp-tools/issues/2527)) ([e24eccd](https://github.com/dasch-swiss/dsp-tools/commit/e24eccdc1099cf85dbd9e76fd4f7d42045bbf85b))
+
+
+### Documentation
+
+* point developers at dsp-api's frontend/ for DSP-APP (DEV-8148) ([#2523](https://github.com/dasch-swiss/dsp-tools/issues/2523)) ([355afe2](https://github.com/dasch-swiss/dsp-tools/commit/355afe2e8418a70c61a09b6c7e9d0a56e9e2d4ac))
+
 ## [20.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v19.4.0...v20.0.0) (2026-12-02)
 
 

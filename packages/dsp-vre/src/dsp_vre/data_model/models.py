@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from enum import Enum
 from enum import auto
 
+from dsp_vre.validation.type_checks import check_tuple_of
+from dsp_vre.validation.type_checks import check_type
 from dsp_vre.validation.validation_results import Problem
 
 
@@ -16,6 +18,10 @@ class Labels:
     fr: str | None = None
     it: str | None = None
     rm: str | None = None
+
+    def __post_init__(self) -> None:
+        for lang, text in vars(self).items():
+            check_type(text, (str, type(None)), f"Labels.{lang}")
 
     def validate(self) -> tuple[Problem, ...]:
         texts = {lang: text for lang, text in vars(self).items() if text is not None}
@@ -58,6 +64,11 @@ class PlainClass:
     name: str
     labels: Labels
     cardinalities: tuple[Cardinality, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_type(self.name, str, "PlainClass.name")
+        check_type(self.labels, Labels, "PlainClass.labels")
+        check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
     def validate(self) -> tuple[Problem, ...]:
         """Check the rules that need only this class. The rules across objects are in `checks.py`."""

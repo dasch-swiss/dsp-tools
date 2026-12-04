@@ -865,14 +865,25 @@ result = set_up_project(
 
 ## Example: Validate a Plain Class
 
-The validation has two levels. Nothing raises. The action raises one exception with all problems, and writes nothing.
+The checks have three steps:
 
-1. `validate()` of the class checks the rules that need only the class.
-2. `validate_data_model()` adds the rules across objects, for example that each reference resolves.
+1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError` at once.
+2. `validate()` of the class checks the domain rules that need only the class. It returns problems and does not raise.
+3. `validate_data_model()` adds the rules across objects, for example that each reference resolves.
+
+The action raises one exception with all problems from steps 2 and 3, and writes nothing.
 
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
 ```python
+# validation/type_checks.py: check_tuple_of() also checks each item with check_type()
+def check_type(value: object, expected: type | tuple[type, ...], field: str) -> None:
+    if not isinstance(value, expected):
+        types = expected if isinstance(expected, tuple) else (expected,)
+        names = " or ".join(t.__name__ for t in types)
+        raise TypeError(f"{field} must be {names}, not {type(value).__name__}: {value!r}")
+
+
 # classes.py: the factory accepts any sequence and stores a tuple
 def plain(*, name: str, labels: Labels, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
     return PlainClass(name=name, labels=labels, cardinalities=to_tuple(cardinalities))
@@ -884,8 +895,14 @@ class PlainClass:
     labels: Labels
     cardinalities: tuple[Cardinality, ...] = ()
 
+    def __post_init__(self) -> None:
+        # a wrong Python type is a bug of the caller: raise at once, with the field and the value
+        check_type(self.name, str, "PlainClass.name")
+        check_type(self.labels, Labels, "PlainClass.labels")
+        check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
+
     def validate(self) -> tuple[Problem, ...]:
-        # Labels.validate() checks: at least one language, no empty string
+        # the types are correct here. Labels.validate() checks: at least one language, no empty string
         label_problems = tuple(
             Problem(field=f"{self.name}.{p.field}", message=p.message) for p in self.labels.validate()
         )
@@ -916,7 +933,11 @@ def _unknown_properties(model: DataModel) -> tuple[Problem, ...]:
     )
 
 
-# One call returns all problems
+# A wrong type raises when the object is built
+classes.plain(name=1, labels=Labels(en="Book"))
+# TypeError: PlainClass.name must be str, not int: 1
+
+# One call returns all domain problems
 book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
 validate_data_model(DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)))
 # (Problem(field="Book.labels", message="Needs at least one language."),

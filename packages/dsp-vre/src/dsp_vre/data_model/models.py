@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from enum import Enum
 from enum import auto
 
+from dsp_vre.validation.validation_results import Problem
+
 
 @dataclass(frozen=True, kw_only=True)
 class Labels:
@@ -14,6 +16,16 @@ class Labels:
     fr: str | None = None
     it: str | None = None
     rm: str | None = None
+
+    def validate(self) -> tuple[Problem, ...]:
+        texts = {lang: text for lang, text in vars(self).items() if text is not None}
+        if not texts:
+            return (Problem(field="labels", message="Needs at least one language."),)
+        return tuple(
+            Problem(field=f"labels.{lang}", message="Must not be empty.")
+            for lang, text in texts.items()
+            if not text.strip()
+        )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -46,6 +58,22 @@ class PlainClass:
     name: str
     labels: Labels
     cardinalities: tuple[Cardinality, ...] = ()
+
+    def validate(self) -> tuple[Problem, ...]:
+        """Check the rules that need only this class. The rules across objects are in `checks.py`."""
+        label_problems = tuple(
+            Problem(field=f"{self.name}.{p.field}", message=p.message) for p in self.labels.validate()
+        )
+        return label_problems + _duplicate_cardinalities(self.name, self.cardinalities)
+
+
+def _duplicate_cardinalities(class_name: str, cards: tuple[Cardinality, ...]) -> tuple[Problem, ...]:
+    names = [c.property.name for c in cards]
+    duplicates = sorted({n for n in names if names.count(n) > 1})
+    return tuple(
+        Problem(field=f"{class_name}.cardinalities", message=f"Property {n!r} has more than one cardinality.")
+        for n in duplicates
+    )
 
 
 @dataclass(frozen=True, kw_only=True)

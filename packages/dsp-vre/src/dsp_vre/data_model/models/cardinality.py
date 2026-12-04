@@ -41,10 +41,10 @@ class Cardinality:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: ClassName | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: ClassName | None = None) -> tuple[ProblemDetails, ...]:  # noqa: ARG002  # same signature as the validate() of the other nested objects
         """
-        A cardinality has no context of its own. Its problems get the name of the class as context.
+        A cardinality has no rules of its own. The class checks its cardinalities together.
 
-        The problems name the property in their detail.
+        The problems of a cardinality get the name of the class as context and name the property in their detail.
         """
-        raise NotImplementedError
+        return ()

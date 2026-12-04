@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 def zero_or_one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
     """The class has zero or one value of the property."""
-    raise NotImplementedError
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ZERO_OR_ONE, visibility=visibility)
 
 
 def one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
@@ -24,9 +24,9 @@ def one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Ca
 
 def zero_or_more(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
     """The class has any number of values of the property."""
-    raise NotImplementedError
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ZERO_OR_MORE, visibility=visibility)
 
 
 def one_or_more(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
     """The class has one or more values of the property."""
-    raise NotImplementedError
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ONE_OR_MORE, visibility=visibility)

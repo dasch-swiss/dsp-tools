@@ -63,6 +63,13 @@ DSP-API (a remote/local Scala service). Linting: `ruff` (format + check), `mypy`
 - All new code is fully type-annotated (mypy runs strict). Run `just mypy`; use `dmypy restart` if it misbehaves.
 - Always use `pathlib.Path`, never `os.path`, and never pass paths around as strings.
 - Use modern Python syntax and patterns.
+- Put an import that only type annotations need under `if TYPE_CHECKING:`.
+  - Reason: a runtime import can create a circular import. The cycle gives an `ImportError` or a partly initialized
+    module.
+  - Advantage: the guard removes the runtime import, and the cycle is gone. Python also does not load modules that only
+    type annotations need.
+  - Condition: use the guarded names only in annotations. A runtime use (for example `isinstance` or a default value)
+    raises `NameError`.
 
 ### Naming
 

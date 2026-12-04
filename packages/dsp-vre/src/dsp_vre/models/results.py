@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
+from enum import auto
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -35,16 +37,46 @@ class SkippedItem:
     part: WholeItem | PropertyName
 
 
-@dataclass(frozen=True, kw_only=True)
-class ContinuationState:
-    """Opaque state of an interrupted operation. Give it to `resume()`."""
+class ProgressStep(Enum):
+    """The steps of `set_up_project()`, in their order."""
+
+    VALIDATION = auto()
+    PROJECT = auto()
+    SETTINGS = auto()
+    CONTROLLED_VOCABULARIES = auto()
+    GROUPS = auto()
+    USERS = auto()
+    MEMBERSHIPS = auto()
+    DATA_MODELS = auto()
+    PROPERTIES = auto()
+    CLASSES = auto()
 
 
 @dataclass(frozen=True, kw_only=True)
-class ProgressEvent:
-    step: str
+class StepStarted:
+    """Sent before the first item of a step."""
+
+    step: ProgressStep
+    total: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class ItemDone:
+    """Sent after each item of a step."""
+
+    step: ProgressStep
     done: int
     total: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class StepFinished:
+    """Sent after the last item of a step. A caller can ignore it and use `done == total` of `ItemDone`."""
+
+    step: ProgressStep
+
+
+type ProgressEvent = StepStarted | ItemDone | StepFinished
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -67,10 +99,4 @@ class Failure:
     problems: tuple[ProblemDetails, ...]
 
 
-@dataclass(frozen=True, kw_only=True)
-class Interrupted:
-    created: tuple[CreatedItem, ...] = ()
-    state: ContinuationState
-
-
-type Result = Success | PartialSuccess | Failure | Interrupted
+type Result = Success | PartialSuccess | Failure

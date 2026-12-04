@@ -149,13 +149,30 @@ result = set_up_project(
     permission_settings=project_permissions.settings(...),
     controlled_vocabularies=(controlled_vocabulary_1,),
     data_models=(data_model_1, data_model_2),
+    classes=(...),
+    properties=(...),
     groups=(...),
     users=(...),
     memberships=(...),
+    fail_if_project_exists=False,  # True: a Failure if the project exists, write nothing
     dry_run=False,  # True: run all checks, write nothing
     on_progress=None,  # optional callback that gets a ProgressEvent
 )
 ```
+
+`on_progress` gets a `ProgressEvent` for each step and for each item.
+The steps are a `ProgressStep` enum, in the order of the set-up: `VALIDATION`, `PROJECT`, `SETTINGS`, and so on.
+
+```python
+type ProgressEvent = StepStarted | ItemDone | StepFinished
+
+StepStarted(step: ProgressStep, total: int)  # before the first item of a step
+ItemDone(step: ProgressStep, done: int, total: int)  # after each item
+StepFinished(step: ProgressStep)  # after the last item. A caller can ignore it and use done == total
+```
+
+A progress event does not name the item. The result names the created and skipped items.
+[create-usage.md](create-usage.md) shows how `dsp-tools create` uses the events.
 
 The aggregate has these advantages:
 
@@ -170,12 +187,11 @@ Its result reports the skipped items (ADR principle 7).
 Each operation returns a `Result`:
 
 ```python
-type Result = Success | PartialSuccess | Failure | Interrupted
+type Result = Success | PartialSuccess | Failure
 
 Success(created: tuple[CreatedItem, ...] = (), skipped: tuple[SkippedItem, ...] = ())
 PartialSuccess(created: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
 Failure(problems: tuple[ProblemDetails, ...])
-Interrupted(created: ..., state: ContinuationState)
 ```
 
 `CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
@@ -198,7 +214,8 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=PropertyNa
 
 A created class reports the class only, not each of its cardinalities.
 
-`resume(session, state=...)` continues an interrupted operation.
+An operation has no resume. A second run of `set_up_project()` skips the items that exist,
+thus it continues an interrupted run. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
 
 The names of the operations are working names.
@@ -926,7 +943,7 @@ The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 3. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
 4. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-5. The factories of the classes and of 3 properties have 9 or 10 parameters, and `set_up_project` has 13.
+5. The factories of the classes and of 3 properties have 9 or 10 parameters, and `set_up_project` has 14.
    The ruff limit is 8, thus they need a `noqa`.
 6. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 

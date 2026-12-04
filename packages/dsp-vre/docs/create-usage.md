@@ -10,8 +10,13 @@ It starts with the Python objects that the parsing gives.
 ## Decisions for This Sketch
 
 - `set_up_project()` blocks until it is done. It reports the progress through the callback `on_progress`.
-- `create` has no resume. A second run of `create` skips the items that exist, thus it continues an interrupted run.
-  As a result, `set_up_project()` does not return `Interrupted`.
+- A progress event says when a step starts, when an item is done, and when a step ends.
+  It does not name the item.
+- `dsp-vre` has no resume. A second run of `create` skips the items that exist, thus it continues an interrupted run.
+- If the user presses Ctrl-C, `KeyboardInterrupt` goes through `set_up_project()` to `dsp-tools`.
+  The result does not report the items that the stopped run created. The next run skips them.
+- `--exit-if-exists` becomes `fail_if_project_exists=True`.
+- `dsp-tools` prints the problems as one flat list, sorted by `sort_problems()`.
 - The sketch shows two cases: the happy path, and invalid input.
 
 ## The Flow
@@ -50,7 +55,7 @@ project = projects.project(shortcode="0854", shortname="daschland", longname="Da
 `create()` in `dsp-tools` returns `True` if the command succeeded. The CLI converts it to the exit code.
 
 ```python
-def create(project_file: Path, creds: ServerCredentials) -> bool:
+def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -> bool:
     parsed = parse_project_file(project_file)  # gives the dsp-vre objects, not in this sketch
 
     match connect(server=creds.server, email=creds.user, password=creds.password):
@@ -72,6 +77,7 @@ def create(project_file: Path, creds: ServerCredentials) -> bool:
         groups=parsed.groups,
         users=parsed.users,
         memberships=parsed.memberships,
+        fail_if_project_exists=exit_if_exists,
         on_progress=_progress_bars(),
     )
     return _report(result)
@@ -79,41 +85,44 @@ def create(project_file: Path, creds: ServerCredentials) -> bool:
 
 ## Progress
 
-`dsp-vre` calls `on_progress` with a `ProgressEvent(step, done, total)` after each item that it writes.
-`dsp-tools` shows one `tqdm` bar for each step.
+`dsp-vre` calls `on_progress` with one of three events:
 
+- `StepStarted(step, total)` before the first item of a step.
+- `ItemDone(step, done, total)` after each item.
+- `StepFinished(step)` after the last item.
+
+`dsp-tools` shows one `tqdm` bar for each step.
 The callback must remember the bars between calls. A closure holds them:
 
 ```python
 def _progress_bars() -> Callable[[ProgressEvent], None]:
-    bars: dict[str, tqdm] = {}
+    bars: dict[ProgressStep, tqdm] = {}
 
     def on_progress(event: ProgressEvent) -> None:
-        if event.step not in bars:
-            bars[event.step] = tqdm(total=event.total, desc=event.step)
-        bar = bars[event.step]
-        bar.n = event.done
-        bar.refresh()
-        if event.done == event.total:
-            bar.close()
+        match event:
+            case StepStarted(step=step, total=total):
+                bars[step] = tqdm(total=total, desc=_STEP_NAMES[step])
+            case ItemDone(step=step, done=done):
+                bars[step].n = done
+                bars[step].refresh()
+            case StepFinished(step=step):
+                bars.pop(step).close()
 
     return on_progress
+
+
+_STEP_NAMES = {
+    ProgressStep.VALIDATION: "validation",
+    ProgressStep.PROJECT: "project",
+    ProgressStep.DATA_MODELS: "data models",
+    ProgressStep.PROPERTIES: "properties",
+    ProgressStep.CLASSES: "classes",
+    # ... one name for each ProgressStep
+}
 ```
 
-The steps in this sketch are an assumption. The interface does not define them yet:
-
-| Step                      | `total`                                       |
-|---------------------------|-----------------------------------------------|
-| `validation`              | 1. Gets the existing data models and checks.  |
-| `project`                 | 1                                             |
-| `settings`                | Legal settings and permission settings        |
-| `controlled vocabularies` | Number of vocabularies                        |
-| `groups`                  | Number of groups                              |
-| `users`                   | Number of users                               |
-| `memberships`             | Number of memberships                         |
-| `data models`             | Number of data models                         |
-| `properties`              | Number of properties                          |
-| `classes`                 | Number of classes, with their cardinalities   |
+`ProgressStep` is an enum, thus `dsp-tools` chooses the text of each step.
+A step with no items in the input sends no events.
 
 ## The Result
 
@@ -205,20 +214,3 @@ The input has problems. Nothing was written to the server.
 
 The exit code is `1`.
 The order comes from `sort_problems()`: first by the context, then by the detail.
-
-## Questions That the Sketch Raises
-
-1. `ProgressEvent.step` is a free string. `dsp-tools` cannot rely on the names of the steps, for example to translate them.
-   Should the steps be an enum?
-2. The callback must keep its own state, because a `ProgressEvent` does not say when a step starts or ends.
-   `done == total` marks the end only if `dsp-vre` sends that event.
-   Should `ProgressEvent` say "step started" and "step finished"?
-3. A `ProgressEvent` reports a count, not the item. Should it also give the context of the item, for a log line per item?
-4. `create` has the option `--exit-if-exists`: it stops if the project exists. `set_up_project()` always skips.
-   Does `set_up_project()` need an option for this, or does `dsp-tools` drop the option?
-5. If the user presses Ctrl-C, `KeyboardInterrupt` goes through `set_up_project()` to `dsp-tools`.
-   The items that `dsp-vre` created before are not reported. Is that acceptable, because a second run skips them?
-6. `set_up_project()` still declares `Interrupted` in its return type. With no resume for `create`,
-   it returns `Success | PartialSuccess | Failure`. Does `resume()` stay for other operations, or is it deleted?
-7. The text of a problem comes from `to_string()` of `dsp-vre`. `dsp-tools` cannot group the problems by section,
-   for example "Classes", without a `match` on the type of the context. Is the flat, sorted list enough for the user?

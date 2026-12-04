@@ -36,11 +36,15 @@ def set_up_project(  # noqa: PLR0913  # one parameter for each part of the proje
     groups: Sequence[Group] = (),
     users: Sequence[User] = (),
     memberships: Sequence[ProjectMembership] = (),
+    fail_if_project_exists: bool = False,
     dry_run: bool = False,
     on_progress: Callable[[ProgressEvent], None] | None = None,
 ) -> Result:
     """
     Create the project and everything in it. Skips the items that exist.
+
+    `fail_if_project_exists=True` returns a `Failure` with `AlreadyExists` if the project exists, and writes nothing.
+    `on_progress` gets a `StepStarted`, an `ItemDone` for each item, and a `StepFinished` for each step.
 
     Validates the complete input against the existing data models of the project on the server first.
     `dry_run=True` only validates and writes nothing.

@@ -80,12 +80,18 @@ class Descriptions:
     rm: str | None = None
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.en, str | None, "en"),
+            type_error(self.de, str | None, "de"),
+            type_error(self.fr, str | None, "fr"),
+            type_error(self.it, str | None, "it"),
+            type_error(self.rm, str | None, "rm"),
+        ]
+        raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
-        raise NotImplementedError
+        return _validate_texts(self, "descriptions", parent)
 
 
 def validate_labels_and_comments(
@@ -96,7 +102,9 @@ def validate_labels_and_comments(
     return labels.validate(context) + comment_problems
 
 
-def _validate_texts(texts: Labels | Comments, field: str, parent: Context | None) -> tuple[ProblemDetails, ...]:
+def _validate_texts(
+    texts: Labels | Comments | Descriptions, field: str, parent: Context | None
+) -> tuple[ProblemDetails, ...]:
     by_language = {
         Language.EN: texts.en,
         Language.DE: texts.de,

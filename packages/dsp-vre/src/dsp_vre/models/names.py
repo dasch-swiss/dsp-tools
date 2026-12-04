@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
 
+from dsp_vre.models import _formats
 from dsp_vre.models import _serialisation
 from dsp_vre.models._type_check import raise_type_errors
 from dsp_vre.models._type_check import type_error
@@ -40,7 +41,7 @@ class ClassName:
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
-        raise NotImplementedError
+        return _validate_name(self, parent)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,7 +65,7 @@ class PropertyName:
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
-        raise NotImplementedError
+        return _validate_name(self, parent)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -74,11 +75,18 @@ class DataModelNames:
     data_model: str
 
     def __post_init__(self) -> None:
-        # raises TypeError if a field has a wrong Python type
-        ...
+        errors = [
+            type_error(self.data_model, str, "data_model"),
+        ]
+        raise_type_errors(self, errors)
 
     def cls(self, name: str) -> ClassName:
-        raise NotImplementedError
+        return ClassName(data_model=self.data_model, name=name)
 
     def prop(self, name: str) -> PropertyName:
-        raise NotImplementedError
+        return PropertyName(data_model=self.data_model, name=name)
+
+
+def _validate_name(name: ClassName | PropertyName, parent: Context | None) -> tuple[ProblemDetails, ...]:
+    data_model_problems = _formats.format_problems(name.data_model, _formats.NCNAME, "data_model", parent)
+    return data_model_problems + _formats.format_problems(name.name, _formats.NCNAME, "name", parent)

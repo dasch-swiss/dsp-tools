@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from dsp_vre.models.texts import Comments
-    from dsp_vre.models.texts import Descriptions
-    from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comments
+from dsp_vre.models.texts import Descriptions
+from dsp_vre.models.texts import Labels
 
 
 def labels(
@@ -19,7 +16,7 @@ def labels(
     rm: str | None = None,
 ) -> Labels:
     """Build labels."""
-    raise NotImplementedError
+    return Labels(en=en, de=de, fr=fr, it=it, rm=rm)
 
 
 def comments(
@@ -31,7 +28,7 @@ def comments(
     rm: str | None = None,
 ) -> Comments:
     """Build comments."""
-    raise NotImplementedError
+    return Comments(en=en, de=de, fr=fr, it=it, rm=rm)
 
 
 def descriptions(
@@ -43,4 +40,4 @@ def descriptions(
     rm: str | None = None,
 ) -> Descriptions:
     """Build descriptions."""
-    raise NotImplementedError
+    return Descriptions(en=en, de=de, fr=fr, it=it, rm=rm)

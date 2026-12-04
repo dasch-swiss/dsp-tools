@@ -2,24 +2,21 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from dsp_vre.models.names import ClassName
-    from dsp_vre.models.names import DataModelNames
-    from dsp_vre.models.names import PropertyName
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.names import DataModelNames
+from dsp_vre.models.names import PropertyName
 
 
 def names(data_model: str) -> DataModelNames:
     """Bind the name of a data model for short names."""
-    raise NotImplementedError
+    return DataModelNames(data_model=data_model)
 
 
 def class_name(*, data_model: str, name: str) -> ClassName:
     """Build the name of a class."""
-    raise NotImplementedError
+    return ClassName(data_model=data_model, name=name)
 
 
 def property_name(*, data_model: str, name: str) -> PropertyName:
     """Build the name of a property."""
-    raise NotImplementedError
+    return PropertyName(data_model=data_model, name=name)

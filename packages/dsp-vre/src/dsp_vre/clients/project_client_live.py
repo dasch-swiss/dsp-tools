@@ -16,6 +16,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
+from dsp_vre.clients.request_utils import response_code_and_text
 
 TIMEOUT_30 = 30
 
@@ -97,4 +98,4 @@ class ProjectClientLive(ProjectClient):
                 "Only a SystemAdmin can create a project, your permissions are insufficient for this action. "
                 "Please contact support@dasch.swiss if you require a new project."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)

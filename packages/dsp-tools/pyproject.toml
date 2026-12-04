@@ -126,6 +126,15 @@ extend = "../../pyproject.toml"
 "!src/dsp_tools/xmllib/**.py" = ["D103", "DOC501"]  # Ignore everywhere except for the `src/dsp_tools/xmllib/` directory.
 
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"requests.adapters.HTTPAdapter".msg = "An adapter cannot see a refusal's headers; retry with dsp_vre.clients.request_utils"
+"requests.adapters.Retry".msg = "An adapter cannot see a refusal's headers; retry with dsp_vre.clients.request_utils"
+"urllib3.util.Retry".msg = "An adapter cannot see a refusal's headers; retry with dsp_vre.clients.request_utils"
+"urllib3.util.retry.Retry".msg = "An adapter cannot see a refusal's headers; retry with dsp_vre.clients.request_utils"
+"urllib3.Retry".msg = "An adapter cannot see a refusal's headers; retry with dsp_vre.clients.request_utils"
+"requests.packages.urllib3.util.retry.Retry".msg = "An adapter cannot see a refusal's headers; retry with dsp_vre.clients.request_utils"
+
+
 [tool.vulture]
 paths = ["src/dsp_tools", ".vulture_whitelist.py"]
 exclude = [

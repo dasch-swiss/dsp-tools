@@ -14,6 +14,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
+from dsp_vre.clients.request_utils import response_code_and_text
 
 TIMEOUT_10 = 10
 
@@ -49,7 +50,7 @@ class PermissionsClientLive(PermissionsClient):
                 "You don't have permission to view the default object access permissions for this project. "
                 "Only users with appropriate project permissions can access DOAPs."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)
 
     def delete_doap(self, doap_iri: str) -> ResponseCodeAndText | bool:
         url = f"{self.server}/admin/permissions/{quote_plus(doap_iri)}"
@@ -72,7 +73,7 @@ class PermissionsClientLive(PermissionsClient):
                 "You don't have permission to delete default object access permissions. "
                 "Only SystemAdmins can delete DOAPs."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)
 
     def create_new_doap(self, payload: dict[str, Any]) -> ResponseCodeAndText | bool:
         url = f"{self.server}/admin/permissions/doap"
@@ -99,4 +100,4 @@ class PermissionsClientLive(PermissionsClient):
                 "You don't have permission to create default object access permissions. "
                 "Only ProjectAdmin or SystemAdmin users can create DOAPs."
             )
-        return ResponseCodeAndText(response.status_code, response.text)
+        return response_code_and_text(response)

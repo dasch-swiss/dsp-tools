@@ -10,10 +10,17 @@ from unittest.mock import Mock
 from unittest.mock import patch
 
 import pytest
+from requests import ConnectionError as RequestsConnectionError
+from requests import ConnectTimeout
 from requests import ReadTimeout
 from requests import RequestException
+from requests.structures import CaseInsensitiveDict
+from urllib3.exceptions import MaxRetryError
+from urllib3.exceptions import NewConnectionError
+from urllib3.exceptions import ProtocolError
 
 from dsp_vre.clients import ConnectionLive
+from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import PermanentConnectionError
 from dsp_vre.clients.request_utils import PostFile
 from dsp_vre.clients.request_utils import PostFiles
@@ -33,6 +40,21 @@ class SessionMock:
         if isinstance(response, BaseException):
             raise response
         return response
+
+
+def no_jitter() -> Any:
+    return patch("dsp_vre.clients.request_utils.random.uniform", return_value=1.0)
+
+
+def _response(status_code: int, headers: dict[str, str] | None = None) -> Mock:
+    return Mock(status_code=status_code, text="", headers=CaseInsensitiveDict(headers or {}))
+
+
+def _refused() -> RequestsConnectionError:
+    return RequestsConnectionError(MaxRetryError(None, "http://x", NewConnectionError(None, "refused")))  # type: ignore[arg-type]
+
+
+NOT_PROCESSED_503 = {"DSP-Not-Processed": "true", "Retry-After": "5"}
 
 
 def test_post() -> None:
@@ -217,8 +239,8 @@ def test_try_network_action_connection_error(
     session_mock = SessionMock(responses)
     con.session = session_mock  # type: ignore[assignment]
     con._renew_session = Mock()
-    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
-    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+    params = RequestParameters(method="GET", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock, no_jitter():
         response = con._try_network_action(params)
         assert [x.args[0] for x in sleep_mock.call_args_list] == [1, 2, 4]
     assert con._renew_session.call_count == len(session_mock.responses) - 1
@@ -236,8 +258,8 @@ def test_try_network_action_non_200(log_request: Mock, log_response: Mock, monke
     responses = (Mock(status_code=500, text=""), Mock(status_code=506, text=""), Mock(status_code=200, text=""))
     session_mock = SessionMock(responses)
     con.session = session_mock  # type: ignore[assignment]
-    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
-    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+    params = RequestParameters(method="GET", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock, no_jitter():
         response = con._try_network_action(params)
         assert [x.args[0] for x in sleep_mock.call_args_list] == [1, 2]
     assert [x.args[0] for x in log_request.call_args_list] == [params] * len(session_mock.responses)
@@ -277,6 +299,117 @@ def test_try_network_action_permanent_connection_error(
     params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
     with pytest.raises(PermanentConnectionError):
         con._try_network_action(params)
+
+
+@pytest.mark.parametrize("error", [_refused(), ConnectTimeout()])
+@patch("dsp_vre.clients.connection_live.log_response")
+@patch("dsp_vre.clients.connection_live.log_request")
+def test_post_never_sent_is_retried(
+    log_request: Mock,  # noqa: ARG001
+    log_response: Mock,  # noqa: ARG001
+    error: Exception,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)
+    con = ConnectionLive("http://example.com/")
+    con.session = SessionMock((error, _response(200)))  # type: ignore[assignment]
+    con._renew_session = Mock()
+    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+        response = con._try_network_action(params)
+    assert response.status_code == 200
+    sleep_mock.assert_called_once()
+
+
+@patch("dsp_vre.clients.connection_live.log_response")
+@patch("dsp_vre.clients.connection_live.log_request")
+def test_post_reset_after_send_is_not_retried(
+    log_request: Mock,  # noqa: ARG001
+    log_response: Mock,  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)
+    con = ConnectionLive("http://example.com/")
+    reset = RequestsConnectionError(ProtocolError("Connection aborted.", ConnectionResetError()))
+    con.session = SessionMock((reset, _response(200)))  # type: ignore[assignment]
+    con._renew_session = Mock()
+    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+        with pytest.raises(DspApiRequestError) as exc_info:
+            con._try_network_action(params)
+    assert exc_info.value.__cause__ is reset
+    sleep_mock.assert_not_called()
+
+
+@patch("dsp_vre.clients.connection_live.log_response")
+@patch("dsp_vre.clients.connection_live.log_request")
+def test_post_503_not_processed_is_retried_after_retry_after(
+    log_request: Mock,  # noqa: ARG001
+    log_response: Mock,  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)
+    con = ConnectionLive("http://example.com/")
+    con.session = SessionMock((_response(503, NOT_PROCESSED_503), _response(200)))  # type: ignore[assignment]
+    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock, no_jitter():
+        response = con._try_network_action(params)
+    assert response.status_code == 200
+    assert [x.args[0] for x in sleep_mock.call_args_list] == [5]
+
+
+@pytest.mark.parametrize("status_code", [500, 503])
+@patch("dsp_vre.clients.connection_live.log_response")
+@patch("dsp_vre.clients.connection_live.log_request")
+def test_post_5xx_without_header_is_not_retried(
+    log_request: Mock,  # noqa: ARG001
+    log_response: Mock,  # noqa: ARG001
+    status_code: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)
+    con = ConnectionLive("http://example.com/")
+    con.session = SessionMock((_response(status_code, {"Retry-After": "5"}), _response(200)))  # type: ignore[assignment]
+    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+        with pytest.raises(PermanentConnectionError):
+            con._try_network_action(params)
+    sleep_mock.assert_not_called()
+
+
+@patch("dsp_vre.clients.connection_live.log_response")
+@patch("dsp_vre.clients.connection_live.log_request")
+def test_get_503_is_retried(
+    log_request: Mock,  # noqa: ARG001
+    log_response: Mock,  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)
+    con = ConnectionLive("http://example.com/")
+    con.session = SessionMock((_response(503), _response(200)))  # type: ignore[assignment]
+    params = RequestParameters(method="GET", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock, no_jitter():
+        response = con._try_network_action(params)
+    assert response.status_code == 200
+    assert [x.args[0] for x in sleep_mock.call_args_list] == [1]
+
+
+@patch("dsp_vre.clients.connection_live.log_response")
+@patch("dsp_vre.clients.connection_live.log_request")
+def test_no_retry_env_disables_retries_of_never_sent_writes(
+    log_request: Mock,  # noqa: ARG001
+    log_response: Mock,  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DSP_VRE_NO_RETRY", "true")
+    con = ConnectionLive("http://example.com/")
+    con.session = SessionMock((_refused(), _response(200)))  # type: ignore[assignment]
+    con._renew_session = Mock()
+    params = RequestParameters(method="POST", url="http://example.com/", timeout=1)
+    with patch("dsp_vre.clients.request_utils.time.sleep") as sleep_mock:
+        with pytest.raises(DspApiRequestError):
+            con._try_network_action(params)
+    sleep_mock.assert_not_called()
 
 
 def test_log_request() -> None:

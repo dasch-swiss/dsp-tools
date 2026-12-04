@@ -12,6 +12,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
+from dsp_vre.clients.request_utils import response_code_and_text
 from dsp_vre.clients.value_client import ValueClient
 
 TIMEOUT_600 = 600
@@ -52,7 +53,7 @@ class ValueClientLive(ValueClient):
             case HTTPStatus.FORBIDDEN:
                 raise BadCredentialsError("You don't have permission to create values in this project.")
             case _:
-                return ResponseCodeAndText(response.status_code, response.text)
+                return response_code_and_text(response)
 
     def replace_existing_value(self, value_json: dict[str, Any]) -> ResponseCodeAndText | None:
         url = f"{self.server}/v2/values"
@@ -84,4 +85,4 @@ class ValueClientLive(ValueClient):
             case HTTPStatus.FORBIDDEN:
                 raise BadCredentialsError("You don't have permission to update values in this project.")
             case _:
-                return ResponseCodeAndText(response.status_code, response.text)
+                return response_code_and_text(response)

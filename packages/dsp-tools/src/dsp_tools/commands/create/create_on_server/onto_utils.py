@@ -16,14 +16,19 @@ from dsp_vre.clients import OntologyCreateClient
 from dsp_vre.clients import OntologyGetClientLive
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.request_utils import ResponseCodeAndText
+from dsp_vre.clients.request_utils import is_retryable_response
+from dsp_vre.clients.request_utils import retry_delay
 
 
-def should_retry_request(response: ResponseCodeAndText) -> bool:
-    if response.status_code == HTTPStatus.BAD_REQUEST:
-        if regex.search(r"Ontology .+ modified", response.text):
-            return True
-    elif HTTPStatus.INTERNAL_SERVER_ERROR <= response.status_code <= HTTPStatus.NETWORK_AUTHENTICATION_REQUIRED:
-        time.sleep(5)
+def should_retry_ontology_write(response: ResponseCodeAndText) -> bool:
+    """
+    Whether a rejected POST of a class or property may be sent again, with a fresh last modification date.
+    Waits before returning True if the server refused it as a transient failure.
+    """
+    if response.status_code == HTTPStatus.BAD_REQUEST and regex.search(r"Ontology .+ modified", response.text):
+        return True
+    if is_retryable_response("POST", response):
+        time.sleep(retry_delay(5, response.retry_after))
         return True
     return False
 

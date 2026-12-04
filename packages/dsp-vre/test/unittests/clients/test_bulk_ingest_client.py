@@ -3,6 +3,8 @@ import logging
 import re
 import urllib
 from pathlib import Path
+from typing import Any
+from unittest.mock import patch
 
 import pytest
 from requests import RequestException
@@ -210,3 +212,52 @@ def test_retrieve_mapping_if_no_write_access(
     with pytest.raises(BadCredentialsError, match=expected):
         next(ingest_client.retrieve_mapping_generator())
     assert len(requests_mock.request_history) == 1
+
+
+@pytest.fixture
+def retries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # in CI, this variable suppresses the retrying mechanism
+
+
+@pytest.mark.usefixtures("retries_on")
+def test_upload_file_retried_after_not_processed_503_sends_the_whole_file_again(
+    ingest_client: BulkIngestClient, requests_mock: Mocker, tmp_file: Path
+) -> None:
+    tmp_file.write_text("<xml>content</xml>")
+    bodies: list[bytes] = []
+
+    def read_body(request: Any, _context: Any) -> str:
+        bodies.append(request.body.read())
+        return ""
+
+    refusal_headers = {"DSP-Not-Processed": "true", "Retry-After": "5"}
+    requests_mock.post(
+        _make_url(tmp_file),
+        [{"status_code": 503, "headers": refusal_headers, "text": read_body}, {"text": read_body}],
+    )
+    with patch("dsp_vre.clients.request_utils.time.sleep"):
+        failure = ingest_client.upload_file(tmp_file)
+    assert not failure
+    assert bodies == [b"<xml>content</xml>", b"<xml>content</xml>"]
+
+
+@pytest.mark.usefixtures("retries_on")
+def test_upload_file_503_without_header_is_not_retried(
+    ingest_client: BulkIngestClient, requests_mock: Mocker, tmp_file: Path
+) -> None:
+    tmp_file.write_text("<xml></xml>")
+    requests_mock.post(_make_url(tmp_file), status_code=503)
+    failure = ingest_client.upload_file(tmp_file)
+    assert failure
+    assert failure.status_code == 503
+    assert requests_mock.call_count == 1
+
+
+@pytest.mark.usefixtures("retries_on")
+def test_retrieve_mapping_retries_a_503(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    url = f"{DSP_INGEST_URL}/projects/{SHORTCODE}/bulk-ingest/mapping.csv"
+    requests_mock.get(url, [{"status_code": 503}, {"text": "original,derivative\n"}])
+    with patch("dsp_vre.clients.request_utils.time.sleep"):
+        results = list(ingest_client.retrieve_mapping_generator())
+    assert results == ["original,derivative\n"]
+    assert requests_mock.call_count == 2

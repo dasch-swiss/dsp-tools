@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from http import HTTPStatus
 
 from loguru import logger
 from rdflib import URIRef
@@ -12,6 +13,7 @@ from dsp_tools.commands.xmlupload.handle_errors import handle_keyboard_interrupt
 from dsp_tools.commands.xmlupload.handle_errors import handle_keyboard_interrupt_during_creation
 from dsp_tools.commands.xmlupload.handle_errors import handle_permanent_connection_error
 from dsp_tools.commands.xmlupload.handle_errors import handle_permanent_timeout
+from dsp_tools.commands.xmlupload.handle_errors import handle_unclear_creation_outcome
 from dsp_tools.commands.xmlupload.handle_errors import inform_about_resource_creation_failure
 from dsp_tools.commands.xmlupload.handle_errors import interruption_is_indicated
 from dsp_tools.commands.xmlupload.handle_errors import persist_state_for_resume
@@ -37,10 +39,17 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import PermanentConnectionError
 from dsp_vre.clients.project_client_live import ProjectClientLive
+from dsp_vre.clients.request_utils import is_retryable_error
+from dsp_vre.clients.request_utils import is_retryable_response
 from dsp_vre.clients.request_utils import log_request_failure_and_sleep
-from dsp_vre.clients.request_utils import should_retry_request
 from dsp_vre.clients.resource_client_live import ResourceClientLive
 from dsp_vre.clients.value_client_live import ValueClientLive
+
+# Responses after which the server may have created the resource, unless they carry DSP-Not-Processed: true.
+# A 500 is not among them: the server answered after the creation had failed.
+_UNCLEAR_OUTCOME_STATUSES = frozenset(
+    {HTTPStatus.BAD_GATEWAY, HTTPStatus.SERVICE_UNAVAILABLE, HTTPStatus.GATEWAY_TIMEOUT}
+)
 
 
 def execute_upload(clients: UploadClients, upload_state: UploadState) -> bool:
@@ -86,7 +95,8 @@ def _upload_all_resources(clients: UploadClients, upload_state: UploadState) -> 
         upload_state: the current state of the upload
 
     Raises:
-        XmlUploadInterruptedError: if the connection to the DSP server was permanently lost
+        XmlUploadInterruptedError: if the connection to the DSP server was permanently lost,
+            or if it is unclear whether a resource was created
         BadCredentialsError: if the DSP server rejected the credentials
         KeyboardInterrupt: if the user interrupted the upload
 
@@ -164,9 +174,9 @@ def _execute_one_resource_upload(
         handle_keyboard_interrupt_during_creation(resource.res_id)
     except PermanentConnectionError as err:
         handle_permanent_connection_error(err)
-    except BadCredentialsError:
-        # The credentials will not become valid by uploading the next resource, so the upload must stop.
-        # The resource stays pending, so that 'resume-xmlupload' retries it once the credentials are fixed.
+    except (BadCredentialsError, XmlUploadInterruptedError):
+        # The credentials will not become valid by uploading the next resource, and an unclear creation outcome
+        # needs a check by the user, so the upload must stop. The resource stays pending for 'resume-xmlupload'.
         raise
     except Exception as err:  # noqa: BLE001 (blind-except)
         err_msg = err.message if isinstance(err, ANY_DSP_ERROR) else None
@@ -196,15 +206,24 @@ def _execute_one_resource_data_upload(
     for retry_counter in range(num_of_retries):
         try:
             creation_result = resource_client.post_resource(resource_dict, bool(media_info))
-        except DspApiRequestError:
-            # the traceback was already logged when the request exception was converted
-            log_request_failure_and_sleep("Connection Error", retry_counter, exc_info=False)
-            continue
+        except DspApiRequestError as err:
+            if is_retryable_error("POST", err):
+                # the traceback was already logged when the request exception was converted
+                log_request_failure_and_sleep("Connection Error", retry_counter, exc_info=False)
+                continue
+            if err.never_sent:
+                raise PermanentConnectionError(err.message) from err
+            handle_unclear_creation_outcome(type(err.__cause__ or err).__name__, resource.res_id)
         if isinstance(creation_result, str):
             return creation_result
-        if should_retry_request(creation_result):
-            log_request_failure_and_sleep("Transient Error", retry_counter, exc_info=False)
+        if is_retryable_response("POST", creation_result):
+            retry_after = creation_result.retry_after
+            log_request_failure_and_sleep("Transient Error", retry_counter, exc_info=False, retry_after=retry_after)
             continue
+        if creation_result.status_code in _UNCLEAR_OUTCOME_STATUSES and not creation_result.not_processed:
+            # Without DSP-Not-Processed, a 502, 503 or 504 may come from a proxy after the server received the request.
+            status = HTTPStatus(creation_result.status_code)
+            handle_unclear_creation_outcome(f"{status.value} {status.phrase} response", resource.res_id)
         return None  # non-retryable error (4xx etc.)
     msg = f"Permanently unable to execute the network action. See {WARNINGS_SAVEPATH} for more information."
     raise PermanentConnectionError(msg)

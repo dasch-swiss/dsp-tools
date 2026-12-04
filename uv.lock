@@ -573,6 +573,7 @@ dependencies = [
     { name = "rdflib" },
     { name = "regex" },
     { name = "requests" },
+    { name = "urllib3" },
 ]
 
 [package.metadata]
@@ -580,6 +581,7 @@ requires-dist = [
     { name = "rdflib" },
     { name = "regex" },
     { name = "requests" },
+    { name = "urllib3", specifier = ">=2" },
 ]
 
 [[package]]

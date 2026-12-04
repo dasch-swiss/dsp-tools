@@ -34,7 +34,8 @@ from dsp_vre.clients import OntologyGetClientLive
 from dsp_vre.clients.authentication_client_live import AuthenticationClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.clients.request_utils import ResponseCodeAndText
-from dsp_vre.clients.request_utils import should_retry_request
+from dsp_vre.clients.request_utils import is_retryable_response
+from dsp_vre.clients.request_utils import retry_delay
 
 RETRY_SLEEP_SECONDS = 5
 LIST_MESSAGE_SEPARATOR = "\n    - "
@@ -210,9 +211,11 @@ def _send_one_request_with_retry(
     response = send()
     if response is None:
         return []
-    if should_retry_request(response):
-        logger.warning(f"Retrying to {action} mapping for '{entity_iri}' in {RETRY_SLEEP_SECONDS} seconds.")
-        time.sleep(RETRY_SLEEP_SECONDS)
+    method = "PUT" if action == MappingAction.ADD else "DELETE"
+    if is_retryable_response(method, response):
+        delay = retry_delay(RETRY_SLEEP_SECONDS, response.retry_after)
+        logger.warning(f"Retrying to {action} mapping for '{entity_iri}' in {delay:.0f} seconds.")
+        time.sleep(delay)
         response = send()
         if response is None:
             return []

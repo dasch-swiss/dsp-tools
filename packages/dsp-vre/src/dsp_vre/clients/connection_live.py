@@ -19,12 +19,14 @@ from dsp_vre.clients.exceptions import PermanentConnectionError
 from dsp_vre.clients.request_utils import USER_AGENT
 from dsp_vre.clients.request_utils import PostFiles
 from dsp_vre.clients.request_utils import RequestParameters
-from dsp_vre.clients.request_utils import ResponseCodeAndText
+from dsp_vre.clients.request_utils import is_retryable_error
+from dsp_vre.clients.request_utils import is_retryable_response
+from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_request_failure_and_sleep
 from dsp_vre.clients.request_utils import log_response
 from dsp_vre.clients.request_utils import notify_and_raise_timeouts
-from dsp_vre.clients.request_utils import should_retry_request
+from dsp_vre.clients.request_utils import response_code_and_text
 
 HTTP_OK = 200
 
@@ -151,15 +153,18 @@ class ConnectionLive(Connection):
     def _try_network_action(self, params: RequestParameters) -> Response:
         """
         Try several times to execute an HTTP request.
-        If a timeout error, a ConnectionError, or a requests.RequestException occur,
+        If a ConnectionError or a requests.RequestException occurs,
         or if the response indicates that there is a non-permanent server-side problem,
-        this function waits and retries the HTTP request.
+        this function waits and retries the HTTP request, if is_retryable_error/is_retryable_response allow it:
+        a write is retried only if the server cannot have processed it.
 
         Args:
             params: keyword arguments for the HTTP request
 
         Raises:
             BadCredentialsError: if the server returns a 401 status code on the route /v2/authentication
+            DspApiRequestError: if the request failed with an exception that does not allow a retry
+            ConnectionError: the same, for an error that does not come from the requests library
             PermanentConnectionError: if all attempts have failed
             InvalidInputError: if the API responds with a permanent error because of invalid input data
             unexpected exceptions: if the action fails with an unexpected exception
@@ -175,8 +180,18 @@ class ConnectionLive(Connection):
                 response = action()
             except (TimeoutError, ReadTimeout) as err:
                 notify_and_raise_timeouts(err)
-            except (ConnectionError, RequestException):
+            except RequestException as err:
                 self._renew_session()
+                if not is_retryable_error(params.method, err):
+                    log_and_raise_request_exception(err)
+                log_request_failure_and_sleep(
+                    reason="Connection Error raised", retry_counter=retry_counter, exc_info=True
+                )
+                continue
+            except ConnectionError as err:
+                self._renew_session()
+                if not is_retryable_error(params.method, err):
+                    raise
                 log_request_failure_and_sleep(
                     reason="Connection Error raised", retry_counter=retry_counter, exc_info=True
                 )
@@ -186,7 +201,7 @@ class ConnectionLive(Connection):
             if response.status_code == HTTP_OK:
                 return response
 
-            self._handle_non_ok_responses(response, retry_counter)
+            self._handle_non_ok_responses(params.method, response, retry_counter)
 
         # if all attempts have failed, raise error
         msg = "Permanently unable to execute the network action."
@@ -194,9 +209,12 @@ class ConnectionLive(Connection):
             msg += f" See {self.log_file} for more information."
         raise PermanentConnectionError(msg)
 
-    def _handle_non_ok_responses(self, response: Response, retry_counter: int) -> None:
-        if should_retry_request(ResponseCodeAndText(response.status_code, response.text)):
-            log_request_failure_and_sleep("Transient Error", retry_counter, exc_info=False)
+    def _handle_non_ok_responses(self, method: str, response: Response, retry_counter: int) -> None:
+        result = response_code_and_text(response)
+        if is_retryable_response(method, result):
+            log_request_failure_and_sleep(
+                "Transient Error", retry_counter, exc_info=False, retry_after=result.retry_after
+            )
             return None
         api_msg = self._extract_original_api_err_msg(str(response.content))
         blame = self._determine_blame(api_msg)

@@ -18,7 +18,8 @@ from dsp_tools.utils.rdf_constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
 from dsp_tools.utils.rdf_constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
 from dsp_vre.clients import PermissionsClient
 from dsp_vre.clients.request_utils import ResponseCodeAndText
-from dsp_vre.clients.request_utils import should_retry_request
+from dsp_vre.clients.request_utils import is_retryable_response
+from dsp_vre.clients.request_utils import retry_delay
 
 
 def create_default_permissions(
@@ -65,9 +66,9 @@ def _create_hidden_doap(perm_client: PermissionsClient) -> bool:
 def _delete_existing_doaps(perm_client: PermissionsClient) -> bool:
     doaps = perm_client.get_project_doaps()
     if isinstance(doaps, ResponseCodeAndText):
-        if should_retry_request(doaps):
-            logger.info("Server error while requesting existing DOAPs, retrying after 10 seconds...")
-            time.sleep(10)
+        if is_retryable_response("GET", doaps):
+            logger.info("Server error while requesting existing DOAPs, retrying...")
+            time.sleep(retry_delay(10, doaps.retry_after))
             doaps = perm_client.get_project_doaps()
             if isinstance(doaps, ResponseCodeAndText):
                 return False
@@ -80,7 +81,9 @@ def _delete_existing_doaps(perm_client: PermissionsClient) -> bool:
     existing_doap_iris: list[str] = [x["iri"] for x in doaps]
     for iri in existing_doap_iris:
         # partial used here to avoid using an unbound loop variable (ruff: B023)
-        result = _execute_with_retry_on_server_error(partial(perm_client.delete_doap, iri), f"delete_doap({iri})")
+        result = _execute_with_retry_on_server_error(
+            partial(perm_client.delete_doap, iri), "DELETE", f"delete_doap({iri})"
+        )
         # don't continue with the others, it's better to stop DOAP handling immediately, to avoid a mess
         if not result:
             return False
@@ -102,7 +105,7 @@ def _create_new_doap(perm_client: PermissionsClient, default_permissions: Defaul
         "hasPermissions": perm,
     }
 
-    return _execute_with_retry_on_server_error(lambda: perm_client.create_new_doap(payload), "create_new_doap")
+    return _execute_with_retry_on_server_error(lambda: perm_client.create_new_doap(payload), "POST", "create_new_doap")
 
 
 def _create_overrules(
@@ -186,7 +189,7 @@ def _create_one_private_overrule(perm_client: PermissionsClient, res_iri: str | 
     }
 
     return _execute_with_retry_on_server_error(
-        lambda: perm_client.create_new_doap(payload), f"create_private_overrule(res={res_iri}, prop={prop_iri})"
+        lambda: perm_client.create_new_doap(payload), "POST", f"create_private_overrule(res={res_iri}, prop={prop_iri})"
     )
 
 
@@ -212,19 +215,21 @@ def _create_one_limited_view_overrule(
 
     return _execute_with_retry_on_server_error(
         lambda: perm_client.create_new_doap(payload),
+        "POST",
         f"create_limited_view_overrule(prop={file_value_prop_iri}, class_iri={class_iri})",
     )
 
 
 def _execute_with_retry_on_server_error(
     operation: Callable[[], ResponseCodeAndText | bool],
+    method: str,
     operation_name: str,
 ) -> bool:
     result = operation()
     # Check if result is ResponseCodeAndText (error case)
     if isinstance(result, ResponseCodeAndText):
-        if should_retry_request(result):
-            logger.warning(f"Server error encountered during {operation_name}, retrying after 10 seconds...")
-            time.sleep(10)
+        if is_retryable_response(method, result):
+            logger.warning(f"Server error encountered during {operation_name}, retrying...")
+            time.sleep(retry_delay(10, result.retry_after))
             result = operation()
     return result is True

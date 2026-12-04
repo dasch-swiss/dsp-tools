@@ -3,20 +3,32 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import time
 import warnings
+from collections.abc import Callable
+from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field
+from datetime import UTC
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 from http import HTTPStatus
 from importlib.metadata import version
 from typing import Any
 from typing import Literal
 from typing import Never
 
+from requests import ConnectionError as RequestsConnectionError
+from requests import ConnectTimeout
 from requests import JSONDecodeError
 from requests import ReadTimeout
 from requests import RequestException
 from requests import Response
+from requests.exceptions import ProxyError
+from requests.exceptions import SSLError
+from urllib3.exceptions import ConnectTimeoutError
+from urllib3.exceptions import MaxRetryError
 
 from dsp_vre.clients.client_warnings import DspVreUnexpectedStatusCodeWarning
 from dsp_vre.clients.exceptions import DspApiRequestError
@@ -30,12 +42,52 @@ _notices.addHandler(logging.NullHandler())
 
 USER_AGENT = f"DSP-VRE/{version('dsp-vre')}"
 
+# DSP-API and the DSP edge set this header on a refusal: the request was not processed, so a write may be resent.
+NOT_PROCESSED_HEADER = "DSP-Not-Processed"
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+_MAX_BACKOFF_SECONDS = 300
+MAX_ATTEMPTS = 24
+
 
 @dataclass
 class ResponseCodeAndText:
     status_code: int
     text: str
     v3_errors: list[ApiV3ErrorDetails] | None = None
+    not_processed: bool = False
+    retry_after: float | None = None
+
+
+def response_code_and_text(response: Response, v3_errors: list[ApiV3ErrorDetails] | None = None) -> ResponseCodeAndText:
+    """Keep what a caller needs of a non-ok response, including whether the request may be resent."""
+    headers: Mapping[str, str] = response.headers
+    not_processed = headers.get(NOT_PROCESSED_HEADER)
+    return ResponseCodeAndText(
+        response.status_code,
+        response.text,
+        v3_errors,
+        not_processed=isinstance(not_processed, str) and not_processed.strip().lower() == "true",
+        retry_after=parse_retry_after(headers.get("Retry-After")),
+    )
+
+
+def parse_retry_after(value: str | None) -> float | None:
+    """
+    Return the seconds a Retry-After header value asks to wait (delay-seconds or HTTP date), or None.
+    The result is capped at the longest backoff, so that a server cannot make the client wait for days.
+    """
+    if not isinstance(value, str) or not value.strip():
+        return None
+    value = value.strip()
+    if value.isascii() and value.isdigit():
+        return min(float(value), _MAX_BACKOFF_SECONDS)
+    try:
+        retry_at = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=UTC)
+    return min(max((retry_at - datetime.now(UTC)).total_seconds(), 0.0), _MAX_BACKOFF_SECONDS)
 
 
 @dataclass
@@ -175,9 +227,14 @@ def notify(module_logger: logging.Logger, msg: str, level: int = logging.INFO, e
     module_logger.log(level, msg, exc_info=exc_info)
 
 
-def log_request_failure_and_sleep(reason: str, retry_counter: int, exc_info: bool) -> None:
+def log_request_failure_and_sleep(
+    reason: str, retry_counter: int, exc_info: bool, retry_after: float | None = None
+) -> None:
     """
     Log the reason for a request failure and sleep.
+    The sleep is the backoff below, or the Retry-After of the server if that is longer, with jitter (see retry_delay).
+
+    The table is before jitter and Retry-After.
 
     =============  ================  =============================
     retry_counter  seconds to sleep  cumulative waiting time (min)
@@ -201,10 +258,22 @@ def log_request_failure_and_sleep(reason: str, retry_counter: int, exc_info: boo
     30             300               119
     =============  ================  =============================
     """
-    sleep_time = min(2**retry_counter, 300)
-    msg = f"{reason}: Try reconnecting to DSP server, next attempt in {sleep_time} seconds..."
+    sleep_time = retry_delay(min(2**retry_counter, _MAX_BACKOFF_SECONDS), retry_after)
+    msg = f"{reason}: Try reconnecting to DSP server, next attempt in {sleep_time:.0f} seconds..."
     notify(logger, msg, logging.ERROR, exc_info=exc_info)
     time.sleep(sleep_time)
+
+
+def retry_delay(backoff: float, retry_after: float | None) -> float:
+    """
+    Seconds to wait before a retry: the longer of the backoff and the server's Retry-After, plus 0-30 % jitter.
+    The jitter only lengthens the wait, so a retry never comes earlier than the backoff or the Retry-After;
+    it keeps many clients from retrying in lock-step against a server that has just started.
+    """
+    delay = backoff * random.uniform(1.0, 1.3)  # noqa: S311 (not for cryptography)
+    if retry_after is not None:
+        delay = max(delay, retry_after * random.uniform(1.0, 1.3))  # noqa: S311 (not for cryptography)
+    return delay
 
 
 def notify_and_raise_timeouts(error: TimeoutError | ReadTimeout) -> Never:
@@ -224,7 +293,7 @@ def log_and_raise_request_exception(error: RequestException) -> Never:
     if error.request:
         msg += f"Original request: {error.request.method} {error.request.url}"
     logger.exception(msg)
-    raise DspApiRequestError(msg) from None
+    raise DspApiRequestError(msg, never_sent=connection_never_established(error)) from error
 
 
 def log_and_warn_unexpected_non_ok_response(status_code: int, response_text: str) -> None:
@@ -241,18 +310,86 @@ def log_and_warn_unexpected_non_ok_response(status_code: int, response_text: str
     warnings.warn(DspVreUnexpectedStatusCodeWarning(msg))
 
 
-def should_retry_request(response: ResponseCodeAndText) -> bool:
-    """Returns the decision if a retry of a request is sensible."""
-    retriable_status = _is_retriable_status_code(response.status_code)
-    try_again_later = "try again later" in response.text.lower()
-    retries_off = os.getenv("DSP_VRE_NO_RETRY") == "true"  # set in the test workflows in .github/workflows/
-    return (retriable_status or try_again_later) and not retries_off
+def is_retryable_response(method: str, response: ResponseCodeAndText) -> bool:
+    """
+    Whether a request that got this non-ok response may be sent again.
+
+    A read is retried on a 5xx, a 429 or a "try again later".
+    A write (any other method) may already have been processed by the server,
+    so it is retried only on a 429 or on a response that says it was not processed (DSP-Not-Processed: true).
+    """
+    if _retries_off():
+        return False
+    if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
+        return True
+    if method.upper() in _SAFE_METHODS:
+        return is_server_error(response.status_code) or "try again later" in response.text.lower()
+    return response.not_processed
 
 
-def _is_retriable_status_code(status_code: int) -> bool:
-    in_500_range = is_server_error(status_code)
-    rate_limiting = status_code == HTTPStatus.TOO_MANY_REQUESTS
-    return in_500_range or rate_limiting
+def is_retryable_error(method: str, error: BaseException) -> bool:
+    """
+    Whether a request that failed with this exception may be sent again.
+
+    A read is always retried.
+    A write is retried only if no connection to the server was established (see connection_never_established):
+    after a reset or a read timeout, the server may have processed it.
+    """
+    if _retries_off():
+        return False
+    return method.upper() in _SAFE_METHODS or connection_never_established(error)
+
+
+def connection_never_established(error: BaseException) -> bool:
+    """
+    True if the request failed before a connection to the server existed (refused, unresolvable, connect timeout),
+    so that no byte of it reached the server. TLS and proxy failures do not count: they may happen after the send.
+    """
+    if isinstance(error, DspApiRequestError):
+        return error.never_sent
+    if isinstance(error, (SSLError, ProxyError)):
+        return False
+    if isinstance(error, (ConnectTimeout, ConnectionRefusedError)):
+        return True
+    if not isinstance(error, RequestsConnectionError) or not error.args:
+        return False
+    reason = error.args[0]
+    if isinstance(reason, MaxRetryError):
+        reason = reason.reason
+    return isinstance(reason, ConnectTimeoutError)  # NewConnectionError is a subclass
+
+
+def send_with_retries(method: str, send: Callable[[], Response]) -> Response:
+    """
+    Send a request, and send it again while is_retryable_error or is_retryable_response allow it,
+    at most MAX_ATTEMPTS times, waiting as log_request_failure_and_sleep does.
+    `send` builds the whole request on every call, so that a file body is read from its start again.
+
+    Returns:
+        the first ok response, the first response that does not allow a retry, or the response of the last attempt
+
+    Raises:
+        RequestException: the exception of the last attempt, or of an attempt that does not allow a retry
+    """
+    for retry_counter in range(MAX_ATTEMPTS - 1):
+        try:
+            response = send()
+        except RequestException as err:
+            if not is_retryable_error(method, err):
+                raise
+            log_request_failure_and_sleep("Connection Error raised", retry_counter, exc_info=True)
+            continue
+        if response.ok:
+            return response
+        result = response_code_and_text(response)
+        if not is_retryable_response(method, result):
+            return response
+        log_request_failure_and_sleep("Transient Error", retry_counter, exc_info=False, retry_after=result.retry_after)
+    return send()
+
+
+def _retries_off() -> bool:
+    return os.getenv("DSP_VRE_NO_RETRY") == "true"  # set in the test workflows in .github/workflows/
 
 
 def is_server_error(status_code: int) -> bool:
@@ -276,4 +413,4 @@ def parse_api_v3_error(response: Response) -> ResponseCodeAndText:
             ]
     except (json.decoder.JSONDecodeError, KeyError):
         pass
-    return ResponseCodeAndText(response.status_code, response.text, v3_errors)
+    return response_code_and_text(response, v3_errors)

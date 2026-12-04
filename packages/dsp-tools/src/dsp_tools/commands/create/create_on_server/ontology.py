@@ -12,7 +12,8 @@ from dsp_tools.commands.create.models.server_project_info import ProjectIriLooku
 from dsp_tools.commands.create.serialisation.ontology import serialise_ontology_graph_for_request
 from dsp_vre.clients import OntologyCreateClient
 from dsp_vre.clients.request_utils import ResponseCodeAndText
-from dsp_vre.clients.request_utils import should_retry_request
+from dsp_vre.clients.request_utils import is_retryable_response
+from dsp_vre.clients.request_utils import retry_delay
 
 
 def create_all_ontologies(
@@ -44,8 +45,8 @@ def _create_one_ontology(
     serialised = serialise_ontology_graph_for_request(onto, project_iri)
     result = client.post_new_ontology(serialised)
     if isinstance(result, ResponseCodeAndText):
-        if should_retry_request(result):
-            time.sleep(5)
+        if is_retryable_response("POST", result):
+            time.sleep(retry_delay(5, result.retry_after))
             result = client.post_new_ontology(serialised)
         if isinstance(result, ResponseCodeAndText):
             return UploadProblem(result.text, UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED)

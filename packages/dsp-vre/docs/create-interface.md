@@ -37,7 +37,6 @@ The code follows these conventions:
 - Enums are only for a small closed set without data, for example `CardinalityNumber`.
   Enums are plain `Enum`, not `StrEnum`. The mapping to server values is internal.
 - Each dataclass has a factory function. The factory is the documented way to build an object.
-  This rule is open. See [Open Questions](#open-questions).
   The dataclasses are the types for annotations and for `match`.
 - A factory is a function in a module that acts as a namespace, for example `properties.integer`.
   It is not a class method, because a class method shows the name of the dataclass again.
@@ -49,17 +48,38 @@ The code follows these conventions:
 
 ### Validation
 
-The types cannot express all rules, for example "a link to a class with a file needs a class with a file".
-Each dataclass has a `validate()` method that returns a tuple of problems. It does not raise.
-The user can call `validate()` before an action.
+The checks have four steps:
 
-Each action calls `validate()` on all objects of its input, for example `add_data_model`.
-The action then checks the rules across objects on the complete input, for example "each reference resolves".
-If there are problems, the action raises one exception that holds all problems.
-The action then writes nothing to the server.
+1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
+   It is the only code that raises.
+2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `Problem`.
+3. `DataModel.validate()` also checks the references inside the data model.
+4. Each action checks the complete input. For this, it gets the existing data models of the project from the server.
 
-Programming errors raise, for example invalid input, a wrong type or a call of a stub.
-Runtime conditions are results, for example a rejection by the server (ADR principle 11).
+If there are problems, the action returns `Failure` with all problems and writes nothing.
+`set_up_project(..., dry_run=True)` runs all checks and writes nothing.
+Runtime conditions are also a `Failure`, for example bad credentials or a rejection by the server (ADR principle 11).
+
+One `Problem` holds all problems of one object, for example several problems of its cardinalities:
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class ProblemDetail:
+    problem_type: ProblemType
+    message: str
+    field: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Problem:
+    erroneous_object_info: ObjectInfo
+    details: tuple[ProblemDetail, ...]
+```
+
+`ProblemType` is a union of one enum for each domain:
+`ServerProblem`, `TextProblem`, `ProjectProblem`, `PermissionProblem`, `DataModelProblem` and `VocabularyProblem`.
+`ObjectInfo` is a union of one dataclass for each kind of object, for example `ClassInfo(class_ref=...)`.
+A new kind of object is a new variant.
 
 ## Operations
 
@@ -74,13 +94,24 @@ Each operation needs exactly one right (ADR principle 10).
 | Permissions  | `set_permission_settings`                 | Project admin |
 | Permissions  | `add_user`, `add_group`, `add_membership` | Project admin |
 | Data Model   | `add_data_model`, `set_visibility`        | Project admin |
+| Data Model   | `set_file_visibility`                     | Project admin |
 | Vocabularies | `add_vocabulary`                          | Project admin |
+
+Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
+
+```python
+match connect(server="https://api.dasch.swiss", email="...", password="..."):
+    case Connected(session=session):
+        ...
+    case Failure(problems=problems):  # for example bad credentials or an unreachable server
+        ...
+```
 
 One aggregate operation sets up a complete project in one call:
 
 ```python
 result = set_up_project(
-    conn,
+    session,
     project=projects.project(shortcode="0854", shortname="daschland", ...),
     legal_settings=legal.settings(...),
     permission_settings=project_permissions.settings(...),
@@ -89,6 +120,8 @@ result = set_up_project(
     groups=(...),
     users=(...),
     memberships=(...),
+    dry_run=False,  # True: run all checks, write nothing
+    on_progress=None,  # optional callback that gets a ProgressEvent
 )
 ```
 
@@ -102,12 +135,24 @@ An operation for one kind of item fails if the item exists.
 The aggregate skips the items that exist, as `dsp-tools create` does today.
 Its result reports the skipped items (ADR principle 7).
 
+Each operation returns a `Result`:
+
+```python
+type Result = Success | PartialSuccess | Failure | Interrupted
+
+Success(created: tuple[CreatedItem, ...] = (), skipped: tuple[ObjectInfo, ...] = ())
+PartialSuccess(created: ..., skipped: ..., failed: tuple[Problem, ...])
+Failure(problems: tuple[Problem, ...])
+Interrupted(created: ..., state: ContinuationState)
+```
+
+`resume(session, state=...)` continues an interrupted operation.
+`allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
+
 The names of the operations are working names.
-The result types are in the ADR.
 
 Not in this document:
 
-- Connection: it has no `create` input.
 - Data: `xmlupload` creates data, not `create`.
 
 ## Shared Types
@@ -782,14 +827,26 @@ class VocabularyNode:
 
 ## Open Questions
 
-The team decides these questions after a sketch of the data model with realistic examples:
+The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. Factories: optional convenience on top of the dataclasses, or only constructors?
-   A factory that only passes its arguments on adds nothing.
-   A factory that sets a field, for example `cardinalities.one`, makes the code shorter.
-2. Checks in `__post_init__`: raise for a wrong Python type only, or do all checks go into `validate()`?
-   A wrong Python type is a bug of the caller. A broken domain rule is a problem that `validate()` returns.
-3. Collections: only `tuple[...]`, or do the factories accept any sequence and convert it?
+1. `validate()` of a nested object cannot fill its `ObjectInfo`.
+   `PlainClass.validate()` does not know its data model, thus it cannot build `ClassRef` for `ClassInfo`.
+   `ProjectPermissionSettings.validate()` does not know the shortcode, thus `shortcode` of its info is optional.
+2. `Labels`, `Comments` and `Descriptions` belong to no domain. The stubs add the enum `TextProblem` for them.
+3. `Cardinality.property` shadows the Python builtin `property`. The factory needs a `noqa`.
+   A rename to `property_ref` removes it.
+4. `add_user` has no shortcode, because a user exists without a project.
+   But the right "project admin" applies to one project. Which project gives the right?
+5. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
+6. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+   They are not a `Result`. Thus, the user handles two result shapes.
+7. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+8. `set_visibility` and `set_file_visibility` are separate, because `Visibility` and `FileVisibility` are different types.
+9. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
+10. Two ways build a cardinality and a reference:
+    `cardinalities.cardinality(...)` and `cardinalities.one(...)`, `refs.class_ref(...)` and `refs("biblio").cls(...)`.
+11. Several checks can report problems of one object. In the validation example, `Book` gets two `Problem` objects.
+    Does `DataModel.validate()` merge them into one `Problem` for each object?
 
 ## Not Supported
 
@@ -856,7 +913,7 @@ permission_settings = project_permissions.settings(restricted_view=restricted_vi
 
 # Set up everything in one call
 result = set_up_project(
-    conn,
+    session,
     project=project,
     permission_settings=permission_settings,
     data_models=(data_model,),
@@ -865,14 +922,7 @@ result = set_up_project(
 
 ## Example: Validate a Plain Class
 
-The checks have three steps:
-
-1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError` at once.
-2. `validate()` of the class checks the domain rules that need only the class. It returns problems and does not raise.
-3. `DataModel.validate()` collects the problems of its classes and checks the references inside the data model.
-4. The action checks the complete input, for example references to other data models and the project settings.
-
-The action raises one exception with all problems from steps 2 to 4, and writes nothing.
+The example shows the four steps of the [Validation](#validation) for a `PlainClass`.
 
 Note: the check on the complete input of a project validates all its data models.
 For this check, `dsp-vre` first gets the existing data models of the project from the server.
@@ -881,7 +931,7 @@ Thus, a reference to a data model that is already on the server also resolves.
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
 ```python
-# validation/type_checks.py: check_tuple_of() also checks each item with check_type()
+# check_tuple_of() also checks each item with check_type()
 def check_type(value: object, expected: type | tuple[type, ...], field: str) -> None:
     if not isinstance(value, expected):
         types = expected if isinstance(expected, tuple) else (expected,)
@@ -907,18 +957,23 @@ class PlainClass:
         check_tuple_of(self.cardinalities, Cardinality, "PlainClass.cardinalities")
 
     def validate(self) -> tuple[Problem, ...]:
-        # the types are correct here. Labels.validate() checks: at least one language, no empty string
-        label_problems = tuple(
-            Problem(field=f"{self.name}.{p.field}", message=p.message) for p in self.labels.validate()
-        )
-        return label_problems + _duplicate_cardinalities(self.name, self.cardinalities)
+        # the types are correct here. _label_details() has the same checks as Labels.validate()
+        details = _label_details(self.labels) + _duplicate_cardinalities(self.cardinalities)
+        if not details:
+            return ()
+        info = ClassInfo(class_ref=ClassRef(data_model=..., name=self.name))  # open question 1
+        return (Problem(erroneous_object_info=info, details=details),)
 
 
-def _duplicate_cardinalities(class_name: str, cards: tuple[Cardinality, ...]) -> tuple[Problem, ...]:
+def _duplicate_cardinalities(cards: tuple[Cardinality, ...]) -> tuple[ProblemDetail, ...]:
     names = [c.property.name for c in cards]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     return tuple(
-        Problem(field=f"{class_name}.cardinalities", message=f"Property {n!r} has more than one cardinality.")
+        ProblemDetail(
+            problem_type=DataModelProblem.DUPLICATE_CARDINALITY,
+            message=f"Property {n!r} has more than one cardinality.",
+            field="cardinalities",
+        )
         for n in duplicates
     )
 
@@ -936,22 +991,33 @@ class DataModel:
 
     def _unknown_properties(self) -> tuple[Problem, ...]:
         known = {p.name for p in self.properties}
-        return tuple(
-            Problem(field=f"{cls.name}.cardinalities", message=f"Property {c.property.name!r} is not in the data model.")
-            for cls in self.classes
-            for c in cls.cardinalities
-            # a reference to another data model is checked on the complete input
-            if c.property.data_model == self.name and c.property.name not in known
-        )
+        problems = []
+        for cls in self.classes:
+            details = tuple(
+                ProblemDetail(
+                    problem_type=DataModelProblem.UNRESOLVED_REFERENCE,
+                    message=f"Property {c.property.name!r} is not in the data model.",
+                    field="cardinalities",
+                )
+                for c in cls.cardinalities
+                # a reference to another data model is checked on the complete input
+                if c.property.data_model == self.name and c.property.name not in known
+            )
+            if details:
+                info = ClassInfo(class_ref=ClassRef(data_model=self.name, name=cls.name))
+                problems.append(Problem(erroneous_object_info=info, details=details))
+        return tuple(problems)
 
 
 # A wrong type raises when the object is built
 classes.plain(name=1, labels=Labels(en="Book"))
 # TypeError: PlainClass.name must be str, not int: 1
 
-# One call returns all domain problems
+# One call returns all domain problems, one Problem for each object
 book = classes.plain(name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
 DataModel(name="biblio", label="Bibliography", classes=(book,), properties=(title,)).validate()
-# (Problem(field="Book.labels", message="Needs at least one language."),
-#  Problem(field="Book.cardinalities", message="Property 'author' is not in the data model."))
+# (Problem(erroneous_object_info=ClassInfo(...Book...),
+#          details=(ProblemDetail(problem_type=TextProblem.MISSING_LANGUAGE, field="labels", ...),)),
+#  Problem(erroneous_object_info=ClassInfo(...Book...),
+#          details=(ProblemDetail(problem_type=DataModelProblem.UNRESOLVED_REFERENCE, field="cardinalities", ...),)))
 ```

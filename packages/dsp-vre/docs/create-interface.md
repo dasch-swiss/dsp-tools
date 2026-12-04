@@ -874,6 +874,10 @@ The checks have three steps:
 
 The action raises one exception with all problems from steps 2 to 4, and writes nothing.
 
+Note: the check on the complete input of a project validates all its data models.
+For this check, `dsp-vre` first gets the existing data models of the project from the server.
+Thus, a reference to a data model that is already on the server also resolves.
+
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
 ```python

@@ -21,7 +21,10 @@ class CardinalityNumber(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class Cardinality:
-    """Connects a property to a class. The order in the class is the display order."""
+    """Connects a property to a class. The order in the class is the display order.
+
+    `visibility` applies only to this property on this class, not to the property on other classes.
+    """
 
     property: PropertyRef
     cardinality: CardinalityNumber

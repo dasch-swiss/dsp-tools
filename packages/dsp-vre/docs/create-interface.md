@@ -576,6 +576,7 @@ classes.image("Photo", labels=Labels(en="Photo"), file_visibility=FileVisibility
 ### Cardinality
 
 `Cardinality` connects a property to a class.
+`Cardinality.visibility` applies only to this property on this class, not to the property on other classes.
 
 ```python
 class CardinalityNumber(Enum):

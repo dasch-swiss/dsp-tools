@@ -619,7 +619,7 @@ class Cardinality:
     visibility: Visibility = Visibility.PUBLIC
 ```
 
-The factories are a short form:
+Each factory sets the cardinality number:
 
 ```python
 cardinalities.one(biblio.prop("hasTitle"))
@@ -863,8 +863,7 @@ The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
    They are not a `Result`. Thus, the user handles two result shapes.
 5. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
 6. `classes.image` has 9 parameters and `set_up_project` has 11. The ruff limit is 8, thus both need a `noqa`.
-7. Two ways build a cardinality and a reference:
-   `cardinalities.cardinality(...)` and `cardinalities.one(...)`, `refs.class_ref(...)` and `refs("biblio").cls(...)`.
+7. Two ways build a reference: `refs.class_ref(...)` and `refs("biblio").cls(...)`.
 
 ## Not Supported
 

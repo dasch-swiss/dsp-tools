@@ -8,7 +8,6 @@ import pytest
 
 # factory module, factory, dataclass module, dataclass
 FACTORIES = [
-    ("data_model.cardinalities", "cardinality", "data_model.models.cardinality", "Cardinality"),
     ("data_model.classes", "plain", "data_model.models.classes", "PlainClass"),
     ("data_model.classes", "compressed_archive", "data_model.models.classes", "CompressedArchiveClass"),
     ("data_model.classes", "audio", "data_model.models.classes", "AudioClass"),

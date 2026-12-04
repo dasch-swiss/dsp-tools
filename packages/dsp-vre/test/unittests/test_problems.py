@@ -3,7 +3,9 @@ from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
 from dsp_vre.models.problem_types import DuplicateCardinality
 from dsp_vre.models.problem_types import EmptyText
+from dsp_vre.models.problem_types import EmptyValue
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
+from dsp_vre.models.problem_types import InvalidFormat
 from dsp_vre.models.problem_types import InvalidRestrictedView
 from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problems import ProblemDetails
@@ -84,3 +86,11 @@ def test_cardinality_problem_has_the_class_as_context_and_the_property_in_the_de
 def test_membership_context_has_the_shortcode_and_the_username() -> None:
     context = MembershipContext(shortcode="0854", username="jdoe")
     assert context.to_string() == "shortcode='0854', username='jdoe'"
+
+
+def test_invalid_format_to_string() -> None:
+    assert InvalidFormat(field="name", value="1a").to_string() == "The name '1a' has an invalid format."
+
+
+def test_empty_value_to_string() -> None:
+    assert EmptyValue(field="label").to_string() == "The label is empty."

@@ -50,3 +50,19 @@ def test_raise_type_errors_lists_all_messages() -> None:
     with pytest.raises(TypeError) as error:
         raise_type_errors(Sample(), ["first", None, "second"])
     assert str(error.value) == expected
+
+
+def test_type_error_bool_for_int() -> None:
+    assert type_error(True, int, "number") == "number expects int, got True"
+
+
+def test_type_error_bool_for_optional_int() -> None:
+    assert type_error(False, int | None, "number") is not None
+
+
+def test_type_error_bool_for_bool() -> None:
+    assert type_error(True, bool, "flag") is None
+
+
+def test_tuple_type_error_bool_item_for_int() -> None:
+    assert tuple_type_error((1, True), int, "numbers") is not None

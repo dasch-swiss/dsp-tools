@@ -36,7 +36,8 @@ The code follows these conventions:
   Each variant has only the fields that it needs. There is no inheritance.
 - Enums are only for a small closed set without data, for example `CardinalityNumber`.
   Enums are plain `Enum`, not `StrEnum`. The mapping to server values is internal.
-- Each dataclass has a factory function. The factory is the documented way to build an object, as in `xmllib`.
+- Each dataclass has a factory function. The factory is the documented way to build an object.
+  This rule is open. See [Open Questions](#open-questions).
   The dataclasses are the types for annotations and for `match`.
 - A factory is a function in a module that acts as a namespace, for example `properties.integer`.
   It is not a class method, because a class method shows the name of the dataclass again.
@@ -778,6 +779,17 @@ class VocabularyNode:
 | `nodes[].name`               | `VocabularyNode.name`                     |
 | `nodes[].labels`, `comments` | `VocabularyNode.labels`, `comments`       |
 | `nodes[].nodes`              | `VocabularyNode.nodes`                    |
+
+## Open Questions
+
+The team decides these questions after a sketch of the data model with realistic examples:
+
+1. Factories: optional convenience on top of the dataclasses, or only constructors?
+   A factory that only passes its arguments on adds nothing.
+   A factory that sets a field, for example `cardinalities.one`, makes the code shorter.
+2. Checks in `__post_init__`: raise for a wrong Python type only, or do all checks go into `validate()`?
+   A wrong Python type is a bug of the caller. A broken domain rule is a problem that `validate()` returns.
+3. Collections: only `tuple[...]`, or do the factories accept any sequence and convert it?
 
 ## Not Supported
 

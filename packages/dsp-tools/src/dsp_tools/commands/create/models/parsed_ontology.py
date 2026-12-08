@@ -11,7 +11,7 @@ from dsp_tools.utils.rdf_constants import SALSAH_GUI_PREFIX
 class ParsedOntology:
     name: str
     label: str
-    comment: str | None
+    comment: str
     classes: list[ParsedClass]
     properties: list[ParsedProperty]
     cardinalities: list[ParsedClassCardinalities]

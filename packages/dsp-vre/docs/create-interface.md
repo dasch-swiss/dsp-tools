@@ -339,6 +339,7 @@ also the permissions that `xmlupload`, DSP-APP or the API set.
 
 `DataModel` holds the classes and the properties of one data model.
 The label is one string and the comment is optional.
+The JSON project file of dsp-tools requires the comment, but the server does not.
 They are not `Labels` and `Comments`, because the server supports only one language for a data model.
 
 ```python

@@ -661,6 +661,7 @@ An ontology definition consists of the following fields:
 
 - `name`
 - `label`
+- `comment`
 - `properties`
 - `resources`
 

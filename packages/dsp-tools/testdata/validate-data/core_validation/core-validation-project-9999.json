@@ -73,6 +73,7 @@
       {
         "name": "onto",
         "label": "Ontology",
+        "comment": "Data model for onto",
         "properties": [
           {
             "name": "testBoolean",
@@ -690,6 +691,7 @@
       {
         "name": "second-onto",
         "label": "Second Ontology",
+        "comment": "Data model for second-onto",
         "properties": [
           {
             "name": "testBoolean",

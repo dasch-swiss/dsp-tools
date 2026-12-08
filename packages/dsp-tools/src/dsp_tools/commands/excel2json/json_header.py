@@ -8,12 +8,14 @@ import regex
 
 from dsp_tools.commands.excel2json.exceptions import InvalidFileFormatError
 from dsp_tools.commands.excel2json.models.input_error import AtLeastOneValueRequiredProblem
+from dsp_tools.commands.excel2json.models.input_error import DuplicatesInColumnProblem
 from dsp_tools.commands.excel2json.models.input_error import EmptySheetsProblem
 from dsp_tools.commands.excel2json.models.input_error import ExcelFileProblem
 from dsp_tools.commands.excel2json.models.input_error import ExcelSheetProblem
 from dsp_tools.commands.excel2json.models.input_error import InvalidExcelContentProblem
 from dsp_tools.commands.excel2json.models.input_error import MissingValuesProblem
 from dsp_tools.commands.excel2json.models.input_error import MoreThanOneRowProblem
+from dsp_tools.commands.excel2json.models.input_error import OntologyNamesMismatchProblem
 from dsp_tools.commands.excel2json.models.input_error import PositionInExcel
 from dsp_tools.commands.excel2json.models.input_error import RequiredColumnMissingProblem
 from dsp_tools.commands.excel2json.models.json_header import DataLegalSettings
@@ -35,7 +37,7 @@ from dsp_tools.error.problems import Problem
 from dsp_tools.utils.data_formats.uri_util import is_uri
 
 
-def get_json_header(excel_filepath: Path) -> JsonHeader:
+def get_json_header(excel_filepath: Path, ontology_names: list[str]) -> JsonHeader:
     """
     Returns the header of the JSON file.
     If the Excel file exists, the header will be filled in.
@@ -43,6 +45,7 @@ def get_json_header(excel_filepath: Path) -> JsonHeader:
 
     Args:
         excel_filepath: path to the excel file
+        ontology_names: names of the ontology folders, which the 'ontologies' sheet must list
 
     Returns:
         JsonHeader object
@@ -55,37 +58,42 @@ def get_json_header(excel_filepath: Path) -> JsonHeader:
         return EmptyJsonHeader()
     sheets_df_dict = read_and_clean_all_sheets(excel_filepath)
     sheets_df_dict = {k.lower(): df for k, df in sheets_df_dict.items()}
-    if compliance_problem := _do_all_checks(sheets_df_dict):
+    if compliance_problem := _do_all_checks(sheets_df_dict, ontology_names):
         raise InvalidFileFormatError(compliance_problem.execute_error_protocol())
     print("json_header.xlsx file used to construct the json header.")
     return _process_file(sheets_df_dict)
 
 
-def _do_all_checks(df_dict: dict[str, pd.DataFrame]) -> ExcelFileProblem | None:
+def _do_all_checks(df_dict: dict[str, pd.DataFrame], ontology_names: list[str]) -> ExcelFileProblem | None:
     _futurewarning_about_inexistent_license_info(df_dict)
     if file_problems := _check_if_sheets_are_filled_and_exist(df_dict):
         return file_problems
-    sheet_problems: list[Problem] = []
-    if prefix_problem := _check_prefixes(df_dict["prefixes"]):
-        sheet_problems.append(prefix_problem)
-    if project_problems := _check_project_sheet(df_dict["project"]):
-        sheet_problems.append(project_problems)
-    if description_problem := _check_descriptions(df_dict["description"]):
-        sheet_problems.append(description_problem)
-    if keywords_problem := _check_keywords(df_dict["keywords"]):
-        sheet_problems.append(keywords_problem)
-    if (licenses_df := df_dict.get("licenses")) is not None:
-        if license_problem := _check_licenses(licenses_df):
-            sheet_problems.append(license_problem)
-    if (user_df := df_dict.get("users")) is not None:
-        if user_problems := _check_all_users(user_df):
-            sheet_problems.append(user_problems)
-    if (legal_df := df_dict.get("data legal settings")) is not None:
-        if legal_problem := _check_data_legal_settings(legal_df):
-            sheet_problems.append(legal_problem)
+    sheet_problems = _check_mandatory_sheets(df_dict, ontology_names) + _check_optional_sheets(df_dict)
     if sheet_problems:
         return ExcelFileProblem("json_header.xlsx", sheet_problems)
     return None
+
+
+def _check_mandatory_sheets(df_dict: dict[str, pd.DataFrame], ontology_names: list[str]) -> list[Problem]:
+    problems = [
+        _check_prefixes(df_dict["prefixes"]),
+        _check_project_sheet(df_dict["project"]),
+        _check_descriptions(df_dict["description"]),
+        _check_keywords(df_dict["keywords"]),
+        _check_ontologies(df_dict["ontologies"], ontology_names),
+    ]
+    return [x for x in problems if x]
+
+
+def _check_optional_sheets(df_dict: dict[str, pd.DataFrame]) -> list[Problem]:
+    problems: list[ExcelSheetProblem | None] = []
+    if (licenses_df := df_dict.get("licenses")) is not None:
+        problems.append(_check_licenses(licenses_df))
+    if (user_df := df_dict.get("users")) is not None:
+        problems.append(_check_all_users(user_df))
+    if (legal_df := df_dict.get("data legal settings")) is not None:
+        problems.append(_check_data_legal_settings(legal_df))
+    return [x for x in problems if x]
 
 
 def _futurewarning_about_inexistent_license_info(df_dict: dict[str, pd.DataFrame]) -> None:
@@ -98,7 +106,7 @@ def _futurewarning_about_inexistent_license_info(df_dict: dict[str, pd.DataFrame
 
 
 def _check_if_sheets_are_filled_and_exist(df_dict: dict[str, pd.DataFrame]) -> ExcelFileProblem | None:
-    expected_sheets = ["prefixes", "project", "description", "keywords"]
+    expected_sheets = ["prefixes", "project", "description", "keywords", "ontologies"]
 
     def _check_df(sheet: str) -> str | None:
         if (df := df_dict.get(sheet)) is None:
@@ -196,6 +204,31 @@ def _check_keywords(df: pd.DataFrame) -> ExcelSheetProblem | None:
     return None
 
 
+def _check_ontologies(df: pd.DataFrame, ontology_names: list[str]) -> ExcelSheetProblem | None:
+    required_cols = ["name", "comment"]
+    if missing_cols := check_contains_required_columns(df, set(required_cols)):
+        return ExcelSheetProblem("ontologies", [missing_cols])
+    problems: list[Problem] = []
+    if missing_vals := find_missing_required_values(df, required_cols):
+        problems.append(MissingValuesProblem(missing_vals))
+    names = df["name"].dropna().astype(str)
+    if duplicates := sorted(set(names[names.duplicated()])):
+        problems.append(DuplicatesInColumnProblem(column="name", duplicate_values=duplicates))
+    if mismatch := _check_ontology_names(set(names), set(ontology_names)):
+        problems.append(mismatch)
+    if problems:
+        return ExcelSheetProblem("ontologies", problems)
+    return None
+
+
+def _check_ontology_names(names_in_sheet: set[str], ontology_names: set[str]) -> OntologyNamesMismatchProblem | None:
+    names_without_row = sorted(ontology_names - names_in_sheet)
+    names_without_folder = sorted(names_in_sheet - ontology_names)
+    if names_without_row or names_without_folder:
+        return OntologyNamesMismatchProblem(names_without_row, names_without_folder)
+    return None
+
+
 def _check_licenses(df: pd.DataFrame) -> ExcelSheetProblem | None:
     if missing_cols := check_contains_required_columns(df, {"enabled"}):
         return ExcelSheetProblem("licenses", [missing_cols])
@@ -286,13 +319,18 @@ def _check_role(value: str, row_num: int) -> InvalidExcelContentProblem | None:
 def _process_file(df_dict: dict[str, pd.DataFrame]) -> FilledJsonHeader:
     prefixes = _extract_prefixes(df_dict["prefixes"])
     project = _extract_project(df_dict)
-    return FilledJsonHeader(project, prefixes)
+    ontology_comments = _extract_ontology_comments(df_dict["ontologies"])
+    return FilledJsonHeader(project, prefixes, ontology_comments)
 
 
 def _extract_prefixes(df: pd.DataFrame) -> Prefixes:
     pref: dict[str, str] = dict(zip(df["prefixes"], df["uri"]))
     pref = {k.rstrip(":"): v for k, v in pref.items()}
     return Prefixes(pref)
+
+
+def _extract_ontology_comments(df: pd.DataFrame) -> dict[str, str]:
+    return {str(name): str(comment) for name, comment in zip(df["name"], df["comment"])}
 
 
 def _extract_project(df_dict: dict[str, pd.DataFrame]) -> Project:

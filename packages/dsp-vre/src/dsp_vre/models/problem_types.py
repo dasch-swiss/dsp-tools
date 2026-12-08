@@ -234,6 +234,21 @@ class LimitedViewNotAllowed:
 
 
 @dataclass(frozen=True, kw_only=True)
+class IsPartOfWithSeveralTargets:
+    property: str
+    targets: str
+
+    def to_string(self) -> str:
+        return (
+            f"The is_part_of property '{self.property}' has the targets {self.targets}. "
+            "Its object on the server is one class, thus each target needs its own is_part_of property."
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class PartOfPropertyInCardinalities:
     property: str
 
@@ -292,5 +307,6 @@ type ProblemType = (
     | LimitedViewNotAllowed
     | PartOfTargetNotPlain
     | PartOfPropertyInCardinalities
+    | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
 )

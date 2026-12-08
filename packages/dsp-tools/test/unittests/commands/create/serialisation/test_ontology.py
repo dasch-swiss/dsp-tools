@@ -405,19 +405,7 @@ class TestSerialiseClass:
 
 
 class TestSerialiseOntology:
-    def test_serialise_graph_without_comment(self):
-        onto = ParsedOntology("onto", "lbl", None, [], [], [])
-        serialised = serialise_ontology_graph_for_request(onto, PROJECT_IRI)
-        expected = {
-            "http://api.knora.org/ontology/knora-api/v2#attachedToProject": {
-                "@id": "http://rdfh.ch/projects/projectIRI"
-            },
-            "http://api.knora.org/ontology/knora-api/v2#ontologyName": "onto",
-            "http://www.w3.org/2000/01/rdf-schema#label": "lbl",
-        }
-        assert serialised == expected
-
-    def test_serialise_graph_with_comment(self):
+    def test_serialise_graph(self):
         onto = ParsedOntology("onto", "lbl", "comment", [], [], [])
         serialised = serialise_ontology_graph_for_request(onto, PROJECT_IRI)
         expected = {

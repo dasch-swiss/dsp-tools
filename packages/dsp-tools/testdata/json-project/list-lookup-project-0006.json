@@ -92,6 +92,7 @@
             {
                 "name": "default",
                 "label": "Test ontology",
+                "comment": "Data model for default",
                 "properties": [
                     {
                         "name": "hasText",
@@ -141,6 +142,7 @@
             {
                 "name": "other-onto",
                 "label": "Test ontology",
+                "comment": "Data model for other-onto",
                 "properties": [
                     {
                         "name": "hasText",

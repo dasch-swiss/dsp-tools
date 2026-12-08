@@ -15,17 +15,22 @@ from dsp_tools.error.custom_warnings import DspToolsFutureWarning
 @pytest.fixture
 def filled_json_header() -> JsonHeader:
     test_path = Path("testdata/excel2json/excel2json_files/json_header.xlsx")
-    return get_json_header(test_path)
+    return get_json_header(test_path, ["test-name"])
 
 
 def test_get_json_header_no_file() -> None:
     test_path = Path("testdata/excel2json/old_excel2json_files")
-    result = get_json_header(test_path)
+    result = get_json_header(test_path, ["test-name"])
     assert isinstance(result, EmptyJsonHeader)
+    assert result.ontology_comments == {}
 
 
 def test_is_filled_header(filled_json_header: JsonHeader) -> None:
     assert isinstance(filled_json_header, FilledJsonHeader)
+
+
+def test_ontology_comments(filled_json_header: JsonHeader) -> None:
+    assert filled_json_header.ontology_comments == {"test-name": "Data model for test-name"}
 
 
 def test_serialised_header(filled_json_header: JsonHeader) -> None:
@@ -40,14 +45,15 @@ def test_to_dict_json_header_invalid_missing_sheet() -> None:
     expected = regex.escape(
         "The Excel file 'json_header.xlsx' contains the following problems:\n\n"
         "The following sheet(s) are mandatory and may not be empty:\n"
-        "    - keywords"
+        "    - keywords\n"
+        "    - ontologies"
     )
     with pytest.warns(
         DspToolsFutureWarning,
         match=regex.escape("The json_header.xlsx file does not have a sheet containing the enabled licenses"),
     ):
         with pytest.raises(InvalidFileFormatError, match=expected):
-            get_json_header(test_path)
+            get_json_header(test_path, ["onto"])
 
 
 def test_to_dict_json_header_invalid_empty_sheet() -> None:
@@ -64,7 +70,7 @@ def test_to_dict_json_header_invalid_empty_sheet() -> None:
         match=regex.escape("The json_header.xlsx file does not have a sheet containing the enabled licenses"),
     ):
         with pytest.raises(InvalidFileFormatError, match=expected):
-            get_json_header(test_path)
+            get_json_header(test_path, ["onto"])
 
 
 if __name__ == "__main__":

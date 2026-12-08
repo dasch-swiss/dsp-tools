@@ -52,6 +52,7 @@
       {
         "name": "onto",
         "label": "Ontology",
+        "comment": "Data model for onto",
         "properties": [
           {
             "name": "testListProp",

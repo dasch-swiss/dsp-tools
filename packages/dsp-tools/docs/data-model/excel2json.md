@@ -162,7 +162,8 @@ uvx dsp-tools excel2json data_model_files project.json
 This will create a file `project.json` with the lists, properties, and resources from the Excel files. 
 
 **If the file "json_header.xlsx" is not provided, the "header" of the resulting JSON file is empty and thus invalid. 
-In this case, it is necessary to add the project shortcode, shortname, longname, descriptions, and keywords by hand. 
+In this case, it is necessary to add the project shortcode, shortname, longname, descriptions, keywords,
+and the comment of each ontology by hand. 
 Likewise, there will be no prefixes, no groups and no users in the resulting JSON file.**
 
 Continue reading the following paragraphs to learn more about the expected structure of the Excel files.
@@ -214,6 +215,11 @@ The sheets should be filled as follows:
     - Only one row may be filled.
 - **Keywords**
     - At least one keyword has to be entered in the column "keywords".
+- **Ontologies**
+    - Both columns are mandatory: name, comment.
+    - Add one row for each ontology folder. The name is the "onto_name" of the folder.
+    - The comment describes the data model.
+      It becomes the [`comment`](./json-project/ontologies.md#ontology-comment) of the ontology.
 - **Licenses**
     - At least one license IRI. This is required in order to be able to reference it in the data.
     - All the recommended licenses are listed in the template. To disable them simple delete the license from the cell.

@@ -15,6 +15,7 @@
             {
                 "name": "testonto",
                 "label": "Test ontology",
+                "comment": "Data model for testonto",
                 "properties": [
                     {
                         "name": "hasText",

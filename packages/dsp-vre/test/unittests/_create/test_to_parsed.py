@@ -89,9 +89,11 @@ def test_project_metadata_with_legal_settings() -> None:
 
 
 def test_project_metadata_without_legal_settings() -> None:
-    project = projects.project(shortcode="0854", shortname="daschland", longname="Daschland")
+    project = projects.project(
+        shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+    )
     result = to_parsed.project_metadata(project, None)
-    assert (result.descriptions, result.enabled_licenses, result.data_license) == ({}, [], None)
+    assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])
 
 
 @pytest.mark.parametrize("license_", list(License))

@@ -14,6 +14,7 @@ from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problem_types import NotFound
 from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import restricted_view
@@ -21,7 +22,9 @@ from dsp_vre.project import legal
 from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
 
-PROJECT = projects.project(shortcode="0854", shortname="daschland", longname="Daschland")
+PROJECT = projects.project(
+    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+)
 CONTEXT = ProjectContext(shortcode="0854")
 NEW_PROJECT = ProjectOnServer(project_iri=None, existing=ExistingItems())
 EXISTING_PROJECT = ProjectOnServer(project_iri="http://rdfh.ch/projects/0854", existing=ExistingItems())
@@ -55,7 +58,9 @@ def test_add_to_a_project_that_exists() -> None:
 
 def test_the_problems_of_the_project_and_its_legal_settings() -> None:
     run = RunInput(
-        project=projects.project(shortcode="xyz", shortname="daschland", longname="Daschland"),
+        project=projects.project(
+            shortcode="xyz", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+        ),
         legal_settings=legal.settings(enabled_licenses=[License.CC_BY_4_0], data_license=License.BORIS),
         project_input=ProjectInput(shortcode="xyz"),
     )

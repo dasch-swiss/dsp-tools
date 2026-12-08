@@ -39,6 +39,7 @@ from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
+from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
 from dsp_vre.permissions import memberships
@@ -52,7 +53,9 @@ PROJECT_IRI = "http://rdfh.ch/projects/0854"
 BIBLIO_IRI = "http://0.0.0.0:3333/ontology/0854/biblio/v2"
 PERSONS_IRI = "http://0.0.0.0:3333/ontology/0854/persons/v2"
 SESSION = Session(server=SERVER, authentication=Mock())
-PROJECT = projects.project(shortcode="0854", shortname="daschland", longname="Daschland")
+PROJECT = projects.project(
+    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+)
 BIBLIO = names("biblio")
 PERSONS = names("persons")
 LABELS = Labels(en="Label")

@@ -7,6 +7,7 @@ import pytest
 
 from dsp_tools.cli.args import ServerCredentials
 from dsp_vre._create.existing import read_project_on_server
+from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
@@ -80,6 +81,7 @@ CLASSES_INPUT = [
         cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
         file_visibility=FileVisibility.LIMITED_VIEW,
     ),
+    classes.image(data_model="biblio", name="Letter", labels=Labels(en="Letter"), visibility=Visibility.PRIVATE),
 ]
 PARTS = {
     "controlled_vocabularies": [
@@ -134,7 +136,7 @@ NOVEL = classes.plain(
     cardinalities=[cardinalities.one(BIBLIO.prop("title"))],
 )
 DATA_MODELS = [DataModelContext(data_model="biblio"), DataModelContext(data_model="persons")]
-CLASSES = [PERSONS.cls("Person"), BIBLIO.cls("Book"), BIBLIO.cls("Page")]
+CLASSES = [PERSONS.cls("Person"), BIBLIO.cls("Book"), BIBLIO.cls("Page"), BIBLIO.cls("Letter")]
 PROPERTIES = [BIBLIO.prop("title"), BIBLIO.prop("hasColour"), BIBLIO.prop("hasAuthor"), PERSONS.prop("name")]
 
 
@@ -175,11 +177,23 @@ def test_the_items_are_on_the_server(set_up_result: Success, session: Session) -
     existing = on_server.existing
     assert existing.data_models == {"biblio", "persons"}
     assert existing.plain_classes == {PERSONS.cls("Person"), BIBLIO.cls("Book")}
-    assert existing.classes_with_file == {BIBLIO.cls("Page")}
+    assert existing.classes_with_file == {BIBLIO.cls("Page"), BIBLIO.cls("Letter")}
     assert existing.properties >= set(PROPERTIES)
     assert existing.controlled_vocabularies == {"colours"}
     assert existing.node_names >= {"red", "blue"}
     assert existing.groups == {"editors"}
+
+
+def test_a_private_class_with_a_file_hides_the_file(set_up_result: Success, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
+    project_iri = read_project_on_server(session, SHORTCODE).project_iri
+    assert project_iri is not None
+    client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
+    doaps = client.get_project_doaps()
+    assert isinstance(doaps, list)
+    # the server gives the internal IRIs
+    letter = [x for x in doaps if x.get("forResourceClass", "").endswith("/biblio#Letter")]
+    file_value = "http://www.knora.org/ontology/knora-base#hasStillImageFileValue"
+    assert {x.get("forProperty") for x in letter} == {None, file_value}
 
 
 def test_add_to_project_adds_a_class_and_skips_the_items_that_exist(

@@ -1065,7 +1065,6 @@ An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing 
 | `ProjectPermissionSettings.restricted_view`    | `PermissionSettingsContext` |
 | `Cardinality.visibility=PRIVATE`               | The name of the class       |
 | `file_visibility=FileVisibility.PRIVATE`       | The name of the class       |
-| `visibility=PRIVATE` on a class with a file    | The name of the class       |
 | `ImageClass.part_of`                           | The name of the class       |
 
 ## Example: Set Up a Project

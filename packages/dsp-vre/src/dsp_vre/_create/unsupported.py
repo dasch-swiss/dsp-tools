@@ -48,8 +48,6 @@ def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
     if not isinstance(cls, PlainClass):
         if cls.file_visibility == FileVisibility.PRIVATE:
             features.append("the file visibility PRIVATE")
-        if cls.visibility == Visibility.PRIVATE:
-            features.append("a private class with a file")
     if isinstance(cls, ImageClass) and cls.part_of is not None:
         features.append("part_of")
     return tuple(_problem(feature, cls.name) for feature in features)

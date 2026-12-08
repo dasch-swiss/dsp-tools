@@ -7,6 +7,12 @@ from dataclasses import asdict
 from dataclasses import dataclass
 
 from dsp_vre._create._iris import make_dsp_ontology_prefix
+from dsp_vre._create._rdf import KNORA_API_HAS_ARCHIVE_FILE_VALUE
+from dsp_vre._create._rdf import KNORA_API_HAS_AUDIO_FILE_VALUE
+from dsp_vre._create._rdf import KNORA_API_HAS_DOCUMENT_FILE_VALUE
+from dsp_vre._create._rdf import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
+from dsp_vre._create._rdf import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
+from dsp_vre._create._rdf import KNORA_API_HAS_TEXT_FILE_VALUE
 from dsp_vre._create._rdf import KNORA_API_PREFIX
 from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
@@ -294,7 +300,26 @@ def permissions(
         default_permissions=DefaultPermissions.PRIVATE if is_private else DefaultPermissions.PUBLIC,
         overrule_private=[iris.name(x.name) for x in private_items] or None,
         overrule_limited_view=_limited_view(classes, iris),
+        private_file_values={} if is_private else _private_file_values(classes, iris),
     )
+
+
+_FILE_VALUE_BY_CLASS: dict[type, str] = {
+    ImageClass: KNORA_API_HAS_STILL_IMAGE_FILE_VALUE,
+    VideoClass: KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE,
+    AudioClass: KNORA_API_HAS_AUDIO_FILE_VALUE,
+    DocumentClass: KNORA_API_HAS_DOCUMENT_FILE_VALUE,
+    TextClass: KNORA_API_HAS_TEXT_FILE_VALUE,
+    CompressedArchiveClass: KNORA_API_HAS_ARCHIVE_FILE_VALUE,
+}
+
+
+def _private_file_values(classes: Sequence[ResourceClass], iris: ProjectIris) -> dict[str, str]:
+    return {
+        iris.name(x.name): _FILE_VALUE_BY_CLASS[type(x)]
+        for x in classes
+        if x.visibility == Visibility.PRIVATE and type(x) in _FILE_VALUE_BY_CLASS
+    }
 
 
 def _limited_view(

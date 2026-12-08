@@ -75,11 +75,9 @@ def test_private_file_visibility() -> None:
     )
 
 
-def test_private_class_with_a_file() -> None:
+def test_a_private_class_with_a_file_is_supported() -> None:
     cls = classes.audio(data_model="biblio", name="Song", labels=LABELS, visibility=Visibility.PRIVATE)
-    assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == (
-        _problem("a private class with a file", BIBLIO.cls("Song")),
-    )
+    assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()
 
 
 def test_part_of() -> None:

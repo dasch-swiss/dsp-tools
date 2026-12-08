@@ -327,3 +327,32 @@ def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() ->
         ("biblio", [f"{BIBLIO_IRI}#Book"]),
         ("persons", ["http://api.dasch.swiss/ontology/0854/persons/v2#Person"]),
     ]
+
+
+def test_permissions_of_private_classes_with_a_file() -> None:
+    private = Visibility.PRIVATE
+    items: list[ResourceClass] = [
+        classes.image(data_model="biblio", name="Photo", labels=LABELS, visibility=private),
+        classes.video(data_model="biblio", name="Film", labels=LABELS, visibility=private),
+        classes.audio(data_model="biblio", name="Song", labels=LABELS, visibility=private),
+        classes.document(data_model="biblio", name="Scan", labels=LABELS, visibility=private),
+        classes.text(data_model="biblio", name="Transcript", labels=LABELS, visibility=private),
+        classes.compressed_archive(data_model="biblio", name="Archive", labels=LABELS, visibility=private),
+        classes.plain(data_model="biblio", name="Diary", labels=LABELS, visibility=private),
+        classes.image(data_model="biblio", name="PublicPhoto", labels=LABELS),
+    ]
+    result = to_parsed.permissions(None, items, [], IRIS)
+    assert result.private_file_values == {
+        f"{BIBLIO_IRI}#Photo": f"{KNORA}hasStillImageFileValue",
+        f"{BIBLIO_IRI}#Film": f"{KNORA}hasMovingImageFileValue",
+        f"{BIBLIO_IRI}#Song": f"{KNORA}hasAudioFileValue",
+        f"{BIBLIO_IRI}#Scan": f"{KNORA}hasDocumentFileValue",
+        f"{BIBLIO_IRI}#Transcript": f"{KNORA}hasTextFileValue",
+        f"{BIBLIO_IRI}#Archive": f"{KNORA}hasArchiveFileValue",
+    }
+
+
+def test_a_private_project_needs_no_file_value_overrules() -> None:
+    photo = classes.image(data_model="biblio", name="Photo", labels=LABELS, visibility=Visibility.PRIVATE)
+    settings = project_permissions.settings(visibility=Visibility.PRIVATE)
+    assert to_parsed.permissions(settings, [photo], [], IRIS).private_file_values == {}

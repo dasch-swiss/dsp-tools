@@ -1,5 +1,6 @@
 from unittest.mock import Mock
 
+from dsp_vre._create._rdf import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
 from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
@@ -45,3 +46,21 @@ class TestCreateOverrules:
         client.create_new_doap.return_value = False
         created = CreatedIriCollection(created_classes={str(ONTO.Diary)})
         assert not create_overrules(client, _permissions([str(ONTO.Diary)], GlobalLimitedViewPermission.NONE), created)
+
+
+class TestPrivateClassWithAFile:
+    def test_creates_a_doap_for_the_class_and_for_its_file_value(self) -> None:
+        client = _client()
+        created = CreatedIriCollection(created_classes={str(ONTO.Photo)})
+        permissions = ParsedPermissions(
+            default_permissions=DefaultPermissions.PUBLIC,
+            overrule_private=[str(ONTO.Photo)],
+            overrule_limited_view=GlobalLimitedViewPermission.NONE,
+            private_file_values={str(ONTO.Photo): KNORA_API_HAS_STILL_IMAGE_FILE_VALUE},
+        )
+        assert create_overrules(client, permissions, created)
+        payloads = [c.args[0] for c in client.create_new_doap.call_args_list]
+        assert [(p["forResourceClass"], p["forProperty"]) for p in payloads] == [
+            (str(ONTO.Photo), None),
+            (str(ONTO.Photo), KNORA_API_HAS_STILL_IMAGE_FILE_VALUE),
+        ]

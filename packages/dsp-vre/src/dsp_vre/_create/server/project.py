@@ -1,9 +1,10 @@
 import logging
-import sys
 from typing import Any
 
 from dsp_vre._create.exceptions import UnableToCreateProjectError
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
+from dsp_vre._create.models.server_project_info import ProjectCreated
+from dsp_vre._create.models.server_project_info import ProjectExists
 from dsp_vre._create.serialisation.project import serialise_project
 from dsp_vre.clients import AuthenticationClient
 from dsp_vre.clients import LegalInfoClient
@@ -15,21 +16,19 @@ from dsp_vre.clients.request_utils import is_server_error
 
 logger = logging.getLogger(__name__)
 
-EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
 
-
-def create_project(project: ParsedProjectMetadata, auth: AuthenticationClient, exit_if_exists: bool) -> str:
+def create_project(project: ParsedProjectMetadata, auth: AuthenticationClient) -> ProjectCreated | ProjectExists:
     client = ProjectClientLive(auth.server, auth)
     try:
         project_iri = client.get_project_iri(project.shortcode)
-        _exit_if_create_should_not_continue(exit_if_exists)
-        return project_iri
+        logger.debug("A project with the shortcode exists on the server.")
+        return ProjectExists(iri=project_iri)
     except ProjectNotFoundError:
         logger.debug("No project with the shortcode exists. Continuing creating the project.")
         project_iri = _create_project_on_server(project, client)
         legal_info_client = LegalInfoClientLive(auth.server, project.shortcode, auth)
         _set_resource_side_legal_info(project, legal_info_client)
-        return project_iri
+        return ProjectCreated(iri=project_iri)
 
 
 def _set_resource_side_legal_info(project: ParsedProjectMetadata, client: LegalInfoClient) -> None:
@@ -41,16 +40,6 @@ def _set_resource_side_legal_info(project: ParsedProjectMetadata, client: LegalI
         "defaultDataAuthorship": project.default_data_authorship,
     }
     client.set_resource_side_legal_info(legal_info)
-
-
-def _exit_if_create_should_not_continue(exit_if_exists: bool) -> None:
-    if exit_if_exists:
-        msg = (
-            "The project already exists on the server and the flag '--exit-if-exists' was set. "
-            f"The process is aborted without further uploads (exit code {EXIT_CODE_PROJECT_ALREADY_EXISTS})."
-        )
-        logger.info(msg)
-        sys.exit(EXIT_CODE_PROJECT_ALREADY_EXISTS)
 
 
 def _create_project_on_server(project: ParsedProjectMetadata, client: ProjectClient) -> str:

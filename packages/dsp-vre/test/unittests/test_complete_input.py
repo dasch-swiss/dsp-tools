@@ -21,6 +21,7 @@ from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
+from dsp_vre.models.problem_types import IsPartOfWithSeveralTargets
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
@@ -399,3 +400,20 @@ class TestPartOfProperties:
                 detail=PartOfPropertyInCardinalities(property="biblio:position"), context=BIBLIO.cls("Letter")
             ),
         )
+
+    def test_one_is_part_of_property_has_one_target(self) -> None:
+        atlas = classes.plain(data_model="biblio", name="Atlas", labels=LABELS)
+        map_ = classes.image(
+            data_model="biblio",
+            name="Map",
+            labels=LABELS,
+            part_of=classes.part_of(target=atlas.name, is_part_of=IS_PART_OF_BOOK),
+        )
+        project_input = ProjectInput(
+            shortcode="0854",
+            data_models=(DATA_MODEL,),
+            classes=(BOOK, atlas, _page(is_part_of=IS_PART_OF_BOOK), map_),
+        )
+        result = check_complete_input(project_input, existing=ExistingItems())
+        detail = IsPartOfWithSeveralTargets(property="biblio:isPartOfBook", targets="biblio:Book, biblio:Atlas")
+        assert result == (ProblemDetails(detail=detail, context=IS_PART_OF_BOOK.name),)

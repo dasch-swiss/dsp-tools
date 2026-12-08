@@ -11,6 +11,8 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dsp_vre._part_of import custom_properties
+from dsp_vre._part_of import is_part_of_targets
 from dsp_vre.data_model.models.classes import ImageClass
 from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
@@ -20,6 +22,7 @@ from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
+from dsp_vre.models.problem_types import IsPartOfWithSeveralTargets
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
@@ -33,9 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dsp_vre.data_model.models.classes import ResourceClass
-    from dsp_vre.data_model.models.properties import IsPartOfProperty
     from dsp_vre.data_model.models.properties import Property
-    from dsp_vre.data_model.models.properties import SeqnumProperty
     from dsp_vre.models.complete_input import ExistingItems
     from dsp_vre.models.complete_input import ProjectInput
     from dsp_vre.models.contexts import Context
@@ -49,13 +50,14 @@ _OPEN_FILE_VISIBILITIES = frozenset({FileVisibility.PUBLIC, FileVisibility.LIMIT
 def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
     """All problems across the items of the input. `existing` holds the items of the project on the server."""
     known = _known_items(project_input, existing)
-    part_properties = _part_properties(project_input.classes)
+    part_properties = custom_properties(project_input.classes)
     part_names = frozenset(prop.name for prop in part_properties)
     checks = (
         *(_class_reference_problems(cls, known) for cls in project_input.classes),
         *(_part_of_problems(cls, known) for cls in project_input.classes),
         *(_unresolved_strings([prop.name.data_model], known.data_models, prop.name) for prop in part_properties),
         *(_part_of_cardinality_problems(cls, part_names) for cls in project_input.classes),
+        _several_targets_problems(project_input.classes),
         _private_project_problems(project_input),
         *(_property_reference_problems(prop, known) for prop in project_input.properties),
         *(_link_target_problems(prop, known) for prop in project_input.properties),
@@ -76,7 +78,7 @@ def _known_items(project_input: ProjectInput, existing: ExistingItems) -> Existi
         classes_with_file=existing.classes_with_file | {c.name for c in input_classes if not isinstance(c, PlainClass)},
         properties=existing.properties
         | {p.name for p in project_input.properties}
-        | {p.name for p in _part_properties(input_classes)},
+        | {p.name for p in custom_properties(input_classes)},
         groups=existing.groups | {group.name for group in project_input.groups},
         usernames=existing.usernames | {user.username for user in project_input.users},
         controlled_vocabularies=existing.controlled_vocabularies
@@ -133,15 +135,18 @@ def _part_of_problems(cls: ResourceClass, known: ExistingItems) -> tuple[Problem
     return (ProblemDetails(detail=PartOfTargetNotPlain(target=cls.part_of.target.to_string()), context=cls.name),)
 
 
-def _part_properties(classes: Iterable[ResourceClass]) -> tuple[IsPartOfProperty | SeqnumProperty, ...]:
-    """The custom properties of `part_of`. Two parts can share one property: it occurs once."""
-    found = (
-        prop
-        for cls in classes
-        if isinstance(cls, ImageClass) and cls.part_of is not None
-        for prop in cls.part_of.custom_properties()
+def _several_targets_problems(classes: Iterable[ResourceClass]) -> tuple[ProblemDetails, ...]:
+    """A custom `is_part_of` property has one target, because its object on the server is one class."""
+    return tuple(
+        ProblemDetails(
+            detail=IsPartOfWithSeveralTargets(
+                property=prop.name.to_string(), targets=", ".join(t.to_string() for t in targets)
+            ),
+            context=prop.name,
+        )
+        for prop, targets in is_part_of_targets(classes).items()
+        if len(targets) > 1
     )
-    return tuple(dict.fromkeys(found))
 
 
 def _part_of_cardinality_problems(
@@ -181,7 +186,7 @@ def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetail
         [(cls.name.to_string(), cls.as_context()) for cls in project_input.classes],
         [
             (prop.name.to_string(), prop.as_context())
-            for prop in (*project_input.properties, *_part_properties(project_input.classes))
+            for prop in (*project_input.properties, *custom_properties(project_input.classes))
         ],
         [(vocabulary.name, vocabulary.as_context()) for vocabulary in project_input.controlled_vocabularies],
         [(group.name, group.as_context()) for group in project_input.groups],

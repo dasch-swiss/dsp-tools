@@ -245,7 +245,8 @@ The aggregate has these advantages:
 An operation for one kind of item fails if the item exists.
 `add_to_project` adds items only. It skips each item of the input that exists on the server, and does not change it:
 
-- A data model that exists is skipped with all its classes, properties and cardinalities of the input.
+- A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
+- A class or a property that exists is skipped. A class that exists gets no cardinalities.
 - A controlled vocabulary that exists is skipped with all its nodes.
 - A user or a group that exists is skipped.
 - A membership of a user that is a member of the project is skipped, with its role and its groups.
@@ -291,9 +292,9 @@ If the server rejects a data model, the run writes no classes, properties and ca
 The problem of the data model is the only problem for them.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
-`add_to_project()` with the same input continues an interrupted run only for the items that the run did not start.
-For example, if the run stopped inside a data model, `add_to_project()` skips this data model,
-and its missing classes stay missing. An update operation completes it.
+`add_to_project()` with the same input continues an interrupted run, because it adds the items that are missing.
+Only the cardinalities of a class are not completed: if the run stopped after it created a class and before it added
+the cardinalities of the class, `add_to_project()` skips the class. An update operation adds the missing cardinalities.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
 
 The names of the operations are working names.

@@ -220,6 +220,27 @@ def ontologies(
     ]
 
 
+def cardinalities_by_data_model(classes: Sequence[ResourceClass], iris: ProjectIris) -> list[ParsedOntology]:
+    """
+    The cardinalities of the classes, one ontology for each data model.
+    The data model can be on the server only. `add_all_cardinalities` reads only the name and the cardinalities.
+    """
+    data_models = list(dict.fromkeys(x.name.data_model for x in classes if x.cardinalities))
+    return [
+        ParsedOntology(
+            name=model,
+            label=model,
+            comment=None,
+            classes=[],
+            properties=[],
+            cardinalities=[
+                class_cardinalities(x, iris) for x in classes if x.name.data_model == model and x.cardinalities
+            ],
+        )
+        for model in data_models
+    ]
+
+
 def parsed_class(cls: ResourceClass, iris: ProjectIris) -> ParsedClass:
     project_supers = [iris.name(x) for x in cls.project_super_classes]
     knora_supers = [] if project_supers else [f"{KNORA_API_PREFIX}{_KNORA_CLASSES[type(cls)]}"]

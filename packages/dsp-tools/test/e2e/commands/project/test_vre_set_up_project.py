@@ -56,6 +56,31 @@ LEGAL_SETTINGS = legal.settings(
     data_license=License.CC_BY_4_0,
     data_copyright_holder="DaSCH",
 )
+CLASSES_INPUT = [
+    classes.plain(
+        data_model="persons",
+        name="Person",
+        labels=Labels(en="Person"),
+        cardinalities=[cardinalities.one(PERSONS.prop("name"))],
+    ),
+    classes.plain(
+        data_model="biblio",
+        name="Book",
+        labels=Labels(en="Book"),
+        cardinalities=[
+            cardinalities.one(BIBLIO.prop("title")),
+            cardinalities.zero_or_one(BIBLIO.prop("hasColour")),
+            cardinalities.zero_or_more(BIBLIO.prop("hasAuthor")),
+        ],
+    ),
+    classes.image(
+        data_model="biblio",
+        name="Page",
+        labels=Labels(en="Page"),
+        cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
+        file_visibility=FileVisibility.LIMITED_VIEW,
+    ),
+]
 PARTS = {
     "controlled_vocabularies": [
         controlled_vocabularies.controlled_vocabulary(
@@ -87,31 +112,7 @@ PARTS = {
             data_model="persons", name="name", labels=Labels(en="Name"), visibility=Visibility.PRIVATE
         ),
     ],
-    "classes": [
-        classes.plain(
-            data_model="persons",
-            name="Person",
-            labels=Labels(en="Person"),
-            cardinalities=[cardinalities.one(PERSONS.prop("name"))],
-        ),
-        classes.plain(
-            data_model="biblio",
-            name="Book",
-            labels=Labels(en="Book"),
-            cardinalities=[
-                cardinalities.one(BIBLIO.prop("title")),
-                cardinalities.zero_or_one(BIBLIO.prop("hasColour")),
-                cardinalities.zero_or_more(BIBLIO.prop("hasAuthor")),
-            ],
-        ),
-        classes.image(
-            data_model="biblio",
-            name="Page",
-            labels=Labels(en="Page"),
-            cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
-            file_visibility=FileVisibility.LIMITED_VIEW,
-        ),
-    ],
+    "classes": CLASSES_INPUT,
     "groups": [groups.group(name="editors", descriptions=Descriptions(en="The server requires a description."))],
     "users": [
         users.user(
@@ -125,6 +126,13 @@ PARTS = {
     "memberships": [memberships.membership(username="vre-e2e-user", role=ProjectRole.ADMIN, groups=["editors"])],
 }
 MEMBERSHIP = MembershipContext(shortcode=SHORTCODE, username="vre-e2e-user")
+NOVEL = classes.plain(
+    data_model="biblio",
+    name="Novel",
+    labels=Labels(en="Novel"),
+    project_super_classes=[BIBLIO.cls("Book")],
+    cardinalities=[cardinalities.one(BIBLIO.prop("title"))],
+)
 DATA_MODELS = [DataModelContext(data_model="biblio"), DataModelContext(data_model="persons")]
 CLASSES = [PERSONS.cls("Person"), BIBLIO.cls("Book"), BIBLIO.cls("Page")]
 PROPERTIES = [BIBLIO.prop("title"), BIBLIO.prop("hasColour"), BIBLIO.prop("hasAuthor"), PERSONS.prop("name")]
@@ -174,10 +182,14 @@ def test_the_items_are_on_the_server(set_up_result: Success, session: Session) -
     assert existing.groups == {"editors"}
 
 
-def test_add_to_project_skips_the_items_that_exist(set_up_result: Success, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
-    result = add_to_project(session, shortcode=SHORTCODE, legal_settings=LEGAL_SETTINGS, **PARTS)  # type: ignore[arg-type]
+def test_add_to_project_adds_a_class_and_skips_the_items_that_exist(
+    set_up_result: Success,  # noqa: ARG001  # the fixture writes the items
+    session: Session,
+) -> None:
+    parts = PARTS | {"classes": [*CLASSES_INPUT, NOVEL]}
+    result = add_to_project(session, shortcode=SHORTCODE, legal_settings=LEGAL_SETTINGS, **parts)  # type: ignore[arg-type]
     assert isinstance(result, Success), result
-    assert result.created == ()
+    assert [item.context for item in result.created] == [BIBLIO.cls("Novel")]
     assert [item.context for item in result.skipped] == [
         LegalSettingsContext(shortcode=SHORTCODE),
         ControlledVocabularyContext(controlled_vocabulary="colours"),
@@ -188,3 +200,4 @@ def test_add_to_project_skips_the_items_that_exist(set_up_result: Success, sessi
         *CLASSES,
         *PROPERTIES,
     ]
+    assert BIBLIO.cls("Novel") in read_project_on_server(session, SHORTCODE).existing.plain_classes

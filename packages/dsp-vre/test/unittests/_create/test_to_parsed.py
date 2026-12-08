@@ -312,3 +312,18 @@ def test_permissions_of_a_private_project_without_overrules() -> None:
     assert result.default_permissions == DefaultPermissions.PRIVATE
     assert result.overrule_private is None
     assert result.overrule_limited_view == GlobalLimitedViewPermission.NONE
+
+
+def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() -> None:
+    book = classes.plain(
+        data_model="biblio", name="Book", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
+    )
+    person = classes.plain(
+        data_model="persons", name="Person", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
+    )
+    plain = classes.plain(data_model="biblio", name="Note", labels=LABELS)
+    result = to_parsed.cardinalities_by_data_model([book, person, plain], IRIS)
+    assert [(o.name, [c.class_iri for c in o.cardinalities]) for o in result] == [
+        ("biblio", [f"{BIBLIO_IRI}#Book"]),
+        ("persons", ["http://api.dasch.swiss/ontology/0854/persons/v2#Person"]),
+    ]

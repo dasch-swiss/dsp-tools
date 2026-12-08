@@ -57,16 +57,18 @@ PROJECT = projects.project(
     shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
 )
 BIBLIO = names("biblio")
-PERSONS = names("persons")
 LABELS = Labels(en="Label")
 
 BIBLIO_MODEL = data_models.data_model(name="biblio", label="Bibliography")
-PERSONS_MODEL = data_models.data_model(name="persons", label="Persons")
 BOOK = classes.plain(
     data_model="biblio", name="Book", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
 )
 TITLE = properties.text_one_line(data_model="biblio", name="title", labels=LABELS)
 PERSON = classes.plain(data_model="persons", name="Person", labels=LABELS)
+NOVEL = classes.plain(
+    data_model="biblio", name="Novel", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
+)
+SUBTITLE = properties.text_one_line(data_model="biblio", name="subtitle", labels=LABELS)
 
 
 @dataclass(frozen=True)
@@ -197,26 +199,27 @@ def test_set_up_project_sends_one_item_for_each_class_with_cardinalities() -> No
     assert StepStarted(step=ProgressStep.CARDINALITIES, total=1) in events
 
 
-def test_add_to_project_skips_a_data_model_that_exists(server: Server) -> None:
-    existing = ExistingItems(data_models=frozenset({"biblio"}))
-    server.read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
-    server.create_new_ontologies.return_value = (
-        ProjectIriLookup(PROJECT_IRI, {"biblio": BIBLIO_IRI, "persons": PERSONS_IRI}),
-        None,
+def test_add_to_project_adds_new_items_to_a_data_model_that_exists(server: Server) -> None:
+    existing = ExistingItems(
+        data_models=frozenset({"biblio"}),
+        plain_classes=frozenset({BIBLIO.cls("Book")}),
+        properties=frozenset({BIBLIO.prop("title")}),
     )
+    server.read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
+    server.create_new_ontologies.return_value = (ProjectIriLookup(PROJECT_IRI, {"biblio": BIBLIO_IRI}), None)
     events: list[ProgressEvent] = []
     result = add_to_project(
         SESSION,
         shortcode="0854",
-        data_models=[BIBLIO_MODEL, PERSONS_MODEL],
-        classes=[BOOK, PERSON],
-        properties=[TITLE],
+        data_models=[BIBLIO_MODEL],
+        classes=[BOOK, NOVEL],
+        properties=[TITLE, SUBTITLE],
         on_progress=events.append,
     )
     assert result == Success(
         created=(
-            CreatedItem(context=DataModelContext(data_model="persons"), iri=PERSONS_IRI),
-            CreatedItem(context=PERSONS.cls("Person"), iri=f"{PERSONS_IRI}#Person"),
+            CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),
+            CreatedItem(context=BIBLIO.prop("subtitle"), iri=f"{BIBLIO_IRI}#subtitle"),
         ),
         skipped=(
             SkippedItem(context=DataModelContext(data_model="biblio")),
@@ -224,12 +227,25 @@ def test_add_to_project_skips_a_data_model_that_exists(server: Server) -> None:
             SkippedItem(context=BIBLIO.prop("title")),
         ),
     )
-    assert [x.name for x in server.create_all_classes.call_args.args[0]] == [f"{PERSONS_IRI}#Person"]
-    server.create_all_properties.assert_not_called()
-    server.add_all_cardinalities.assert_not_called()
+    assert [x.name for x in server.create_all_classes.call_args.args[0]] == [f"{BIBLIO_IRI}#Novel"]
+    assert [x.name for x in server.create_all_properties.call_args.args[0]] == [f"{BIBLIO_IRI}#subtitle"]
+    ontologies = server.add_all_cardinalities.call_args.args[0]
+    assert [(o.name, [c.class_iri for c in o.cardinalities]) for o in ontologies] == [
+        ("biblio", [f"{BIBLIO_IRI}#Novel"])
+    ]
     server.create_project.assert_not_called()
     server.create_default_permissions.assert_not_called()
-    assert ItemDone(step=ProgressStep.CARDINALITIES, done=1, total=1) in events
+    # the class that exists is done at once, the mock of add_all_cardinalities sends no ItemDone
+    assert ItemDone(step=ProgressStep.CARDINALITIES, done=1, total=2) in events
+
+
+def test_add_to_project_adds_a_class_to_a_data_model_that_is_not_in_the_input(server: Server) -> None:
+    existing = ExistingItems(data_models=frozenset({"biblio"}), properties=frozenset({BIBLIO.prop("title")}))
+    server.read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
+    server.create_new_ontologies.return_value = (ProjectIriLookup(PROJECT_IRI, {"biblio": BIBLIO_IRI}), None)
+    result = add_to_project(SESSION, shortcode="0854", classes=[NOVEL])
+    assert result == Success(created=(CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),))
+    server.add_all_cardinalities.assert_called_once()
 
 
 def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:

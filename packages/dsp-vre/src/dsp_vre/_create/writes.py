@@ -37,7 +37,6 @@ from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.data_model.models.classes import ResourceClass
-from dsp_vre.data_model.models.data_model import DataModel
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
@@ -73,6 +72,10 @@ class WriteContext:
     iris: ProjectIris
     send: Callable[[ProgressEvent], None]
 
+    def exists(self, item: ResourceClass | Property) -> bool:
+        existing = self.existing
+        return item.name in existing.plain_classes | existing.classes_with_file | existing.properties
+
     def tracker(self, step: ProgressStep, total: int) -> StepTracker:
         tracker = StepTracker(send=self.send, step=step, total=total)
         tracker.start()
@@ -81,14 +84,17 @@ class WriteContext:
 
 @dataclass(frozen=True, kw_only=True)
 class DataModelOutcome:
-    """The data models after their step. Only the items of the written data models are written."""
+    """
+    The data models after their step. `writable` are the data models that exist on the server now:
+    the ones that existed and the ones that the run created. The items of a rejected data model are not written.
+    """
 
     result: StepResult
     onto_lookup: ProjectIriLookup
-    written: tuple[DataModel, ...]
+    writable: frozenset[str]
 
-    def is_written(self, item: ResourceClass | Property) -> bool:
-        return item.name.data_model in {model.name for model in self.written}
+    def accepts(self, item: ResourceClass | Property) -> bool:
+        return item.name.data_model in self.writable
 
 
 def new_project(
@@ -225,7 +231,8 @@ def data_models(ctx: WriteContext) -> DataModelOutcome:
             for model, problem in zip(rejected, listed(problems), strict=False)
         ),
     )
-    return DataModelOutcome(result=result, onto_lookup=onto_lookup, written=written)
+    writable = frozenset(ctx.existing.data_models | {x.name for x in written})
+    return DataModelOutcome(result=result, onto_lookup=onto_lookup, writable=writable)
 
 
 def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult, CreatedIriCollection]:
@@ -233,7 +240,7 @@ def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult, Cr
     items = ctx.project_input.classes
     tracker = ctx.tracker(ProgressStep.CLASSES, len(items))
     created_iris = CreatedIriCollection(created_properties={ctx.iris.name(x) for x in ctx.existing.properties})
-    to_write = _done_unless_written(items, models, tracker)
+    to_write = _new_items(items, ctx, models, tracker)
     problems = None
     if to_write:
         created_iris, problems = create_all_classes(
@@ -258,7 +265,7 @@ def properties(
 ) -> StepResult:
     items = ctx.project_input.properties
     tracker = ctx.tracker(ProgressStep.PROPERTIES, len(items))
-    to_write = _done_unless_written(items, models, tracker)
+    to_write = _new_items(items, ctx, models, tracker)
     problems = None
     if to_write:
         _, problems = create_all_properties(
@@ -284,10 +291,10 @@ def cardinalities(ctx: WriteContext, models: DataModelOutcome, created_iris: Cre
     """One item for each class with cardinalities. A created class is the created item of its cardinalities."""
     items = [x for x in ctx.project_input.classes if x.cardinalities]
     tracker = ctx.tracker(ProgressStep.CARDINALITIES, len(items))
-    to_write = _done_unless_written(items, models, tracker)
+    to_write = _new_items(items, ctx, models, tracker)
     if not to_write:
         return StepResult()
-    ontologies = to_parsed.ontologies(data_models=models.written, classes=to_write, properties=(), iris=ctx.iris)
+    ontologies = to_parsed.cardinalities_by_data_model(to_write, ctx.iris)
     problems = add_all_cardinalities(
         ontologies, models.onto_lookup, created_iris, _ontology_client(ctx), tracker.item_done
     )
@@ -334,24 +341,28 @@ def overrules(ctx: WriteContext, models: DataModelOutcome, created_iris: Created
     return StepResult(skipped=skipped, failed=failed)
 
 
-def _done_unless_written[T: ResourceClass | Property](
-    items: Sequence[T], models: DataModelOutcome, tracker: StepTracker
+def _new_items[T: ResourceClass | Property](
+    items: Sequence[T], ctx: WriteContext, models: DataModelOutcome, tracker: StepTracker
 ) -> list[T]:
-    """The items to write. Each other item is done at once: its data model exists, or the server rejected it."""
-    for item in items:
-        if not models.is_written(item):
-            tracker.item_done()
-    return [x for x in items if models.is_written(x)]
+    """
+    The items to write: the new items of the data models on the server.
+    Each other item is done at once: it exists, or the server rejected its data model.
+    """
+    to_write = [x for x in items if models.accepts(x) and not ctx.exists(x)]
+    for _ in range(len(items) - len(to_write)):
+        tracker.item_done()
+    return to_write
 
 
 def _skipped(items: Sequence[ResourceClass | Property], ctx: WriteContext) -> tuple[SkippedItem, ...]:
-    return tuple(SkippedItem(context=x.name) for x in items if x.name.data_model in ctx.existing.data_models)
+    return tuple(SkippedItem(context=x.name) for x in items if ctx.exists(x))
 
 
 def _written_items(ctx: WriteContext, models: DataModelOutcome) -> tuple[list[ResourceClass], list[Property]]:
+    """The new items of the run, for their default permissions."""
     return (
-        [x for x in ctx.project_input.classes if models.is_written(x)],
-        [x for x in ctx.project_input.properties if models.is_written(x)],
+        [x for x in ctx.project_input.classes if models.accepts(x) and not ctx.exists(x)],
+        [x for x in ctx.project_input.properties if models.accepts(x) and not ctx.exists(x)],
     )
 
 

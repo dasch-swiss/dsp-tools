@@ -83,7 +83,7 @@ def test_group_wrong_types_raise() -> None:
 
 
 def test_group_as_context() -> None:
-    assert Group(name="editors").as_context() == GroupContext(group="editors")
+    assert Group(name="editors", descriptions=Descriptions(en="Editors")).as_context() == GroupContext(group="editors")
 
 
 def test_valid_group_has_no_problems() -> None:
@@ -130,3 +130,14 @@ def test_invalid_membership() -> None:
 def test_membership_without_parent_has_no_context() -> None:
     membership = ProjectMembership(username="jdoe", role=ProjectRole.WRITE, groups=(" ",))
     assert membership.validate() == (ProblemDetails(detail=EmptyValue(field="groups")),)
+
+
+def test_group_descriptions_are_required() -> None:
+    with pytest.raises(TypeError, match="descriptions"):
+        Group(name="editors")  # type: ignore[call-arg]
+
+
+def test_group_descriptions_without_text_are_a_problem() -> None:
+    assert Group(name="editors", descriptions=Descriptions()).validate() == (
+        ProblemDetails(detail=MissingLanguage(field="descriptions"), context=GroupContext(group="editors")),
+    )

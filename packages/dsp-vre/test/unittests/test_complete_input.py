@@ -27,6 +27,7 @@ from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.texts import Comments
+from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
@@ -36,6 +37,8 @@ from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
+
+EDITORS = Descriptions(en="Editors")
 
 
 def test_project_input_wrong_types_raise() -> None:
@@ -267,7 +270,7 @@ def _duplicate(name: str, context: Context) -> ProblemDetails:
 
 def test_duplicate_item_names() -> None:
     jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
-    editors = groups.group(name="editors")
+    editors = groups.group(name="editors", descriptions=EDITORS)
     genres = _vocabulary("genres")
     project_input = ProjectInput(
         shortcode="0854",
@@ -316,7 +319,10 @@ MEMBERSHIP = memberships.membership(username="jdoe", role=ProjectRole.WRITE, gro
 def test_membership_references_resolve_in_the_input() -> None:
     jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
     project_input = ProjectInput(
-        shortcode="0854", groups=(groups.group(name="editors"),), users=(jdoe,), memberships=(MEMBERSHIP,)
+        shortcode="0854",
+        groups=(groups.group(name="editors", descriptions=EDITORS),),
+        users=(jdoe,),
+        memberships=(MEMBERSHIP,),
     )
     assert check_complete_input(project_input, existing=ExistingItems()) == ()
 

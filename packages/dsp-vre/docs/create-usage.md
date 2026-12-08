@@ -44,7 +44,9 @@ book = classes.plain(
     labels=Labels(en="Book"),
     cardinalities=(cardinalities.one(biblio.prop("title")), cardinalities.zero_or_more(biblio.prop("note"))),
 )
-project = projects.project(shortcode="0854", shortname="daschland", longname="Daschland")
+project = projects.project(
+    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+)
 ```
 
 ## The Command

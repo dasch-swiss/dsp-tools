@@ -12,6 +12,9 @@ from typing import TYPE_CHECKING
 
 from dsp_vre.data_model.models.classes import ImageClass
 from dsp_vre.data_model.models.classes import PlainClass
+from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
+from dsp_vre.data_model.models.properties import LinkProperty
+from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
 
@@ -20,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dsp_vre.data_model.models.classes import ResourceClass
+    from dsp_vre.data_model.models.properties import Property
     from dsp_vre.models.complete_input import ExistingItems
     from dsp_vre.models.complete_input import ProjectInput
     from dsp_vre.models.contexts import Context
@@ -30,7 +34,9 @@ if TYPE_CHECKING:
 def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
     """All problems across the items of the input. `existing` holds the items of the project on the server."""
     known = _known_items(project_input, existing)
-    return tuple(problem for cls in project_input.classes for problem in _class_reference_problems(cls, known))
+    class_problems = [_class_reference_problems(cls, known) for cls in project_input.classes]
+    property_problems = [_property_reference_problems(prop, known) for prop in project_input.properties]
+    return tuple(problem for problems in (*class_problems, *property_problems) for problem in problems)
 
 
 def _known_items(project_input: ProjectInput, existing: ExistingItems) -> ExistingItems:
@@ -42,6 +48,8 @@ def _known_items(project_input: ProjectInput, existing: ExistingItems) -> Existi
         plain_classes=existing.plain_classes | {c.name for c in input_classes if isinstance(c, PlainClass)},
         classes_with_file=existing.classes_with_file | {c.name for c in input_classes if not isinstance(c, PlainClass)},
         properties=existing.properties | {p.name for p in project_input.properties},
+        controlled_vocabularies=existing.controlled_vocabularies
+        | {v.name for v in project_input.controlled_vocabularies},
     )
 
 
@@ -50,18 +58,40 @@ def _class_reference_problems(cls: ResourceClass, known: ExistingItems) -> tuple
     context = cls.name
     known_classes = known.plain_classes | known.classes_with_file
     part_of = cls.part_of if isinstance(cls, ImageClass) else None
-    class_refs = (*cls.project_super_classes, *([part_of] if part_of else []))
+    class_refs = [ref for ref in (*cls.project_super_classes, part_of) if ref is not None]
     return (
-        _unresolved_data_model(context.data_model, known, context)
+        _unresolved_strings([context.data_model], known.data_models, context)
         + _unresolved_names(class_refs, known_classes, context)
         + _unresolved_names([c.property_name for c in cls.cardinalities], known.properties, context)
     )
 
 
-def _unresolved_data_model(data_model: str, known: ExistingItems, context: Context) -> tuple[ProblemDetails, ...]:
-    if data_model in known.data_models:
-        return ()
-    return (ProblemDetails(detail=UnresolvedReference(target=data_model), context=context),)
+def _property_reference_problems(prop: Property, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+    """
+    The references of a property that do not resolve:
+    data model, subject class, super properties, target restriction, controlled vocabulary.
+    """
+    context = prop.name
+    known_classes = known.plain_classes | known.classes_with_file
+    target = prop.target_restriction if isinstance(prop, LinkProperty | LinkToClassWithFileProperty) else None
+    class_refs = [ref for ref in (prop.subject_class, target) if ref is not None]
+    return (
+        _unresolved_strings([context.data_model], known.data_models, context)
+        + _unresolved_names(class_refs, known_classes, context)
+        + _unresolved_names(prop.project_super_properties, known.properties, context)
+        + _unresolved_strings(_vocabulary_refs(prop), known.controlled_vocabularies, context)
+    )
+
+
+def _vocabulary_refs(prop: Property) -> tuple[str, ...]:
+    return (prop.controlled_vocabulary.name,) if isinstance(prop, ControlledVocabularyProperty) else ()
+
+
+def _unresolved_strings(refs: Iterable[str], known: Container[str], context: Context) -> tuple[ProblemDetails, ...]:
+    """One problem for each name of a data model, vocabulary, user or group that is not known."""
+    return tuple(
+        ProblemDetails(detail=UnresolvedReference(target=ref), context=context) for ref in refs if ref not in known
+    )
 
 
 def _unresolved_names(

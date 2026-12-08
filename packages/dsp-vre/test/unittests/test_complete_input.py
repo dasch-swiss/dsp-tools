@@ -1,15 +1,19 @@
 import pytest
 
 from dsp_vre.complete_input import check_complete_input
+from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
+from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.refs import ControlledVocabularyRef
+from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
 
@@ -81,4 +85,62 @@ def test_class_references_do_not_resolve() -> None:
         _unresolved("biblio:Document", context),
         _unresolved("biblio:Book", context),
         _unresolved("biblio:title", context),
+    )
+
+
+def _property_with_all_references() -> tuple[Property, ...]:
+    link = properties.link(
+        data_model="biblio",
+        name="hasAuthor",
+        labels=LABELS,
+        subject_class=BIBLIO.cls("Book"),
+        project_super_properties=(BIBLIO.prop("title"),),
+        target_restriction=BIBLIO.cls("Person"),
+    )
+    genre = properties.controlled_vocabulary(
+        data_model="biblio",
+        name="hasGenre",
+        labels=LABELS,
+        controlled_vocabulary=ControlledVocabularyRef(name="genres"),
+    )
+    return link, genre
+
+
+def test_property_references_resolve_in_the_input() -> None:
+    person = classes.plain(data_model="biblio", name="Person", labels=LABELS)
+    genres = controlled_vocabularies.controlled_vocabulary(
+        name="genres", labels=LABELS, comments=Comments(en="Genres"), nodes=()
+    )
+    project_input = ProjectInput(
+        shortcode="0854",
+        controlled_vocabularies=(genres,),
+        data_models=(DATA_MODEL,),
+        classes=(BOOK, person),
+        properties=(TITLE, *_property_with_all_references()),
+    )
+    assert check_complete_input(project_input, existing=ExistingItems()) == ()
+
+
+def test_property_references_resolve_on_the_server() -> None:
+    existing = ExistingItems(
+        data_models=frozenset({"biblio"}),
+        plain_classes=frozenset({BIBLIO.cls("Book"), BIBLIO.cls("Person")}),
+        properties=frozenset({BIBLIO.prop("title")}),
+        controlled_vocabularies=frozenset({"genres"}),
+    )
+    project_input = ProjectInput(shortcode="0854", properties=_property_with_all_references())
+    assert check_complete_input(project_input, existing=existing) == ()
+
+
+def test_property_references_do_not_resolve() -> None:
+    project_input = ProjectInput(shortcode="0854", properties=_property_with_all_references())
+    result = check_complete_input(project_input, existing=ExistingItems())
+    link_context, genre_context = BIBLIO.prop("hasAuthor"), BIBLIO.prop("hasGenre")
+    assert result == (
+        _unresolved("biblio", link_context),
+        _unresolved("biblio:Book", link_context),
+        _unresolved("biblio:Person", link_context),
+        _unresolved("biblio:title", link_context),
+        _unresolved("biblio", genre_context),
+        _unresolved("genres", genre_context),
     )

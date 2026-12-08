@@ -13,11 +13,25 @@ def type_error(value: object, expected: type | UnionType, field: str) -> str | N
     return f"{field} expects {_type_name(expected)}, got {value!r}"
 
 
-def tuple_type_error(value: object, item_type: type, field: str) -> str | None:
+def tuple_type_error(value: object, item_type: type | UnionType, field: str) -> str | None:
     """The error message if `value` is not a tuple of `item_type`, else `None`."""
-    if isinstance(value, tuple) and all(_is_instance(item, item_type) for item in value):
+    return _collection_type_error(value, tuple, item_type, field)
+
+
+def frozenset_type_error(value: object, item_type: type | UnionType, field: str) -> str | None:
+    """The error message if `value` is not a frozenset of `item_type`, else `None`."""
+    return _collection_type_error(value, frozenset, item_type, field)
+
+
+type _Collection = type[tuple[object, ...]] | type[frozenset[object]]
+
+
+def _collection_type_error(
+    value: object, collection: _Collection, item_type: type | UnionType, field: str
+) -> str | None:
+    if isinstance(value, collection) and all(_is_instance(item, item_type) for item in value):
         return None
-    return f"{field} expects a tuple of {_type_name(item_type)}, got {value!r}"
+    return f"{field} expects a {collection.__name__} of {_type_name(item_type)}, got {value!r}"
 
 
 def raise_type_errors(owner: object, errors: list[str | None]) -> None:

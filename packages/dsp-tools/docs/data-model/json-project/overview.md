@@ -293,6 +293,7 @@ you can define exceptions, by marking certain classes or properties as `private`
 
 - `private`: classes and/or properties that will only be visible for ProjectAdmins and ProjectMembers
     - For a class, it means that the resources of that class will be invisible for people outside of your project.
+      If the class has a file (for example a subclass of `StillImageRepresentation`), the file is invisible too.
     - For a property, it means that the content of that property will be invisible for people outside of your project,
       while the rest of the resource is still public.
 - `limited_view`: representation classes which will be blurred/watermarked/not downloadable for users outside of your project.

@@ -9,6 +9,7 @@ from dsp_vre.models.results import ProgressStep
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import StepFinished
 from dsp_vre.models.results import StepStarted
+from dsp_vre.set_up import add_to_project
 from dsp_vre.set_up import set_up_project
 
 
@@ -35,6 +36,11 @@ def test_a_step_finishes_without_counts() -> None:
     assert StepFinished(step=ProgressStep.CLASSES).step == ProgressStep.CLASSES
 
 
-def test_set_up_project_skips_an_existing_project_by_default() -> None:
-    parameter = inspect.signature(set_up_project).parameters["fail_if_project_exists"]
-    assert parameter.default is False
+def test_set_up_project_has_no_option_for_an_existing_project() -> None:
+    assert "fail_if_project_exists" not in inspect.signature(set_up_project).parameters
+
+
+def test_add_to_project_takes_the_shortcode_instead_of_the_project() -> None:
+    set_up_parameters = set(inspect.signature(set_up_project).parameters)
+    add_parameters = set(inspect.signature(add_to_project).parameters)
+    assert add_parameters == set_up_parameters - {"project"} | {"shortcode"}

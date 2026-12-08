@@ -1,4 +1,4 @@
-"""Set up a complete project in one call."""
+"""Set up a new project, or add items to a project that exists, in one call."""
 
 from __future__ import annotations
 
@@ -36,14 +36,44 @@ def set_up_project(  # noqa: PLR0913  # one parameter for each part of the proje
     groups: Sequence[Group] = (),
     users: Sequence[User] = (),
     memberships: Sequence[ProjectMembership] = (),
-    fail_if_project_exists: bool = False,
     dry_run: bool = False,
     on_progress: Callable[[ProgressEvent], None] | None = None,
 ) -> Result:
     """
-    Create the project and everything in it. Skips the items that exist.
+    Create the project and everything in it.
 
-    `fail_if_project_exists=True` returns a `Failure` with `AlreadyExists` if the project exists, and writes nothing.
+    The project must not exist. If it exists, returns a `Failure` with `AlreadyExists` and writes nothing.
+    `add_to_project()` adds items to a project that exists.
+    Skips the users that exist on the server.
+    `on_progress` gets a `StepStarted`, an `ItemDone` for each item, and a `StepFinished` for each step.
+    A step with no items in the input sends no events.
+
+    Validates the complete input first.
+    `dry_run=True` only validates and writes nothing.
+    """
+    raise NotImplementedError
+
+
+def add_to_project(  # noqa: PLR0913  # one parameter for each part of the project
+    session: Session,
+    *,
+    shortcode: str,
+    legal_settings: ProjectLegalSettings | None = None,
+    permission_settings: ProjectPermissionSettings | None = None,
+    controlled_vocabularies: Sequence[ControlledVocabulary] = (),
+    data_models: Sequence[DataModel] = (),
+    classes: Sequence[ResourceClass] = (),
+    properties: Sequence[Property] = (),
+    groups: Sequence[Group] = (),
+    users: Sequence[User] = (),
+    memberships: Sequence[ProjectMembership] = (),
+    dry_run: bool = False,
+    on_progress: Callable[[ProgressEvent], None] | None = None,
+) -> Result:
+    """
+    Add items to the project with the shortcode. Skips the items that exist.
+
+    The project must exist. If it does not exist, returns a `Failure` with `NotFound` and writes nothing.
     `on_progress` gets a `StepStarted`, an `ItemDone` for each item, and a `StepFinished` for each step.
     An item that exists counts as done. A step with no items in the input sends no events.
 

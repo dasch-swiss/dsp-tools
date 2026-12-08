@@ -1,4 +1,5 @@
 from dsp_vre.models.contexts import MembershipContext
+from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
 from dsp_vre.models.problem_types import DuplicateCardinality
@@ -8,6 +9,7 @@ from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import InvalidFormat
 from dsp_vre.models.problem_types import InvalidRestrictedView
 from dsp_vre.models.problem_types import MissingLanguage
+from dsp_vre.models.problem_types import NotFound
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions.models.visibility import FileVisibility
@@ -94,3 +96,9 @@ def test_invalid_format_to_string() -> None:
 
 def test_empty_value_to_string() -> None:
     assert EmptyValue(field="label").to_string() == "The label is empty."
+
+
+def test_not_found_names_the_missing_item() -> None:
+    problem = ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854"))
+    assert problem.to_string() == "shortcode='0854': The item does not exist on the server."
+    assert problem.to_dict() == {"detail": {"type": "NotFound"}, "context": {"shortcode": "0854"}}

@@ -87,6 +87,7 @@ _.add_controlled_vocabulary
 _.add_data_model
 _.add_group
 _.add_membership
+_.add_to_project
 _.add_user
 _.allowed_operations
 _.connect
@@ -94,7 +95,6 @@ _.create_project
 _.set_legal_settings
 _.set_permission_settings
 _.dry_run
-_.fail_if_project_exists
 _.legal_settings
 _.on_progress
 _.permission_settings

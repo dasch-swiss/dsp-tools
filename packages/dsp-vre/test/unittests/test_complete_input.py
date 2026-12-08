@@ -12,6 +12,7 @@ from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
+from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
@@ -20,6 +21,9 @@ from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
+from dsp_vre.permissions import project_permissions
+from dsp_vre.permissions.models.visibility import FileVisibility
+from dsp_vre.permissions.models.visibility import Visibility
 
 
 def test_project_input_wrong_types_raise() -> None:
@@ -206,3 +210,33 @@ def test_unresolved_kind_targets_give_only_unresolved_reference() -> None:
         _unresolved("biblio:Photo", BIBLIO.cls("Page")),
         _unresolved("biblio:Book", BIBLIO.prop("hasScan")),
     )
+
+
+def _photo(file_visibility: FileVisibility | None) -> ImageClass:
+    return classes.image(data_model="biblio", name="Photo", labels=LABELS, file_visibility=file_visibility)
+
+
+def _input_with_photo(project_visibility: Visibility, file_visibility: FileVisibility | None) -> ProjectInput:
+    return ProjectInput(
+        shortcode="0854",
+        permission_settings=project_permissions.settings(visibility=project_visibility),
+        data_models=(DATA_MODEL,),
+        classes=(_photo(file_visibility),),
+    )
+
+
+@pytest.mark.parametrize("file_visibility", [FileVisibility.PUBLIC, FileVisibility.LIMITED_VIEW])
+def test_open_file_visibility_in_private_project(file_visibility: FileVisibility) -> None:
+    result = check_complete_input(_input_with_photo(Visibility.PRIVATE, file_visibility), existing=ExistingItems())
+    expected = FileVisibilityInPrivateProject(file_visibility=file_visibility)
+    assert result == (ProblemDetails(detail=expected, context=BIBLIO.cls("Photo")),)
+
+
+@pytest.mark.parametrize("file_visibility", [FileVisibility.PRIVATE, None])
+def test_closed_file_visibility_in_private_project_is_valid(file_visibility: FileVisibility | None) -> None:
+    assert check_complete_input(_input_with_photo(Visibility.PRIVATE, file_visibility), existing=ExistingItems()) == ()
+
+
+def test_public_file_visibility_in_public_project_is_valid() -> None:
+    project_input = _input_with_photo(Visibility.PUBLIC, FileVisibility.PUBLIC)
+    assert check_complete_input(project_input, existing=ExistingItems()) == ()

@@ -34,6 +34,8 @@ from dsp_vre._create.models.parsed_project import ParsedPermissions
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
 from dsp_vre._create.models.parsed_project import ParsedUser
 from dsp_vre._create.models.parsed_project import ParsedUserMemberShipInfo
+from dsp_vre._part_of import custom_properties
+from dsp_vre._part_of import is_part_of_targets
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
 from dsp_vre.data_model.models.cardinality import CardinalityNumber
@@ -55,10 +57,12 @@ from dsp_vre.data_model.models.properties import DecimalProperty
 from dsp_vre.data_model.models.properties import GeolocationProperty
 from dsp_vre.data_model.models.properties import GeonameProperty
 from dsp_vre.data_model.models.properties import IntegerProperty
+from dsp_vre.data_model.models.properties import IsPartOfProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.data_model.models.properties import RegionPreviewProperty
+from dsp_vre.data_model.models.properties import SeqnumProperty
 from dsp_vre.data_model.models.properties import TextFormattedProperty
 from dsp_vre.data_model.models.properties import TextMultiLineProperty
 from dsp_vre.data_model.models.properties import TextOneLineProperty
@@ -219,7 +223,9 @@ def ontologies(
             classes=[parsed_class(x, iris) for x in classes if x.name.data_model == model.name],
             properties=[parsed_property(x, iris) for x in properties if x.name.data_model == model.name],
             cardinalities=[
-                class_cardinalities(x, iris) for x in classes if x.name.data_model == model.name and x.cardinalities
+                class_cardinalities(x, iris)
+                for x in classes
+                if x.name.data_model == model.name and has_cardinalities(x)
             ],
         )
         for model in data_models
@@ -231,7 +237,7 @@ def cardinalities_by_data_model(classes: Sequence[ResourceClass], iris: ProjectI
     The cardinalities of the classes, one ontology for each data model.
     The data model can be on the server only. `add_all_cardinalities` reads only the name and the cardinalities.
     """
-    data_models = list(dict.fromkeys(x.name.data_model for x in classes if x.cardinalities))
+    data_models = list(dict.fromkeys(x.name.data_model for x in classes if has_cardinalities(x)))
     return [
         ParsedOntology(
             name=model,
@@ -240,7 +246,7 @@ def cardinalities_by_data_model(classes: Sequence[ResourceClass], iris: ProjectI
             classes=[],
             properties=[],
             cardinalities=[
-                class_cardinalities(x, iris) for x in classes if x.name.data_model == model and x.cardinalities
+                class_cardinalities(x, iris) for x in classes if x.name.data_model == model and has_cardinalities(x)
             ],
         )
         for model in data_models
@@ -259,15 +265,57 @@ def parsed_class(cls: ResourceClass, iris: ProjectIris) -> ParsedClass:
     )
 
 
+def has_cardinalities(cls: ResourceClass) -> bool:
+    """A part of a compound object has the cardinalities of `part_of`, also without its own cardinalities."""
+    return bool(cls.cardinalities) or (isinstance(cls, ImageClass) and cls.part_of is not None)
+
+
 def class_cardinalities(cls: ResourceClass, iris: ProjectIris) -> ParsedClassCardinalities:
+    """The order of the cardinalities is the GUI order. The ones of `part_of` come last."""
+    own = [(iris.name(x.property_name), _CARDINALITIES[x.cardinality]) for x in cls.cardinalities]
     return ParsedClassCardinalities(
         class_iri=iris.name(cls.name),
         cards=[
-            ParsedPropertyCardinality(
-                propname=iris.name(x.property_name), cardinality=_CARDINALITIES[x.cardinality], gui_order=position
-            )
-            for position, x in enumerate(cls.cardinalities)
+            ParsedPropertyCardinality(propname=prop, cardinality=cardinality, gui_order=position)
+            for position, (prop, cardinality) in enumerate(own + _part_of_cardinalities(cls, iris))
         ],
+    )
+
+
+def _part_of_cardinalities(cls: ResourceClass, iris: ProjectIris) -> list[tuple[str, Cardinality]]:
+    """The cardinality of the properties of `part_of` is always `ONE`."""
+    if not isinstance(cls, ImageClass) or cls.part_of is None:
+        return []
+    is_part_of, seqnum = cls.part_of.is_part_of, cls.part_of.seqnum
+    return [
+        (f"{KNORA_API_PREFIX}isPartOf" if is_part_of is None else iris.name(is_part_of.name), Cardinality.C_1),
+        (f"{KNORA_API_PREFIX}seqnum" if seqnum is None else iris.name(seqnum.name), Cardinality.C_1),
+    ]
+
+
+def part_of_properties(classes: Sequence[ResourceClass], iris: ProjectIris) -> list[ParsedProperty]:
+    """The custom properties of `part_of`. The object of a custom `is_part_of` is its target."""
+    targets = is_part_of_targets(classes)
+    return [_parsed_part_property(x, targets.get(x, ()), iris) for x in custom_properties(classes)]
+
+
+def _parsed_part_property(
+    prop: IsPartOfProperty | SeqnumProperty, targets: tuple[ClassName, ...], iris: ProjectIris
+) -> ParsedProperty:
+    if isinstance(prop, IsPartOfProperty):
+        knora_super, object_type, gui_element = "isPartOf", iris.name(targets[0]), GuiElement.SEARCHBOX
+    else:
+        knora_super, object_type, gui_element = "seqnum", KnoraObjectType.INT, GuiElement.SPINBOX
+    return ParsedProperty(
+        name=iris.name(prop.name),
+        labels=_texts(prop.labels),
+        comments=_texts(prop.comments) or None,
+        supers=[f"{KNORA_API_PREFIX}{knora_super}", *(x.iri for x in prop.external_mappings)],
+        object=object_type,
+        subject=None,
+        gui_element=gui_element,
+        node_name=None,
+        onto_iri=iris.data_model(prop.name.data_model),
     )
 
 
@@ -291,7 +339,7 @@ def parsed_property(prop: Property, iris: ProjectIris) -> ParsedProperty:
 def permissions(
     settings: ProjectPermissionSettings | None,
     classes: Sequence[ResourceClass],
-    properties: Sequence[Property],
+    properties: Sequence[Property | IsPartOfProperty | SeqnumProperty],
     iris: ProjectIris,
 ) -> ParsedPermissions:
     is_private = settings is not None and settings.visibility == Visibility.PRIVATE

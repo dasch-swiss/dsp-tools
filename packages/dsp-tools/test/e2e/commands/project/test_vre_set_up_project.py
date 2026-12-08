@@ -3,7 +3,10 @@ The e2e test of `set_up_project()` and `add_to_project()` of `dsp-vre`.
 It is in dsp-tools, because the testcontainers set-up is here. The e2e set-up of `dsp-vre` is an open decision.
 """
 
+from urllib.parse import quote_plus
+
 import pytest
+import requests
 
 from dsp_tools.cli.args import ServerCredentials
 from dsp_vre._create.existing import read_project_on_server
@@ -80,8 +83,24 @@ CLASSES_INPUT = [
         labels=Labels(en="Page"),
         cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
         file_visibility=FileVisibility.LIMITED_VIEW,
+        part_of=classes.part_of(target=BIBLIO.cls("Book")),
     ),
     classes.image(data_model="biblio", name="Letter", labels=Labels(en="Letter"), visibility=Visibility.PRIVATE),
+    classes.image(
+        data_model="biblio",
+        name="Plate",
+        labels=Labels(en="Plate"),
+        part_of=classes.part_of(
+            target=BIBLIO.cls("Book"),
+            is_part_of=properties.is_part_of(data_model="biblio", name="isPlateOf", labels=Labels(en="Plate of")),
+            seqnum=properties.seqnum(
+                data_model="biblio",
+                name="plateNumber",
+                labels=Labels(en="Plate number"),
+                comments=Comments(en="The position of the plate in the book"),
+            ),
+        ),
+    ),
 ]
 PARTS = {
     "controlled_vocabularies": [
@@ -136,8 +155,15 @@ NOVEL = classes.plain(
     cardinalities=[cardinalities.one(BIBLIO.prop("title"))],
 )
 DATA_MODELS = [DataModelContext(data_model="biblio"), DataModelContext(data_model="persons")]
-CLASSES = [PERSONS.cls("Person"), BIBLIO.cls("Book"), BIBLIO.cls("Page"), BIBLIO.cls("Letter")]
-PROPERTIES = [BIBLIO.prop("title"), BIBLIO.prop("hasColour"), BIBLIO.prop("hasAuthor"), PERSONS.prop("name")]
+CLASSES = [PERSONS.cls("Person"), BIBLIO.cls("Book"), BIBLIO.cls("Page"), BIBLIO.cls("Letter"), BIBLIO.cls("Plate")]
+PROPERTIES = [
+    BIBLIO.prop("title"),
+    BIBLIO.prop("hasColour"),
+    BIBLIO.prop("hasAuthor"),
+    PERSONS.prop("name"),
+    BIBLIO.prop("isPlateOf"),
+    BIBLIO.prop("plateNumber"),
+]
 
 
 @pytest.fixture(scope="module")
@@ -177,7 +203,7 @@ def test_the_items_are_on_the_server(set_up_result: Success, session: Session) -
     existing = on_server.existing
     assert existing.data_models == {"biblio", "persons"}
     assert existing.plain_classes == {PERSONS.cls("Person"), BIBLIO.cls("Book")}
-    assert existing.classes_with_file == {BIBLIO.cls("Page"), BIBLIO.cls("Letter")}
+    assert existing.classes_with_file == {BIBLIO.cls("Page"), BIBLIO.cls("Letter"), BIBLIO.cls("Plate")}
     assert existing.properties >= set(PROPERTIES)
     assert existing.controlled_vocabularies == {"colours"}
     assert existing.node_names >= {"red", "blue"}
@@ -194,6 +220,21 @@ def test_a_private_class_with_a_file_hides_the_file(set_up_result: Success, sess
     letter = [x for x in doaps if x.get("forResourceClass", "").endswith("/biblio#Letter")]
     file_value = "http://www.knora.org/ontology/knora-base#hasStillImageFileValue"
     assert {x.get("forProperty") for x in letter} == {None, file_value}
+
+
+def _cardinalities(session: Session, cls: str) -> dict[str, int]:
+    """The cardinalities of a class of biblio on the server: the property, then the number."""
+    onto = quote_plus(f"{session.server}/ontology/{SHORTCODE}/biblio/v2")
+    graph = requests.get(f"{session.server}/v2/ontologies/allentities/{onto}", timeout=10).json()["@graph"]
+    supers = next(x for x in graph if x["@id"] == f"biblio:{cls}")["rdfs:subClassOf"]
+    return {x["owl:onProperty"]["@id"]: x["owl:cardinality"] for x in supers if "owl:cardinality" in x}
+
+
+def test_part_of_adds_the_cardinalities_of_its_properties(set_up_result: Success, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
+    page = _cardinalities(session, "Page")
+    assert (page["knora-api:isPartOf"], page["knora-api:seqnum"]) == (1, 1)
+    plate = _cardinalities(session, "Plate")
+    assert (plate["biblio:isPlateOf"], plate["biblio:plateNumber"]) == (1, 1)
 
 
 def test_add_to_project_adds_a_class_and_skips_the_items_that_exist(

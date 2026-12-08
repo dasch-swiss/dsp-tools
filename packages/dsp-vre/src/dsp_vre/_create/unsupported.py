@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dsp_vre.data_model.models.classes import ImageClass
 from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.models.complete_input import ProjectInput
@@ -48,8 +47,6 @@ def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
     if not isinstance(cls, PlainClass):
         if cls.file_visibility == FileVisibility.PRIVATE:
             features.append("the file visibility PRIVATE")
-    if isinstance(cls, ImageClass) and cls.part_of is not None:
-        features.append("part_of")
     return tuple(_problem(feature, cls.name) for feature in features)
 
 

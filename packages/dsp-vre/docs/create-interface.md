@@ -1118,7 +1118,6 @@ An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing 
 | `ProjectPermissionSettings.restricted_view`    | `PermissionSettingsContext` |
 | `Cardinality.visibility=PRIVATE`               | The name of the class       |
 | `file_visibility=FileVisibility.PRIVATE`       | The name of the class       |
-| `ImageClass.part_of`                           | The name of the class       |
 
 ## Example: Set Up a Project
 
@@ -1177,8 +1176,8 @@ result = set_up_project(
 )
 ```
 
-The example shows the target interface. Until `dsp-vre` writes `part_of` and `restricted_view`,
-the result is a `Failure` with two `NotSupportedYet` problems (see [Not Supported Yet](#not-supported-yet)).
+The example shows the target interface. Until `dsp-vre` writes `restricted_view`,
+the result is a `Failure` with a `NotSupportedYet` problem (see [Not Supported Yet](#not-supported-yet)).
 
 ## Example: Validate a Plain Class
 

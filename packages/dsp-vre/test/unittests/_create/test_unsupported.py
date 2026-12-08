@@ -80,8 +80,7 @@ def test_a_private_class_with_a_file_is_supported() -> None:
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()
 
 
-def test_part_of() -> None:
-    cls = classes.image(data_model="biblio", name="Page", labels=LABELS, part_of=BIBLIO.cls("Book"))
-    assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == (
-        _problem("part_of", BIBLIO.cls("Page")),
-    )
+def test_part_of_is_supported() -> None:
+    part_of = classes.part_of(target=BIBLIO.cls("Book"))
+    cls = classes.image(data_model="biblio", name="Page", labels=LABELS, part_of=part_of)
+    assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()

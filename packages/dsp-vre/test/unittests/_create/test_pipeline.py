@@ -279,3 +279,27 @@ def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None
     assert result == Success(skipped=(SkippedItem(context=MembershipContext(shortcode="0854", username="jdoe")),))
     assert server.create_users.call_args.args[1] == []
     assert ItemDone(step=ProgressStep.MEMBERSHIPS, done=1, total=1) in events
+
+
+def test_the_custom_properties_of_part_of_are_written_with_the_properties(server: Server) -> None:
+    position = properties.seqnum(data_model="biblio", name="position", labels=LABELS)
+    page = classes.image(
+        data_model="biblio",
+        name="Page",
+        labels=LABELS,
+        part_of=classes.part_of(target=BIBLIO.cls("Book"), seqnum=position),
+    )
+    events: list[ProgressEvent] = []
+    result = set_up_project(
+        SESSION,
+        project=PROJECT,
+        data_models=[BIBLIO_MODEL],
+        classes=[BOOK, page],
+        properties=[TITLE],
+        on_progress=events.append,
+    )
+    assert isinstance(result, Success), result
+    assert StepStarted(step=ProgressStep.PROPERTIES, total=2) in events
+    assert BIBLIO.prop("position") in [x.context for x in result.created]
+    parsed = server.create_all_properties.call_args.args[0]
+    assert [x.name for x in parsed] == [f"{BIBLIO_IRI}#title", f"{BIBLIO_IRI}#position"]

@@ -27,6 +27,8 @@ from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
+from dsp_vre.data_model.models.classes import ImageClass
+from dsp_vre.data_model.models.classes import PartOf
 from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.refs import ControlledVocabularyRef
@@ -356,3 +358,61 @@ def test_a_private_project_needs_no_file_value_overrules() -> None:
     photo = classes.image(data_model="biblio", name="Photo", labels=LABELS, visibility=Visibility.PRIVATE)
     settings = project_permissions.settings(visibility=Visibility.PRIVATE)
     assert to_parsed.permissions(settings, [photo], [], IRIS).private_file_values == {}
+
+
+POSITION = properties.seqnum(
+    data_model="biblio",
+    name="position",
+    labels=LABELS,
+    external_mappings=[ExternalIri(iri="http://schema.org/position")],
+)
+IS_PART_OF_BOOK = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=LABELS)
+
+
+def _page(part_of: PartOf) -> ImageClass:
+    return classes.image(
+        data_model="biblio",
+        name="Page",
+        labels=LABELS,
+        cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
+        part_of=part_of,
+    )
+
+
+class TestPartOf:
+    def test_without_custom_properties_the_class_uses_the_ones_of_knora_api(self) -> None:
+        page = _page(classes.part_of(target=BIBLIO.cls("Book")))
+        assert to_parsed.class_cardinalities(page, IRIS).cards == [
+            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#title", cardinality=Cardinality.C_0_1, gui_order=0),
+            ParsedPropertyCardinality(propname=f"{KNORA}isPartOf", cardinality=Cardinality.C_1, gui_order=1),
+            ParsedPropertyCardinality(propname=f"{KNORA}seqnum", cardinality=Cardinality.C_1, gui_order=2),
+        ]
+        assert to_parsed.part_of_properties([page], IRIS) == []
+
+    def test_custom_properties_give_their_cardinalities(self) -> None:
+        page = _page(classes.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
+        assert to_parsed.class_cardinalities(page, IRIS).cards[1:] == [
+            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#isPartOfBook", cardinality=Cardinality.C_1, gui_order=1),
+            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#position", cardinality=Cardinality.C_1, gui_order=2),
+        ]
+
+    def test_the_custom_properties_are_sub_properties_of_knora_api(self) -> None:
+        page = _page(classes.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
+        result = to_parsed.part_of_properties([page], IRIS)
+        assert [(x.name, x.supers, str(x.object), x.gui_element, x.subject) for x in result] == [
+            (f"{BIBLIO_IRI}#isPartOfBook", [f"{KNORA}isPartOf"], f"{BIBLIO_IRI}#Book", GuiElement.SEARCHBOX, None),
+            (
+                f"{BIBLIO_IRI}#position",
+                [f"{KNORA}seqnum", "http://schema.org/position"],
+                str(KnoraObjectType.INT),
+                GuiElement.SPINBOX,
+                None,
+            ),
+        ]
+
+    def test_a_class_with_only_part_of_has_cardinalities(self) -> None:
+        page = classes.image(
+            data_model="biblio", name="Page", labels=LABELS, part_of=classes.part_of(target=BIBLIO.cls("Book"))
+        )
+        result = to_parsed.cardinalities_by_data_model([page], IRIS)
+        assert [c.class_iri for o in result for c in o.cardinalities] == [f"{BIBLIO_IRI}#Page"]

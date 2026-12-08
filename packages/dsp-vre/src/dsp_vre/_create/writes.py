@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from dsp_vre._create import to_parsed
 from dsp_vre._create.exceptions import UnableToCreateProjectError
 from dsp_vre._create.models.create_problems import UploadProblemType
+from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
 from dsp_vre._create.models.server_project_info import GroupNameToIriLookup
@@ -33,11 +34,14 @@ from dsp_vre._create.to_result import created_items
 from dsp_vre._create.to_result import listed
 from dsp_vre._create.to_result import rejection
 from dsp_vre._create.to_result import rejections
+from dsp_vre._part_of import custom_properties
 from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.data_model.models.classes import ResourceClass
+from dsp_vre.data_model.models.properties import IsPartOfProperty
 from dsp_vre.data_model.models.properties import Property
+from dsp_vre.data_model.models.properties import SeqnumProperty
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import DataModelContext
@@ -60,6 +64,10 @@ from dsp_vre.project.models.project import Project
 _USER_PROBLEMS = {UploadProblemType.USER_COULD_NOT_BE_CREATED, UploadProblemType.USER_EXISTS_WITH_DIFFERENT_CREDENTIALS}
 
 
+# the properties of the input and the custom properties of `part_of`
+type WrittenProperty = Property | IsPartOfProperty | SeqnumProperty
+
+
 @dataclass(frozen=True, kw_only=True)
 class WriteContext:
     """What each step of one run needs."""
@@ -72,7 +80,7 @@ class WriteContext:
     iris: ProjectIris
     send: Callable[[ProgressEvent], None]
 
-    def exists(self, item: ResourceClass | Property) -> bool:
+    def exists(self, item: ResourceClass | WrittenProperty) -> bool:
         existing = self.existing
         return item.name in existing.plain_classes | existing.classes_with_file | existing.properties
 
@@ -93,7 +101,7 @@ class DataModelOutcome:
     onto_lookup: ProjectIriLookup
     writable: frozenset[str]
 
-    def accepts(self, item: ResourceClass | Property) -> bool:
+    def accepts(self, item: ResourceClass | WrittenProperty) -> bool:
         return item.name.data_model in self.writable
 
 
@@ -263,13 +271,13 @@ def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult, Cr
 def properties(
     ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection, list_lookup: ListNameToIriLookup
 ) -> StepResult:
-    items = ctx.project_input.properties
+    items = _properties_of_the_run(ctx)
     tracker = ctx.tracker(ProgressStep.PROPERTIES, len(items))
     to_write = _new_items(items, ctx, models, tracker)
     problems = None
     if to_write:
         _, problems = create_all_properties(
-            [to_parsed.parsed_property(x, ctx.iris) for x in to_write],
+            _parsed_properties(ctx, to_write),
             models.onto_lookup,
             created_iris,
             list_lookup,
@@ -287,9 +295,23 @@ def properties(
     )
 
 
+def _properties_of_the_run(ctx: WriteContext) -> list[WrittenProperty]:
+    """The properties of the input, then the custom properties of `part_of`."""
+    return [*ctx.project_input.properties, *custom_properties(ctx.project_input.classes)]
+
+
+def _parsed_properties(ctx: WriteContext, to_write: Sequence[WrittenProperty]) -> list[ParsedProperty]:
+    names = {ctx.iris.name(x.name) for x in to_write}
+    own = [
+        to_parsed.parsed_property(x, ctx.iris) for x in to_write if not isinstance(x, IsPartOfProperty | SeqnumProperty)
+    ]
+    parts = [x for x in to_parsed.part_of_properties(ctx.project_input.classes, ctx.iris) if x.name in names]
+    return own + parts
+
+
 def cardinalities(ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection) -> StepResult:
     """One item for each class with cardinalities. A created class is the created item of its cardinalities."""
-    items = [x for x in ctx.project_input.classes if x.cardinalities]
+    items = [x for x in ctx.project_input.classes if to_parsed.has_cardinalities(x)]
     tracker = ctx.tracker(ProgressStep.CARDINALITIES, len(items))
     to_write = _new_items(items, ctx, models, tracker)
     if not to_write:
@@ -341,7 +363,7 @@ def overrules(ctx: WriteContext, models: DataModelOutcome, created_iris: Created
     return StepResult(skipped=skipped, failed=failed)
 
 
-def _new_items[T: ResourceClass | Property](
+def _new_items[T: ResourceClass | WrittenProperty](
     items: Sequence[T], ctx: WriteContext, models: DataModelOutcome, tracker: StepTracker
 ) -> list[T]:
     """
@@ -354,15 +376,15 @@ def _new_items[T: ResourceClass | Property](
     return to_write
 
 
-def _skipped(items: Sequence[ResourceClass | Property], ctx: WriteContext) -> tuple[SkippedItem, ...]:
+def _skipped(items: Sequence[ResourceClass | WrittenProperty], ctx: WriteContext) -> tuple[SkippedItem, ...]:
     return tuple(SkippedItem(context=x.name) for x in items if ctx.exists(x))
 
 
-def _written_items(ctx: WriteContext, models: DataModelOutcome) -> tuple[list[ResourceClass], list[Property]]:
+def _written_items(ctx: WriteContext, models: DataModelOutcome) -> tuple[list[ResourceClass], list[WrittenProperty]]:
     """The new items of the run, for their default permissions."""
     return (
         [x for x in ctx.project_input.classes if models.accepts(x) and not ctx.exists(x)],
-        [x for x in ctx.project_input.properties if models.accepts(x) and not ctx.exists(x)],
+        [x for x in _properties_of_the_run(ctx) if models.accepts(x) and not ctx.exists(x)],
     )
 
 

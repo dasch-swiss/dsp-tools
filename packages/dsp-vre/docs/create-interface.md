@@ -170,14 +170,19 @@ Each domain has its own operations, named by their intent:
 
 Each operation needs exactly one right (ADR principle 10).
 
-| Domain                  | Operation                                 | Right         |
-|-------------------------|-------------------------------------------|---------------|
-| Projects                | `create_project`                          | System admin  |
-| Projects                | `set_legal_settings`                      | Project admin |
-| Permissions             | `set_permission_settings`                 | Project admin |
-| Permissions             | `add_user`, `add_group`, `add_membership` | Project admin |
-| Data Model              | `add_data_model`                          | Project admin |
-| Controlled Vocabularies | `add_controlled_vocabulary`               | Project admin |
+| Domain                  | Operation                            | Right         |
+|-------------------------|--------------------------------------|---------------|
+| Projects                | `create_project`                     | System admin  |
+| Projects                | `set_up_project`, `add_to_project`   | System admin  |
+| Projects                | `set_legal_settings`                 | Project admin |
+| Permissions             | `set_permission_settings`            | Project admin |
+| Permissions             | `add_user`, `add_membership`         | System admin  |
+| Permissions             | `add_group`                          | Project admin |
+| Data Model              | `add_data_model`                     | Project admin |
+| Controlled Vocabularies | `add_controlled_vocabulary`          | Project admin |
+
+`set_up_project`, `add_to_project`, `add_user` and `add_membership` read all users of the server,
+to find the users that exist. DSP-API gives this list only to a system admin.
 
 Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
 
@@ -1096,16 +1101,14 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `add_user` has no shortcode, because a user exists without a project.
-   But the right "project admin" applies to one project. Which project gives the right?
-2. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
-3. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+1. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
+2. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
-4. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-5. The factories of the classes and of 3 properties have 9 or 10 parameters.
+3. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+4. The factories of the classes and of 3 properties have 9 or 10 parameters.
    `set_up_project` and `add_to_project` have 13.
    The ruff limit is 8, thus they need a `noqa`.
-6. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+5. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 

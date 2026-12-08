@@ -59,14 +59,23 @@ The checks have three steps:
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
 2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
-3. Each action checks the complete input. For this, it gets the existing data models of the project from the server.
-   This check also finds the references that do not resolve.
+3. Each action checks the complete input. For this, it gets the items of the project from the server.
+   This check finds the references that do not resolve and the other problems across items.
 
 `__post_init__` lists all fields with a wrong type in one `TypeError`. A `bool` is not an `int`.
 
 `validate()` of an object includes the problems of its texts, its own name, its external mappings and its restricted view.
 It does not check the references to other items, for example `project_super_classes` or the cardinalities.
 The check on the complete input reports a reference that does not resolve.
+
+`check_complete_input(project_input, existing=...)` in `complete_input.py` is the check on the complete input.
+`ProjectInput` holds the input of the action. `ExistingItems` holds the items of the project on the server.
+`dsp-vre` builds both dataclasses itself.
+A reference resolves to an item of the input or to an item in `ExistingItems`.
+The check also reports these problems across items:
+
+- Two items of one kind with the same name, for example two classes `biblio:Book`, as `DuplicateName`.
+- The rules across items in the sections of the domains.
 
 If there are problems, the action returns `Failure` with all problems and writes nothing.
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
@@ -530,6 +539,7 @@ class Group:
 
 `ProjectMembership` connects a user to the project.
 `validate()` reports a group that occurs more than once as `DuplicateName`.
+The check on the complete input reports a user or a group that does not resolve.
 It sets the project role of the user and the custom groups of the user.
 A user has one project role in a project.
 It is separate from `User`, because a user can exist before the project and be a member of many projects.
@@ -1071,9 +1081,9 @@ result = set_up_project(
 
 The example shows the three steps of the [Validation](#validation) for a `PlainClass`.
 
-Note: the check on the complete input of a project validates all its data models, classes and properties.
-For this check, `dsp-vre` first gets the existing data models of the project from the server.
-Thus, a reference to a data model that is already on the server also resolves.
+Note: the check on the complete input validates all items of the input together.
+For this check, `dsp-vre` first gets the items of the project from the server into `ExistingItems`.
+Thus, a reference to an item that is already on the server also resolves.
 
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
@@ -1116,22 +1126,6 @@ def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName)
     return tuple(ProblemDetails(detail=DuplicateCardinality(property_name=p), context=context) for p in duplicates)
 
 
-# The check of the complete input: each property of a cardinality resolves
-def _unknown_properties(
-    classes: tuple[ResourceClass, ...], properties: tuple[Property, ...], on_server: frozenset[PropertyName]
-) -> tuple[ProblemDetails, ...]:
-    known = {p.name for p in properties} | on_server
-    return tuple(
-        ProblemDetails(
-            detail=UnresolvedReference(target=c.property_name.to_string()),
-            context=cls.name,
-        )
-        for cls in classes
-        for c in cls.cardinalities
-        if c.property_name not in known
-    )
-
-
 # A wrong type raises when the object is built
 classes.plain(data_model="biblio", name=1, labels=Labels(en="Book"))
 # TypeError: ClassName has fields with a wrong type:
@@ -1141,7 +1135,9 @@ classes.plain(data_model="biblio", name=1, labels=Labels(en="Book"))
 book = classes.plain(
     data_model="biblio", name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),)
 )
-problems = book.validate() + _unknown_properties((book,), (title,), on_server=frozenset())
+# The check of the complete input: each property of a cardinality resolves
+project_input = ProjectInput(shortcode="0854", data_models=(data_model,), classes=(book,), properties=(title,))
+problems = book.validate() + check_complete_input(project_input, existing=ExistingItems())
 for problem in sort_problems(problems):
     print(problem.to_string())
 # biblio:Book: The labels have no language.

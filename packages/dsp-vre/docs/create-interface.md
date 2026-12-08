@@ -177,7 +177,8 @@ match connect(server="https://api.dasch.swiss", email="...", password="..."):
         ...
 ```
 
-One aggregate operation sets up a complete project in one call:
+Two aggregate operations write many items in one call.
+`set_up_project` sets up a new project:
 
 ```python
 result = set_up_project(
@@ -192,11 +193,25 @@ result = set_up_project(
     groups=(...),
     users=(...),
     memberships=(...),
-    fail_if_project_exists=False,  # True: a Failure if the project exists, write nothing
     dry_run=False,  # True: run all checks, write nothing
     on_progress=None,  # optional callback that gets a ProgressEvent
 )
 ```
+
+`add_to_project` adds items to a project that exists.
+It takes the shortcode instead of the project. All other parameters are the same and optional:
+
+```python
+result = add_to_project(session, shortcode="0854", classes=(...), properties=(...))
+```
+
+The two operations have these rules for an existing project:
+
+- `set_up_project` expects that the project does not exist.
+  If it exists, the result is a `Failure` with `AlreadyExists` on the project, and nothing is written.
+- `add_to_project` expects that the project exists.
+  If it does not exist, the result is a `Failure` with `NotFound` on the project, and nothing is written.
+- `dsp-vre` does not decide between the two. The caller selects the operation, for example after a `Failure`.
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
 The steps are a `ProgressStep` enum, in the order of the set-up: `VALIDATION`, `PROJECT`, `SETTINGS`, and so on.
@@ -221,8 +236,9 @@ The aggregate has these advantages:
 - The call has one progress stream and one result.
 
 An operation for one kind of item fails if the item exists.
-The aggregate skips the items that exist, as `dsp-tools create` does today.
-Its result reports the skipped items (ADR principle 7).
+`add_to_project` skips the items that exist, as `dsp-tools create` does today.
+`set_up_project` skips only the users that exist on the server, because a user exists without a project.
+The result reports the skipped items (ADR principle 7).
 
 Each operation returns a `Result`:
 
@@ -262,7 +278,7 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=PropertyNa
 A created class is one `CreatedItem` with `part=WholeItem()`, not one item for each of its cardinalities.
 The result lists the items in the order of the writes.
 
-An operation has no resume. A second run of `set_up_project()` skips the items that exist,
+An operation has no resume. `add_to_project()` with the same input skips the items that exist,
 thus it continues an interrupted run. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
 
@@ -1002,7 +1018,8 @@ The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 3. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
 4. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-5. The factories of the classes and of 3 properties have 9 or 10 parameters, and `set_up_project` has 14.
+5. The factories of the classes and of 3 properties have 9 or 10 parameters.
+   `set_up_project` and `add_to_project` have 13.
    The ruff limit is 8, thus they need a `noqa`.
 6. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 

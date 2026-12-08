@@ -9,7 +9,9 @@ It starts with the Python objects that the parsing gives.
 
 ## Decisions for This Sketch
 
-- `--exit-if-exists` becomes `fail_if_project_exists=True`. An existing project gives the exit code `3`, as today.
+- `dsp-tools` first calls `set_up_project()`. If the project exists, the result is a `Failure` with `AlreadyExists`.
+  With `--exit-if-exists`, `dsp-tools` stops with the exit code `3`, as today.
+  Without it, `dsp-tools` calls `add_to_project()` with the same input. `dsp-vre` does not make this decision.
 - `dsp-tools` prints the problems as one flat list, sorted by `sort_problems()`.
 - The sketch shows three cases: the happy path, invalid input, and a project that exists.
 
@@ -18,6 +20,7 @@ It starts with the Python objects that the parsing gives.
 1. `dsp-tools` parses the JSON project file into `dsp-vre` objects.
 2. `connect()` logs in. A `Failure` stops the command.
 3. `set_up_project()` validates the complete input. Then it writes the items to the server and reports the progress.
+   If the project exists, `dsp-tools` stops or calls `add_to_project()`.
 4. `dsp-tools` prints the result and returns the exit code.
 
 `set_up_project()` validates before the first write.
@@ -47,6 +50,7 @@ project = projects.project(shortcode="0854", shortname="daschland", longname="Da
 ## The Command
 
 `create()` in `dsp-tools` returns the exit code. The CLI gives it to `sys.exit()`.
+`parsed.parts` holds the parameters that both operations take, for example `classes` and `users`.
 
 ```python
 EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
@@ -63,21 +67,12 @@ def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -
             pass
 
     with _progress_bars() as on_progress:
-        result = set_up_project(
-            session,
-            project=parsed.project,
-            legal_settings=parsed.legal_settings,
-            permission_settings=parsed.permission_settings,
-            controlled_vocabularies=parsed.controlled_vocabularies,
-            data_models=parsed.data_models,
-            classes=parsed.classes,
-            properties=parsed.properties,
-            groups=parsed.groups,
-            users=parsed.users,
-            memberships=parsed.memberships,
-            fail_if_project_exists=exit_if_exists,
-            on_progress=on_progress,
-        )
+        result = set_up_project(session, project=parsed.project, on_progress=on_progress, **parsed.parts)
+    if not _project_exists(result) or exit_if_exists:
+        return _report(result)
+
+    with _progress_bars() as on_progress:
+        result = add_to_project(session, shortcode=parsed.project.shortcode, on_progress=on_progress, **parsed.parts)
     return _report(result)
 ```
 
@@ -133,7 +128,7 @@ A step with no items in the input sends no events.
 
 `set_up_project()` returns `Success`, `PartialSuccess` or `Failure`.
 `match` checks that `dsp-tools` handles each variant.
-A `Failure` with only `AlreadyExists` on the project comes from `fail_if_project_exists=True`:
+A `Failure` with only `AlreadyExists` on the project means that the project exists:
 
 ```python
 def _report(result: Success | PartialSuccess | Failure) -> int:
@@ -146,12 +141,20 @@ def _report(result: Success | PartialSuccess | Failure) -> int:
             _print_items(created, skipped)
             _print_problems("Some items were not created.", failed)
             return 1
-        case Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=ProjectContext()),) as problems):
+        case Failure(problems=problems) if _project_exists(result):
             _print_problems("The project exists. Nothing was written to the server.", problems)
             return EXIT_CODE_PROJECT_ALREADY_EXISTS
         case Failure(problems=problems):
             _print_problems("Nothing was written to the server.", problems)
             return 1
+
+
+def _project_exists(result: Result) -> bool:
+    match result:
+        case Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=ProjectContext()),)):
+            return True
+        case _:
+            return False
 
 
 def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
@@ -191,19 +194,18 @@ The project is set up.
 
 The exit code is `0`.
 
-A run after an interrupted run skips what exists.
+A run after an interrupted run finds the project. Thus, `dsp-tools` calls `add_to_project()`, which skips what exists.
 For example, the first run stopped after the cardinality of `title` on `Book`.
 The project, the data model, both properties, the class `Book` and its cardinality of `title` exist.
-The second run shows:
+The second run shows the validation of `set_up_project()`, then the steps of `add_to_project()`:
 
 ```text
 validation               100%|██████████| 1/1
-project                  100%|██████████| 1/1
+validation               100%|██████████| 1/1
 data models              100%|██████████| 1/1
 properties               100%|██████████| 2/2
 classes                  100%|██████████| 1/1
-Items created: 1. Items skipped because they exist on the server: 5.
-    - shortcode='0854'
+Items created: 1. Items skipped because they exist on the server: 4.
     - data_model='biblio'
     - biblio:title
     - biblio:note
@@ -244,3 +246,4 @@ The project exists. Nothing was written to the server.
 ```
 
 The exit code is `3`.
+Without `--exit-if-exists`, `dsp-tools` calls `add_to_project()`, as in the second run of Case 1.

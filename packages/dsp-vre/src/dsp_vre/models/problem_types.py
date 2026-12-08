@@ -82,6 +82,15 @@ class AlreadyExists:
 
 
 @dataclass(frozen=True, kw_only=True)
+class NotFound:
+    def to_string(self) -> str:
+        return "The item does not exist on the server."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class DuplicateName:
     name: str
 
@@ -253,6 +262,7 @@ type ProblemType = (
     | MissingRight
     | UnsupportedByServer
     | AlreadyExists
+    | NotFound
     | DuplicateName
     | UnresolvedReference
     | MissingLanguage

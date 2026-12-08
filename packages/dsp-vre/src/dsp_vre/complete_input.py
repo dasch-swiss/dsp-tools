@@ -18,6 +18,7 @@ from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
+from dsp_vre.models.problem_types import CircularInheritance
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
@@ -30,6 +31,7 @@ from dsp_vre.permissions.models.visibility import Visibility
 if TYPE_CHECKING:
     from collections.abc import Container
     from collections.abc import Iterable
+    from collections.abc import Mapping
 
     from dsp_vre.data_model.models.classes import ResourceClass
     from dsp_vre.data_model.models.properties import Property
@@ -55,6 +57,8 @@ def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems
         *(_membership_reference_problems(m, project_input.shortcode, known) for m in project_input.memberships),
         _duplicate_item_problems(project_input),
         _duplicate_node_problems(project_input, existing),
+        _circular_inheritance_problems({c.name: c.project_super_classes for c in project_input.classes}),
+        _circular_inheritance_problems({p.name: p.project_super_properties for p in project_input.properties}),
     )
     return tuple(problem for problems in checks for problem in problems)
 
@@ -203,3 +207,27 @@ def _unresolved_names(
         for ref in refs
         if ref not in known
     )
+
+
+def _circular_inheritance_problems[N: (ClassName, PropertyName)](
+    supers: Mapping[N, tuple[N, ...]],
+) -> tuple[ProblemDetails, ...]:
+    """One problem for each inheritance of the input that is part of a cycle. Items on the server have no cycle."""
+    return tuple(
+        ProblemDetails(detail=CircularInheritance(super_name=super_name), context=item)
+        for item, item_supers in supers.items()
+        for super_name in item_supers
+        if item in _ancestors(super_name, supers)
+    )
+
+
+def _ancestors[N: (ClassName, PropertyName)](start: N, supers: Mapping[N, tuple[N, ...]]) -> set[N]:
+    """`start` and all items that it inherits from in the input, directly or not."""
+    found: set[N] = set()
+    to_visit = [start]
+    while to_visit:
+        current = to_visit.pop()
+        if current not in found:
+            found.add(current)
+            to_visit.extend(supers.get(current, ()))
+    return found

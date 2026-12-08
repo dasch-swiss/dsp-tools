@@ -36,14 +36,15 @@ class ProgressStep(Enum):
 
     VALIDATION = auto()
     PROJECT = auto()
-    SETTINGS = auto()
     CONTROLLED_VOCABULARIES = auto()
     GROUPS = auto()
     USERS = auto()
     MEMBERSHIPS = auto()
     DATA_MODELS = auto()
-    PROPERTIES = auto()
     CLASSES = auto()
+    PROPERTIES = auto()
+    CARDINALITIES = auto()
+    PERMISSIONS = auto()
 
 
 @dataclass(frozen=True, kw_only=True)

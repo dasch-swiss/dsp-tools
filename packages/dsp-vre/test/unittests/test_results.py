@@ -49,3 +49,19 @@ def test_add_to_project_takes_the_shortcode_instead_of_the_project() -> None:
     set_up_parameters = set(inspect.signature(set_up_project).parameters)
     add_parameters = set(inspect.signature(add_to_project).parameters)
     assert add_parameters == set_up_parameters - {"project"} | {"shortcode"}
+
+
+def test_the_steps_are_in_the_order_of_the_writes() -> None:
+    assert [step.name for step in ProgressStep] == [
+        "VALIDATION",
+        "PROJECT",
+        "CONTROLLED_VOCABULARIES",
+        "GROUPS",
+        "USERS",
+        "MEMBERSHIPS",
+        "DATA_MODELS",
+        "CLASSES",
+        "PROPERTIES",
+        "CARDINALITIES",
+        "PERMISSIONS",
+    ]

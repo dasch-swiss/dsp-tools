@@ -75,6 +75,7 @@ A reference resolves to an item of the input or to an item in `ExistingItems`.
 The check also reports these problems across items:
 
 - Two items of one kind with the same name, for example two classes `biblio:Book`, as `DuplicateName`.
+- A class or a property that inherits from itself, directly or not, as `CircularInheritance`.
 - The rules across items in the sections of the domains.
 
 If there are problems, the action returns `Failure` with all problems and writes nothing.
@@ -214,7 +215,10 @@ The two operations have these rules for an existing project:
 - `dsp-vre` does not decide between the two. The caller selects the operation, for example after a `Failure`.
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
-The steps are a `ProgressStep` enum, in the order of the set-up: `VALIDATION`, `PROJECT`, `SETTINGS`, and so on.
+The steps are a `ProgressStep` enum, in the order of the writes:
+`VALIDATION`, `PROJECT`, `CONTROLLED_VOCABULARIES`, `GROUPS`, `USERS`, `MEMBERSHIPS`,
+`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` (one item for each class) and `PERMISSIONS` (one item).
+`PROJECT` includes the legal settings.
 `VALIDATION` has one item: the complete input. An item that exists counts as done.
 A step with no items in the input sends no events.
 

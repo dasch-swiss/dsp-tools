@@ -19,6 +19,9 @@ from dsp_vre.models.contexts import GroupContext
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import UserContext
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.names import PropertyName
+from dsp_vre.models.problem_types import CircularInheritance
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
@@ -338,3 +341,45 @@ def test_membership_references_do_not_resolve() -> None:
     result = check_complete_input(project_input, existing=ExistingItems())
     context = MembershipContext(shortcode="0854", username="jdoe")
     assert result == (_unresolved("jdoe", context), _unresolved("editors", context))
+
+
+def _circular(item: ClassName | PropertyName, super_name: ClassName | PropertyName) -> ProblemDetails:
+    return ProblemDetails(detail=CircularInheritance(super_name=super_name), context=item)
+
+
+def test_circular_inheritance_of_classes() -> None:
+    a = classes.plain(data_model="biblio", name="A", labels=LABELS, project_super_classes=[BIBLIO.cls("B")])
+    b = classes.plain(data_model="biblio", name="B", labels=LABELS, project_super_classes=[BIBLIO.cls("A")])
+    c = classes.plain(data_model="biblio", name="C", labels=LABELS, project_super_classes=[BIBLIO.cls("A")])
+    project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(a, b, c))
+    assert check_complete_input(project_input, existing=ExistingItems()) == (
+        _circular(a.name, b.name),
+        _circular(b.name, a.name),
+    )
+
+
+def test_a_class_that_inherits_from_itself() -> None:
+    a = classes.plain(data_model="biblio", name="A", labels=LABELS, project_super_classes=[BIBLIO.cls("A")])
+    project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(a,))
+    assert check_complete_input(project_input, existing=ExistingItems()) == (_circular(a.name, a.name),)
+
+
+def test_circular_inheritance_of_properties() -> None:
+    p = properties.text_one_line(
+        data_model="biblio", name="p", labels=LABELS, project_super_properties=[BIBLIO.prop("q")]
+    )
+    q = properties.text_one_line(
+        data_model="biblio", name="q", labels=LABELS, project_super_properties=[BIBLIO.prop("p")]
+    )
+    project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), properties=(p, q))
+    assert check_complete_input(project_input, existing=ExistingItems()) == (
+        _circular(p.name, q.name),
+        _circular(q.name, p.name),
+    )
+
+
+def test_inheritance_from_a_class_on_the_server_is_not_circular() -> None:
+    a = classes.plain(data_model="biblio", name="A", labels=LABELS, project_super_classes=[BIBLIO.cls("Base")])
+    existing = ExistingItems(data_models=frozenset({"biblio"}), plain_classes=frozenset({BIBLIO.cls("Base")}))
+    project_input = ProjectInput(shortcode="0854", classes=(a,))
+    assert check_complete_input(project_input, existing=existing) == ()

@@ -6,10 +6,14 @@ from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
+from dsp_vre.data_model.models.classes import ImageClass
+from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
+from dsp_vre.models.problem_types import LinkTargetWithoutFile
+from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ControlledVocabularyRef
@@ -143,4 +147,62 @@ def test_property_references_do_not_resolve() -> None:
         _unresolved("biblio:title", link_context),
         _unresolved("biblio", genre_context),
         _unresolved("genres", genre_context),
+    )
+
+
+def _page_part_of_photo() -> ImageClass:
+    return classes.image(data_model="biblio", name="Page", labels=LABELS, part_of=BIBLIO.cls("Photo"))
+
+
+def _link_to_book() -> LinkToClassWithFileProperty:
+    return properties.link_to_class_with_file(
+        data_model="biblio", name="hasScan", labels=LABELS, target_restriction=BIBLIO.cls("Book")
+    )
+
+
+def test_part_of_target_with_file_in_the_input() -> None:
+    photo = classes.image(data_model="biblio", name="Photo", labels=LABELS)
+    project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(photo, _page_part_of_photo()))
+    result = check_complete_input(project_input, existing=ExistingItems())
+    assert result == (ProblemDetails(detail=PartOfTargetNotPlain(target="biblio:Photo"), context=BIBLIO.cls("Page")),)
+
+
+def test_part_of_target_with_file_on_the_server() -> None:
+    existing = ExistingItems(data_models=frozenset({"biblio"}), classes_with_file=frozenset({BIBLIO.cls("Photo")}))
+    result = check_complete_input(ProjectInput(shortcode="0854", classes=(_page_part_of_photo(),)), existing=existing)
+    assert result == (ProblemDetails(detail=PartOfTargetNotPlain(target="biblio:Photo"), context=BIBLIO.cls("Page")),)
+
+
+def test_link_target_without_file_in_the_input() -> None:
+    project_input = ProjectInput(
+        shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK,), properties=(_link_to_book(),)
+    )
+    result = check_complete_input(project_input, existing=ExistingItems())
+    assert result == (
+        ProblemDetails(detail=LinkTargetWithoutFile(target="biblio:Book"), context=BIBLIO.prop("hasScan")),
+    )
+
+
+def test_link_target_without_file_on_the_server() -> None:
+    existing = ExistingItems(data_models=frozenset({"biblio"}), plain_classes=frozenset({BIBLIO.cls("Book")}))
+    result = check_complete_input(ProjectInput(shortcode="0854", properties=(_link_to_book(),)), existing=existing)
+    assert result == (
+        ProblemDetails(detail=LinkTargetWithoutFile(target="biblio:Book"), context=BIBLIO.prop("hasScan")),
+    )
+
+
+def test_link_target_with_file_is_valid() -> None:
+    existing = ExistingItems(data_models=frozenset({"biblio"}), classes_with_file=frozenset({BIBLIO.cls("Book")}))
+    result = check_complete_input(ProjectInput(shortcode="0854", properties=(_link_to_book(),)), existing=existing)
+    assert result == ()
+
+
+def test_unresolved_kind_targets_give_only_unresolved_reference() -> None:
+    project_input = ProjectInput(
+        shortcode="0854", data_models=(DATA_MODEL,), classes=(_page_part_of_photo(),), properties=(_link_to_book(),)
+    )
+    result = check_complete_input(project_input, existing=ExistingItems())
+    assert result == (
+        _unresolved("biblio:Photo", BIBLIO.cls("Page")),
+        _unresolved("biblio:Book", BIBLIO.prop("hasScan")),
     )

@@ -682,6 +682,12 @@ Give it in `part_of` only, not in `properties`.
 Two parts can share one custom property: give the same object to both.
 `knora-api:isPartOf` accepts any resource as the target on the server. Only a custom `is_part_of` restricts it.
 
+Note: the custom properties are required for parity with `dsp-tools`.
+Its JSON project file allows the properties of `knora-api` and project sub-properties of `isPartOf` and `seqnum`.
+A property of `knora-api` cannot have labels, comments or external mappings of the project.
+`dsp-vre` allows comments and mappings on each item of the data model.
+Thus, a custom sub-property is the only way to give them to `isPartOf` and `seqnum`.
+
 `dsp-vre` adds the cardinalities of the two properties to the class.
 The cardinality is always `ONE`: a part is in exactly one compound object, at exactly one position.
 Thus, no class names a custom property of `part_of` in its `cardinalities`.

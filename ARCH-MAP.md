@@ -675,7 +675,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   package files, docs and tests.
 - **Key entities**: `connect()`, `Session`, `set_up_project()`, `add_to_project()`, `check_complete_input()`,
   `ProjectInput`, `ExistingItems`, `Result` (`Success`, `PartialSuccess`, `Failure`), `ProblemDetails`,
-  `ProgressStep`, `ProgressEvent`, `PartOf` (`custom_properties()` in `_part_of.py`); in `_create/`: `run()` (`pipeline.py`), `WriteContext` (`writes.py`),
+  `ProgressStep`, `ProgressEvent`, `PartOf` (`custom_properties()` in `_part_of.py`); in `_create/`:
+  `run()` (`pipeline.py`), `WriteContext` (`writes.py`),
   `ProjectIris` (`to_parsed.py`), `unsupported_problems()`, `read_project_on_server()` (`existing.py`),
   `to_result()`, `StepTracker`; `NullHandler` on the logger `dsp_vre`
 - **Public interface**: `session.connect()`, `set_up.set_up_project()`, `set_up.add_to_project()`,
@@ -717,7 +718,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Durable state**: writes only to the DSP server, through `_create/writes.py`: project, legal settings,
   controlled vocabularies, groups, users, memberships, data models, classes, properties, cardinalities, DOAPs.
   One write function for each step, in the order of `ProgressStep`.
-- **Fingerprint**: `7b0fd5892c4e`
+- **Fingerprint**: `c4e4156ce1da`
 
 ## Cross-cutting concerns
 

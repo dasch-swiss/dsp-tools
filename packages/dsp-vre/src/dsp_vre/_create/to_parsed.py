@@ -296,14 +296,14 @@ def _part_of_cardinalities(cls: ResourceClass, iris: ProjectIris) -> list[tuple[
 def part_of_properties(classes: Sequence[ResourceClass], iris: ProjectIris) -> list[ParsedProperty]:
     """The custom properties of `part_of`. The object of a custom `is_part_of` is its target."""
     targets = is_part_of_targets(classes)
-    return [_parsed_part_property(x, targets.get(x, ()), iris) for x in custom_properties(classes)]
+    return [_parsed_part_property(x, targets, iris) for x in custom_properties(classes)]
 
 
 def _parsed_part_property(
-    prop: IsPartOfProperty | SeqnumProperty, targets: tuple[ClassName, ...], iris: ProjectIris
+    prop: IsPartOfProperty | SeqnumProperty, targets: dict[IsPartOfProperty, tuple[ClassName, ...]], iris: ProjectIris
 ) -> ParsedProperty:
     if isinstance(prop, IsPartOfProperty):
-        knora_super, object_type, gui_element = "isPartOf", iris.name(targets[0]), GuiElement.SEARCHBOX
+        knora_super, object_type, gui_element = "isPartOf", iris.name(targets[prop][0]), GuiElement.SEARCHBOX
     else:
         knora_super, object_type, gui_element = "seqnum", KnoraObjectType.INT, GuiElement.SPINBOX
     return ParsedProperty(

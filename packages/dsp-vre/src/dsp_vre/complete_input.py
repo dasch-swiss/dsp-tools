@@ -15,6 +15,8 @@ from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
+from dsp_vre.models.problem_types import LinkTargetWithoutFile
+from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
 
@@ -34,9 +36,13 @@ if TYPE_CHECKING:
 def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
     """All problems across the items of the input. `existing` holds the items of the project on the server."""
     known = _known_items(project_input, existing)
-    class_problems = [_class_reference_problems(cls, known) for cls in project_input.classes]
-    property_problems = [_property_reference_problems(prop, known) for prop in project_input.properties]
-    return tuple(problem for problems in (*class_problems, *property_problems) for problem in problems)
+    checks = (
+        *(_class_reference_problems(cls, known) for cls in project_input.classes),
+        *(_part_of_problems(cls, known) for cls in project_input.classes),
+        *(_property_reference_problems(prop, known) for prop in project_input.properties),
+        *(_link_target_problems(prop, known) for prop in project_input.properties),
+    )
+    return tuple(problem for problems in checks for problem in problems)
 
 
 def _known_items(project_input: ProjectInput, existing: ExistingItems) -> ExistingItems:
@@ -80,6 +86,22 @@ def _property_reference_problems(prop: Property, known: ExistingItems) -> tuple[
         + _unresolved_names(class_refs, known_classes, context)
         + _unresolved_names(prop.project_super_properties, known.properties, context)
         + _unresolved_strings(_vocabulary_refs(prop), known.controlled_vocabularies, context)
+    )
+
+
+def _part_of_problems(cls: ResourceClass, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+    """The target of `part_of` is a known class with a file. A target that does not resolve is not a problem here."""
+    if not isinstance(cls, ImageClass) or cls.part_of not in known.classes_with_file:
+        return ()
+    return (ProblemDetails(detail=PartOfTargetNotPlain(target=cls.part_of.to_string()), context=cls.name),)
+
+
+def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+    """The target is a known class without a file. A target that does not resolve is not a problem here."""
+    if not isinstance(prop, LinkToClassWithFileProperty) or prop.target_restriction not in known.plain_classes:
+        return ()
+    return (
+        ProblemDetails(detail=LinkTargetWithoutFile(target=prop.target_restriction.to_string()), context=prop.name),
     )
 
 

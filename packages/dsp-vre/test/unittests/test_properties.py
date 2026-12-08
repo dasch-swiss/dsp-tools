@@ -147,3 +147,45 @@ def test_link_target_restriction_defaults_to_any_resource(
 def test_controlled_vocabulary_wrong_type_raises() -> None:
     with pytest.raises(TypeError, match="controlled_vocabulary expects"):
         models.ControlledVocabularyProperty(name=NAME, labels=Labels(en="Genre"), controlled_vocabulary="genres")  # type: ignore[arg-type]
+
+
+# the two properties of `PartOf`: they have no subject class and no project super properties
+PART_FACTORIES: list[tuple[Callable[..., Any], type]] = [
+    (properties.is_part_of, models.IsPartOfProperty),
+    (properties.seqnum, models.SeqnumProperty),
+]
+
+
+@pytest.mark.parametrize(("factory", "dataclass"), PART_FACTORIES)
+def test_part_property_factory_builds_name(factory: Callable[..., Any], dataclass: type) -> None:
+    result = factory(
+        data_model="biblio",
+        name="hasAuthor",
+        labels=Labels(en="Author"),
+        comments=Comments(en="The author."),
+        external_mappings=[CRM_AUTHOR],
+        visibility=Visibility.PRIVATE,
+    )
+    assert result == dataclass(
+        name=NAME,
+        labels=Labels(en="Author"),
+        comments=Comments(en="The author."),
+        external_mappings=(CRM_AUTHOR,),
+        visibility=Visibility.PRIVATE,
+    )
+    assert result.as_context() == NAME
+    assert result.validate() == ()
+
+
+@pytest.mark.parametrize("dataclass", [dataclass for _, dataclass in PART_FACTORIES])
+def test_part_property_problems_get_the_name_as_context(dataclass: type) -> None:
+    result = dataclass(name=PropertyName(data_model="biblio", name="1position"), labels=Labels())
+    context = PropertyName(data_model="biblio", name="1position")
+    assert [type(p.detail) for p in result.validate()] == [InvalidFormat, MissingLanguage]
+    assert {p.context for p in result.validate()} == {context}
+
+
+@pytest.mark.parametrize("dataclass", [dataclass for _, dataclass in PART_FACTORIES])
+def test_part_property_wrong_type_raises(dataclass: type) -> None:
+    with pytest.raises(TypeError, match="labels expects"):
+        dataclass(name=NAME, labels="Author")

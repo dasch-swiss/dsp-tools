@@ -25,6 +25,7 @@ from dsp_vre.models.problem_types import CircularInheritance
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
+from dsp_vre.models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
@@ -72,7 +73,7 @@ def test_valid_input_has_no_problems() -> None:
         labels=LABELS,
         project_super_classes=(BIBLIO.cls("Book"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
-        part_of=BIBLIO.cls("Book"),
+        part_of=classes.part_of(target=BIBLIO.cls("Book")),
     )
     project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, page), properties=(TITLE,))
     assert check_complete_input(project_input, existing=ExistingItems()) == ()
@@ -85,7 +86,7 @@ def test_class_references_resolve_on_the_server() -> None:
         labels=LABELS,
         project_super_classes=(BIBLIO.cls("Book"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
-        part_of=BIBLIO.cls("Book"),
+        part_of=classes.part_of(target=BIBLIO.cls("Book")),
     )
     existing = ExistingItems(
         data_models=frozenset({"biblio"}),
@@ -102,7 +103,7 @@ def test_class_references_do_not_resolve() -> None:
         labels=LABELS,
         project_super_classes=(BIBLIO.cls("Document"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
-        part_of=BIBLIO.cls("Book"),
+        part_of=classes.part_of(target=BIBLIO.cls("Book")),
     )
     result = check_complete_input(ProjectInput(shortcode="0854", classes=(page,)), existing=ExistingItems())
     context = BIBLIO.cls("Page")
@@ -173,7 +174,9 @@ def test_property_references_do_not_resolve() -> None:
 
 
 def _page_part_of_photo() -> ImageClass:
-    return classes.image(data_model="biblio", name="Page", labels=LABELS, part_of=BIBLIO.cls("Photo"))
+    return classes.image(
+        data_model="biblio", name="Page", labels=LABELS, part_of=classes.part_of(target=BIBLIO.cls("Photo"))
+    )
 
 
 def _link_to_book() -> LinkToClassWithFileProperty:
@@ -383,3 +386,61 @@ def test_inheritance_from_a_class_on_the_server_is_not_circular() -> None:
     existing = ExistingItems(data_models=frozenset({"biblio"}), plain_classes=frozenset({BIBLIO.cls("Base")}))
     project_input = ProjectInput(shortcode="0854", classes=(a,))
     assert check_complete_input(project_input, existing=existing) == ()
+
+
+POSITION = properties.seqnum(data_model="biblio", name="position", labels=LABELS)
+IS_PART_OF_BOOK = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=LABELS)
+
+
+def _page(name: str = "Page", **part_of_fields: object) -> ImageClass:
+    part_of = classes.part_of(target=BIBLIO.cls("Book"), **part_of_fields)  # type: ignore[arg-type]
+    return classes.image(data_model="biblio", name=name, labels=LABELS, part_of=part_of)
+
+
+class TestPartOfProperties:
+    def test_two_parts_can_share_the_same_part_properties(self) -> None:
+        pages = (
+            _page("Page", is_part_of=IS_PART_OF_BOOK, seqnum=POSITION),
+            _page("Plate", is_part_of=IS_PART_OF_BOOK, seqnum=POSITION),
+        )
+        project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, *pages))
+        assert check_complete_input(project_input, existing=ExistingItems()) == ()
+
+    def test_a_part_property_with_the_name_of_an_input_property_is_a_duplicate(self) -> None:
+        title = properties.seqnum(data_model="biblio", name="title", labels=LABELS)
+        project_input = ProjectInput(
+            shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=title)), properties=(TITLE,)
+        )
+        result = check_complete_input(project_input, existing=ExistingItems())
+        assert result == (ProblemDetails(detail=DuplicateName(name="biblio:title"), context=BIBLIO.prop("title")),)
+
+    def test_two_definitions_with_one_name_are_a_duplicate(self) -> None:
+        other = properties.seqnum(data_model="biblio", name="position", labels=Labels(en="Other"))
+        pages = (_page("Page", seqnum=POSITION), _page("Plate", seqnum=other))
+        project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, *pages))
+        result = check_complete_input(project_input, existing=ExistingItems())
+        assert result == (
+            ProblemDetails(detail=DuplicateName(name="biblio:position"), context=BIBLIO.prop("position")),
+        )
+
+    def test_the_data_model_of_a_part_property_must_resolve(self) -> None:
+        position = properties.seqnum(data_model="atlas", name="position", labels=LABELS)
+        project_input = ProjectInput(
+            shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=position))
+        )
+        result = check_complete_input(project_input, existing=ExistingItems())
+        assert result == (_unresolved("atlas", names("atlas").prop("position")),)
+
+    def test_a_class_may_not_name_a_part_property_in_its_cardinalities(self) -> None:
+        letter = classes.plain(
+            data_model="biblio", name="Letter", labels=LABELS, cardinalities=(cardinalities.zero_or_one(POSITION.name),)
+        )
+        project_input = ProjectInput(
+            shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=POSITION), letter)
+        )
+        result = check_complete_input(project_input, existing=ExistingItems())
+        assert result == (
+            ProblemDetails(
+                detail=PartOfPropertyInCardinalities(property="biblio:position"), context=BIBLIO.cls("Letter")
+            ),
+        )

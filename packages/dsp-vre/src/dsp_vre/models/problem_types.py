@@ -261,6 +261,20 @@ class LimitedViewNotAllowed:
 
 
 @dataclass(frozen=True, kw_only=True)
+class PartOfPropertyInCardinalities:
+    property: str
+
+    def to_string(self) -> str:
+        return (
+            f"The property '{self.property}' is a property of part_of. "
+            "part_of adds its cardinality, which is always ONE, so no class names it in its cardinalities."
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class PartOfTargetNotPlain:
     target: str
 
@@ -306,5 +320,6 @@ type ProblemType = (
     | DuplicateCardinality
     | LimitedViewNotAllowed
     | PartOfTargetNotPlain
+    | PartOfPropertyInCardinalities
     | LinkTargetWithoutFile
 )

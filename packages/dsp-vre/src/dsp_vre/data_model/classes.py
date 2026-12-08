@@ -9,6 +9,7 @@ from dsp_vre.data_model.models.classes import AudioClass
 from dsp_vre.data_model.models.classes import CompressedArchiveClass
 from dsp_vre.data_model.models.classes import DocumentClass
 from dsp_vre.data_model.models.classes import ImageClass
+from dsp_vre.data_model.models.classes import PartOf
 from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.classes import TextClass
 from dsp_vre.data_model.models.classes import VideoClass
@@ -19,6 +20,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.data_model.models.cardinality import Cardinality
+    from dsp_vre.data_model.models.properties import IsPartOfProperty
+    from dsp_vre.data_model.models.properties import SeqnumProperty
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
     from dsp_vre.models.texts import Labels
@@ -111,7 +114,7 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
-    part_of: ClassName | None = None,
+    part_of: PartOf | None = None,
 ) -> ImageClass:
     """Build a class with the super-class `StillImageRepresentation`."""
     return ImageClass(
@@ -198,3 +201,13 @@ def video(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
         visibility=visibility,
         file_visibility=file_visibility,
     )
+
+
+def part_of(
+    *,
+    target: ClassName,
+    is_part_of: IsPartOfProperty | None = None,
+    seqnum: SeqnumProperty | None = None,
+) -> PartOf:
+    """Build the `part_of` of an image class. Without custom properties, it uses the ones of `knora-api`."""
+    return PartOf(target=target, is_part_of=is_part_of, seqnum=seqnum)

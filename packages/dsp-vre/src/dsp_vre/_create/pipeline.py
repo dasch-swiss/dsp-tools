@@ -55,6 +55,7 @@ def _write(
         project_iri=project_iri,
         project_input=run_input.project_input,
         existing=on_server.existing,
+        member_usernames=on_server.member_usernames,
         iris=ProjectIris(server=session.server, shortcode=shortcode),
         send=send,
     )

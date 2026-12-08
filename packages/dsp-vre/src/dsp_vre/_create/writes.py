@@ -69,6 +69,7 @@ class WriteContext:
     project_iri: str
     project_input: ProjectInput
     existing: ExistingItems
+    member_usernames: frozenset[str]
     iris: ProjectIris
     send: Callable[[ProgressEvent], None]
 
@@ -162,41 +163,44 @@ def groups(ctx: WriteContext) -> tuple[StepResult, GroupNameToIriLookup]:
 
 
 def users_and_memberships(ctx: WriteContext, group_lookup: GroupNameToIriLookup) -> StepResult:
+    """A membership of a user that is a member of the project is skipped."""
     users = ctx.project_input.users
     memberships = ctx.project_input.memberships
+    to_write = [x for x in memberships if x.username not in ctx.member_usernames]
     membership_tracker = StepTracker(send=ctx.send, step=ProgressStep.MEMBERSHIPS, total=len(memberships))
     user_tracker = StepTracker(send=ctx.send, step=ProgressStep.USERS, total=len(users), then=membership_tracker)
     user_tracker.start()
     lookup, collected = create_users(
         to_parsed.users(users),
-        to_parsed.memberships(memberships),
+        to_parsed.memberships(to_write),
         group_lookup,
         ctx.session.authentication,
         ctx.project_iri,
         user_tracker.item_done,
         membership_tracker.item_done,
     )
+    for _ in range(len(memberships) - len(to_write)):
+        membership_tracker.item_done()
     problems = listed(collected)
+    new = [x for x in users if x.username not in ctx.existing.usernames]
     user_problems = [x for x in problems if x.problem in _USER_PROBLEMS]
     membership_problems = [x for x in problems if x.problem not in _USER_PROBLEMS]
     failed_memberships = {x.problematic_object for x in membership_problems}
-    membership_contexts = {
-        x.username: MembershipContext(shortcode=ctx.project_input.shortcode, username=x.username) for x in memberships
-    }
-    new = [x for x in users if x.username not in ctx.existing.usernames]
+    contexts = {x.username: _membership_context(ctx, x.username) for x in memberships}
     return StepResult(
         created=created_items((x.as_context(), lookup.get_iri(x.username)) for x in new)
         + created_items(
-            (context, lookup.get_iri(name))
-            for name, context in membership_contexts.items()
-            if name not in failed_memberships
+            (contexts[x.username], lookup.get_iri(x.username)) for x in to_write if x.username not in failed_memberships
         ),
-        skipped=tuple(
-            SkippedItem(context=x.as_context()) for x in users if x not in new and lookup.get_iri(x.username)
-        ),
+        skipped=tuple(SkippedItem(context=x.as_context()) for x in users if x not in new and lookup.get_iri(x.username))
+        + tuple(SkippedItem(context=contexts[x.username]) for x in memberships if x not in to_write),
         failed=rejections(user_problems, {x.username: x.as_context() for x in users})
-        + rejections(membership_problems, membership_contexts),
+        + rejections(membership_problems, contexts),
     )
+
+
+def _membership_context(ctx: WriteContext, username: str) -> MembershipContext:
+    return MembershipContext(shortcode=ctx.project_input.shortcode, username=username)
 
 
 def data_models(ctx: WriteContext) -> DataModelOutcome:

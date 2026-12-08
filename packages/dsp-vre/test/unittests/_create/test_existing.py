@@ -101,7 +101,10 @@ def test_read_a_project_that_does_not_exist(mock_project: Mock, mock_users: Mock
 def test_read_a_project_that_exists(
     mock_project: Mock, mock_users: Mock, mock_ontologies: Mock, mock_lists: Mock, mock_groups: Mock
 ) -> None:
-    mock_users.return_value.get_all_users.return_value = [{"username": "jdoe"}]
+    mock_users.return_value.get_all_users.return_value = [
+        {"username": "jdoe", "projects": []},
+        {"username": "member", "projects": [{"id": PROJECT_IRI}]},
+    ]
     mock_project.return_value.get_project_iri.return_value = PROJECT_IRI
     mock_ontologies.return_value.get_ontologies.side_effect = ProjectOntologyNotFoundError("0854")
     mock_lists.return_value.get_all_lists_and_nodes.return_value = [
@@ -117,6 +120,7 @@ def test_read_a_project_that_exists(
             controlled_vocabularies=frozenset({"colours"}),
             node_names=frozenset({"red"}),
             groups=frozenset({"editors"}),
-            usernames=frozenset({"jdoe"}),
+            usernames=frozenset({"jdoe", "member"}),
         ),
+        member_usernames=frozenset({"member"}),
     )

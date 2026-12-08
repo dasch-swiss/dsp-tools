@@ -23,6 +23,7 @@ from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.contexts import DataModelContext
+from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.problem_types import AlreadyExists
@@ -40,6 +41,8 @@ from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
+from dsp_vre.permissions import memberships
+from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.project import projects
 from dsp_vre.set_up import add_to_project
 from dsp_vre.set_up import set_up_project
@@ -75,6 +78,7 @@ class Server:
     add_all_cardinalities: Mock
     create_default_permissions: Mock
     create_overrules: Mock
+    create_users: Mock
 
 
 def _created_classes(
@@ -104,6 +108,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
         add_all_cardinalities=Mock(return_value=None),
         create_default_permissions=Mock(return_value=True),
         create_overrules=Mock(return_value=True),
+        create_users=Mock(return_value=(UserNameToIriLookup(), None)),
     )
     monkeypatch.setattr(pipeline, "read_project_on_server", mocks.read_project)
     for name in [
@@ -114,12 +119,12 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
         "add_all_cardinalities",
         "create_default_permissions",
         "create_overrules",
+        "create_users",
     ]:
         monkeypatch.setattr(writes, name, getattr(mocks, name))
     monkeypatch.setattr(writes, "create_lists", Mock(return_value=(ListNameToIriLookup({}), None)))
     monkeypatch.setattr(writes, "get_existing_group_to_iri_lookup", Mock(return_value=GroupNameToIriLookup({}, "")))
     monkeypatch.setattr(writes, "create_groups", Mock(side_effect=lambda _g, _c, _p, lookup, _d: (lookup, None)))
-    monkeypatch.setattr(writes, "create_users", Mock(return_value=(UserNameToIriLookup(), None)))
     for client in ["GroupClientLive", "OntologyCreateClientLive", "PermissionsClientLive"]:
         monkeypatch.setattr(writes, client, Mock())
     return mocks
@@ -238,3 +243,20 @@ def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
         ),
     )
     server.create_all_classes.assert_not_called()
+
+
+def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None:
+    existing = ExistingItems(usernames=frozenset({"jdoe"}))
+    server.read_project.return_value = ProjectOnServer(
+        project_iri=PROJECT_IRI, existing=existing, member_usernames=frozenset({"jdoe"})
+    )
+    events: list[ProgressEvent] = []
+    result = add_to_project(
+        SESSION,
+        shortcode="0854",
+        memberships=[memberships.membership(username="jdoe", role=ProjectRole.WRITE)],
+        on_progress=events.append,
+    )
+    assert result == Success(skipped=(SkippedItem(context=MembershipContext(shortcode="0854", username="jdoe")),))
+    assert server.create_users.call_args.args[1] == []
+    assert ItemDone(step=ProgressStep.MEMBERSHIPS, done=1, total=1) in events

@@ -39,7 +39,8 @@ _DATA_MODEL = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2$")
 def read_project_on_server(session: Session, shortcode: str) -> ProjectOnServer:
     """The project IRI and the items of the project. The usernames are all users on the server."""
     auth = session.authentication
-    usernames = frozenset(user["username"] for user in UserClientLive(session.server, auth).get_all_users())
+    all_users = UserClientLive(session.server, auth).get_all_users()
+    usernames = frozenset(user["username"] for user in all_users)
     try:
         project_iri = ProjectClientLive(session.server, auth).get_project_iri(shortcode)
     except ProjectNotFoundError:
@@ -52,7 +53,15 @@ def read_project_on_server(session: Session, shortcode: str) -> ProjectOnServer:
         groups=group_names(GroupClientLive(session.server, auth).get_all_groups(), project_iri),
         usernames=usernames,
     )
-    return ProjectOnServer(project_iri=project_iri, existing=items)
+    return ProjectOnServer(
+        project_iri=project_iri, existing=items, member_usernames=member_usernames(all_users, project_iri)
+    )
+
+
+def member_usernames(all_users: list[dict[str, Any]], project_iri: str) -> frozenset[str]:
+    return frozenset(
+        user["username"] for user in all_users if project_iri in {project["id"] for project in user.get("projects", [])}
+    )
 
 
 def _read_ontologies(server: str, shortcode: str) -> list[str]:

@@ -128,7 +128,11 @@ class ProjectExists:
 
 @dataclass(frozen=True)
 class ProjectOnServer:
-    """The project on the server before the run. `project_iri` is `None` if the project does not exist."""
+    """
+    The project on the server before the run. `project_iri` is `None` if the project does not exist.
+    `member_usernames` are the users that are members of the project.
+    """
 
     project_iri: str | None
     existing: ExistingItems
+    member_usernames: frozenset[str] = frozenset()

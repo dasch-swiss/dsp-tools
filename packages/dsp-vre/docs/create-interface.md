@@ -247,7 +247,8 @@ An operation for one kind of item fails if the item exists.
 
 - A data model that exists is skipped with all its classes, properties and cardinalities of the input.
 - A controlled vocabulary that exists is skipped with all its nodes.
-- A user or a group that exists is skipped. The memberships of the input are added.
+- A user or a group that exists is skipped.
+- A membership of a user that is a member of the project is skipped, with its role and its groups.
 - The legal settings and the permission settings of the input are skipped.
   The overrules of the new private items and files are added (see [Permissions](#permissions)).
 

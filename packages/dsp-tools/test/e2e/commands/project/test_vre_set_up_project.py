@@ -1,0 +1,190 @@
+"""
+The e2e test of `set_up_project()` and `add_to_project()` of `dsp-vre`.
+It is in dsp-tools, because the testcontainers set-up is here. The e2e set-up of `dsp-vre` is an open decision.
+"""
+
+import pytest
+
+from dsp_tools.cli.args import ServerCredentials
+from dsp_vre._create.existing import read_project_on_server
+from dsp_vre.controlled_vocabularies import controlled_vocabularies
+from dsp_vre.data_model import cardinalities
+from dsp_vre.data_model import classes
+from dsp_vre.data_model import data_models
+from dsp_vre.data_model import properties
+from dsp_vre.models.contexts import ControlledVocabularyContext
+from dsp_vre.models.contexts import DataModelContext
+from dsp_vre.models.contexts import GroupContext
+from dsp_vre.models.contexts import LegalSettingsContext
+from dsp_vre.models.contexts import MembershipContext
+from dsp_vre.models.contexts import PermissionSettingsContext
+from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.contexts import UserContext
+from dsp_vre.models.refs import ControlledVocabularyRef
+from dsp_vre.models.results import Success
+from dsp_vre.models.session import Connected
+from dsp_vre.models.session import Session
+from dsp_vre.models.texts import Comments
+from dsp_vre.models.texts import Descriptions
+from dsp_vre.models.texts import Labels
+from dsp_vre.names import names
+from dsp_vre.permissions import groups
+from dsp_vre.permissions import memberships
+from dsp_vre.permissions import users
+from dsp_vre.permissions.models.users import ProjectRole
+from dsp_vre.permissions.models.visibility import FileVisibility
+from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre.project import legal
+from dsp_vre.project import projects
+from dsp_vre.project.models.legal_settings import License
+from dsp_vre.session import connect
+from dsp_vre.set_up import add_to_project
+from dsp_vre.set_up import set_up_project
+
+SHORTCODE = "4126"
+BIBLIO = names("biblio")
+PERSONS = names("persons")
+
+PROJECT = projects.project(
+    shortcode=SHORTCODE,
+    shortname="vre-e2e",
+    longname="The e2e project of dsp-vre",
+    descriptions=Descriptions(en="The server requires a description."),
+)
+LEGAL_SETTINGS = legal.settings(
+    enabled_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
+    data_license=License.CC_BY_4_0,
+    data_copyright_holder="DaSCH",
+)
+PARTS = {
+    "controlled_vocabularies": [
+        controlled_vocabularies.controlled_vocabulary(
+            name="colours",
+            labels=Labels(en="Colours"),
+            comments=Comments(en="The colours"),
+            nodes=[
+                controlled_vocabularies.node(name="red", labels=Labels(en="Red")),
+                controlled_vocabularies.node(name="blue", labels=Labels(en="Blue")),
+            ],
+        )
+    ],
+    "data_models": [
+        data_models.data_model(name="biblio", label="Bibliography"),
+        data_models.data_model(name="persons", label="Persons"),
+    ],
+    "properties": [
+        properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title")),
+        properties.controlled_vocabulary(
+            data_model="biblio",
+            name="hasColour",
+            labels=Labels(en="Colour"),
+            controlled_vocabulary=ControlledVocabularyRef(name="colours"),
+        ),
+        properties.link(
+            data_model="biblio", name="hasAuthor", labels=Labels(en="Author"), target_restriction=PERSONS.cls("Person")
+        ),
+        properties.text_one_line(
+            data_model="persons", name="name", labels=Labels(en="Name"), visibility=Visibility.PRIVATE
+        ),
+    ],
+    "classes": [
+        classes.plain(
+            data_model="persons",
+            name="Person",
+            labels=Labels(en="Person"),
+            cardinalities=[cardinalities.one(PERSONS.prop("name"))],
+        ),
+        classes.plain(
+            data_model="biblio",
+            name="Book",
+            labels=Labels(en="Book"),
+            cardinalities=[
+                cardinalities.one(BIBLIO.prop("title")),
+                cardinalities.zero_or_one(BIBLIO.prop("hasColour")),
+                cardinalities.zero_or_more(BIBLIO.prop("hasAuthor")),
+            ],
+        ),
+        classes.image(
+            data_model="biblio",
+            name="Page",
+            labels=Labels(en="Page"),
+            cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
+            file_visibility=FileVisibility.LIMITED_VIEW,
+        ),
+    ],
+    "groups": [groups.group(name="editors", descriptions=Descriptions(en="The server requires a description."))],
+    "users": [
+        users.user(
+            username="vre-e2e-user",
+            email="vre-e2e-user@example.com",
+            given_name="Vre",
+            family_name="User",
+            password="test1234",
+        )
+    ],
+    "memberships": [memberships.membership(username="vre-e2e-user", role=ProjectRole.ADMIN, groups=["editors"])],
+}
+MEMBERSHIP = MembershipContext(shortcode=SHORTCODE, username="vre-e2e-user")
+DATA_MODELS = [DataModelContext(data_model="biblio"), DataModelContext(data_model="persons")]
+CLASSES = [PERSONS.cls("Person"), BIBLIO.cls("Book"), BIBLIO.cls("Page")]
+PROPERTIES = [BIBLIO.prop("title"), BIBLIO.prop("hasColour"), BIBLIO.prop("hasAuthor"), PERSONS.prop("name")]
+
+
+@pytest.fixture(scope="module")
+def session(creds: ServerCredentials) -> Session:
+    connected = connect(server=creds.server, email=creds.user, password=creds.password)
+    assert isinstance(connected, Connected)
+    return connected.session
+
+
+@pytest.fixture(scope="module")
+def set_up_result(session: Session) -> Success:
+    result = set_up_project(session, project=PROJECT, legal_settings=LEGAL_SETTINGS, **PARTS)  # type: ignore[arg-type]
+    assert isinstance(result, Success), result
+    return result
+
+
+def test_set_up_project_creates_each_item(set_up_result: Success) -> None:
+    contexts = [item.context for item in set_up_result.created]
+    assert contexts == [
+        ProjectContext(shortcode=SHORTCODE),
+        LegalSettingsContext(shortcode=SHORTCODE),
+        ControlledVocabularyContext(controlled_vocabulary="colours"),
+        GroupContext(group="editors"),
+        UserContext(username="vre-e2e-user"),
+        MEMBERSHIP,
+        *DATA_MODELS,
+        *CLASSES,
+        *PROPERTIES,
+        PermissionSettingsContext(shortcode=SHORTCODE),
+    ]
+    assert set_up_result.skipped == ()
+
+
+def test_the_items_are_on_the_server(set_up_result: Success, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
+    on_server = read_project_on_server(session, SHORTCODE)
+    assert on_server.project_iri is not None
+    existing = on_server.existing
+    assert existing.data_models == {"biblio", "persons"}
+    assert existing.plain_classes == {PERSONS.cls("Person"), BIBLIO.cls("Book")}
+    assert existing.classes_with_file == {BIBLIO.cls("Page")}
+    assert existing.properties >= set(PROPERTIES)
+    assert existing.controlled_vocabularies == {"colours"}
+    assert existing.node_names >= {"red", "blue"}
+    assert existing.groups == {"editors"}
+
+
+def test_add_to_project_skips_the_items_that_exist(set_up_result: Success, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
+    result = add_to_project(session, shortcode=SHORTCODE, legal_settings=LEGAL_SETTINGS, **PARTS)  # type: ignore[arg-type]
+    assert isinstance(result, Success), result
+    assert result.created == ()
+    assert [item.context for item in result.skipped] == [
+        LegalSettingsContext(shortcode=SHORTCODE),
+        ControlledVocabularyContext(controlled_vocabulary="colours"),
+        GroupContext(group="editors"),
+        UserContext(username="vre-e2e-user"),
+        MEMBERSHIP,
+        *DATA_MODELS,
+        *CLASSES,
+        *PROPERTIES,
+    ]

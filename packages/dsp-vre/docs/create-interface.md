@@ -77,6 +77,8 @@ The check also reports these problems across items:
 - Two items of one kind with the same name, for example two classes `biblio:Book`, as `DuplicateName`.
 - A class or a property that inherits from itself, directly or not, as `CircularInheritance`.
 - The rules across items in the sections of the domains.
+- A feature that the interface has, but that `dsp-vre` cannot write yet, as `NotSupportedYet`.
+  See [Not Supported Yet](#not-supported-yet).
 
 If there are problems, the action returns `Failure` with all problems and writes nothing.
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
@@ -1043,6 +1045,20 @@ They are the exceptions to the parity rule in the ADR.
 | `isPartOf` with a target that has a file                                | The target of a compound object is a `PlainClass`.                         |
 | `users[].projects` of other projects                                    | `dsp-tools create` ignores them today. The project is a function argument. |
 
+## Not Supported Yet
+
+The interface has these features, but `dsp-vre` cannot write them yet, because `dsp-tools create` does not have them.
+An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing is written.
+
+| Feature                                        | Context of the problem      |
+|------------------------------------------------|-----------------------------|
+| `ProjectRole.READ`                             | `MembershipContext`         |
+| `ProjectPermissionSettings.restricted_view`    | `PermissionSettingsContext` |
+| `Cardinality.visibility=PRIVATE`               | The name of the class       |
+| `file_visibility=FileVisibility.PRIVATE`       | The name of the class       |
+| `visibility=PRIVATE` on a class with a file    | The name of the class       |
+| `ImageClass.part_of`                           | The name of the class       |
+
 ## Example: Set Up a Project
 
 The example sets up a public project with 2 classes, 3 properties and 5 cardinalities.
@@ -1099,6 +1115,9 @@ result = set_up_project(
     properties=(title, publication_date, note),
 )
 ```
+
+The example shows the target interface. Until `dsp-vre` writes `part_of` and `restricted_view`,
+the result is a `Failure` with two `NotSupportedYet` problems (see [Not Supported Yet](#not-supported-yet)).
 
 ## Example: Validate a Plain Class
 

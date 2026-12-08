@@ -100,7 +100,6 @@ _.on_progress
 _.permission_settings
 # Fields of the results
 _.created
-_.part
 _.skipped
 # ProgressStep members
 _.VALIDATION

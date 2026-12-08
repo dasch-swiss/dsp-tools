@@ -9,41 +9,22 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
-    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.problems import ProblemDetails
 
 
 @dataclass(frozen=True, kw_only=True)
-class WholeItem:
-    """The complete item of a `CreatedItem` or a `SkippedItem`, not one part of it."""
-
-
-@dataclass(frozen=True, kw_only=True)
 class CreatedItem:
-    """
-    An item that the run wrote to the server.
-
-    `part` is `WholeItem()` if the run created the complete item.
-    For a class that exists, it is the property of a cardinality that the run added.
-    `iri` is the IRI of the item, for a cardinality the IRI of its class.
-    """
+    """An item that the run wrote to the server. `iri` is the IRI of the item on the server."""
 
     context: Context
-    part: WholeItem | PropertyName
     iri: str
 
 
 @dataclass(frozen=True, kw_only=True)
 class SkippedItem:
-    """
-    An item that exists on the server.
-
-    `part` is `WholeItem()` if the complete item exists.
-    For a class, it is the property of a cardinality that exists on the class.
-    """
+    """An item of the input that exists on the server. The run does not change it."""
 
     context: Context
-    part: WholeItem | PropertyName
 
 
 class ProgressStep(Enum):

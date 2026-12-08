@@ -236,7 +236,13 @@ The aggregate has these advantages:
 - The call has one progress stream and one result.
 
 An operation for one kind of item fails if the item exists.
-`add_to_project` skips the items that exist, as `dsp-tools create` does today.
+`add_to_project` adds items only. It skips each item of the input that exists on the server, and does not change it:
+
+- A data model that exists is skipped with all its classes, properties and cardinalities of the input.
+- A controlled vocabulary that exists is skipped with all its nodes.
+- A user or a group that exists is skipped. The memberships of the input are added.
+
+To change an item that exists is an update. The update operations are separate and are not in this document.
 `set_up_project` skips only the users that exist on the server, because a user exists without a project.
 The result reports the skipped items (ADR principle 7).
 
@@ -250,36 +256,30 @@ PartialSuccess(created: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
 Failure(problems: tuple[ProblemDetails, ...])
 ```
 
-`CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
-Their `part` says which part of the item the run created, or which part exists on the server:
+`CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
-class WholeItem: ...
-
-
-@dataclass(frozen=True, kw_only=True)
 class CreatedItem:
     context: Context
-    part: WholeItem | PropertyName  # PropertyName: a cardinality added to a class that exists
-    iri: str  # for a cardinality: the IRI of its class
+    iri: str
 
 
 @dataclass(frozen=True, kw_only=True)
 class SkippedItem:
     context: Context
-    part: WholeItem | PropertyName  # PropertyName: a cardinality of a class
 
 
-SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=WholeItem())
-SkippedItem(context=ClassName(data_model="biblio", name="Book"), part=PropertyName(data_model="biblio", name="title"))
+SkippedItem(context=ClassName(data_model="biblio", name="Book"))
 ```
 
-A created class is one `CreatedItem` with `part=WholeItem()`, not one item for each of its cardinalities.
+A created class is one `CreatedItem`, not one item for each of its cardinalities.
 The result lists the items in the order of the writes.
 
-An operation has no resume. `add_to_project()` with the same input skips the items that exist,
-thus it continues an interrupted run. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
+An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
+`add_to_project()` with the same input continues an interrupted run only for the items that the run did not start.
+For example, if the run stopped inside a data model, `add_to_project()` skips this data model,
+and its missing classes stay missing. An update operation completes it.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
 
 The names of the operations are working names.

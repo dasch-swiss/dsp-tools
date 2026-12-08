@@ -167,15 +167,7 @@ def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
 def _print_items(created: tuple[CreatedItem, ...], skipped: tuple[SkippedItem, ...]) -> None:
     print(f"Items created: {len(created)}. Items skipped because they exist on the server: {len(skipped)}.")
     for item in skipped:
-        print(f"    - {_describe(item.context, item.part)}")
-
-
-def _describe(context: Context, part: WholeItem | PropertyName) -> str:
-    match part:
-        case WholeItem():
-            return context.to_string()
-        case PropertyName() as prop:
-            return f"{context.to_string()}: the cardinality of {prop.to_string()}"
+        print(f"    - {item.context.to_string()}")
 ```
 
 ## Case 1: Happy Path
@@ -194,28 +186,27 @@ The project is set up.
 
 The exit code is `0`.
 
-A run after an interrupted run finds the project. Thus, `dsp-tools` calls `add_to_project()`, which skips what exists.
-For example, the first run stopped after the cardinality of `title` on `Book`.
-The project, the data model, both properties, the class `Book` and its cardinality of `title` exist.
+A second run finds the project. Thus, `dsp-tools` calls `add_to_project()`, which adds only.
+For example, the user adds the data model `persons` with the property `name` and the class `Person` to the file.
+The data model `biblio` exists, thus the run skips it with its properties and its class.
 The second run shows the validation of `set_up_project()`, then the steps of `add_to_project()`:
 
 ```text
 validation               100%|██████████| 1/1
 validation               100%|██████████| 1/1
-data models              100%|██████████| 1/1
-properties               100%|██████████| 2/2
-classes                  100%|██████████| 1/1
-Items created: 1. Items skipped because they exist on the server: 4.
+data models              100%|██████████| 2/2
+properties               100%|██████████| 3/3
+classes                  100%|██████████| 2/2
+Items created: 3. Items skipped because they exist on the server: 4.
     - data_model='biblio'
     - biblio:title
     - biblio:note
-    - biblio:Book: the cardinality of biblio:title
+    - biblio:Book
 The project is set up.
 ```
 
 The skipped items are in the order of the writes.
-`biblio:Book` exists, thus the run adds only the cardinality of `note`.
-The result reports it as `CreatedItem(context=ClassName(...Book), part=PropertyName(...note), iri=...)`.
+A skipped item does not change on the server, also if the file has a different version of it.
 
 ## Case 2: Invalid Input
 

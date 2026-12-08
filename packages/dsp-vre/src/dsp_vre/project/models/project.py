@@ -19,7 +19,7 @@ class Project:
     shortcode: str
     shortname: str
     longname: str
-    descriptions: Descriptions | None = None
+    descriptions: Descriptions
     keywords: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -27,7 +27,7 @@ class Project:
             type_error(self.shortcode, str, "shortcode"),
             type_error(self.shortname, str, "shortname"),
             type_error(self.longname, str, "longname"),
-            type_error(self.descriptions, Descriptions | None, "descriptions"),
+            type_error(self.descriptions, Descriptions, "descriptions"),
             tuple_type_error(self.keywords, str, "keywords"),
         ]
         raise_type_errors(self, errors)
@@ -38,13 +38,12 @@ class Project:
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         context = self.as_context()
-        description_problems = () if self.descriptions is None else self.descriptions.validate(context)
         return (
             _shortcode_problems(self.shortcode, context)
             + _formats.format_problems(self.shortname, _formats.NCNAME, "shortname", context)
             + _formats.empty_problems(self.longname, "longname", context)
             + _formats.empty_item_problems(self.keywords, "keywords", context)
-            + description_problems
+            + self.descriptions.validate(context)
         )
 
 

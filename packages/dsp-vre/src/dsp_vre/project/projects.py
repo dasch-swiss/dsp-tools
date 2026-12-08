@@ -20,7 +20,7 @@ def project(
     shortcode: str,
     shortname: str,
     longname: str,
-    descriptions: Descriptions | None = None,
+    descriptions: Descriptions,
     keywords: Sequence[str] = (),
 ) -> Project:
     """Build a project."""

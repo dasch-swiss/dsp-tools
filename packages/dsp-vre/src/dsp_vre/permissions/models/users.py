@@ -64,12 +64,12 @@ class Group:
     """A custom group of the project. It has members only."""
 
     name: str
-    descriptions: Descriptions | None = None
+    descriptions: Descriptions
 
     def __post_init__(self) -> None:
         errors = [
             type_error(self.name, str, "name"),
-            type_error(self.descriptions, Descriptions | None, "descriptions"),
+            type_error(self.descriptions, Descriptions, "descriptions"),
         ]
         raise_type_errors(self, errors)
 
@@ -79,8 +79,9 @@ class Group:
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         context = self.as_context()
-        description_problems = () if self.descriptions is None else self.descriptions.validate(context)
-        return _formats.format_problems(self.name, _formats.GROUP_NAME, "name", context) + description_problems
+        return _formats.format_problems(self.name, _formats.GROUP_NAME, "name", context) + self.descriptions.validate(
+            context
+        )
 
 
 class ProjectRole(Enum):

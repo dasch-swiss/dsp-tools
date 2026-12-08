@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from dsp_vre.models.texts import Descriptions
 
 
-def group(*, name: str, descriptions: Descriptions | None = None) -> Group:
+def group(*, name: str, descriptions: Descriptions) -> Group:
     """Build a custom group."""
     return Group(name=name, descriptions=descriptions)
 

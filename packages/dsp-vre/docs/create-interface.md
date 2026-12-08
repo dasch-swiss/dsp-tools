@@ -395,7 +395,7 @@ class Project:
     shortcode: str
     shortname: str
     longname: str
-    descriptions: Descriptions | None = None
+    descriptions: Descriptions  # the server requires a description
     keywords: tuple[str, ...] = ()
 ```
 
@@ -406,7 +406,7 @@ projects.project(
     shortcode="0854",
     shortname="daschland",
     longname="Daschland",
-    descriptions=projects.descriptions(en="A project", de="Ein Projekt"),
+    descriptions=Descriptions(en="A project", de="Ein Projekt"),
     keywords=["art", "history"],
 )
 ```
@@ -548,7 +548,7 @@ Permission levels on groups are future work (ADR principle 9).
 @dataclass(frozen=True, kw_only=True)
 class Group:
     name: str
-    descriptions: Descriptions | None = None
+    descriptions: Descriptions  # the server requires a description
 ```
 
 ### Project Membership
@@ -1080,7 +1080,9 @@ page = classes.image(
 )
 
 # Project and its permissions
-project = projects.project(shortcode="0854", shortname="daschland", longname="Daschland")
+project = projects.project(
+    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+)
 # the project is public by default. The restricted view shows images at 10% of their size
 permission_settings = project_permissions.settings(restricted_view=restricted_view.percent(percent=10))
 

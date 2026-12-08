@@ -37,7 +37,9 @@ The code follows these conventions:
   Each variant has only the fields that it needs. There is no inheritance.
 - Enums are only for a small closed set without data, for example `CardinalityNumber`.
   Enums are plain `Enum`, not `StrEnum`. The mapping to server values is internal.
-- Each dataclass has a factory function. The factory is the documented way to build an object.
+- Each dataclass that the user of the package builds has a factory function.
+  The factory is the documented way to build an object.
+  `dsp-vre` builds the internal dataclasses itself, for example `ProjectInput`, thus they have no factory.
   The dataclasses are the types for annotations and for `match`.
 - A factory is a function in a module that acts as a namespace, for example `properties.integer`.
   It is not a class method, because a class method shows the name of the dataclass again.

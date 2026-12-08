@@ -2,17 +2,21 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.models.contexts import GroupContext
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.contexts import ServerContext
 from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import EmptyValue
 from dsp_vre.models.problem_types import InvalidFormat
 from dsp_vre.models.problem_types import MissingLanguage
+from dsp_vre.models.problem_types import ServerUnreachable
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import Failure
+from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
@@ -176,6 +180,18 @@ class TestAddUser:
         assert isinstance(result, Failure)
         client.get_all_users.assert_not_called()
         client.post_new_user.assert_not_called()
+
+    def test_an_error_before_the_write_is_a_failure(self, client: Mock) -> None:
+        client.get_all_users.side_effect = DspApiRequestError("lost")
+        result = users.add_user(SESSION, users=_user())
+        unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
+        assert result == Failure(problems=(unreachable,))
+
+    def test_an_error_during_the_write_is_a_partial_success(self, client: Mock) -> None:
+        client.post_new_user.side_effect = DspApiRequestError("lost")
+        result = users.add_user(SESSION, users=_user())
+        unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
+        assert result == PartialSuccess(failed=(unreachable,))
 
 
 def test_add_membership_adds_only_memberships_to_the_project(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -16,6 +16,8 @@ from dsp_vre._create.models.server_project_info import ListNameToIriLookup
 from dsp_vre._create.models.server_project_info import ProjectCreated
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
 from dsp_vre._create.models.server_project_info import ProjectOnServer
+from dsp_vre.clients.exceptions import BadCredentialsError
+from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
@@ -25,8 +27,11 @@ from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.contexts import ServerContext
+from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.problem_types import AlreadyExists
 from dsp_vre.models.problem_types import RejectedByServer
+from dsp_vre.models.problem_types import ServerUnreachable
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import Failure
@@ -333,3 +338,37 @@ def test_the_custom_properties_of_part_of_are_written_with_the_properties(server
     assert BIBLIO.prop("position") in [x.context for x in result.created]
     parsed = server.create_all_properties.call_args.args[0]
     assert [x.name for x in parsed] == [f"{BIBLIO_IRI}#title", f"{BIBLIO_IRI}#position"]
+
+
+SERVER_CONTEXT = ServerContext(server=SERVER)
+JDOE = users.user(username="jdoe", email="jdoe@example.com", given_name="J", family_name="Doe", password="pw")
+
+
+def test_an_error_before_the_writes_is_a_failure(server: Server) -> None:
+    server.read_project.side_effect = BadCredentialsError("You do not have sufficient credentials.")
+    result = set_up_project(SESSION, project=PROJECT)
+    assert result == Failure(
+        problems=(
+            ProblemDetails(
+                detail=RejectedByServer(reason="You do not have sufficient credentials."), context=SERVER_CONTEXT
+            ),
+        )
+    )
+    server.create_project.assert_not_called()
+
+
+def test_an_error_of_the_project_step_is_a_failure(server: Server) -> None:
+    server.create_project.side_effect = DspApiRequestError("lost")
+    result = set_up_project(SESSION, project=PROJECT)
+    assert result == Failure(problems=(ProblemDetails(detail=ServerUnreachable(), context=SERVER_CONTEXT),))
+
+
+def test_an_error_during_the_writes_stops_the_run_with_partial_success(server: Server) -> None:
+    server.user_client.post_new_user.side_effect = DspApiRequestError("lost")
+    result = set_up_project(SESSION, project=PROJECT, users=[JDOE], data_models=[BIBLIO_MODEL])
+    assert result == PartialSuccess(
+        created=(CreatedItem(context=ProjectContext(shortcode="0854"), iri=PROJECT_IRI),),
+        failed=(ProblemDetails(detail=ServerUnreachable(), context=SERVER_CONTEXT),),
+    )
+    server.create_new_ontologies.assert_not_called()
+    assert UserContext(username="jdoe") not in [x.context for x in result.created]

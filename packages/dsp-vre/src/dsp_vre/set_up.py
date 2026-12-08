@@ -54,6 +54,8 @@ def set_up_project(  # noqa: PLR0913  # one parameter for each part of the proje
 
     Validates the complete input first.
     `dry_run=True` only validates and writes nothing.
+    An error of the server before the first write is a `Failure`. During the writes, it stops the run with a
+    `PartialSuccess` that names the complete steps.
     """
     run_input = RunInput(
         project=project,
@@ -98,6 +100,8 @@ def add_to_project(  # noqa: PLR0913  # one parameter for each part of the proje
 
     Validates the complete input against the existing data models of the project on the server first.
     `dry_run=True` only validates and writes nothing.
+    An error of the server before the first write is a `Failure`. During the writes, it stops the run with a
+    `PartialSuccess` that names the complete steps.
     """
     run_input = RunInput(
         project=None,

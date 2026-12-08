@@ -219,7 +219,8 @@ The two operations have these rules for an existing project:
 `on_progress` gets a `ProgressEvent` for each step and for each item.
 The steps are a `ProgressStep` enum, in the order of the writes:
 `VALIDATION`, `PROJECT`, `CONTROLLED_VOCABULARIES`, `GROUPS`, `USERS`, `MEMBERSHIPS`,
-`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` (one item for each class) and `PERMISSIONS` (one item).
+`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` (one item for each class with cardinalities)
+and `PERMISSIONS` (one item).
 `PROJECT` includes the legal settings.
 `VALIDATION` has one item: the complete input. An item that exists counts as done.
 A step with no items in the input sends no events.
@@ -247,6 +248,8 @@ An operation for one kind of item fails if the item exists.
 - A data model that exists is skipped with all its classes, properties and cardinalities of the input.
 - A controlled vocabulary that exists is skipped with all its nodes.
 - A user or a group that exists is skipped. The memberships of the input are added.
+- The legal settings and the permission settings of the input are skipped.
+  The overrules of the new private items and files are added (see [Permissions](#permissions)).
 
 To change an item that exists is an update. The update operations are separate and are not in this document.
 `set_up_project` skips only the users that exist on the server, because a user exists without a project.
@@ -281,6 +284,10 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"))
 
 A created class is one `CreatedItem`, not one item for each of its cardinalities.
 The result lists the items in the order of the writes.
+An item without an IRI of its own has the IRI of its owner:
+the legal settings and the permission settings have the project IRI, and a membership has the user IRI.
+If the server rejects a data model, the run writes no classes, properties and cardinalities of it.
+The problem of the data model is the only problem for them.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
 `add_to_project()` with the same input continues an interrupted run only for the items that the run did not start.

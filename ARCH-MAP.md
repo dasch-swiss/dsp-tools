@@ -675,7 +675,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `packages/dsp-vre/docs/adr/0001-public-interface.md`.
 - **Key entities**: `NullHandler` on the logger `dsp_vre` (`src/dsp_vre/__init__.py`),
   `test_no_dsp_tools_import.py`, `test/unittests/clients/` (the client tests), `authentication_client_mock.py`,
-  `.vulture_whitelist.py`
+  `.vulture_whitelist.py`, `set_up.py` (`set_up_project`, `add_to_project`), the private package `_create/`
+  (a copy of the server code of `dsp-tools create` in `server/` and `serialisation/`, `to_parsed.py` that
+  translates the input dataclasses into its `Parsed*` models, and `pipeline.py` with `writes.py`: validate, then
+  write in the order of `ProgressStep`)
 - **Public interface**: no designed interface yet; `dsp_vre.clients.__all__` is the de facto one.
 - **Local-context kit**: `CLAUDE.md`, `pyproject.toml`, `docs/adr/0001-public-interface.md`,
   `test/unittests/test_no_dsp_tools_import.py`, `.vulture_whitelist.py`
@@ -692,6 +695,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
     (enforcement: structure)
     - Without a handler of the caller, the package writes nothing (`NullHandler`). (enforcement:
     static-analysis, `test_logging_setup.py`)
+    - `_create/` is private. Only `set_up.py` imports it. Its copy of the server code changes only where
+    `dsp-vre` needs other behaviour, until dsp-tools `create` uses `dsp-vre`. (enforcement: docs-only)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
 - **Durable state**: none.

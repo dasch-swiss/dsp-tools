@@ -134,3 +134,26 @@ _.PUBLIC_DOMAIN
 _.BORIS
 _.OPEN_LICENCE_2_0
 _.NOC_NC_1_0
+
+# Internal create code: the entry points and the server values that set_up_project uses.
+_.make_dsp_ontology_prefix
+_.create_default_permissions
+_.create_lists
+_.create_ontologies
+_.limited_selection
+_.BOOLEAN
+_.COLOR
+_.DATE
+_.DECIMAL
+_.GEOLOCATION
+_.GEONAME
+_.INT
+_.TIME
+_.URI
+_.CHECKBOX
+_.COLORPICKER
+_.SPINBOX
+_.GEONAMES
+_.RICHTEXT
+_.SEARCHBOX
+_.TIME_STAMP

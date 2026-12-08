@@ -680,6 +680,7 @@ A custom property has the fields of a normal property: name, labels, comments, e
 It has no subject class and no project super properties, because `part_of` sets both.
 Give it in `part_of` only, not in `properties`.
 Two parts can share one custom property: give the same object to both.
+A shared `is_part_of` needs the same `target` in both parts.
 `knora-api:isPartOf` accepts any resource as the target on the server. Only a custom `is_part_of` restricts it.
 
 Note: the custom properties are required for parity with `dsp-tools`.
@@ -776,6 +777,7 @@ classes.image(data_model="biblio", name="Photo", labels=Labels(en="Photo"), file
 - The target of `part_of` is a `PlainClass`.
 - No class names a custom property of `part_of` in its `cardinalities`.
 - A custom property of `part_of` has a unique name. Two parts can share the same property object.
+- A custom `is_part_of` property has one target. Its object on the server is one class.
 - Each reference resolves.
 - The visibility rules in [Permissions](#permissions).
 

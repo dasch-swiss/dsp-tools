@@ -1,8 +1,8 @@
 import inspect
-
-import pytest
+from dataclasses import fields
 
 from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.names import ClassName
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import ItemDone
 from dsp_vre.models.results import ProgressStep
@@ -13,14 +13,19 @@ from dsp_vre.set_up import add_to_project
 from dsp_vre.set_up import set_up_project
 
 
-def test_skipped_item_needs_a_part() -> None:
-    with pytest.raises(TypeError):
-        SkippedItem(context=ProjectContext(shortcode="0854"))  # type: ignore[call-arg]
+def test_skipped_item_is_identified_by_its_context() -> None:
+    item = SkippedItem(context=ClassName(data_model="biblio", name="Book"))
+    assert item.context == ClassName(data_model="biblio", name="Book")
 
 
-def test_created_item_needs_a_part() -> None:
-    with pytest.raises(TypeError):
-        CreatedItem(context=ProjectContext(shortcode="0854"), iri="http://rdfh.ch/projects/0854")  # type: ignore[call-arg]
+def test_created_item_has_the_iri() -> None:
+    item = CreatedItem(context=ProjectContext(shortcode="0854"), iri="http://rdfh.ch/projects/0854")
+    assert item.iri == "http://rdfh.ch/projects/0854"
+
+
+def test_items_have_no_part() -> None:
+    assert [f.name for f in fields(SkippedItem)] == ["context"]
+    assert [f.name for f in fields(CreatedItem)] == ["context", "iri"]
 
 
 def test_a_step_starts_with_its_total() -> None:

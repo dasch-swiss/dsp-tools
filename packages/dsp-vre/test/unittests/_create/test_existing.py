@@ -1,0 +1,122 @@
+from unittest.mock import Mock
+from unittest.mock import patch
+
+from dsp_vre._create.existing import group_names
+from dsp_vre._create.existing import list_and_node_names
+from dsp_vre._create.existing import parse_ontologies
+from dsp_vre._create.existing import read_project_on_server
+from dsp_vre._create.models.server_project_info import ProjectOnServer
+from dsp_vre.clients.exceptions import ProjectNotFoundError
+from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
+from dsp_vre.clients.list_client import ListInfo
+from dsp_vre.models.complete_input import ExistingItems
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.names import PropertyName
+from dsp_vre.models.session import Session
+
+PROJECT_IRI = "http://rdfh.ch/projects/0854"
+
+PREFIXES = """
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix knora-api: <http://api.knora.org/ontology/knora-api/v2#> .
+@prefix biblio: <http://0.0.0.0:3333/ontology/0854/biblio/v2#> .
+"""
+
+BIBLIO = (
+    PREFIXES
+    + """
+<http://0.0.0.0:3333/ontology/0854/biblio/v2> a owl:Ontology .
+biblio:Book a owl:Class ; rdfs:subClassOf knora-api:Resource, [ a owl:Restriction ] .
+biblio:Page a owl:Class ; rdfs:subClassOf knora-api:StillImageRepresentation .
+biblio:Scan a owl:Class ; rdfs:subClassOf biblio:Page .
+biblio:Novel a owl:Class ; rdfs:subClassOf biblio:Book .
+biblio:title a owl:ObjectProperty ; knora-api:objectType knora-api:TextValue .
+biblio:hasAuthor a owl:ObjectProperty .
+knora-api:Resource a owl:Class .
+"""
+)
+
+EMPTY = PREFIXES.replace("biblio", "empty") + "<http://0.0.0.0:3333/ontology/0854/empty/v2> a owl:Ontology .\n"
+
+
+def test_parse_ontologies_finds_data_models_classes_and_properties() -> None:
+    items = parse_ontologies([BIBLIO, EMPTY])
+    assert items.data_models == frozenset({"biblio", "empty"})
+    assert items.plain_classes == frozenset(
+        {ClassName(data_model="biblio", name="Book"), ClassName(data_model="biblio", name="Novel")}
+    )
+    assert items.classes_with_file == frozenset(
+        {ClassName(data_model="biblio", name="Page"), ClassName(data_model="biblio", name="Scan")}
+    )
+    assert items.properties == frozenset(
+        {PropertyName(data_model="biblio", name="title"), PropertyName(data_model="biblio", name="hasAuthor")}
+    )
+
+
+def test_parse_no_ontologies() -> None:
+    items = parse_ontologies([])
+    assert items.data_models == frozenset()
+    assert items.plain_classes == frozenset()
+
+
+def test_list_and_node_names_include_all_levels() -> None:
+    lists = [
+        ListInfo(
+            listinfo={"name": "colours"},
+            children=[{"name": "warm", "children": [{"name": "red"}]}, {"name": "cold"}],
+        ),
+        ListInfo(listinfo={"name": "shapes"}, children=[]),
+    ]
+    assert list_and_node_names(lists) == (frozenset({"colours", "shapes"}), frozenset({"warm", "red", "cold"}))
+
+
+def test_group_names_only_of_the_project() -> None:
+    all_groups = [
+        {"id": "http://rdfh.ch/groups/0854/a", "name": "editors", "project": {"id": "http://rdfh.ch/projects/0854"}},
+        {"id": "http://rdfh.ch/groups/0001/b", "name": "readers", "project": {"id": "http://rdfh.ch/projects/0001"}},
+    ]
+    assert group_names(all_groups, "http://rdfh.ch/projects/0854") == frozenset({"editors"})
+
+
+def _session() -> Session:
+    return Session(server="http://0.0.0.0:3333", authentication=Mock())
+
+
+@patch("dsp_vre._create.existing.UserClientLive")
+@patch("dsp_vre._create.existing.ProjectClientLive")
+def test_read_a_project_that_does_not_exist(mock_project: Mock, mock_users: Mock) -> None:
+    mock_users.return_value.get_all_users.return_value = [{"username": "jdoe"}]
+    mock_project.return_value.get_project_iri.side_effect = ProjectNotFoundError("0854")
+    result = read_project_on_server(_session(), "0854")
+    assert result == ProjectOnServer(project_iri=None, existing=ExistingItems(usernames=frozenset({"jdoe"})))
+
+
+@patch("dsp_vre._create.existing.GroupClientLive")
+@patch("dsp_vre._create.existing.ListGetClientLive")
+@patch("dsp_vre._create.existing.OntologyGetClientLive")
+@patch("dsp_vre._create.existing.UserClientLive")
+@patch("dsp_vre._create.existing.ProjectClientLive")
+def test_read_a_project_that_exists(
+    mock_project: Mock, mock_users: Mock, mock_ontologies: Mock, mock_lists: Mock, mock_groups: Mock
+) -> None:
+    mock_users.return_value.get_all_users.return_value = [{"username": "jdoe"}]
+    mock_project.return_value.get_project_iri.return_value = PROJECT_IRI
+    mock_ontologies.return_value.get_ontologies.side_effect = ProjectOntologyNotFoundError("0854")
+    mock_lists.return_value.get_all_lists_and_nodes.return_value = [
+        ListInfo(listinfo={"name": "colours"}, children=[{"name": "red"}])
+    ]
+    mock_groups.return_value.get_all_groups.return_value = [
+        {"name": "editors", "project": {"id": PROJECT_IRI}},
+    ]
+    result = read_project_on_server(_session(), "0854")
+    assert result == ProjectOnServer(
+        project_iri=PROJECT_IRI,
+        existing=ExistingItems(
+            controlled_vocabularies=frozenset({"colours"}),
+            node_names=frozenset({"red"}),
+            groups=frozenset({"editors"}),
+            usernames=frozenset({"jdoe"}),
+        ),
+    )

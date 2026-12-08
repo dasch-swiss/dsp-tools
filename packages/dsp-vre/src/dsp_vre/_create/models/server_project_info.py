@@ -6,6 +6,7 @@ from rdflib import URIRef
 
 from dsp_vre._create._rdf import KNORA_API_PREFIX
 from dsp_vre._create.exceptions import UnableToCreateProjectError
+from dsp_vre.models.complete_input import ExistingItems
 
 
 @dataclass
@@ -123,3 +124,11 @@ class ProjectExists:
     """The project was on the server before the run. The caller decides whether the run continues."""
 
     iri: str
+
+
+@dataclass(frozen=True)
+class ProjectOnServer:
+    """The project on the server before the run. `project_iri` is `None` if the project does not exist."""
+
+    project_iri: str | None
+    existing: ExistingItems

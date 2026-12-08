@@ -25,6 +25,7 @@ from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.refs import ControlledVocabularyRef
+from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Connected
 from dsp_vre.models.session import Session
@@ -36,6 +37,7 @@ from dsp_vre.permissions import groups
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
+from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 from dsp_vre.project import legal
@@ -256,3 +258,34 @@ def test_add_to_project_adds_a_class_and_skips_the_items_that_exist(
         *PROPERTIES,
     ]
     assert BIBLIO.cls("Novel") in read_project_on_server(session, SHORTCODE).existing.plain_classes
+
+
+def _other_user(username: str) -> User:
+    return users.user(
+        username=username,
+        email="vre-e2e-other@example.com",
+        given_name="Other",
+        family_name="User",
+        password="test1234",
+    )
+
+
+def test_add_membership_of_a_user_that_is_not_in_the_input(
+    set_up_result: Success,  # noqa: ARG001  # the fixture writes the project
+    session: Session,
+) -> None:
+    created = users.add_user(session, users=_other_user("vre-e2e-other"))
+    assert isinstance(created, Success), created
+    assert [item.context for item in created.created] == [UserContext(username="vre-e2e-other")]
+    # the email is on the server, thus the user exists
+    same_email = users.add_user(session, users=_other_user("vre-e2e-other-2"))
+    assert same_email == Success(skipped=(SkippedItem(context=UserContext(username="vre-e2e-other-2")),))
+    result = memberships.add_membership(
+        session,
+        shortcode=SHORTCODE,
+        memberships=memberships.membership(username="vre-e2e-other", role=ProjectRole.WRITE),
+    )
+    assert isinstance(result, Success), result
+    assert [item.context for item in result.created] == [
+        MembershipContext(shortcode=SHORTCODE, username="vre-e2e-other")
+    ]

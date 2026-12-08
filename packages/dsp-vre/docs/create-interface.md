@@ -243,13 +243,18 @@ The aggregate has these advantages:
 - The call has one progress stream and one result.
 
 An operation for one kind of item fails if the item exists.
+The exceptions are `add_user` and `add_membership`.
+They skip a user or a membership that exists, as `add_to_project` does.
 `add_to_project` adds items only. It skips each item of the input that exists on the server, and does not change it:
 
 - A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
 - A class or a property that exists is skipped. A class that exists gets no cardinalities.
 - A controlled vocabulary that exists is skipped with all its nodes.
-- A user or a group that exists is skipped.
+- A group that exists is skipped.
+- A user exists if a user on the server has its username or its email. It is skipped.
 - A membership of a user that is a member of the project is skipped, with its role and its groups.
+  The membership step reads the user IRIs from the server.
+  Thus a membership can name a user that is not in the input. Its user must be on the server.
 - The legal settings and the permission settings of the input are skipped.
   The overrules of the new private items and files are added (see [Permissions](#permissions)).
 
@@ -541,6 +546,7 @@ project_permissions.settings(restricted_view=restricted_view.watermark())
 `User` is a person who can log in.
 `dsp-vre` always gets a password.
 If the JSON project file has no password, `dsp-tools` reads it from the environment variable `DSP_USER_PASSWORD`.
+`add_user` skips a user whose username or email is on the server. The result reports it as a `SkippedItem`.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -571,6 +577,7 @@ class Group:
 `ProjectMembership` connects a user to the project.
 `validate()` reports a group that occurs more than once as `DuplicateName`.
 The check on the complete input reports a user or a group that does not resolve.
+`add_membership` is `add_to_project` with only memberships.
 It sets the project role of the user and the custom groups of the user.
 A user has one project role in a project.
 It is separate from `User`, because a user can exist before the project and be a member of many projects.

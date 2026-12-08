@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from http import HTTPStatus
 
 import regex
@@ -17,6 +18,7 @@ from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
 from dsp_vre._create.serialisation.ontology import serialise_cardinality_graph_for_request
+from dsp_vre._create.server.progress import ignore_progress
 from dsp_vre.clients import OntologyCreateClient
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import log_and_warn_unexpected_non_ok_response
@@ -29,6 +31,7 @@ def add_all_cardinalities(
     project_iri_lookup: ProjectIriLookup,
     created_iris: CreatedIriCollection,
     onto_client: OntologyCreateClient,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> CollectedProblems | None:
     all_problems = []
     for onto in ontologies:
@@ -42,6 +45,7 @@ def add_all_cardinalities(
                 last_modification_date=last_mod_date,
                 onto_client=onto_client,
                 created_iris=created_iris,
+                on_item_done=on_item_done,
             )
             all_problems.extend(problems)
     if all_problems:
@@ -55,21 +59,23 @@ def _add_all_cardinalities_for_one_onto(
     last_modification_date: Literal,
     onto_client: OntologyCreateClient,
     created_iris: CreatedIriCollection,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> list[CreateProblem]:
     problems: list[CreateProblem] = []
     for c in cardinalities:
         # we do not inform about classes failures here, as it will have been done upstream
-        if c.class_iri not in created_iris.created_classes:
+        if c.class_iri in created_iris.created_classes:
+            last_modification_date, creation_problems = _add_cardinalities_for_one_class(
+                resource_card=c,
+                onto_iri=onto_iri,
+                last_modification_date=last_modification_date,
+                onto_client=onto_client,
+                successful_props=created_iris.created_properties,
+            )
+            problems.extend(creation_problems)
+        else:
             logger.warning(f"CARDINALITY: Class '{c.class_iri}' not in successes, no cardinalities added.")
-            continue
-        last_modification_date, creation_problems = _add_cardinalities_for_one_class(
-            resource_card=c,
-            onto_iri=onto_iri,
-            last_modification_date=last_modification_date,
-            onto_client=onto_client,
-            successful_props=created_iris.created_properties,
-        )
-        problems.extend(creation_problems)
+        on_item_done()
     return problems
 
 

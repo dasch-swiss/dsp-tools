@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from http import HTTPStatus
 from typing import Any
 
@@ -19,6 +20,7 @@ from dsp_vre._create.serialisation.ontology import serialise_property_graph_for_
 from dsp_vre._create.server.onto_utils import get_modification_date_onto_lookup
 from dsp_vre._create.server.onto_utils import should_retry_request
 from dsp_vre._create.server.onto_utils import sort_for_upload
+from dsp_vre._create.server.progress import ignore_progress
 from dsp_vre.clients import OntologyCreateClient
 
 logger = logging.getLogger(__name__)
@@ -30,6 +32,7 @@ def create_all_properties(
     created_iris: CreatedIriCollection,
     list_lookup: ListNameToIriLookup,
     client: OntologyCreateClient,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> tuple[CreatedIriCollection, CollectedProblems | None]:
     upload_order = _get_property_create_order(properties)
     logger.debug(f"Property creation order: {upload_order}")
@@ -47,6 +50,7 @@ def create_all_properties(
             if prop.node_name is not None:
                 if not (found := list_lookup.get_iri(prop.node_name)):
                     all_problems.append(UploadProblem(prop.name, UploadProblemType.PROPERTY_LIST_NOT_FOUND))
+                    on_item_done()
                     continue
                 else:
                     list_iri = Literal(f"hlist=<{found}>")
@@ -57,6 +61,7 @@ def create_all_properties(
             else:
                 all_problems.append(create_result)
                 created_iris.failed_properties.add(prop.name)
+        on_item_done()
     upload_problems = None
     if all_problems:
         upload_problems = CollectedProblems(

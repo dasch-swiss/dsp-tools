@@ -1,5 +1,6 @@
 import logging
 import warnings
+from collections.abc import Callable
 from typing import Any
 
 from dsp_vre._create.models.create_problems import CollectedProblems
@@ -12,6 +13,7 @@ from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
+from dsp_vre._create.server.progress import ignore_progress
 from dsp_vre.clients import AuthenticationClient
 from dsp_vre.clients.client_warnings import DspVreUnexpectedStatusCodeWarning
 from dsp_vre.clients.exceptions import FatalNonOkApiResponseCodeError
@@ -23,12 +25,18 @@ logger = logging.getLogger(__name__)
 
 
 def create_lists(
-    parsed_lists: list[ParsedList], shortcode: str, auth: AuthenticationClient, project_iri: str
+    parsed_lists: list[ParsedList],
+    shortcode: str,
+    auth: AuthenticationClient,
+    project_iri: str,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> tuple[ListNameToIriLookup, CollectedProblems | None]:
     name2iri = get_existing_lists_on_server(shortcode, auth)
     if not parsed_lists:
         return name2iri, None
     lists_to_create, existing_info = _filter_out_existing_lists(parsed_lists, name2iri)
+    for _ in existing_info:
+        on_item_done()
     if existing_info:
         _print_existing_list_info(existing_info)
     if not lists_to_create:
@@ -41,10 +49,10 @@ def create_lists(
     all_problems: list[CreateProblem] = []
     for new_lst in lists_to_create:
         list_iri, problems = _create_new_list(new_lst, create_client, project_iri)
-        if list_iri is None:
-            problems.extend(problems)
-        else:
+        all_problems.extend(problems)
+        if list_iri is not None:
             name2iri.add_iri(new_lst.list_info.name, list_iri)
+        on_item_done()
 
     create_problems = None
     if all_problems:

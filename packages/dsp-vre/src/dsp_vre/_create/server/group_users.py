@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from dsp_vre._create.models.create_problems import CollectedProblems
@@ -14,6 +15,7 @@ from dsp_vre._create.models.server_project_info import ServerUserLookup
 from dsp_vre._create.models.server_project_info import UserNameToIriLookup
 from dsp_vre._create.serialisation.project import serialise_one_group
 from dsp_vre._create.serialisation.project import serialise_one_user_for_creation
+from dsp_vre._create.server.progress import ignore_progress
 from dsp_vre.clients import AuthenticationClient
 from dsp_vre.clients import GroupClient
 from dsp_vre.clients import UserClient
@@ -28,15 +30,21 @@ def create_users(
     group_lookup: GroupNameToIriLookup,
     auth: AuthenticationClient,
     project_iri: str,
-) -> CollectedProblems | None:
+    on_user_done: Callable[[], None] = ignore_progress,
+    on_membership_done: Callable[[], None] = ignore_progress,
+) -> tuple[UserNameToIriLookup, CollectedProblems | None]:
     client = UserClientLive(auth.server, auth)
     server_users = _construct_server_user_lookup(client.get_all_users())
-    user_to_iri, problems = _create_all_users(users, client, server_users)
-    membership_problems = _add_all_memberships(user_memberships, user_to_iri, group_lookup, client, project_iri)
+    user_to_iri, problems = _create_all_users(users, client, server_users, on_user_done)
+    membership_problems = _add_all_memberships(
+        user_memberships, user_to_iri, group_lookup, client, project_iri, on_membership_done
+    )
     problems.extend(membership_problems)
     if problems:
-        return CollectedProblems("During the creation of the users the following problems occurred:", problems)
-    return None
+        return user_to_iri, CollectedProblems(
+            "During the creation of the users the following problems occurred:", problems
+        )
+    return user_to_iri, None
 
 
 def _construct_server_user_lookup(all_users: list[dict[str, Any]]) -> ServerUserLookup:
@@ -48,7 +56,10 @@ def _construct_server_user_lookup(all_users: list[dict[str, Any]]) -> ServerUser
 
 
 def _create_all_users(
-    users: list[ParsedUser], client: UserClient, server_users: ServerUserLookup
+    users: list[ParsedUser],
+    client: UserClient,
+    server_users: ServerUserLookup,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> tuple[UserNameToIriLookup, list[CreateProblem]]:
     problems: list[CreateProblem] = []
     user_to_iri = UserNameToIriLookup()
@@ -59,6 +70,7 @@ def _create_all_users(
             problems.append(result)
         else:
             user_to_iri.add_iri(usr.username, result)
+        on_item_done()
     return user_to_iri, problems
 
 
@@ -94,6 +106,7 @@ def _add_all_memberships(
     group_lookup: GroupNameToIriLookup,
     client: UserClient,
     project_iri: str,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> list[CreateProblem]:
     problems: list[CreateProblem] = []
     logger.debug("Updating user information")
@@ -106,6 +119,7 @@ def _add_all_memberships(
                 problems.extend(result)
         else:
             logger.debug(f"IRI of user '{memb.username}' could not be found, no project membership added.")
+        on_item_done()
     return problems
 
 
@@ -148,18 +162,21 @@ def create_groups(
     group_client: GroupClient,
     project_iri: str,
     group_lookup: GroupNameToIriLookup,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> tuple[GroupNameToIriLookup, CollectedProblems | None]:
     problems: list[CreateProblem] = []
     logger.debug("Creating groups")
     for gr in groups:
         if group_lookup.check_exists(gr.name):
             logger.debug(f"Group with the name '{gr.name}' already exists, skipping.")
+            on_item_done()
             continue
         result = _create_one_group(gr, group_client, project_iri)
         if isinstance(result, UploadProblem):
             problems.append(result)
         else:
             group_lookup.add_iri(gr.name, result)
+        on_item_done()
     all_problems = None
     if problems:
         all_problems = CollectedProblems("During the creation of the groups the following problems happened:", problems)

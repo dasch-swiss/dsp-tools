@@ -139,7 +139,8 @@ _.NOC_NC_1_0
 _.make_dsp_ontology_prefix
 _.create_default_permissions
 _.create_lists
-_.create_ontologies
+_.create_new_ontologies
+_.add_all_cardinalities
 _.limited_selection
 _.BOOLEAN
 _.COLOR

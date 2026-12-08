@@ -16,6 +16,7 @@ from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
+from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
     from dsp_vre.models.names import ClassName
     from dsp_vre.models.names import PropertyName
+    from dsp_vre.permissions.models.users import ProjectMembership
 
 _OPEN_FILE_VISIBILITIES = frozenset({FileVisibility.PUBLIC, FileVisibility.LIMITED_VIEW})
 
@@ -50,6 +52,7 @@ def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems
         _private_project_problems(project_input),
         *(_property_reference_problems(prop, known) for prop in project_input.properties),
         *(_link_target_problems(prop, known) for prop in project_input.properties),
+        *(_membership_reference_problems(m, project_input.shortcode, known) for m in project_input.memberships),
         _duplicate_item_problems(project_input),
         _duplicate_node_problems(project_input, existing),
     )
@@ -65,6 +68,8 @@ def _known_items(project_input: ProjectInput, existing: ExistingItems) -> Existi
         plain_classes=existing.plain_classes | {c.name for c in input_classes if isinstance(c, PlainClass)},
         classes_with_file=existing.classes_with_file | {c.name for c in input_classes if not isinstance(c, PlainClass)},
         properties=existing.properties | {p.name for p in project_input.properties},
+        groups=existing.groups | {group.name for group in project_input.groups},
+        usernames=existing.usernames | {user.username for user in project_input.users},
         controlled_vocabularies=existing.controlled_vocabularies
         | {v.name for v in project_input.controlled_vocabularies},
     )
@@ -125,6 +130,16 @@ def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[Problem
         return ()
     return (
         ProblemDetails(detail=LinkTargetWithoutFile(target=prop.target_restriction.to_string()), context=prop.name),
+    )
+
+
+def _membership_reference_problems(
+    membership: ProjectMembership, shortcode: str, known: ExistingItems
+) -> tuple[ProblemDetails, ...]:
+    """The user and the groups of a membership that do not resolve."""
+    context = MembershipContext(shortcode=shortcode, username=membership.username)
+    return _unresolved_strings([membership.username], known.usernames, context) + _unresolved_strings(
+        membership.groups, known.groups, context
     )
 
 

@@ -16,6 +16,7 @@ from dsp_vre.models.contexts import Context
 from dsp_vre.models.contexts import ControlledVocabularyContext
 from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.contexts import GroupContext
+from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.problem_types import DuplicateName
@@ -29,8 +30,10 @@ from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
+from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import users
+from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -305,3 +308,27 @@ def test_node_names_of_a_vocabulary_on_the_server_are_not_duplicates() -> None:
     existing = ExistingItems(controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"}))
     project_input = ProjectInput(shortcode="0854", controlled_vocabularies=(_vocabulary("colours", "red"),))
     assert check_complete_input(project_input, existing=existing) == ()
+
+
+MEMBERSHIP = memberships.membership(username="jdoe", role=ProjectRole.WRITE, groups=("editors",))
+
+
+def test_membership_references_resolve_in_the_input() -> None:
+    jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
+    project_input = ProjectInput(
+        shortcode="0854", groups=(groups.group(name="editors"),), users=(jdoe,), memberships=(MEMBERSHIP,)
+    )
+    assert check_complete_input(project_input, existing=ExistingItems()) == ()
+
+
+def test_membership_references_resolve_on_the_server() -> None:
+    existing = ExistingItems(groups=frozenset({"editors"}), usernames=frozenset({"jdoe"}))
+    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP,))
+    assert check_complete_input(project_input, existing=existing) == ()
+
+
+def test_membership_references_do_not_resolve() -> None:
+    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP,))
+    result = check_complete_input(project_input, existing=ExistingItems())
+    context = MembershipContext(shortcode="0854", username="jdoe")
+    assert result == (_unresolved("jdoe", context), _unresolved("editors", context))

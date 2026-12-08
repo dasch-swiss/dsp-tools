@@ -12,6 +12,8 @@ import pytest
 
 # the factories of these dataclass modules take `data_model` and `name` for the field `name`
 NAME_FROM_DATA_MODEL = {"data_model.models.classes", "data_model.models.properties"}
+# `PartOf` is in the module of the classes, but has no name
+NO_NAME = {"PartOf"}
 
 # factory module, factory, dataclass module, dataclass
 FACTORIES = [
@@ -22,6 +24,9 @@ FACTORIES = [
     ("data_model.classes", "video", "data_model.models.classes", "VideoClass"),
     ("data_model.classes", "image", "data_model.models.classes", "ImageClass"),
     ("data_model.classes", "text", "data_model.models.classes", "TextClass"),
+    ("data_model.classes", "part_of", "data_model.models.classes", "PartOf"),
+    ("data_model.properties", "is_part_of", "data_model.models.properties", "IsPartOfProperty"),
+    ("data_model.properties", "seqnum", "data_model.models.properties", "SeqnumProperty"),
     ("data_model.data_models", "data_model", "data_model.models.data_model", "DataModel"),
     ("data_model.properties", "boolean", "data_model.models.properties", "BooleanProperty"),
     ("data_model.properties", "color", "data_model.models.properties", "ColorProperty"),
@@ -90,7 +95,7 @@ def test_factory_parameters_match_dataclass_fields(
 ) -> None:
     signature, cls = _load(factory_module, factory, dataclass_module, dataclass_name)
     expected = {f.name for f in dataclasses.fields(cls)}
-    if dataclass_module in NAME_FROM_DATA_MODEL:
+    if dataclass_module in NAME_FROM_DATA_MODEL and dataclass_name not in NO_NAME:
         expected.add("data_model")
     assert set(signature.parameters) == expected
     assert all(p.kind == inspect.Parameter.KEYWORD_ONLY for p in signature.parameters.values())

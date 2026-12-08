@@ -4,6 +4,8 @@ from collections import Counter
 from dataclasses import dataclass
 
 from dsp_vre.data_model.models.cardinality import Cardinality
+from dsp_vre.data_model.models.properties import IsPartOfProperty
+from dsp_vre.data_model.models.properties import SeqnumProperty
 from dsp_vre.models._type_check import raise_type_errors
 from dsp_vre.models._type_check import tuple_type_error
 from dsp_vre.models._type_check import type_error
@@ -111,6 +113,37 @@ class DocumentClass:
 
 
 @dataclass(frozen=True, kw_only=True)
+class PartOf:
+    """
+    The image is a part of a compound object, for example a page of a book. `target` is the compound object.
+
+    Without `is_part_of` and `seqnum`, the class uses `knora-api:isPartOf` and `knora-api:seqnum`.
+    A custom property is a sub-property of them, with its own name, texts and mappings.
+    The class gets the cardinality `ONE` for both properties.
+    """
+
+    target: ClassName
+    is_part_of: IsPartOfProperty | None = None
+    seqnum: SeqnumProperty | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            type_error(self.target, ClassName, "target"),
+            type_error(self.is_part_of, IsPartOfProperty | None, "is_part_of"),
+            type_error(self.seqnum, SeqnumProperty | None, "seqnum"),
+        ]
+        raise_type_errors(self, errors)
+
+    def custom_properties(self) -> tuple[IsPartOfProperty | SeqnumProperty, ...]:
+        """The custom properties, without the ones of `knora-api`."""
+        return tuple(prop for prop in (self.is_part_of, self.seqnum) if prop is not None)
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        """The problems of the custom properties, each with its own name as context."""
+        return tuple(problem for prop in self.custom_properties() for problem in prop.validate())
+
+
+@dataclass(frozen=True, kw_only=True)
 class ImageClass:
     """A class of the data model. On the server, a sub-class of `StillImageRepresentation`."""
 
@@ -122,13 +155,13 @@ class ImageClass:
     cardinalities: tuple[Cardinality, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
     file_visibility: FileVisibility | None = None
-    part_of: ClassName | None = None
+    part_of: PartOf | None = None
 
     def __post_init__(self) -> None:
         errors = [
             *_shared_type_errors(self),
             type_error(self.file_visibility, FileVisibility | None, "file_visibility"),
-            type_error(self.part_of, ClassName | None, "part_of"),
+            type_error(self.part_of, PartOf | None, "part_of"),
         ]
         raise_type_errors(self, errors)
 
@@ -137,9 +170,11 @@ class ImageClass:
         return self.name
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        return _validate_shared(self) + _validate_file_visibility(
+        part_of_problems = () if self.part_of is None else self.part_of.validate()
+        file_problems = _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
         )
+        return _validate_shared(self) + file_problems + part_of_problems
 
 
 @dataclass(frozen=True, kw_only=True)

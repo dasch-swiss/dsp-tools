@@ -651,11 +651,26 @@ Only `ImageClass`, `VideoClass` and `AudioClass` accept `FileVisibility.LIMITED_
 
 `part_of` makes the class a part of a compound object, for example a page of a book.
 Only `ImageClass` has `part_of`, because DSP shows a compound object as a sequence of images.
-The target of `part_of` is a `PlainClass`.
+The `target` of `part_of` is a `PlainClass`, the compound object.
 DSP-API accepts any resource as a part and as a target. `dsp-vre` is stricter.
-`dsp-vre` then creates the `isPartOf` link property and the `seqnum` property for the class,
-and their cardinalities of `1`.
-The naming pattern of these two properties is not decided.
+
+A part needs two properties: a link to the compound object (`isPartOf`) and its position in it (`seqnum`).
+For each of the two, `part_of` uses either the property of `knora-api` or a custom property:
+
+| Field of `PartOf` | Not given                 | Given                                                     |
+|-------------------|---------------------------|-----------------------------------------------------------|
+| `is_part_of`      | `knora-api:isPartOf`      | A sub-property of `isPartOf`. Its object is the `target`. |
+| `seqnum`          | `knora-api:seqnum`        | A sub-property of `seqnum`, for an integer.               |
+
+A custom property has the fields of a normal property: name, labels, comments, external mappings and visibility.
+It has no subject class and no project super properties, because `part_of` sets both.
+Give it in `part_of` only, not in `properties`.
+Two parts can share one custom property: give the same object to both.
+`knora-api:isPartOf` accepts any resource as the target on the server. Only a custom `is_part_of` restricts it.
+
+`dsp-vre` adds the cardinalities of the two properties to the class.
+The cardinality is always `ONE`: a part is in exactly one compound object, at exactly one position.
+Thus, no class names a custom property of `part_of` in its `cardinalities`.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -679,7 +694,14 @@ class DocumentClass:
 class ImageClass:
     # ... the fields of PlainClass
     file_visibility: FileVisibility | None = None
-    part_of: ClassName | None = None
+    part_of: PartOf | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PartOf:
+    target: ClassName
+    is_part_of: IsPartOfProperty | None = None  # None: knora-api:isPartOf
+    seqnum: SeqnumProperty | None = None  # None: knora-api:seqnum
 
 
 type ResourceClass = (
@@ -691,7 +713,24 @@ The factories build the classes:
 
 ```python
 classes.plain(data_model="biblio", name="Book", labels=Labels(en="Book"))
-classes.image(data_model="biblio", name="Page", labels=Labels(en="Page"), part_of=biblio.cls("Book"))
+classes.image(
+    data_model="biblio", name="Page", labels=Labels(en="Page"), part_of=classes.part_of(target=biblio.cls("Book"))
+)
+classes.image(
+    data_model="biblio",
+    name="Plate",
+    labels=Labels(en="Plate"),
+    part_of=classes.part_of(
+        target=biblio.cls("Book"),
+        is_part_of=properties.is_part_of(data_model="biblio", name="isPlateOf", labels=Labels(en="Plate of")),
+        seqnum=properties.seqnum(
+            data_model="biblio",
+            name="plateNumber",
+            labels=Labels(en="Plate number"),
+            comments=Comments(en="The position of the plate in the book"),
+        ),
+    ),
+)
 classes.image(data_model="biblio", name="Photo", labels=Labels(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
 ```
 
@@ -710,10 +749,13 @@ classes.image(data_model="biblio", name="Photo", labels=Labels(en="Photo"), file
 - `LIMITED_VIEW` is only on `ImageClass`, `VideoClass` or `AudioClass`.
 - A class with `visibility=PRIVATE` has no `file_visibility`. The private class already makes the file private.
 - A property has a maximum of one cardinality on the class.
+- The custom properties of `part_of` are valid properties.
 
 `dsp-vre` checks these rules on the complete input:
 
 - The target of `part_of` is a `PlainClass`.
+- No class names a custom property of `part_of` in its `cardinalities`.
+- A custom property of `part_of` has a unique name. Two parts can share the same property object.
 - Each reference resolves.
 - The visibility rules in [Permissions](#permissions).
 
@@ -853,8 +895,11 @@ The table shows which dataclass replaces which combination in the JSON project f
 | `properties.text_one_line`           | `TextOneLineProperty`          | `hasValue`          | `TextValue`                            | `SimpleText`    |
 | `properties.time`                    | `TimeProperty`                 | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
 | `properties.uri`                     | `UriProperty`                  | `hasValue`          | `UriValue`                             | `SimpleText`    |
+| `properties.is_part_of`              | `IsPartOfProperty`             | `isPartOf`          | the `target` of `PartOf`               | `Searchbox`     |
+| `properties.seqnum`                  | `SeqnumProperty`               | `seqnum`            | `IntValue`                             | `Spinbox`       |
 
 `DecimalProperty` and `IntegerProperty` always use `Spinbox`, as in DSP-APP.
+`IsPartOfProperty` and `SeqnumProperty` are not part of `Property`: they are only in `PartOf`.
 The JSON project file also allows `SimpleText`. This is a breaking change.
 
 | JSON project file                                               | Proposed field                                       |
@@ -1075,7 +1120,7 @@ page = classes.image(
         cardinalities.zero_or_one(biblio.prop("title")),
         cardinalities.zero_or_more(biblio.prop("note")),
     ),
-    part_of=biblio.cls("Book"),  # a page of a book: dsp-vre adds the isPartOf and seqnum properties
+    part_of=classes.part_of(target=biblio.cls("Book")),  # a page of a book: knora-api:isPartOf and knora-api:seqnum
     file_visibility=FileVisibility.LIMITED_VIEW,  # outside users see a restricted view of the image
 )
 

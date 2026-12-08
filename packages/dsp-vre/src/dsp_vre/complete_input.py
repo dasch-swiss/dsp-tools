@@ -7,6 +7,7 @@ A reference resolves to an item of the input or to an item on the server.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -15,6 +16,8 @@ from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
+from dsp_vre.models.contexts import NodeContext
+from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
@@ -47,6 +50,8 @@ def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems
         _private_project_problems(project_input),
         *(_property_reference_problems(prop, known) for prop in project_input.properties),
         *(_link_target_problems(prop, known) for prop in project_input.properties),
+        _duplicate_item_problems(project_input),
+        _duplicate_node_problems(project_input, existing),
     )
     return tuple(problem for problems in checks for problem in problems)
 
@@ -120,6 +125,46 @@ def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[Problem
         return ()
     return (
         ProblemDetails(detail=LinkTargetWithoutFile(target=prop.target_restriction.to_string()), context=prop.name),
+    )
+
+
+def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
+    """One problem for each name that two items of the same kind share."""
+    named_groups: tuple[list[tuple[str, Context]], ...] = (
+        [(data_model.name, data_model.as_context()) for data_model in project_input.data_models],
+        [(cls.name.to_string(), cls.as_context()) for cls in project_input.classes],
+        [(prop.name.to_string(), prop.as_context()) for prop in project_input.properties],
+        [(vocabulary.name, vocabulary.as_context()) for vocabulary in project_input.controlled_vocabularies],
+        [(group.name, group.as_context()) for group in project_input.groups],
+        [(user.username, user.as_context()) for user in project_input.users],
+    )
+    return tuple(problem for named_items in named_groups for problem in _duplicate_names(named_items))
+
+
+def _duplicate_names(named_items: list[tuple[str, Context]]) -> tuple[ProblemDetails, ...]:
+    """One problem for each pair of name and context that occurs more than once."""
+    counts = Counter(named_items)
+    return tuple(
+        ProblemDetails(detail=DuplicateName(name=name), context=context)
+        for (name, context), count in counts.items()
+        if count > 1
+    )
+
+
+def _duplicate_node_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
+    """
+    A node name is unique in the project.
+    A vocabulary of the input that is on the server is skipped, thus its nodes are only in `existing`.
+    """
+    new_vocabularies = [
+        v for v in project_input.controlled_vocabularies if v.name not in existing.controlled_vocabularies
+    ]
+    name_sources = [*(v.node_names() for v in new_vocabularies), existing.node_names]
+    counts = Counter(name for names in name_sources for name in names)
+    return tuple(
+        ProblemDetails(detail=DuplicateName(name=name), context=NodeContext(node=name))
+        for name, count in counts.items()
+        if count > 1
     )
 
 

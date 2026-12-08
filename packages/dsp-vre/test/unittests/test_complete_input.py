@@ -2,6 +2,7 @@ import pytest
 
 from dsp_vre.complete_input import check_complete_input
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
+from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
@@ -12,6 +13,12 @@ from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
+from dsp_vre.models.contexts import ControlledVocabularyContext
+from dsp_vre.models.contexts import DataModelContext
+from dsp_vre.models.contexts import GroupContext
+from dsp_vre.models.contexts import NodeContext
+from dsp_vre.models.contexts import UserContext
+from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
@@ -21,7 +28,9 @@ from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
+from dsp_vre.permissions import groups
 from dsp_vre.permissions import project_permissions
+from dsp_vre.permissions import users
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -240,3 +249,59 @@ def test_closed_file_visibility_in_private_project_is_valid(file_visibility: Fil
 def test_public_file_visibility_in_public_project_is_valid() -> None:
     project_input = _input_with_photo(Visibility.PUBLIC, FileVisibility.PUBLIC)
     assert check_complete_input(project_input, existing=ExistingItems()) == ()
+
+
+def _vocabulary(name: str, *node_names: str) -> ControlledVocabulary:
+    nodes = [controlled_vocabularies.node(name=node, labels=LABELS) for node in node_names]
+    return controlled_vocabularies.controlled_vocabulary(
+        name=name, labels=LABELS, comments=Comments(en="Comment"), nodes=nodes
+    )
+
+
+def _duplicate(name: str, context: Context) -> ProblemDetails:
+    return ProblemDetails(detail=DuplicateName(name=name), context=context)
+
+
+def test_duplicate_item_names() -> None:
+    jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
+    editors = groups.group(name="editors")
+    genres = _vocabulary("genres")
+    project_input = ProjectInput(
+        shortcode="0854",
+        controlled_vocabularies=(genres, genres),
+        data_models=(DATA_MODEL, DATA_MODEL),
+        classes=(BOOK, BOOK),
+        properties=(TITLE, TITLE),
+        groups=(editors, editors),
+        users=(jdoe, jdoe),
+    )
+    result = check_complete_input(project_input, existing=ExistingItems())
+    assert result == (
+        _duplicate("biblio", DataModelContext(data_model="biblio")),
+        _duplicate("biblio:Book", BIBLIO.cls("Book")),
+        _duplicate("biblio:title", BIBLIO.prop("title")),
+        _duplicate("genres", ControlledVocabularyContext(controlled_vocabulary="genres")),
+        _duplicate("editors", GroupContext(group="editors")),
+        _duplicate("jdoe", UserContext(username="jdoe")),
+    )
+
+
+def test_node_name_in_two_vocabularies_of_the_input() -> None:
+    project_input = ProjectInput(
+        shortcode="0854", controlled_vocabularies=(_vocabulary("genres", "red"), _vocabulary("colours", "red"))
+    )
+    result = check_complete_input(project_input, existing=ExistingItems())
+    assert result == (_duplicate("red", NodeContext(node="red")),)
+
+
+def test_node_name_in_the_input_and_on_the_server() -> None:
+    existing = ExistingItems(controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"}))
+    project_input = ProjectInput(shortcode="0854", controlled_vocabularies=(_vocabulary("genres", "red"),))
+    result = check_complete_input(project_input, existing=existing)
+    assert result == (_duplicate("red", NodeContext(node="red")),)
+
+
+def test_node_names_of_a_vocabulary_on_the_server_are_not_duplicates() -> None:
+    existing = ExistingItems(controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"}))
+    project_input = ProjectInput(shortcode="0854", controlled_vocabularies=(_vocabulary("colours", "red"),))
+    assert check_complete_input(project_input, existing=existing) == ()

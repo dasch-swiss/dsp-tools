@@ -97,3 +97,8 @@ def test_vocabulary_collects_node_problems() -> None:
 def test_duplicate_node_names_in_the_tree() -> None:
     vocabulary = _vocabulary(_node("warm", _node("red")), _node("cold", _node("red"), _node("red")))
     assert vocabulary.validate() == (ProblemDetails(detail=DuplicateName(name="red"), context=CONTEXT),)
+
+
+def test_vocabulary_node_names_of_all_levels() -> None:
+    vocabulary = _vocabulary(_node("warm", _node("red", _node("crimson"))), _node("cold"))
+    assert vocabulary.node_names() == frozenset({"warm", "red", "crimson", "cold"})

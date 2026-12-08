@@ -69,6 +69,10 @@ class ControlledVocabulary:
         """The context of this object."""
         return ControlledVocabularyContext(controlled_vocabulary=self.name)
 
+    def node_names(self) -> frozenset[str]:
+        """The names of all nodes in the tree."""
+        return frozenset(_node_names(self.nodes))
+
     def validate(self) -> tuple[ProblemDetails, ...]:
         """The problems of the vocabulary, of all nodes in the tree and of node names that occur more than once."""
         context = self.as_context()

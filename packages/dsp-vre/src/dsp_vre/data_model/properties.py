@@ -14,9 +14,11 @@ from dsp_vre.data_model.models.properties import DecimalProperty
 from dsp_vre.data_model.models.properties import GeolocationProperty
 from dsp_vre.data_model.models.properties import GeonameProperty
 from dsp_vre.data_model.models.properties import IntegerProperty
+from dsp_vre.data_model.models.properties import IsPartOfProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.data_model.models.properties import RegionPreviewProperty
+from dsp_vre.data_model.models.properties import SeqnumProperty
 from dsp_vre.data_model.models.properties import TextFormattedProperty
 from dsp_vre.data_model.models.properties import TextMultiLineProperty
 from dsp_vre.data_model.models.properties import TextOneLineProperty
@@ -427,6 +429,44 @@ def uri(
         comments=comments,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
+        external_mappings=to_tuple(external_mappings, "external_mappings"),
+        visibility=visibility,
+    )
+
+
+def is_part_of(
+    *,
+    data_model: str,
+    name: str,
+    labels: Labels,
+    comments: Comments | None = None,
+    external_mappings: Sequence[ExternalIri] = (),
+    visibility: Visibility = Visibility.PUBLIC,
+) -> IsPartOfProperty:
+    """Build the link of an image to its compound object, for `classes.part_of`."""
+    return IsPartOfProperty(
+        name=PropertyName(data_model=data_model, name=name),
+        labels=labels,
+        comments=comments,
+        external_mappings=to_tuple(external_mappings, "external_mappings"),
+        visibility=visibility,
+    )
+
+
+def seqnum(
+    *,
+    data_model: str,
+    name: str,
+    labels: Labels,
+    comments: Comments | None = None,
+    external_mappings: Sequence[ExternalIri] = (),
+    visibility: Visibility = Visibility.PUBLIC,
+) -> SeqnumProperty:
+    """Build the position of an image in its compound object, for `classes.part_of`."""
+    return SeqnumProperty(
+        name=PropertyName(data_model=data_model, name=name),
+        labels=labels,
+        comments=comments,
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         visibility=visibility,
     )

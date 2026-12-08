@@ -5,6 +5,7 @@ import pytest
 
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
+from dsp_vre.data_model import properties
 from dsp_vre.data_model.models import classes as models
 from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.models.names import ClassName
@@ -32,7 +33,11 @@ FACTORIES: list[tuple[Callable[..., ResourceClass], type[ResourceClass], dict[st
     (classes.audio, models.AudioClass, {"file_visibility": FileVisibility.PRIVATE}),
     (classes.compressed_archive, models.CompressedArchiveClass, {"file_visibility": FileVisibility.PRIVATE}),
     (classes.document, models.DocumentClass, {"file_visibility": FileVisibility.PRIVATE}),
-    (classes.image, models.ImageClass, {"file_visibility": FileVisibility.PRIVATE, "part_of": BOOK}),
+    (
+        classes.image,
+        models.ImageClass,
+        {"file_visibility": FileVisibility.PRIVATE, "part_of": classes.part_of(target=BOOK)},
+    ),
     (classes.plain, models.PlainClass, {}),
     (classes.text, models.TextClass, {"file_visibility": FileVisibility.PRIVATE}),
     (classes.video, models.VideoClass, {"file_visibility": FileVisibility.PRIVATE}),
@@ -152,3 +157,35 @@ def test_file_visibility_on_private_class(dataclass: type[ResourceClass]) -> Non
         ProblemDetails(detail=FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC), context=NAME),
     )
     assert cls.validate() == expected
+
+
+class TestPartOf:
+    def test_factory_builds_the_dataclass(self) -> None:
+        seqnum = properties.seqnum(data_model="biblio", name="pageNumber", labels=Labels(en="Page number"))
+        is_part_of = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=Labels(en="Book"))
+        result = classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
+        assert result == models.PartOf(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
+
+    def test_without_custom_properties_has_no_problems(self) -> None:
+        assert classes.part_of(target=BOOK).validate() == ()
+
+    @pytest.mark.parametrize("field", ["target", "is_part_of", "seqnum"])
+    def test_wrong_type_raises(self, field: str) -> None:
+        with pytest.raises(TypeError, match=f"{field} expects"):
+            models.PartOf(**{"target": BOOK, field: "Book"})  # type: ignore[arg-type]
+
+    def test_the_image_class_reports_the_problems_of_its_part_properties(self) -> None:
+        bad_name = PropertyName(data_model="biblio", name="1position")
+        seqnum = properties.seqnum(data_model="biblio", name="1position", labels=Labels(en="Position"))
+        is_part_of = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=Labels())
+        page = classes.image(
+            data_model="biblio",
+            name="Page",
+            labels=Labels(en="Page"),
+            part_of=classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
+        )
+        problems = page.validate()
+        assert [(type(p.detail), p.context) for p in problems] == [
+            (MissingLanguage, PropertyName(data_model="biblio", name="isPartOfBook")),
+            (InvalidFormat, bad_name),
+        ]

@@ -24,19 +24,3 @@ def test_a_step_without_items_sends_nothing() -> None:
     events: list[ProgressEvent] = []
     StepTracker(send=events.append, step=ProgressStep.GROUPS, total=0).start()
     assert events == []
-
-
-def test_the_next_step_starts_when_the_step_finishes() -> None:
-    events: list[ProgressEvent] = []
-    memberships = StepTracker(send=events.append, step=ProgressStep.MEMBERSHIPS, total=1)
-    users = StepTracker(send=events.append, step=ProgressStep.USERS, total=1, then=memberships)
-    users.start()
-    users.item_done()
-    assert events[-1] == StepStarted(step=ProgressStep.MEMBERSHIPS, total=1)
-
-
-def test_the_next_step_starts_at_once_if_the_step_has_no_items() -> None:
-    events: list[ProgressEvent] = []
-    memberships = StepTracker(send=events.append, step=ProgressStep.MEMBERSHIPS, total=1)
-    StepTracker(send=events.append, step=ProgressStep.USERS, total=0, then=memberships).start()
-    assert events == [StepStarted(step=ProgressStep.MEMBERSHIPS, total=1)]

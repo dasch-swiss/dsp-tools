@@ -32,8 +32,6 @@ from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
 from dsp_vre._create.models.parsed_project import ParsedPermissions
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
-from dsp_vre._create.models.parsed_project import ParsedUser
-from dsp_vre._create.models.parsed_project import ParsedUserMemberShipInfo
 from dsp_vre._part_of import custom_properties
 from dsp_vre._part_of import is_part_of_targets
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
@@ -75,9 +73,6 @@ from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
 from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre.permissions.models.users import Group
-from dsp_vre.permissions.models.users import ProjectMembership
-from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 from dsp_vre.project.models.legal_settings import License
@@ -173,33 +168,12 @@ def project_metadata(project: Project, legal: ProjectLegalSettings | None) -> Pa
     )
 
 
-def users(items: Sequence[User]) -> list[ParsedUser]:
-    return [
-        ParsedUser(
-            username=x.username,
-            email=x.email,
-            given_name=x.given_name,
-            family_name=x.family_name,
-            password=x.password,
-            lang=x.language.name.lower(),
-        )
-        for x in items
-    ]
-
-
 def groups(items: Sequence[Group]) -> list[ParsedGroup]:
     return [
         ParsedGroup(
             name=x.name,
             descriptions=[ParsedGroupDescription(lang=k, text=v) for k, v in _texts(x.descriptions).items()],
         )
-        for x in items
-    ]
-
-
-def memberships(items: Sequence[ProjectMembership]) -> list[ParsedUserMemberShipInfo]:
-    return [
-        ParsedUserMemberShipInfo(username=x.username, is_admin=x.role == ProjectRole.ADMIN, groups=list(x.groups))
         for x in items
     ]
 

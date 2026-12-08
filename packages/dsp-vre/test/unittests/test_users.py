@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import pytest
 
 from dsp_vre.models.contexts import GroupContext
@@ -9,6 +11,11 @@ from dsp_vre.models.problem_types import EmptyValue
 from dsp_vre.models.problem_types import InvalidFormat
 from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.results import CreatedItem
+from dsp_vre.models.results import Failure
+from dsp_vre.models.results import SkippedItem
+from dsp_vre.models.results import Success
+from dsp_vre.models.session import Session
 from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions import groups
@@ -21,6 +28,8 @@ from dsp_vre.permissions.models.users import User
 
 PARENT = ProjectContext(shortcode="0854")
 MEMBERSHIP = MembershipContext(shortcode="0854", username="jdoe")
+SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+JDOE_IRI = "http://rdfh.ch/users/jdoe"
 
 
 def _user() -> User:
@@ -141,3 +150,37 @@ def test_group_descriptions_without_text_are_a_problem() -> None:
     assert Group(name="editors", descriptions=Descriptions()).validate() == (
         ProblemDetails(detail=MissingLanguage(field="descriptions"), context=GroupContext(group="editors")),
     )
+
+
+class TestAddUser:
+    @pytest.fixture
+    def client(self, monkeypatch: pytest.MonkeyPatch) -> Mock:
+        client = Mock(get_all_users=Mock(return_value=[]), post_new_user=Mock(return_value=JDOE_IRI))
+        monkeypatch.setattr(users, "UserClientLive", Mock(return_value=client))
+        return client
+
+    def test_creates_one_user(self, client: Mock) -> None:
+        result = users.add_user(SESSION, users=_user())
+        assert result == Success(created=(CreatedItem(context=UserContext(username="jdoe"), iri=JDOE_IRI),))
+        client.post_new_user.assert_called_once()
+
+    def test_skips_a_user_that_exists(self, client: Mock) -> None:
+        client.get_all_users.return_value = [{"id": JDOE_IRI, "username": "other", "email": "jdoe@example.org"}]
+        result = users.add_user(SESSION, users=[_user()])
+        assert result == Success(skipped=(SkippedItem(context=UserContext(username="jdoe")),))
+        client.post_new_user.assert_not_called()
+
+    def test_invalid_input_writes_nothing(self, client: Mock) -> None:
+        invalid = User(username="j", email="jdoe@example.org", given_name="J", family_name="Doe", password="pw")
+        result = users.add_user(SESSION, users=[invalid])
+        assert isinstance(result, Failure)
+        client.get_all_users.assert_not_called()
+        client.post_new_user.assert_not_called()
+
+
+def test_add_membership_adds_only_memberships_to_the_project(monkeypatch: pytest.MonkeyPatch) -> None:
+    add_to_project = Mock(return_value=Success())
+    monkeypatch.setattr(memberships, "add_to_project", add_to_project)
+    item = memberships.membership(username="jdoe", role=ProjectRole.WRITE)
+    assert memberships.add_membership(SESSION, shortcode="0854", memberships=item) == Success()
+    add_to_project.assert_called_once_with(SESSION, shortcode="0854", memberships=(item,))

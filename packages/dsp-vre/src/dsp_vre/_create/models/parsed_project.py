@@ -63,23 +63,6 @@ class ParsedGroupDescription:
 
 
 @dataclass
-class ParsedUser:
-    username: str
-    email: str
-    given_name: str
-    family_name: str
-    password: str
-    lang: str
-
-
-@dataclass
-class ParsedUserMemberShipInfo:
-    username: str
-    is_admin: bool
-    groups: list[str]
-
-
-@dataclass
 class ParsedList:
     list_info: ParsedNodeInfo
     children: list[ParsedListNode]

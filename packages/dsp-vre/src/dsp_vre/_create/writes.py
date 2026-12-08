@@ -8,7 +8,6 @@ from dataclasses import dataclass
 
 from dsp_vre._create import to_parsed
 from dsp_vre._create.exceptions import UnableToCreateProjectError
-from dsp_vre._create.models.create_problems import UploadProblemType
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
@@ -22,7 +21,6 @@ from dsp_vre._create.server.classes import create_all_classes
 from dsp_vre._create.server.default_permissions import create_default_permissions
 from dsp_vre._create.server.default_permissions import create_overrules
 from dsp_vre._create.server.group_users import create_groups
-from dsp_vre._create.server.group_users import create_users
 from dsp_vre._create.server.group_users import get_existing_group_to_iri_lookup
 from dsp_vre._create.server.lists import create_lists
 from dsp_vre._create.server.ontology import create_new_ontologies
@@ -34,8 +32,13 @@ from dsp_vre._create.to_result import created_items
 from dsp_vre._create.to_result import listed
 from dsp_vre._create.to_result import rejection
 from dsp_vre._create.to_result import rejections
+from dsp_vre._create.users import MembershipTargets
+from dsp_vre._create.users import read_server_users
+from dsp_vre._create.users import write_memberships
+from dsp_vre._create.users import write_users
 from dsp_vre._part_of import custom_properties
 from dsp_vre.clients.group_user_clients_live import GroupClientLive
+from dsp_vre.clients.group_user_clients_live import UserClientLive
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.data_model.models.classes import ResourceClass
@@ -46,7 +49,6 @@ from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.contexts import LegalSettingsContext
-from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
@@ -60,9 +62,6 @@ from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.session import Session
 from dsp_vre.project.models.legal_settings import ProjectLegalSettings
 from dsp_vre.project.models.project import Project
-
-_USER_PROBLEMS = {UploadProblemType.USER_COULD_NOT_BE_CREATED, UploadProblemType.USER_EXISTS_WITH_DIFFERENT_CREDENTIALS}
-
 
 # the properties of the input and the custom properties of `part_of`
 type WrittenProperty = Property | IsPartOfProperty | SeqnumProperty
@@ -176,45 +175,30 @@ def groups(ctx: WriteContext) -> tuple[StepResult, GroupNameToIriLookup]:
     return result, lookup
 
 
-def users_and_memberships(ctx: WriteContext, group_lookup: GroupNameToIriLookup) -> StepResult:
-    """A membership of a user that is a member of the project is skipped."""
-    users = ctx.project_input.users
-    memberships = ctx.project_input.memberships
-    to_write = [x for x in memberships if x.username not in ctx.member_usernames]
-    membership_tracker = StepTracker(send=ctx.send, step=ProgressStep.MEMBERSHIPS, total=len(memberships))
-    user_tracker = StepTracker(send=ctx.send, step=ProgressStep.USERS, total=len(users), then=membership_tracker)
-    user_tracker.start()
-    lookup, collected = create_users(
-        to_parsed.users(users),
-        to_parsed.memberships(to_write),
-        group_lookup,
-        ctx.session.authentication,
-        ctx.project_iri,
-        user_tracker.item_done,
-        membership_tracker.item_done,
-    )
-    for _ in range(len(memberships) - len(to_write)):
-        membership_tracker.item_done()
-    problems = listed(collected)
-    new = [x for x in users if x.username not in ctx.existing.usernames]
-    user_problems = [x for x in problems if x.problem in _USER_PROBLEMS]
-    membership_problems = [x for x in problems if x.problem not in _USER_PROBLEMS]
-    failed_memberships = {x.problematic_object for x in membership_problems}
-    contexts = {x.username: _membership_context(ctx, x.username) for x in memberships}
-    return StepResult(
-        created=created_items((x.as_context(), lookup.get_iri(x.username)) for x in new)
-        + created_items(
-            (contexts[x.username], lookup.get_iri(x.username)) for x in to_write if x.username not in failed_memberships
-        ),
-        skipped=tuple(SkippedItem(context=x.as_context()) for x in users if x not in new and lookup.get_iri(x.username))
-        + tuple(SkippedItem(context=contexts[x.username]) for x in memberships if x not in to_write),
-        failed=rejections(user_problems, {x.username: x.as_context() for x in users})
-        + rejections(membership_problems, contexts),
-    )
+def users(ctx: WriteContext) -> StepResult:
+    items = ctx.project_input.users
+    if not items:
+        return StepResult()
+    tracker = ctx.tracker(ProgressStep.USERS, len(items))
+    client = _user_client(ctx)
+    return write_users(items, client, on_server=read_server_users(client), on_done=tracker.item_done)
 
 
-def _membership_context(ctx: WriteContext, username: str) -> MembershipContext:
-    return MembershipContext(shortcode=ctx.project_input.shortcode, username=username)
+def memberships(ctx: WriteContext, group_lookup: GroupNameToIriLookup) -> StepResult:
+    """Reads the users from the server, thus a membership can name a user that is not in the input."""
+    items = ctx.project_input.memberships
+    if not items:
+        return StepResult()
+    tracker = ctx.tracker(ProgressStep.MEMBERSHIPS, len(items))
+    client = _user_client(ctx)
+    targets = MembershipTargets(
+        project_iri=ctx.project_iri,
+        shortcode=ctx.project_input.shortcode,
+        user_iris={x.username: x.iri for x in read_server_users(client)},
+        group_iris=group_lookup.name2iri,
+        member_usernames=ctx.member_usernames,
+    )
+    return write_memberships(items, client, targets, tracker.item_done)
 
 
 def data_models(ctx: WriteContext) -> DataModelOutcome:
@@ -386,6 +370,10 @@ def _written_items(ctx: WriteContext, models: DataModelOutcome) -> tuple[list[Re
         [x for x in ctx.project_input.classes if models.accepts(x) and not ctx.exists(x)],
         [x for x in _properties_of_the_run(ctx) if models.accepts(x) and not ctx.exists(x)],
     )
+
+
+def _user_client(ctx: WriteContext) -> UserClientLive:
+    return UserClientLive(ctx.session.server, ctx.session.authentication)
 
 
 def _ontology_client(ctx: WriteContext) -> OntologyCreateClientLive:

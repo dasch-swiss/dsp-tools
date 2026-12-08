@@ -20,8 +20,6 @@ from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
-from dsp_vre._create.models.parsed_project import ParsedUser
-from dsp_vre._create.models.parsed_project import ParsedUserMemberShipInfo
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
@@ -36,13 +34,9 @@ from dsp_vre.models.refs import ExternalIri
 from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
-from dsp_vre.models.texts import Language
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
-from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
-from dsp_vre.permissions import users
-from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 from dsp_vre.project import legal
@@ -103,22 +97,10 @@ def test_each_license_has_an_iri(license_: License) -> None:
     assert to_parsed.license_iri(license_).startswith("http://rdfh.ch/licenses/")
 
 
-def test_users_groups_and_memberships() -> None:
-    user = users.user(
-        username="jdoe", email="j@example.com", given_name="J", family_name="Doe", password="pw", language=Language.DE
-    )
+def test_groups() -> None:
     group = groups.group(name="editors", descriptions=Descriptions(en="Editors"))
-    admin = memberships.membership(username="jdoe", role=ProjectRole.ADMIN, groups=["editors"])
-    writer = memberships.membership(username="jroe", role=ProjectRole.WRITE)
-    assert to_parsed.users([user]) == [
-        ParsedUser(username="jdoe", email="j@example.com", given_name="J", family_name="Doe", password="pw", lang="de")
-    ]
     assert to_parsed.groups([group]) == [
         ParsedGroup(name="editors", descriptions=[ParsedGroupDescription(lang="en", text="Editors")])
-    ]
-    assert to_parsed.memberships([admin, writer]) == [
-        ParsedUserMemberShipInfo(username="jdoe", is_admin=True, groups=["editors"]),
-        ParsedUserMemberShipInfo(username="jroe", is_admin=False, groups=[]),
     ]
 
 

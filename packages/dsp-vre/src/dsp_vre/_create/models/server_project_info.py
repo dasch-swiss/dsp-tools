@@ -52,33 +52,11 @@ class GroupNameToIriLookup:
         return self.name2iri.get(name)
 
 
-@dataclass
-class UserNameToIriLookup:
-    name2iri: dict[str, str] = field(default_factory=dict)
-
-    def check_exists(self, name: str) -> bool:
-        return name in self.name2iri.keys()
-
-    def add_iri(self, name: str, iri: str) -> None:
-        if self.check_exists(name):
-            raise UnableToCreateProjectError(f"User with the name '{name}' already exists in the lookup.")
-        self.name2iri[name] = iri
-
-    def get_iri(self, name: str) -> str | None:
-        return self.name2iri.get(name)
-
-
-@dataclass
+@dataclass(frozen=True, kw_only=True)
 class ServerUser:
     iri: str
     username: str
     email: str
-
-
-@dataclass
-class ServerUserLookup:
-    by_username: dict[str, ServerUser]
-    by_email: dict[str, ServerUser]
 
 
 @dataclass

@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._create.to_result import to_result
+from dsp_vre._create.users import read_server_users
+from dsp_vre._create.users import write_users
+from dsp_vre._sequences import to_tuple
+from dsp_vre.clients.group_user_clients_live import UserClientLive
+from dsp_vre.models.results import Failure
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions.models.users import User
 
@@ -35,5 +41,13 @@ def user(
 
 
 def add_user(session: Session, *, users: User | Sequence[User]) -> Result:
-    """Create one or more users on the server."""
-    raise NotImplementedError
+    """
+    Create one or more users on the server. Validates the users first.
+    A user whose username or email is on the server exists: the result reports it as skipped.
+    """
+    items = (users,) if isinstance(users, User) else to_tuple(users, "users")
+    if problems := tuple(problem for item in items for problem in item.validate()):
+        return Failure(problems=problems)
+    client = UserClientLive(session.server, session.authentication)
+    step = write_users(items, client, on_server=read_server_users(client), on_done=lambda: None)
+    return to_result([step])

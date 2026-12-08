@@ -16,7 +16,6 @@ from dsp_vre._create.models.server_project_info import ListNameToIriLookup
 from dsp_vre._create.models.server_project_info import ProjectCreated
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
 from dsp_vre._create.models.server_project_info import ProjectOnServer
-from dsp_vre._create.models.server_project_info import UserNameToIriLookup
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
@@ -43,6 +42,7 @@ from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
 from dsp_vre.names import names
 from dsp_vre.permissions import memberships
+from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.project import projects
 from dsp_vre.set_up import add_to_project
@@ -83,7 +83,7 @@ class Server:
     add_all_cardinalities: Mock
     create_default_permissions: Mock
     create_overrules: Mock
-    create_users: Mock
+    user_client: Mock
 
 
 def _created_classes(
@@ -113,7 +113,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
         add_all_cardinalities=Mock(return_value=None),
         create_default_permissions=Mock(return_value=True),
         create_overrules=Mock(return_value=True),
-        create_users=Mock(return_value=(UserNameToIriLookup(), None)),
+        user_client=Mock(get_all_users=Mock(return_value=[])),
     )
     monkeypatch.setattr(pipeline, "read_project_on_server", mocks.read_project)
     for name in [
@@ -124,9 +124,9 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
         "add_all_cardinalities",
         "create_default_permissions",
         "create_overrules",
-        "create_users",
     ]:
         monkeypatch.setattr(writes, name, getattr(mocks, name))
+    monkeypatch.setattr(writes, "UserClientLive", Mock(return_value=mocks.user_client))
     monkeypatch.setattr(writes, "create_lists", Mock(return_value=(ListNameToIriLookup({}), None)))
     monkeypatch.setattr(writes, "get_existing_group_to_iri_lookup", Mock(return_value=GroupNameToIriLookup({}, "")))
     monkeypatch.setattr(writes, "create_groups", Mock(side_effect=lambda _g, _c, _p, lookup, _d: (lookup, None)))
@@ -277,8 +277,38 @@ def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None
         on_progress=events.append,
     )
     assert result == Success(skipped=(SkippedItem(context=MembershipContext(shortcode="0854", username="jdoe")),))
-    assert server.create_users.call_args.args[1] == []
+    server.user_client.add_user_as_project_member.assert_not_called()
     assert ItemDone(step=ProgressStep.MEMBERSHIPS, done=1, total=1) in events
+
+
+def test_a_membership_finds_the_user_that_the_run_created(server: Server) -> None:
+    jdoe_iri = "http://rdfh.ch/users/jdoe"
+    server.user_client.get_all_users.side_effect = [
+        [],
+        [{"id": jdoe_iri, "username": "jdoe", "email": "jdoe@example.com"}],
+    ]
+    server.user_client.post_new_user.return_value = jdoe_iri
+    server.user_client.add_user_as_project_member.return_value = True
+    jdoe = users.user(username="jdoe", email="jdoe@example.com", given_name="J", family_name="Doe", password="pw")
+    events: list[ProgressEvent] = []
+    result = set_up_project(
+        SESSION,
+        project=PROJECT,
+        users=[jdoe],
+        memberships=[memberships.membership(username="jdoe", role=ProjectRole.WRITE)],
+        on_progress=events.append,
+    )
+    assert isinstance(result, Success), result
+    assert CreatedItem(context=MembershipContext(shortcode="0854", username="jdoe"), iri=jdoe_iri) in result.created
+    server.user_client.add_user_as_project_member.assert_called_once_with(jdoe_iri, PROJECT_IRI)
+    steps = [x.step for x in events if isinstance(x, StepStarted)]
+    assert steps == [
+        ProgressStep.VALIDATION,
+        ProgressStep.PROJECT,
+        ProgressStep.USERS,
+        ProgressStep.MEMBERSHIPS,
+        ProgressStep.PERMISSIONS,
+    ]
 
 
 def test_the_custom_properties_of_part_of_are_written_with_the_properties(server: Server) -> None:

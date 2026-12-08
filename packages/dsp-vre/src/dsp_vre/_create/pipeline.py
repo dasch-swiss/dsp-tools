@@ -65,7 +65,8 @@ def _write(
 def _project_items(ctx: writes.WriteContext, *, is_new_project: bool) -> list[StepResult]:
     vocabularies, list_lookup = writes.controlled_vocabularies(ctx)
     groups, group_lookup = writes.groups(ctx)
-    users = writes.users_and_memberships(ctx, group_lookup)
+    users = writes.users(ctx)
+    memberships = writes.memberships(ctx, group_lookup)
     models = writes.data_models(ctx)
     classes, created_iris = writes.classes(ctx, models)
     properties = writes.properties(ctx, models, created_iris, list_lookup)
@@ -74,4 +75,4 @@ def _project_items(ctx: writes.WriteContext, *, is_new_project: bool) -> list[St
         permissions = writes.default_permissions(ctx, models, created_iris)
     else:
         permissions = writes.overrules(ctx, models, created_iris)
-    return [vocabularies, groups, users, models.result, classes, properties, cardinalities, permissions]
+    return [vocabularies, groups, users, memberships, models.result, classes, properties, cardinalities, permissions]

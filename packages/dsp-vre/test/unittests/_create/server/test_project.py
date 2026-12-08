@@ -6,15 +6,14 @@ import pytest
 
 from dsp_vre._create.exceptions import UnableToCreateProjectError
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
-from dsp_vre._create.server.project import EXIT_CODE_PROJECT_ALREADY_EXISTS
+from dsp_vre._create.models.server_project_info import ProjectCreated
+from dsp_vre._create.models.server_project_info import ProjectExists
 from dsp_vre._create.server.project import create_project
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from test.unittests._create.constants import PROJECT_IRI
 
 NEW_PROJECT_IRI = "http://rdfh.ch/projects/newProjectIRI"
-
-DO_NOT_EXIST_IF_EXISTS = False
 
 
 @pytest.fixture
@@ -41,7 +40,7 @@ def serialized_project() -> dict[str, str]:
 
 
 @patch("dsp_vre._create.server.project.ProjectClientLive")
-def test_project_exists_continues(
+def test_project_exists_returns_project_exists(
     mock_client_class: Mock,
     mock_auth: Mock,
     parsed_project: Mock,
@@ -50,32 +49,11 @@ def test_project_exists_continues(
     mock_client.get_project_iri.return_value = PROJECT_IRI
     mock_client_class.return_value = mock_client
 
-    result = create_project(parsed_project, mock_auth, DO_NOT_EXIST_IF_EXISTS)
+    result = create_project(parsed_project, mock_auth)
 
-    assert result == PROJECT_IRI
+    assert result == ProjectExists(iri=PROJECT_IRI)
     mock_client_class.assert_called_once_with(mock_auth.server, mock_auth)
     mock_client.get_project_iri.assert_called_once_with(parsed_project.shortcode)
-
-
-@patch("dsp_vre._create.server.project.ProjectClientLive")
-@patch("dsp_vre._create.server.project.sys.exit")
-def test_project_exit_through_flag(
-    mock_exit: Mock,
-    mock_client_class: Mock,
-    mock_auth: Mock,
-    parsed_project: Mock,
-):
-    mock_client = Mock()
-    mock_client.get_project_iri.return_value = PROJECT_IRI
-    mock_client_class.return_value = mock_client
-    mock_exit.side_effect = SystemExit(EXIT_CODE_PROJECT_ALREADY_EXISTS)
-
-    with pytest.raises(SystemExit):
-        create_project(parsed_project, mock_auth, True)
-
-    mock_client_class.assert_called_once_with(mock_auth.server, mock_auth)
-    mock_client.get_project_iri.assert_called_once_with(parsed_project.shortcode)
-    mock_exit.assert_called_once_with(EXIT_CODE_PROJECT_ALREADY_EXISTS)
 
 
 @patch("dsp_vre._create.server.project.ProjectClientLive")
@@ -93,9 +71,9 @@ def test_project_does_not_exist_successful_creation(
     mock_client_class.return_value = mock_client
     mock_serialise.return_value = serialized_project
 
-    result = create_project(parsed_project, mock_auth, DO_NOT_EXIST_IF_EXISTS)
+    result = create_project(parsed_project, mock_auth)
 
-    assert result == NEW_PROJECT_IRI
+    assert result == ProjectCreated(iri=NEW_PROJECT_IRI)
     mock_client_class.assert_called_once_with(mock_auth.server, mock_auth)
     mock_client.get_project_iri.assert_called_once_with(parsed_project.shortcode)
     mock_serialise.assert_called_once_with(parsed_project)
@@ -122,7 +100,7 @@ def test_project_does_not_exist_server_error(
     mock_is_server_error.return_value = True
 
     with pytest.raises(UnableToCreateProjectError):
-        create_project(parsed_project, mock_auth, DO_NOT_EXIST_IF_EXISTS)
+        create_project(parsed_project, mock_auth)
 
     mock_client_class.assert_called_once_with(mock_auth.server, mock_auth)
     mock_client.get_project_iri.assert_called_once_with(parsed_project.shortcode)
@@ -153,9 +131,9 @@ def test_resource_side_legal_info_is_sent_when_set(
     mock_legal_info_client = Mock()
     mock_legal_info_client_class.return_value = mock_legal_info_client
 
-    result = create_project(parsed_project, mock_auth, DO_NOT_EXIST_IF_EXISTS)
+    result = create_project(parsed_project, mock_auth)
 
-    assert result == NEW_PROJECT_IRI
+    assert result == ProjectCreated(iri=NEW_PROJECT_IRI)
     mock_legal_info_client_class.assert_called_once_with(mock_auth.server, parsed_project.shortcode, mock_auth)
     mock_legal_info_client.set_resource_side_legal_info.assert_called_once_with(
         {
@@ -185,7 +163,7 @@ def test_resource_side_legal_info_is_not_sent_when_unset(
     mock_legal_info_client = Mock()
     mock_legal_info_client_class.return_value = mock_legal_info_client
 
-    create_project(parsed_project, mock_auth, DO_NOT_EXIST_IF_EXISTS)
+    create_project(parsed_project, mock_auth)
 
     mock_legal_info_client.set_resource_side_legal_info.assert_not_called()
 
@@ -210,7 +188,7 @@ def test_project_does_not_exist_client_error(
     mock_is_server_error.return_value = False
 
     with pytest.raises(UnableToCreateProjectError):
-        create_project(parsed_project, mock_auth, DO_NOT_EXIST_IF_EXISTS)
+        create_project(parsed_project, mock_auth)
 
     mock_client_class.assert_called_once_with(mock_auth.server, mock_auth)
     mock_client.get_project_iri.assert_called_once_with(parsed_project.shortcode)

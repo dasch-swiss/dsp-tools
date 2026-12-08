@@ -1,5 +1,6 @@
 import pytest
 
+from dsp_vre.models._type_check import frozenset_type_error
 from dsp_vre.models._type_check import raise_type_errors
 from dsp_vre.models._type_check import tuple_type_error
 from dsp_vre.models._type_check import type_error
@@ -66,3 +67,19 @@ def test_type_error_bool_for_bool() -> None:
 
 def test_tuple_type_error_bool_item_for_int() -> None:
     assert tuple_type_error((1, True), int, "numbers") is not None
+
+
+def test_tuple_type_error_union_item() -> None:
+    assert tuple_type_error(("a", 1), str | int, "items") is None
+
+
+def test_frozenset_type_error_correct_value() -> None:
+    assert frozenset_type_error(frozenset({"a"}), str, "items") is None
+
+
+def test_frozenset_type_error_wrong_item() -> None:
+    assert frozenset_type_error(frozenset({1}), str, "items") == "items expects a frozenset of str, got frozenset({1})"
+
+
+def test_frozenset_type_error_set_for_frozenset() -> None:
+    assert frozenset_type_error({"a"}, str, "items") is not None

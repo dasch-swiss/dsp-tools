@@ -425,6 +425,52 @@ class UriProperty:
         return _validate_shared(self)
 
 
+@dataclass(frozen=True, kw_only=True)
+class IsPartOfProperty:
+    """The link of an image to its compound object, for `PartOf`. On the server, a sub-property of `isPartOf`.
+
+    It has no subject class and no project super properties: `PartOf` sets both."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _part_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SeqnumProperty:
+    """The position of an image in its compound object, for `PartOf`. On the server, a sub-property of `seqnum`.
+
+    It has no subject class and no project super properties: `PartOf` sets both."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _part_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
 type Property = (
     BooleanProperty
     | ColorProperty
@@ -459,7 +505,18 @@ def _shared_type_errors(prop: Property) -> list[str | None]:
     ]
 
 
-def _validate_shared(prop: Property) -> tuple[ProblemDetails, ...]:
+def _part_type_errors(prop: IsPartOfProperty | SeqnumProperty) -> list[str | None]:
+    """The type errors of the fields of the two properties of `PartOf`."""
+    return [
+        type_error(prop.name, PropertyName, "name"),
+        type_error(prop.labels, Labels, "labels"),
+        type_error(prop.comments, Comments | None, "comments"),
+        tuple_type_error(prop.external_mappings, ExternalIri, "external_mappings"),
+        type_error(prop.visibility, Visibility, "visibility"),
+    ]
+
+
+def _validate_shared(prop: Property | IsPartOfProperty | SeqnumProperty) -> tuple[ProblemDetails, ...]:
     """The problems of the own name, the texts and the external mappings, with the name as context."""
     context = prop.as_context()
     mapping_problems = tuple(problem for iri in prop.external_mappings for problem in iri.validate(context))

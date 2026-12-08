@@ -141,6 +141,7 @@ class TestAddCardinalitiesForOneClass:
         assert result_date == NEW_MODIFICATION_DATE
         assert len(problems) == 1
         assert problems[0].problem == UploadProblemType.CARDINALITY_PROPERTY_NOT_FOUND
+        assert problems[0].problematic_object == "onto:Resource / onto:hasNumber"
         assert onto_client_ok.post_resource_cardinalities.call_count == 2
 
     def test_handles_partial_failure(self) -> None:

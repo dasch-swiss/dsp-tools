@@ -34,6 +34,18 @@ def create_default_permissions(
     if not _create_new_doap(perm_client, validated_permissions.default_permissions):
         logger.warning("Cannot create default permissions")
         return False
+    if not create_overrules(perm_client, validated_permissions, created_iris):
+        return False
+    logger.info("Default permissions have been set")
+    return True
+
+
+def create_overrules(
+    perm_client: PermissionsClient,
+    validated_permissions: ParsedPermissions,
+    created_iris: CreatedIriCollection,
+) -> bool:
+    """Creates only the overrule DOAPs. The other DOAPs of the project stay."""
     if (
         validated_permissions.overrule_private is not None
         or validated_permissions.overrule_limited_view != GlobalLimitedViewPermission.NONE
@@ -41,7 +53,6 @@ def create_default_permissions(
         if not _create_overrules(validated_permissions, perm_client, created_iris):
             logger.warning("Cannot create default permissions overrules")
             return False
-    logger.info("Default permissions have been set")
     return True
 
 

@@ -36,6 +36,7 @@ def create_users(
     client = UserClientLive(auth.server, auth)
     server_users = _construct_server_user_lookup(client.get_all_users())
     user_to_iri, problems = _create_all_users(users, client, server_users, on_user_done)
+    _add_server_users_of_memberships(user_memberships, users, server_users, user_to_iri)
     membership_problems = _add_all_memberships(
         user_memberships, user_to_iri, group_lookup, client, project_iri, on_membership_done
     )
@@ -45,6 +46,21 @@ def create_users(
             "During the creation of the users the following problems occurred:", problems
         )
     return user_to_iri, None
+
+
+def _add_server_users_of_memberships(
+    memberships: list[ParsedUserMemberShipInfo],
+    users: list[ParsedUser],
+    server_users: ServerUserLookup,
+    user_to_iri: UserNameToIriLookup,
+) -> None:
+    """A membership can name a user that is on the server, but not in the input."""
+    input_usernames = {usr.username for usr in users}
+    for memb in memberships:
+        if memb.username in input_usernames or user_to_iri.check_exists(memb.username):
+            continue
+        if server_user := server_users.by_username.get(memb.username):
+            user_to_iri.add_iri(memb.username, server_user.iri)
 
 
 def _construct_server_user_lookup(all_users: list[dict[str, Any]]) -> ServerUserLookup:

@@ -807,3 +807,41 @@ class TestGroupProgressWithExistingGroups:
             parsed_groups, mock_group_client, PROJECT_IRI, group_lookup_with_existing, on_item_done=on_item_done
         )
         assert on_item_done.call_count == 2
+
+
+class TestMembershipOfAUserOnTheServer:
+    @patch("dsp_vre._create.server.group_users.UserClientLive")
+    def test_adds_a_user_that_is_only_on_the_server(
+        self, mock_client_class: Mock, empty_group_lookup: GroupNameToIriLookup
+    ):
+        client = mock_client_class.return_value
+        client.get_all_users.return_value = [{"id": USER_1_IRI, "username": "testuser1", "email": "u1@example.com"}]
+        client.add_user_as_project_member.return_value = True
+        lookup, problems = create_users(
+            users=[],
+            user_memberships=[ParsedUserMemberShipInfo(username="testuser1", is_admin=False, groups=[])],
+            group_lookup=empty_group_lookup,
+            auth=Mock(),
+            project_iri=PROJECT_IRI,
+        )
+        assert problems is None
+        assert lookup.get_iri("testuser1") == USER_1_IRI
+        client.add_user_as_project_member.assert_called_once_with(USER_1_IRI, PROJECT_IRI)
+
+    @patch("dsp_vre._create.server.group_users.UserClientLive")
+    def test_does_not_add_a_user_of_the_input_that_has_other_credentials(
+        self, mock_client_class: Mock, empty_group_lookup: GroupNameToIriLookup, parsed_user_1: ParsedUser
+    ):
+        client = mock_client_class.return_value
+        client.get_all_users.return_value = [
+            {"id": USER_1_IRI, "username": parsed_user_1.username, "email": "other@example.com"}
+        ]
+        _, problems = create_users(
+            users=[parsed_user_1],
+            user_memberships=[ParsedUserMemberShipInfo(username=parsed_user_1.username, is_admin=False, groups=[])],
+            group_lookup=empty_group_lookup,
+            auth=Mock(),
+            project_iri=PROJECT_IRI,
+        )
+        assert problems is not None
+        client.add_user_as_project_member.assert_not_called()

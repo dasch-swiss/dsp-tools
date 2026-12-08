@@ -90,7 +90,9 @@ def _add_cardinalities_for_one_class(
     problems = []
     for one_card in resource_card.cards:
         if one_card.propname not in successful_props:
-            problems.append(UploadProblem(one_card.propname, UploadProblemType.CARDINALITY_PROPERTY_NOT_FOUND))
+            prefixed_cls = from_dsp_iri_to_prefixed_iri(resource_card.class_iri)
+            pair = f"{prefixed_cls} / {from_dsp_iri_to_prefixed_iri(one_card.propname)}"
+            problems.append(UploadProblem(pair, UploadProblemType.CARDINALITY_PROPERTY_NOT_FOUND))
             continue
         last_modification_date, problem = _add_one_cardinality(
             one_card, res_iri, onto_iri, last_modification_date, onto_client

@@ -131,6 +131,8 @@ A step with no items in the input sends no events.
 ## The Result
 
 `set_up_project()` returns `Success`, `PartialSuccess` or `Failure`.
+An error of the server raises an exception from `dsp_vre.clients.exceptions`, see [create-interface.md](create-interface.md).
+`dsp-tools` handles it as it does today.
 `match` checks that `dsp-tools` handles each variant.
 A `Failure` with only `AlreadyExists` on the project means that the project exists:
 

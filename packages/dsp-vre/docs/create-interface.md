@@ -82,7 +82,20 @@ The check also reports these problems across items:
 
 If there are problems, the action returns `Failure` with all problems and writes nothing.
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
-Runtime conditions are also a `Failure`, for example bad credentials or a rejection by the server (ADR principle 11).
+`connect()` returns a `Failure` for bad credentials or an unreachable server.
+If the server rejects an item during the writes, the result has a `RejectedByServer` problem for the item.
+
+Other errors of the server raise an exception from `dsp_vre.clients.exceptions`.
+The exception goes to the caller, also in the middle of the writes:
+
+- Missing rights raise `BadCredentialsError`.
+  For example, a user who is not a system admin cannot read the users of the server, and each run reads them.
+- An unexpected response of the server raises `FatalNonOkApiResponseCodeError`.
+- A lost connection raises `PermanentConnectionError` or `DspApiRequestError`.
+
+The items that the run wrote before the exception stay on the server.
+`add_to_project()` with the same input adds the missing items.
+This is different from ADR principle 11 (see [Open Questions](#open-questions)).
 
 One `ProblemDetails` holds one issue of one object. An object with several issues has several `ProblemDetails` objects:
 
@@ -1097,6 +1110,8 @@ The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
    `set_up_project` and `add_to_project` have 13.
    The ruff limit is 8, thus they need a `noqa`.
 6. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+7. After `connect()`, an error of the server raises an exception, but ADR principle 11 wants a result.
+   Does the error give a `Failure` before the first write, and a `PartialSuccess` after it?
 
 ## Not Supported
 

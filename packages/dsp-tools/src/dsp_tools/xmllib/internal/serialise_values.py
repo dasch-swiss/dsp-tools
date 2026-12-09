@@ -136,6 +136,8 @@ def _serialise_complete_geolocation_prop(values: list[GeolocationValue], prop_na
     for val in values:
         # A geolocation has no text: the CRS and the ordinates are all attributes.
         attribs = {"crs": val.crs.value, **val.ordinates}
+        if val.elevation is not None:
+            attribs["elevation"] = val.elevation
         if val.permissions != Permissions.PROJECT_SPECIFIC_PERMISSIONS:
             attribs["permissions"] = val.permissions.value
         if val.comment is not None:

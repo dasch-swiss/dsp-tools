@@ -688,6 +688,7 @@ class Resource:
         - `xmllib.ProjectedLV95` and `xmllib.ProjectedLV03`: `easting` and `northing`
 
         Pass the coordinates as strings to preserve their decimal precision: a float drops trailing zeroes.
+        Each of these classes takes an optional `elevation`.
 
         [See XML documentation for details](https://docs.dasch.swiss/DSP-TOOLS/data-file/xml-data-file/#geolocation)
 
@@ -720,6 +721,13 @@ class Resource:
             resource = resource.add_geolocation(
                 prop_name=":propName",
                 value=xmllib.ProjectedLV95.create_new(easting="2600000", northing="1200000"),
+            )
+            ```
+
+            ```python
+            resource = resource.add_geolocation(
+                prop_name=":propName",
+                value=xmllib.ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.50"),
             )
             ```
         """

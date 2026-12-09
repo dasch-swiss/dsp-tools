@@ -56,7 +56,7 @@ of the package `dsp-vre`. They are not in these utilities.
 - `get_geolocation_problem`: check a geolocation (CRS code, named ordinates and an optional elevation)
   against the CRS table and the elevation range, and describe the first problem. Used in: xmllib, xmlupload.
   validate-data checks with the SHACL shapes in `api-shapes.ttl` instead.
-- `DECIMAL_ORDINATE_PATTERN`: the decimal form an ordinate must have.
+- `DECIMAL_ORDINATE_PATTERN`: the decimal form an ordinate and the `elevation` attribute must have.
   Used in: `get_geolocation_problem`, xmllib converters.
 - `compose_geolocation_literal`: the CRS-prefixed WKT literal (`POINT Z` with an optional elevation)
   that is sent to dsp-api. Used in: xmlupload only.

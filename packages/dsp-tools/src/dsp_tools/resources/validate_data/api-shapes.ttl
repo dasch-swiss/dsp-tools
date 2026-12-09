@@ -356,6 +356,7 @@ api-shapes:GeolocationValue_ClassShape
                     sh:severity sh:Violation ;
                     sh:message  "A GeolocationValue requires exactly one coordinate pair"
                  ] ,
+                 # The bounds and the message mirror ELEVATION_MIN/ELEVATION_MAX in src/dsp_tools/utils/geolocation_constants.py
                  [
                     a              sh:PropertyShape ;
                     sh:path        api-shapes:geolocationHasElevation ;

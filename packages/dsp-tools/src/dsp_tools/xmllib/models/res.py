@@ -810,7 +810,7 @@ class Resource:
     ) -> Resource:
         """
         If the coordinates are not empty, add the geographic location to the resource.
-        If the value is empty (`None`, `pd.NA`, `""`, ...), or both coordinates are empty,
+        If the value is empty (`None`, `pd.NA`, `""`, ...), or if both coordinates and the elevation are empty,
         return the resource unchanged.
         If only one of the two coordinates is empty, raise an error.
         If both coordinates are empty, but the elevation is not, raise an error.

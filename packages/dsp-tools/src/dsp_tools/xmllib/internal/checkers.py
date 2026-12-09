@@ -244,6 +244,8 @@ def check_and_get_if_coordinates_are_nonempty(
     (x_name, x), (y_name, y) = ordinates.items()
     x_present, y_present = is_nonempty_value_internal(x), is_nonempty_value_internal(y)
     if x_present == y_present:
+        # Same emptiness test as `elevation_to_str_or_none` in `internal/input_converters.py`,
+        # which cannot be imported here because input_converters imports checkers. The two must stay equal.
         if not x_present and is_nonempty_value_internal(value.elevation):
             msg_str = (
                 f"The elevation is given, but the {x_name} and the {y_name} are empty. "

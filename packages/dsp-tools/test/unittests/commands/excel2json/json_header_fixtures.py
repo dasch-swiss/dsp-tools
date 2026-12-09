@@ -277,3 +277,23 @@ def user_wrong_role() -> pd.Series[str]:
             "role": "other",
         }
     )
+
+
+@pytest.fixture
+def ontologies_good() -> pd.DataFrame:
+    return pd.DataFrame({"name": ["onto", "second-onto"], "comment": ["Onto description", "Second description"]})
+
+
+@pytest.fixture
+def ontologies_missing_col() -> pd.DataFrame:
+    return pd.DataFrame({"name": ["onto"]})
+
+
+@pytest.fixture
+def ontologies_missing_val() -> pd.DataFrame:
+    return pd.DataFrame({"name": ["onto", "second-onto"], "comment": ["Onto description", pd.NA]})
+
+
+@pytest.fixture
+def ontologies_duplicate_name() -> pd.DataFrame:
+    return pd.DataFrame({"name": ["onto", "onto"], "comment": ["Onto description", "Other description"]})

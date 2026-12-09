@@ -65,6 +65,7 @@
             {
                 "name": "parity-onto",
                 "label": "Parity ontology",
+                "comment": "Data model for parity-onto",
                 "properties": [
                     {
                         "name": "hasText",

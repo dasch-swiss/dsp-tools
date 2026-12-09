@@ -15,6 +15,7 @@
             {
                 "name": "invalid-super-property-onto",
                 "label": "invalid-super-property-onto",
+                "comment": "Data model for invalid-super-property-onto",
                 "properties": [
                     {
                         "name": "hasText",

@@ -217,3 +217,36 @@ def test_whitespace_only_rejected_outside_classes_and_properties(
 def test_lists_only_langstring_equals_project_schema() -> None:
     project_langstring = _load_schema("project.json")["definitions"]["langstring"]
     assert _load_schema("lists-only.json")["definitions"]["langstring"] == project_langstring
+
+
+def _ontology(label: str | None, comment: str | None) -> dict[str, Any]:
+    ontology: dict[str, Any] = {
+        "name": "onto",
+        "properties": [_property({"en": "label"}, {"en": "comment"})],
+        "resources": [_resource({"en": "label"}, {"en": "comment"})],
+    }
+    if label is not None:
+        ontology["label"] = label
+    if comment is not None:
+        ontology["comment"] = comment
+    return ontology
+
+
+def test_ontology_valid() -> None:
+    validator = _validator_for_definition("project.json", "ontology")
+    assert not list(validator.iter_errors(_ontology("Label", "Description of the data model")))
+
+
+@pytest.mark.parametrize(
+    ("label", "comment"),
+    [
+        pytest.param("Label", None, id="no-comment"),
+        pytest.param("Label", "", id="empty-comment"),
+        pytest.param("Label", " \t\n", id="whitespace-only-comment"),
+        pytest.param("", "Comment", id="empty-label"),
+        pytest.param(" ", "Comment", id="whitespace-only-label"),
+    ],
+)
+def test_ontology_invalid(label: str, comment: str | None) -> None:
+    validator = _validator_for_definition("project.json", "ontology")
+    assert list(validator.iter_errors(_ontology(label, comment)))

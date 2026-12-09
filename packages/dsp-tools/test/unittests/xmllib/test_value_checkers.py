@@ -167,6 +167,14 @@ def test_is_geoname_wrong(val: Any) -> None:
         ProjectedLV95.create_new(easting="2600000", northing="1200000"),
         ProjectedLV95.create_new(easting=2484273.3, northing=1073150.16),
         ProjectedLV03.create_new(easting=600000, northing=200000),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation=None),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation=""),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation=pd.NA),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation=float("nan")),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation=0),
+        ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.50"),
+        ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation=-12000),
+        ProjectedLV03.create_new(easting=600000, northing=200000, elevation="9000"),
     ],
 )
 def test_is_geolocation_correct(value: GeolocationCoordinates) -> None:
@@ -183,6 +191,10 @@ def test_is_geolocation_correct(value: GeolocationCoordinates) -> None:
         GeographicCRS84.create_new(longitude="8,55", latitude="47.37"),
         GeographicCRS84.create_new(longitude="abc", latitude="47.37"),
         GeographicCRS84.create_new(longitude=None, latitude="47.37"),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation="9000.01"),
+        ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation=-12000.01),
+        ProjectedLV03.create_new(easting=600000, northing=200000, elevation="abc"),
+        GeographicCRS84.create_new(longitude=8.55, latitude=47.37, elevation="1e5"),
         (8.55, 47.37),  # not a coordinates object
         None,
     ],

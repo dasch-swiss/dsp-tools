@@ -369,9 +369,9 @@ def _get_expected_message_dict(problem: InputProblem) -> dict[str, str]:
     return out_dict
 
 
-# Long enough for a projected geolocation with decimals, for example
-# crs="LV95" easting="2600000.12" northing="1200000.45"
-_MAX_INPUT_LENGTH = 80
+# Long enough for a geolocation with decimals and an elevation, for example
+# crs="CRS84" longitude="8.5512345678901" latitude="47.3712345678901" elevation="99999"
+_MAX_INPUT_LENGTH = 100
 
 
 def _shorten_input(user_input: str | None, problem_type: ProblemType) -> str | None:

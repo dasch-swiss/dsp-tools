@@ -1,0 +1,73 @@
+{
+    "$schema": "../../../src/dsp_tools/resources/schema/project.json",
+    "project": {
+        "shortcode": "0001",
+        "shortname": "e2e-ingest",
+        "longname": "e2e ingest test project",
+        "descriptions": {
+            "en": "The e2e test project"
+        },
+        "keywords": [
+            "e2e-test-projec-keyword"
+        ],
+        "default_permissions": "public",
+        "users": [
+            {
+                "username": "importMember",
+                "email": "import.member@test.org",
+                "givenName": "Import",
+                "familyName": "Member",
+                "password": "test0815",
+                "lang": "en",
+                "projects": [
+                    ":member"
+                ]
+            }
+        ],
+        "ontologies": [
+            {
+                "name": "e2e-ingest-onto",
+                "label": "e2e Test ontology",
+                "comment": "Data model for e2e-ingest-onto",
+                "properties": [
+                    {
+                        "name": "hasText",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "Text"
+                        },
+                        "comments": {
+                            "en": "Text"
+                        },
+                        "gui_element": "SimpleText"
+                    }
+                ],
+                "resources": [
+                    {
+                        "name": "ImageResource",
+                        "super": "StillImageRepresentation",
+                        "labels": {
+                            "en": "Image Resource"
+                        },
+                        "comments": {
+                            "en": "Image Resource"
+                        }
+                    },
+                    {
+                        "name": "PDFResource",
+                        "super": "DocumentRepresentation",
+                        "labels": {
+                            "en": "PDF Resource"
+                        },
+                        "comments": {
+                            "en": "PDF Resource"
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}

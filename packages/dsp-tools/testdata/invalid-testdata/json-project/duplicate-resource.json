@@ -1,0 +1,84 @@
+{
+    "$schema": "../../../src/dsp_tools/resources/schema/project.json",
+    "project": {
+        "shortcode": "F004",
+        "shortname": "minimal-tp",
+        "longname": "minimal test project",
+        "descriptions": {
+            "en": "A minimal test project"
+        },
+        "keywords": [
+            "minimal"
+        ],
+        "default_permissions": "public",
+        "ontologies": [
+            {
+                "name": "testonto",
+                "label": "Test ontology",
+                "comment": "Data model for testonto",
+                "properties": [
+                    {
+                        "name": "hasText",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "Text"
+                        },
+                        "comments": {
+                            "en": "Text"
+                        },
+                        "gui_element": "SimpleText"
+                    }
+                ],
+                "resources": [
+                    {
+                        "name": "minimalResource",
+                        "super": "Resource",
+                        "labels": {
+                            "en": "Minimal Resource"
+                        },
+                        "comments": {
+                            "en": "Minimal Resource"
+                        },
+                        "cardinalities": [
+                            {
+                                "propname": ":hasText",
+                                "cardinality": "1",
+                                "gui_order": 0
+                            }
+                        ]
+                    },
+                    {
+                        "name": "minimalResource",
+                        "super": "Resource",
+                        "labels": {
+                            "en": "Minimal Resource with another label"
+                        },
+                        "comments": {
+                            "en": "Minimal Resource with another label"
+                        },
+                        "cardinalities": [
+                            {
+                                "propname": ":hasText",
+                                "cardinality": "0-1",
+                                "gui_order": 0
+                            }
+                        ]
+                    },
+                    {
+                        "name": "anotherResource",
+                        "super": "Resource",
+                        "labels": {
+                            "en": "Another Resource"
+                        },
+                        "comments": {
+                            "en": "Another Resource"
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}

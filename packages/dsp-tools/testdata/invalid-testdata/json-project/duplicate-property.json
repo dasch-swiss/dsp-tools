@@ -1,0 +1,78 @@
+{
+    "$schema": "../../../src/dsp_tools/resources/schema/project.json",
+    "project": {
+        "shortcode": "F003",
+        "shortname": "minimal-tp",
+        "longname": "minimal test project",
+        "descriptions": {
+            "en": "A minimal test project"
+        },
+        "keywords": [
+            "minimal"
+        ],
+        "default_permissions": "public",
+        "ontologies": [
+            {
+                "name": "testonto",
+                "label": "Test ontology",
+                "comment": "Data model for testonto",
+                "properties": [
+                    {
+                        "name": "hasText",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "Text with another label"
+                        },
+                        "comments": {
+                            "en": "Text with another label"
+                        },
+                        "gui_element": "Richtext"
+                    },
+                    {
+                        "name": "hasInt",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "IntValue",
+                        "labels": {
+                            "en": "Int"
+                        },
+                        "comments": {
+                            "en": "Int"
+                        },
+                        "gui_element": "SimpleText"
+                    },
+                    {
+                        "name": "hasInt",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "IntValue",
+                        "labels": {
+                            "en": "Int with another label"
+                        },
+                        "comments": {
+                            "en": "Int with another label"
+                        },
+                        "gui_element": "SimpleText"
+                    }
+                ],
+                "resources": [
+                    {
+                        "name": "minimalResource",
+                        "super": "Resource",
+                        "labels": {
+                            "en": "Minimal Resource"
+                        },
+                        "comments": {
+                            "en": "Minimal Resource"
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -1,0 +1,86 @@
+{
+    "$schema": "../../src/dsp_tools/resources/schema/project.json",
+    "project": {
+        "shortcode": "4124",
+        "shortname": "minimal-tp",
+        "longname": "minimal test project",
+        "descriptions": {
+            "en": "A minimal test project"
+        },
+        "keywords": [
+            "minimal"
+        ],
+        "default_permissions": "public",
+        "ontologies": [
+            {
+                "name": "testonto",
+                "label": "Test ontology",
+                "comment": "Data model for testonto",
+                "properties": [
+                    {
+                        "name": "hasText",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "Text"
+                        },
+                        "comments": {
+                            "en": "Text"
+                        },
+                        "gui_element": "SimpleText"
+                    },
+                    {
+                        "name": "hasOtherText",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "Other Text"
+                        },
+                        "comments": {
+                            "en": "Other Text"
+                        },
+                        "gui_element": "SimpleText"
+                    }
+                ],
+                "resources": [
+                    {
+                        "name": "minimalResource",
+                        "super": "Resource",
+                        "labels": {
+                            "en": "Minimal Resource"
+                        },
+                        "comments": {
+                            "en": "Minimal Resource"
+                        },
+                        "cardinalities": [
+                            {
+                                "propname": ":hasText",
+                                "cardinality": "0-1"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "otherResource",
+                        "super": "Resource",
+                        "labels": {
+                            "en": "Other Resource"
+                        },
+                        "comments": {
+                            "en": "Other Resource"
+                        },
+                        "cardinalities": [
+                            {
+                                "propname": ":hasOtherText",
+                                "cardinality": "0-1"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

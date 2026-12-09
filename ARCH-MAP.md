@@ -1,7 +1,7 @@
 ---
 dune_map: true
 schema_version: 2
-date: 2026-11-05
+date: 2026-11-26
 ---
 
 # ARCH-MAP.md
@@ -11,18 +11,19 @@ date: 2026-11-05
 DSP-TOOLS is a CLI (`dsp-tools`) that creates a DSP project's data model on a server and bulk-imports
 data into it, plus a standalone `xmllib` library for programmatic XML-data-file authoring. `cli/` parses
 arguments and dispatches each subcommand to its own module under `commands/`; commands share HTTP clients
-(`clients/`), stateless helpers (`utils/`), static schema/shape assets (`resources/`), and a common
-exception hierarchy (`error/`). The two largest workflows are `create`/`get` (JSON project file ↔ server)
-and `xmlupload`/`ingest-xmlupload` (XML data file → server, either in one pass or via a resumable,
-ingest-first pipeline). See `CONTEXT.md` for vocabulary. Several CLAUDE.md files state that
-commands must not import each other and that `utils`/`clients`/`xmllib` must not import from `commands` —
+(`clients/`, in the workspace package `dsp-vre`, which never imports `dsp_tools`), stateless helpers
+(`utils/`), static schema/shape assets (`resources/`), and a common exception hierarchy (`error/`).
+The two largest workflows are `create`/`get` (JSON project file ↔ server)
+and `xmlupload`/`ingest-xmlupload` (XML data file → server, either in one pass or via an ingest-first
+pipeline that sends one bulk data import). See `CONTEXT.md` for vocabulary. Several CLAUDE.md files state that
+commands must not import each other and that `utils`/`xmllib` must not import from `commands` —
 this map found confirmed violations of both rules; see Conventions and each component's Boundary rules.
 
 ## Components
 
 ### cli
 
-- **Paths**: `src/dsp_tools/cli/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/cli/**`
 - **Purpose**: Parses CLI arguments and dispatches each subcommand to its `commands/` implementation. Sole
   console-script entry point (`dsp-tools`).
 - **Key entities**: `main`, `run`, `make_parser`, `call_requested_action`, `check_input_dependencies`,
@@ -34,7 +35,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Local-context kit**: `entry_point.py`, `create_parsers.py`, `call_action.py`,
   `call_action_files_only.py`, `call_action_with_network.py`, `args.py`, `CLAUDE.md`
 - **Depends on**: every `commands/*` component except `excel2xml` (which has no CLI wiring), `error`,
-  `setup` (ansi_colors, logger_config, warnings_config), `utils` (interactive, xml_parsing); true-external:
+  `setup` (ansi_colors, logger_config,
+  warnings_config), `utils` (interactive, xml_parsing); true-external:
   the PyPI JSON API (version check), the DSP-API/ingest health endpoints, `docker`/`pip` subprocesses
 - **Used by**: the `dsp-tools` executable (external); `commands/*` import `cli.args` back, and
   `mapping/config_file.py` imports `cli.utils` (see Boundary rules)
@@ -47,47 +49,66 @@ this map found confirmed violations of both rules; see Conventions and each comp
     inverted dependency (the callee layer reaching into the caller layer); tolerated today, not to be
     extended. (enforcement: docs-only; an import-linter contract could make it static-analysis)
 - **Durable state**: none — validates paths, then delegates writes to `commands/*`.
-- **Fingerprint**: `eb5639dbcd69`
+- **Fingerprint**: `bd6936b08c60`
 
 ### clients
 
-- **Paths**: `src/dsp_tools/clients/**`
-- **Purpose**: Generic HTTP clients (a `Protocol` + a `*Live` implementation per domain) for DSP-API and
-  DSP-INGEST endpoints: auth, connection, project, resource, value, list, ontology, permissions, group/user,
-  legal-info, mapping, migration, metadata, ingest.
+- **Paths**: `packages/dsp-vre/src/dsp_vre/clients/**`
+- **Purpose**: Generic HTTP clients (a `Protocol` + a `*Live` implementation per domain) for DSP-API endpoints,
+  including the ingest routes under `/ingest/`: auth, connection, project, resource, value, list, ontology,
+  permissions, group/user, legal-info, mapping, migration, bulk data import, metadata, ingest.
+  Part of the package `dsp-vre`; the shared HTTP helpers (`request_utils.py`: logging, retries, `USER_AGENT`)
+  live here too.
 - **Key entities**: `AuthenticationClient`/`AuthenticationClientLive`, `Connection`/`ConnectionLive`,
-  `ResourceClient`/`ResourceClientLive`, `OntologyGetClient`/`OntologyCreateClient`, `LegalInfoClient`,
-  `BulkIngestClient`, `DspIngestClientLive`
-- **Public interface**: each domain's `Protocol` plus its `*Live` class, imported and instantiated directly
-  by the command that needs it — no factory or registry.
-- **Local-context kit**: `CLAUDE.md`, `connection_live.py`, `authentication_client_live.py`,
-  `resource_client.py`, `resource_client_live.py`
-- **Depends on**: `utils` (request_utils, rdf_constants), `error`, `setup`; also `ingest.py` and
-  `bulk_ingest_client.py` import from `commands/xmlupload` and `commands/ingest_xmlupload` (see Boundary rules)
-- **Used by**: `create`, `get`, `validate-data`, `xmlupload`, `ingest-xmlupload` (incl. resume),
-  `other-commands` (mapping, migration), `legacy_models` (`projectContext.py` imports `Connection`)
+  `ResourceClient`/`ResourceClientLive`, `ProjectClient`/`ProjectClientLive`, `GroupClient`/`GroupClientLive`,
+  `UserClient`/`UserClientLive`, `OntologyGetClient`/`OntologyCreateClient`, `LegalInfoClient`,
+  `BulkIngestClient`, `DspIngestClientLive`, `DataImportClient`/`DataImportClientLive`,
+  `RequestParameters`, `should_retry_request`, `DspVreBaseError`,
+  `DspVreUserError`, `DspVreInternalError`, `notify`
+- **Public interface**: the names re-exported in `clients/__init__.py` (`__all__`), and each domain's
+  `Protocol` plus its `*Live` class, imported and instantiated directly by the command that needs it — no
+  factory or registry. Plus `clients/exceptions.py` (own hierarchy under `DspVreBaseError`, for example
+  `BadCredentialsError`, `PermanentConnectionError`, `DspApiRequestError`, `ProjectNotFoundError`,
+  `FatalNonOkApiResponseCodeError`), `clients/request_utils.py` (also used by dsp-tools commands for their own
+  retries) and `clients/client_warnings.py`.
+- **Local-context kit**: `CLAUDE.md`, `request_utils.py`, `exceptions.py`, `connection_live.py`,
+  `authentication_client_live.py`, `resource_client_live.py`
+- **Depends on**: true-external only: `requests`, `rdflib`, `regex` (declared in
+  `packages/dsp-vre/pyproject.toml`); the DSP-API server, including its ingest routes under `/ingest/`. No `dsp_tools` import.
+- **Used by**: `error` (`exceptions.py` imports the two base classes), `create`, `get`, `validate-data`, `xmlupload`,
+  `ingest-xmlupload` (incl.
+  resume and `delete-data-import`), `other-commands` (mapping, migration, start_stack), `setup` (`warnings_config.py` imports
+  `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `tests`
 - **Boundary rules**:
-    - `clients/` is documented as generic and reusable (root `CLAUDE.md`), but `ingest.py` imports from
-    `commands/xmlupload` and `bulk_ingest_client.py` imports from `commands/ingest_xmlupload` — an inverted
-    coupling. It is already a module cycle: `commands/xmlupload/exceptions.py` imports
-    `clients.exceptions`, while `clients/ingest.py` imports `commands.xmlupload.exceptions`.
-    (enforcement: docs-only; candidate for a `dune-grill` ADR)
+    - Never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
+    `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`, which imports every module
+    in a fresh interpreter)
+    - Logs only through the standard logger `dsp_vre` (`logging.getLogger(__name__)`), never loguru or
+    `print`. A notice for the user of a long operation is written only with `notify()` (`request_utils.py`):
+    it goes to the private, non-propagating logger `dsp_vre.notices` at INFO, plus one record on the
+    module logger. (enforcement: static-analysis for loguru, ruff `TID251`; review for notices, `_notices` is
+    private to `request_utils.py`; docs-only for `print`, `clients/CLAUDE.md`)
+    - Messages and exceptions name no dsp-tools commands; dsp-tools adds such hints where it catches the
+    exception. (enforcement: docs-only, `clients/CLAUDE.md`)
     - A new client is added by dropping a `<domain>_client.py` (Protocol) + `<domain>_client_live.py` (Live)
-    pair into `clients/`, per `clients/CLAUDE.md`'s naming convention — no registry. Older files
-    (`ingest.py`, `bulk_ingest_client.py`, `group_user_clients.py`, `migration_clients.py`,
-    `ontology_clients.py`) do not follow the pattern. (enforcement: docs-only)
-    - DSP-INGEST answers 401 (not 403) for missing write access, so the ingest clients map both 401 and 403
+    pair into `clients/`, per `clients/CLAUDE.md`'s naming convention, and by re-exporting the names that
+    callers import from `clients` in `__init__.py`. Older files (`ingest.py`, `bulk_ingest_client.py`,
+    `group_user_clients.py`, `migration_clients.py`, `ontology_clients.py`) do not follow the pattern.
+    (enforcement: docs-only)
+    - Ingest answers 401 (not 403) for missing write access, so the ingest clients map both 401 and 403
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
+    - The env var `DSP_VRE_NO_RETRY=true` turns off the retries of `should_retry_request` (set in the CI
+    workflows). (enforcement: docs-only, `.env.example`)
 - **Durable state**: `AuthenticationClientLive._token` (bearer-token cache, single writer `_get_token()`,
   per-instance). `ConnectionLive.session` is a class-level default `Session()` that all instances share
   until `_renew_session()` replaces it per instance; `__post_init__` and `_renew_session()` both write its
   headers — two writers on a shared mutable default.
-- **Fingerprint**: `f42ddda0a45e`
+- **Fingerprint**: `e576e6c82ac0`
 
 ### create
 
-- **Paths**: `src/dsp_tools/commands/create/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/create/**`
 - **Purpose**: Reads a JSON project-definition file and creates the project (ontologies, lists, groups,
   users, permissions, legal metadata) on a DSP server. Pipeline: `parsing/` → `models/` → `serialisation/` →
   `create_on_server/`. After parsing, `admin_account_check.py` checks that the file defines
@@ -98,7 +119,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `create_all_classes()`, `add_all_cardinalities()`, `check_dsp_admin_account_exists()`
 - **Public interface**: `create.create()`, `project_validate.validate_project_only()`,
   `lists_only.create_lists_only()` — called from `cli/call_action_with_network.py`.
-- **Local-context kit**: `CLAUDE.md`, `docs/developers/architecture/create-command.md`, `create.py`,
+- **Local-context kit**: `CLAUDE.md`, `packages/dsp-tools/docs/developers/architecture/create-command.md`, `create.py`,
   `project_validate.py`, `parsing/parse_project.py`, `create_on_server/classes.py`, `admin_account_check.py`
 - **Depends on**: `clients` (Authentication/Ontology/Group/User/Permissions/List/Project/LegalInfo),
   `resources` (schema/project.json), `utils` (incl. `dsp_user_account_check`, `data_formats.uri_util`),
@@ -121,55 +142,60 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Durable state**: writes only to the DSP server (project, lists, groups, users, ontologies, classes,
   properties, cardinalities, DOAPs, legal-info) — one dedicated `create_on_server/*.py` module per resource
   type, sequenced for dependencies (single writer per type). No local file writes besides reading the input.
-- **Fingerprint**: `4cf510d775f9`
+- **Fingerprint**: `b1c6f2b1c9d1`
 
 ### get
 
-- **Paths**: `src/dsp_tools/commands/get/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/get/**`
 - **Purpose**: Reads a project (ontologies, permissions) from a DSP server and writes it back out as a JSON
-  project-definition file — the read-side counterpart to `create`. **No CLAUDE.md exists here** (flagged
-  below as a gap).
+  project-definition file — the read-side counterpart to `create`.
 - **Key entities**: `get_project()`, `get_default_permissions()`, `Project`, `Group`, `Ontology` (in this
   component's own `legacy_models/` subfolder)
 - **Public interface**: `get.get_project()` — the only function called from outside
   (`cli/call_action_with_network.py`).
-- **Local-context kit**: `get.py`, `get_permissions.py`, `get_permissions_legacy.py`,
-  `legacy_models/project.py`, `models/permissions_models.py`
-- **Depends on**: `clients` (Connection, Authentication, Permissions), `error`, top-level `legacy_models`
-  (LangString, DateTimeStamp), `utils` (iri_util, request_utils), `cli` (`cli.args` — inverted, see the
+- **Local-context kit**: `CLAUDE.md`, `get.py`, `get_permissions.py`, `get_permissions_legacy.py`,
+  `models/permissions_models.py`, `legacy_models/project.py`, `legacy_models/user.py`
+- **Depends on**: `clients` (Connection, Authentication, Permissions, request_utils), `error`, top-level
+  `legacy_models` (LangString, DateTimeStamp), `utils` (iri_util), `cli` (`cli.args` — inverted, see the
   `cli` entry)
-- **Used by**: `cli` (calls `get.get_project()`); `utils/request_utils.py` and top-level
-  `legacy_models/projectContext.py` reach into this component's `legacy_models/` subfolder (see Boundary
-  rules); test-only: `test/unittests/commands/create/test_admin_account_check.py` imports
-  `get.legacy_models.user.User`
+- **Used by**: `cli` (calls `get.get_project()`); top-level `legacy_models/projectContext.py` reaches into
+  this component's `legacy_models/` subfolder (see Boundary rules); test-only:
+  `create/test_admin_account_check.py` (`User`), `integration/commands/test_get_project.py` and
+  `unittests/commands/get/test_project_legacy.py` (`Project`), and the legacy E2E tests under
+  `packages/dsp-tools/test/legacy_e2e/commands/project/` (`User`, `Group`, `Ontology`, `ResourceClass`, `PropertyClass`,
+  `ListNode`)
 - **Boundary rules**:
-    - Two confirmed reach-ins into this component's internal `legacy_models/` subfolder, bypassing `get.py`:
-    top-level `legacy_models/projectContext.py` imports `Group`/`Project` directly; `utils/request_utils.py`
-    imports `Context`/`OntoIri` directly. (enforcement: docs-only)
-    - Tests reach past `get_project()` into private helpers (`_categorize_doaps`,
-    `_parse_project_member_perms`) and import `legacy_models.project.Project` directly. (enforcement: review)
+    - One confirmed reach-in into this component's internal `legacy_models/` subfolder, bypassing `get.py`:
+    top-level `legacy_models/projectContext.py` imports `Group`/`Project` directly. (enforcement: docs-only,
+    `get/CLAUDE.md`)
+    - Through `projectContext.py`, every `xmlupload` and `ingest-xmlupload` run calls
+    `Project.getAllProjects` and `Group.getAllGroups`: a change to these methods can break both upload
+    commands, though neither imports `get`. (enforcement: docs-only, `get/CLAUDE.md`)
+    - Tests reach past `get_project()`: `test_get_permissions.py` imports 10 private helpers of
+    `get_permissions.py`, `test_get_permissions_legacy.py` imports `_parse_default_permissions`, and the
+    tests listed under Used by import `legacy_models` classes directly. (enforcement: review)
     - The `users` section that `get` writes is read back by `create`'s `_parse_one_user`
     (`legacy_models/user.py` says so), and `create`'s tests check that `get`'s output passes the
     admin-account check. This is a get→create file-format contract, not an import. (enforcement: docs-only)
 - **Durable state**: reads DSP server state; writes exactly one local JSON file at the user-given
   `outfile_path` (single writer: `get.py`'s `json.dump` call).
-- **Note**: good candidate for its own `CLAUDE.md` — real internal complexity, two confirmed reach-ins, and
-  tests that dip into internals. Not written here; left for a future change.
-- **Fingerprint**: `d84e178b78bc`
+- **Fingerprint**: `a404522e22cd`
 
 ### excel2json
 
-- **Paths**: `src/dsp_tools/commands/excel2json/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/excel2json/**`
 - **Purpose**: Converts a folder of Excel files into a JSON project-definition file, or just its
   lists/resources/properties section. Six CLI entry points: `excel2json`, `old-excel2json`, `excel2lists`,
   `old-excel2lists`, `excel2resources`, `excel2properties`.
 - **Key entities**: `excel2json()`, `old_excel2json()`, `excel2lists()`, `excel2resources()`,
-  `excel2properties()`, `_sort_project_dict()`, `ordered_keys`
+  `excel2properties()`, `_sort_project_dict()`, `ordered_keys`, `check_unpaired_label_and_comment_cells()`,
+  `UnpairedLabelAndCommentProblem`
 - **Public interface**: one top-level function per file (`project.excel2json`/`old_excel2json`,
   `lists/make_lists.excel2lists`, `old_lists.old_excel2lists`, `resources.excel2resources`,
   `properties.excel2properties`), plus `old_lists.validate_lists_section_from_project`, which `cli` calls for
   `create --lists-only --validate-only`.
-- **Local-context kit**: `CLAUDE.md`, `project.py`, `json_header.py`, `resources.py`, `lists/make_lists.py`
+- **Local-context kit**: `CLAUDE.md`, `project.py`, `json_header.py`, `resources.py`, `properties.py`, `utils.py`,
+  `lists/make_lists.py`
 - **Depends on**: `utils` (data_formats, json_parsing), `resources/schema` (properties-only.json,
   resources-only.json, lists-only.json), `error`. No `cli` and no other command.
 - **Used by**: `mapping/parse_excel.py` (reach-in, see Boundary rules), `cli`
@@ -185,13 +211,19 @@ this map found confirmed violations of both rules; see Conventions and each comp
     carries permission overrules (as resources and properties do). It is wired by hand into
     `_create_project_json()` and `_old_create_project_json()`, and its key goes into `ordered_keys`.
     (enforcement: review)
+    - Label and comment rules: the Excel checks (`label_en`/`comment_en` required, each non-English label paired
+    with a comment, and the reverse) repeat the rule that the schema definitions `langstring_with_en` and
+    `matching_label_and_comment_languages` own. The schema stays the authority: it also validates the output.
+    `test/unittests/json_schema/test_labels_and_comments.py` fails if `languages` in `utils.py` and the
+    languages of the schema rule differ (enforcement: static-analysis). That `en` is required and that the
+    languages pair is not cross-checked against the schema (enforcement: review).
 - **Durable state**: reads `.xlsx` files from a user folder; each CLI entry point writes its own JSON output
   file at the path the user gives (one writer per output file, no shared state).
-- **Fingerprint**: `373241579908`
+- **Fingerprint**: `9c8fc7e1b4f6`
 
 ### validate-data
 
-- **Paths**: `src/dsp_tools/commands/validate_data/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/validate_data/**`
 - **Purpose**: SHACL-validates parsed resources against the project's ontology before upload — standalone
   (`validate-data`) or called from within `xmlupload`/`ingest-xmlupload`.
 - **Key entities**: `validate_data()`, `validate_parsed_resources()`, `ShaclCliValidator`,
@@ -226,34 +258,37 @@ this map found confirmed violations of both rules; see Conventions and each comp
   Writes user-visible output next to the XML file, one writer each: `<stem>_validation_<severity>.csv`
   when there are many problems, `<timestamp>_validation_result.ttl`/`_shacl.ttl`/`_data.ttl` on unexpected
   results, and a `graphs/` directory when `save_graphs` is set.
-- **Fingerprint**: `5e199e99fd57`
+- **Fingerprint**: `cd8dd93d1567`
 
 ### xmlupload
 
-- **Paths**: `src/dsp_tools/commands/xmlupload/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/xmlupload/**`
 - **Purpose**: Uploads resources described in an XML file to a DSP server in one pass. Pipeline: XML →
   `ParsedResource` (XSD-validated) → `ProcessedResource` → RDF graph → API calls.
 - **Key entities**: `xmlupload()`, `execute_upload()`, `UploadConfig`, `ProcessedResource`,
-  `TYPE_TRANSFORMER_MAPPER`, `RDFPropTypeInfo`
+  `TYPE_TRANSFORMER_MAPPER`, `RDFPropTypeInfo`, `AssetClient`, `DspIngestAssetClient`
 - **Public interface**: `xmlupload.xmlupload()` (CLI entry), plus `execute_upload.execute_upload()` and
-  `upload_config.UploadConfig`, which `ingest-xmlupload` and `resume-xmlupload` call directly (see Boundary
-  rules).
+  `upload_config.UploadConfig`, which `resume-xmlupload` calls directly (see Boundary rules).
+  `ingest-xmlupload` reuses its preparation, graph-building and copyright-holder code
+  (see ADR 0006). `models/upload_clients.py` holds the `AssetClient` implementations: `DspIngestAssetClient` wraps
+  `clients.DspIngestClientLive`.
 - **Local-context kit**: `CLAUDE.md`, `xmlupload.py`, `execute_upload.py`, `upload_config.py`,
   `prepare_xml_input/prepare_xml_input.py`, `make_rdf_graph/make_values.py`, `models/processed/values.py`
 - **Depends on**: `clients`, `utils` (incl. `dsp_user_account_check`, `data_formats.geolocation_util`),
   `error`, `setup`, top-level `legacy_models`, `validate-data` (`validate_parsed_resources`), `cli`
   (`cli.args` — inverted, see the `cli` entry)
-- **Used by**: `cli` (calls `xmlupload.xmlupload()`); `clients` (`ingest.py` imports from this component — a
-  reach-in, see `clients`' Boundary rules); `utils` (`replace_id_with_iri.py`, `xml_parsing/get_lookups.py`
-  reach into this component's internals — see the `utils` entry); `ingest-xmlupload` (heavy reach-in, see
-  Boundary rules); `validate-data` (two-way, see that entry)
+- **Used by**: `cli` (calls `xmlupload.xmlupload()` and builds `upload_config.UploadConfig`); `utils`
+  (`replace_id_with_iri.py`, `xml_parsing/get_lookups.py` reach into this component's internals — see the
+  `utils` entry); `ingest-xmlupload` (heavy reach-in, see Boundary rules); `validate-data` (two-way, see that
+  entry)
 - **Boundary rules**:
-    - `ingest_xmlupload` and `resume_xmlupload` bypass the `xmlupload()` entry point and call
-    `execute_upload()` and internal modules directly: ingest uses `models/` and `prepare_xml_input/`, resume
-    uses `models/` (upload_clients, upload_state). The two components are really one tightly-coupled upload
-    pipeline split across two CLI surfaces. (enforcement: docs-only; strong candidate for a `dune-grill`
-    ADR — either merge the map entries or promote `execute_upload()`/`upload_config.py` to a documented
-    shared interface)
+    - `ingest_xmlupload` reuses the preparation (`prepare_xml_input/`, `models/`), the graph builders
+    (`make_rdf_graph/`), `upload_copyright_holders`, `resolve_project_default_authorship`,
+    `transform_server_url_to_foldername` and `write_id2iri_mapping`, but not `execute_upload()`.
+    ADR 0006 accepts this reuse: both commands must produce the same data, and the parity e2e test
+    (`test/e2e/commands/ingest_xmlupload/test_ingest_xmlupload_parity.py`) checks it. (enforcement: review)
+    - `resume_xmlupload` bypasses the `xmlupload()` entry point and calls `execute_upload()` and `models/`
+    (upload_clients, upload_state) directly. (enforcement: docs-only; violated)
     - New value/property type touches six places: a `KnoraValueType` member
     (`utils/xml_parsing/models/parsed_resource.py`, outside this component), a `TYPE_TRANSFORMER_MAPPER`
     entry (`prepare_xml_input/get_processed_resources.py`), usually a transformer function in
@@ -262,68 +297,91 @@ this map found confirmed violations of both rules; see Conventions and each comp
     `RDF_LITERAL_PROP_TYPE_MAPPER` entry (`make_rdf_graph/constants.py`), and a case in
     `_make_one_value_graph` (`make_rdf_graph/make_values.py`). (enforcement: docs-only)
 - **Durable state**: reads the XML input file; writes resources to the DSP server; writes a resumable-state
-  pickle at `~/.dsp-tools/xmluploads/<server>/resumable/latest.pkl` only while a stash is pending, deleted
-  on success (single writer: `handle_errors.save_upload_state`, called from `execute_upload`; read by
-  `resume_xmlupload`). On every run, writes an ID→IRI mapping JSON twice: `./id2iri_<shortcode>_<server>_<ts>.json`
-  and `~/.dsp-tools/id2iri/id2iri_<ts>_<shortcode>_<server>.json`.
-- **Fingerprint**: `e1182f6d651a`
+  pickle at `~/.dsp-tools/xmluploads/<server>/resumable/latest.pkl` (path from `upload_config.py`) when a
+  stash is still pending, or when the upload stops early (`--interrupt-after`, Ctrl-C, a permanent connection
+  error or timeout, bad credentials). `execute_upload` deletes it on success, or when only failed resources
+  remain. Single writer: `handle_errors.save_upload_state`, reached from `execute_upload` through
+  `_report_incomplete_upload` and `persist_state_for_resume`; read by `resume_xmlupload`. On every run,
+  writes an ID→IRI mapping JSON twice: `./id2iri_<shortcode>_<server>_<ts>.json` and
+  `~/.dsp-tools/id2iri/id2iri_<ts>_<shortcode>_<server>.json`.
+- **Fingerprint**: `79bc79626ca8`
 
 ### ingest-xmlupload
 
-- **Paths**: `src/dsp_tools/commands/ingest_xmlupload/**`, `src/dsp_tools/commands/resume_xmlupload/**`
-- **Purpose**: The split, resumable upload workflow: `upload-files` → `ingest-files` → `ingest-xmlupload`,
-  with `resume-xmlupload` able to resume either an interrupted `xmlupload` or `ingest-xmlupload`.
-- **Key entities**: `upload_files()`, `ingest_files()`, `ingest_xmlupload()`, `resume_xmlupload()`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/ingest_xmlupload/**`,
+  `packages/dsp-tools/src/dsp_tools/commands/resume_xmlupload/**`
+- **Purpose**: The split upload workflow: `upload-files` → `ingest-files` → `ingest-xmlupload`. The last step is
+  for system admins and sends the whole project as one bulk data import (client-minted IRIs, one JSON-LD
+  payload file, no resume, no incremental upload; `delete-data-import` removes a task left on the server).
+  `resume-xmlupload` resumes only an interrupted `xmlupload`. See ADR 0006.
+- **Key entities**: `upload_files()`, `ingest_files()`, `ingest_xmlupload()`, `delete_data_import()`,
+  `resume_xmlupload()`
 - **Public interface**: one function per CLI subcommand (`upload_files.upload_files`,
   `ingest_files.ingest_files`, `create_resources.upload_xml.ingest_xmlupload`,
-  `resume_xmlupload.resume_xmlupload.resume_xmlupload`).
-- **Local-context kit**: `upload_files/CLAUDE.md`, `upload_files/upload_files.py`,
-  `ingest_files/ingest_files.py`, `create_resources/upload_xml.py`, `resume_xmlupload/resume_xmlupload.py`
-- **Depends on**: `clients` (BulkIngestClient, BulkIngestedAssetClient, DspIngestClientLive,
-  ProjectClientLive, LegalInfo/List clients), `xmlupload` (execute_upload, models, prepare_xml_input,
-  upload_config — heavy reuse), `validate-data`, `cli` (`cli.args` — inverted, see the `cli` entry), `utils`
+  `resume_xmlupload.resume_xmlupload.resume_xmlupload`, `delete_data_import.delete_data_import`).
+- **Local-context kit**: `upload_files/CLAUDE.md`, `ingest_files/ingest_files.py`,
+  `create_resources/upload_xml.py`, `resume_xmlupload/resume_xmlupload.py`, and from `xmlupload`:
+  `CLAUDE.md`, `upload_config.py`, `execute_upload.py` (`resume-xmlupload` uses an `UploadConfig` to locate
+  the pickle and calls `execute_upload()`). `bulk_import/run_import.py` holds the task lifecycle,
+  `bulk_import/report_failure.py` reports a failed import,
+  `bulk_import/check_legal_info.py` stops the import before any server write if a file has no legal info.
+  `upload_files/upload_files.py` is left out: `upload_files/CLAUDE.md` describes its flow.
+- **Depends on**: `clients` (AuthenticationClientLive, BulkIngestClient, `UploadFailure`, DspIngestClientLive,
+  DataImportClientLive, LegalInfo/List/Project clients), `xmlupload` (execute_upload, models incl. `DspIngestAssetClient`,
+  prepare_xml_input, make_rdf_graph, upload_config — heavy reuse), `validate-data`, `cli` (`cli.args` —
+  inverted, see the `cli` entry), `utils`
   (incl. `dsp_user_account_check`), `setup` (ansi_colors), `error`
-- **Used by**: `cli` (calls each CLI subcommand's function); `clients` (`bulk_ingest_client.py` reaches into
-  this component's internals — see Boundary rules)
+- **Used by**: `cli` (calls each CLI subcommand's function)
 - **Boundary rules**:
-    - `clients/bulk_ingest_client.py` imports exception types from this component's `exceptions.py` and
-    `upload_files/upload_failures.py` — an inversion mirroring the one noted under `clients`.
-    (enforcement: docs-only)
     - New ingest step: add a module under the relevant subpackage exposing one public function, wire it into
     `cli/create_parsers.py` + `cli/call_action_with_network.py`, and reuse `commands/xmlupload`'s
-    `UploadState`/`UploadClients`/`execute_upload` rather than duplicating upload logic. (enforcement: review)
-- **Durable state**: writes uploaded bitstreams to the dsp-ingest server; writes/reads
-  `mapping-<shortcode>.csv` in the working directory (rotated on rewrite); reads the resumable pickle that
-  `commands/xmlupload`'s `execute_upload` wrote; writes optional failure-report CSVs past a threshold.
-- **Fingerprint**: `de4586a6c7c5`
+    preparation and graph-building code rather than duplicating it. The imports from `commands/xmlupload/` are
+    accepted: `ingest-xmlupload` is the bulk variant of `xmlupload` (ADR 0006). (enforcement: review)
+- **Durable state**: writes uploaded bitstreams to ingest under `/ingest/` on the DSP-API server; writes/reads
+  `mapping-<shortcode>.csv` in the working directory (rotated on rewrite; single writer `ingest_files.py`,
+  single reader `apply_ingest_id.py`); reads the resumable pickle that `commands/xmlupload` writes (resume
+  finds its path through `UploadConfig`); writes optional failure-report CSVs past a threshold;
+  `ingest-xmlupload` writes `UnusedMediaUploaded.csv` / `FilesNotUploaded.csv`
+  (`create_resources/user_information.py`); and writes the payload (`_payload.jsonld`), `_id2iri.json` and `<shortcode>_<import_id>_error.txt`
+  files to `~/.dsp-tools/data-imports/<server>/` (paths from `bulk_import/payload_files.py`). On success it removes the
+  payload and `_id2iri.json`, and writes `./id2iri_<shortcode>_<server>_<ts>.json`.
+- **Fingerprint**: `55e01817ce9b`
 
 ### other-commands
 
-- **Paths**: `src/dsp_tools/commands/id2iri.py`, `update_legal/**`, `mapping/**`, `start_stack/**`,
-  `migration/**`, `excel2xml/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/commands/id2iri.py`, `packages/dsp-tools/src/dsp_tools/commands/update_legal/**`,
+  `packages/dsp-tools/src/dsp_tools/commands/mapping/**`, `packages/dsp-tools/src/dsp_tools/commands/start_stack/**`,
+  `packages/dsp-tools/src/dsp_tools/commands/migration/**`, `packages/dsp-tools/src/dsp_tools/commands/excel2xml/**`
 - **Purpose**: Six small, largely independent commands bundled into one entry: `id2iri` (ID→IRI replacement
   in XML), `update-legal` (migrates legal metadata to bitstream attributes), `mapping config`/`update`
   (replaces an ontology's external mappings from Excel), `start-stack`/`stop-stack` (local DSP stack via
   Docker), `migration` (all-in-one export/import), and `excel2xml` (deprecated library, superseded by
   `xmllib`).
 - **Key entities**: `id2iri()`, `update_legal_metadata()`, `mapping_update()`, `StackHandler`, `migration()`
-- **Public interface**: one function/class per command; `excel2xml` additionally exposes ~20 `make_*prop`
+- **Public interface**: per command a main function/class, plus helpers that `cli` imports directly
+  (`mapping.config_file`, the `migration` step functions and `InvalidMigrationConfigFileError`,
+  `update_legal.models`, `start_stack.StackConfiguration`); `excel2xml` additionally exposes ~20 `make_*prop`
   helpers as a library surface (no CLI subcommand of its own). `excel2xml/excel2xml_cli.py`'s `excel2xml()`
   is referenced by nothing (dead code; vulture excludes the directory).
-- **Local-context kit**: `update_legal/CLAUDE.md`, `docs/developers/architecture/migration-command.md`, plus
+- **Local-context kit**: `update_legal/CLAUDE.md`,
+  `packages/dsp-tools/docs/developers/architecture/migration-command.md`, plus
   one main module per command — treated as six small kits rather than one shared budget, since the six share
   no code with each other.
 - **Depends on**: `utils`, `error`, `setup` (ansi_colors: mapping, migration), `cli` (mapping:
   `cli.args.ServerCredentials` and `cli.utils` — inverted, see the `cli` entry), `xmllib` (update_legal,
-  excel2xml), top-level `legacy_models` (excel2xml), `clients` (mapping, migration), `resources` (start_stack
-  Compose/template files), `excel2json` (`mapping/parse_excel.py` reach-in, see Boundary rules),
-  Docker/subprocess (start_stack)
-- **Used by**: `cli` (each of the five CLI-wired commands); `src/dsp_tools/__init__.py` imports `excel2xml`
+  excel2xml — including a reach-in into `xmllib.internal`), top-level `legacy_models` (excel2xml),
+  `clients` (mapping, migration; start_stack uses `clients.request_utils`), `resources` (start_stack
+  Compose/template files), `excel2json`
+  (`mapping/parse_excel.py` reach-in, see Boundary rules), Docker/subprocess (start_stack)
+- **Used by**: `cli` (each of the five CLI-wired commands); `packages/dsp-tools/src/dsp_tools/__init__.py` imports
+  `excel2xml`
   unconditionally at package init; `utils/data_formats/shared.py` imports
   `excel2xml.propertyelement.PropertyElement` (reach-in)
 - **Boundary rules**:
-    - `mapping/parse_excel.py` imports from `excel2json` (see that entry) — the one cross-import among these
-    six. (enforcement: docs-only)
+    - `mapping/parse_excel.py` imports from `excel2json` (see that entry) — the one cross-command import
+    among these six. (enforcement: docs-only)
+    - `excel2xml/excel2xml_lib.py` imports `xmllib.internal.input_converters`, a reach-in into `xmllib`'s
+    internals (see that entry). (enforcement: docs-only)
     - `utils/data_formats/shared.py` importing `commands.excel2xml.propertyelement.PropertyElement` is an
     inverted reach-in (utils depending on a command). (enforcement: docs-only)
     - Not a reserved "small command" slot: a new small command is wired exactly like any other command
@@ -336,11 +394,11 @@ this map found confirmed violations of both rules; see Conventions and each comp
   (writes `export-<shortcode>.zip` and `migration-references-<shortcode>.json` under
   `~/.dsp-tools/migration/` by default, plus a config template), `id2iri` (reads XML + JSON mapping file,
   writes XML), `excel2xml` (none — pure library).
-- **Fingerprint**: `5b7702e157f5`
+- **Fingerprint**: `af1640f1909a`
 
 ### xmllib
 
-- **Paths**: `src/dsp_tools/xmllib/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/xmllib/**`
 - **Purpose**: Public API library for programmatic XML-data-file creation, meant for user scripts and the
   external `0854-daschland-scripts` repo, independent of the rest of dsp-tools.
 - **Key entities**: `Resource`, `XMLRoot`, `AudioSegmentResource`, `LinkResource`, `RegionResource`,
@@ -355,7 +413,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `dsp_tools.error`, `dsp_tools.setup`, `dsp_tools.utils.data_formats` (geolocation_util, uri_util),
   `dsp_tools.utils.xml_parsing` (in-process — see Boundary rules)
 - **Used by**: `other-commands` (excel2xml, update_legal), `setup/warnings_config.py` (reach-in),
-  `src/dsp_tools/__init__.py`, `docs` (mkdocstrings), external user scripts, the `0854-daschland-scripts`
+  `packages/dsp-tools/src/dsp_tools/__init__.py`, `docs` (mkdocstrings), external user scripts, the
+  `0854-daschland-scripts`
   repo
 - **Boundary rules**:
     - xmllib does not import dsp-tools internals (ADR 0002). The only exception: shared constants and
@@ -374,29 +433,29 @@ this map found confirmed violations of both rules; see Conventions and each comp
     (enforcement: review)
 - **Durable state**: none persistent — writes XML files on demand (`models/root.py`) and, if
   `XMLLIB_WARNINGS_CSV_SAVEPATH` is set, a warnings CSV (single writer: `internal/xmllib_warnings_util.py`).
-- **Fingerprint**: `f80eb2c2f66e`
+- **Fingerprint**: `7d1c0028815c`
 
 ### utils
 
-- **Paths**: `src/dsp_tools/utils/**`
-- **Purpose**: Shared, stateless helpers used by every command: HTTP (`request_utils.py`), XML parsing
-  (`xml_parsing/`), data-format checks (`data_formats/`), JSON parsing, interactive prompts, RDF constants,
+- **Paths**: `packages/dsp-tools/src/dsp_tools/utils/**`
+- **Purpose**: Shared, stateless helpers used by every command: XML parsing (`xml_parsing/`), data-format
+  checks (`data_formats/`), JSON parsing, interactive prompts, RDF constants,
   the geolocation CRS table and checks (`geolocation_constants.py`, `data_formats/geolocation_util.py`), and
-  the project-admin-account check (`dsp_user_account_check.py`).
-- **Key entities**: `request_utils` (retry/backoff HTTP), `parse_clean_validate_xml`, `get_parsed_resources`,
+  the DaSCH-employee-account check for uploads (`dsp_user_account_check.py`).
+- **Key entities**: `parse_clean_validate_xml`, `get_parsed_resources`,
   `replace_id_with_iri`, `rdf_constants`, `geolocation_constants`, `get_geolocation_problem`,
-  `dsp_admin_account_email`, `check_for_dsp_admin_account_email_for_data_upload`
+  `dsp_admin_account_email`, `check_for_dsp_employee_account_email_for_data_upload`
 - **Public interface**: every file is directly importable; there is no `__init__.py` gate.
-- **Local-context kit**: `CLAUDE.md`, `request_utils.py`, `xml_parsing/parse_clean_validate_xml.py`,
+- **Local-context kit**: `CLAUDE.md`, `json_parsing.py`, `xml_parsing/parse_clean_validate_xml.py`,
   `data_formats/shared.py`, `geolocation_constants.py`
 - **Depends on**: `error`, `setup`, top-level `legacy_models` (correctly
-  directioned); `commands/get`, `commands/excel2xml`, `commands/xmlupload`, `commands/validate_data` (see
+  directioned); `commands/excel2xml`, `commands/xmlupload`, `commands/validate_data` (see
   Boundary rules — incorrectly directioned)
-- **Used by**: `cli`, `clients`, every command (incl. `excel2xml`), `xmllib`. `error`, `setup`,
+- **Used by**: `cli`, every command (incl. `excel2xml`), `xmllib`. `error`, `setup`,
   `legacy_models` and `resources` do not import `utils`.
 - **Boundary rules**:
-    - **`utils` importing from `commands/` is a structural inversion** — 5 files, 9 import sites:
-    `request_utils.py` (`commands.get.legacy_models`), `data_formats/shared.py`
+    - **`utils` importing from `commands/` is a structural inversion** — 4 files, 7 import sites:
+    `data_formats/shared.py`
     (`commands.excel2xml.propertyelement`), `replace_id_with_iri.py` (`commands.xmlupload.iri_resolver`,
     `richtext_id2iri`), `xml_parsing/get_lookups.py` (`commands.xmlupload.models.permission`,
     `permissions_parsed`), `xml_parsing/get_parsed_resources.py` (`commands.validate_data.mappers`). Since
@@ -408,25 +467,29 @@ this map found confirmed violations of both rules; see Conventions and each comp
     (enforcement: structure)
     - `geolocation_constants.py` is mirrored by `resources/validate_data/api-shapes.ttl`; a unit test
     (`test_api_shapes_geolocation.py`) keeps the two equal. (enforcement: static-analysis)
-- **Durable state**: none — `request_utils.py`'s retry/backoff settings are static, not runtime-mutable.
-  The only file write is the user-facing `xsd_validation_errors.csv` (`parse_clean_validate_xml.py`, more
+- **Durable state**: none. The only file write is the user-facing `xsd_validation_errors.csv`
+  (`parse_clean_validate_xml.py`, more
   than 50 XSD errors).
-- **Fingerprint**: `ebb76f804523`
+- **Fingerprint**: `c8dd3aa987f3`
 
 ### resources
 
-- **Paths**: `src/dsp_tools/resources/**`
+- **Paths**: `packages/dsp-tools/src/dsp_tools/resources/**`, `src/dsp_tools/resources/schema/**` (copy of `schema/`
+  at the old URL path)
 - **Purpose**: Static, non-Python assets: the project-definition JSON Schema family and the XML data-file
   XSD, SHACL shapes for validate-data, start-stack's Docker Compose/config templates, the pinned stack image
   versions (`versions.env`), and the SHACL-CLI image pin (`shacl-cli-image.yml`). No code of its own.
 - **Key entities**: `project.json`, `properties-only.json`, `resources-only.json`, `lists-only.json`,
   `data.xsd`, `api-shapes.ttl`, `docker-compose.yml`, `versions.env`, `shacl-cli-image.yml`
 - **Public interface**: the files themselves are the contract (JSON Schema, XSD, SHACL shapes,
-  Compose/template files). The GitHub raw `main` URLs of `schema/project.json` and `schema/data.xsd` are
-  hard-coded as `$schema`/schemaLocation in `get.py`, `excel2json/models/json_header.py`,
-  `xmllib/models/root.py` and `excel2xml_lib.py`, so renaming or moving them breaks user files.
+  Compose/template files). The GitHub raw `main` URLs of `schema/project.json` and `schema/data.xsd`
+  (path `packages/dsp-tools/src/dsp_tools/resources/schema/`) are hard-coded as `$schema`/schemaLocation in
+  `get.py`, `excel2json/models/json_header.py`, `xmllib/models/root.py` and `excel2xml_lib.py`, so renaming
+  or moving them breaks user files. Files made before the uv workspace use the old URL path
+  `src/dsp_tools/resources/schema/`, which a copy at the repository root keeps valid.
 - **Local-context kit**: `schema/project.json`, `schema/data.xsd`, `validate_data/api-shapes.ttl`,
-  `start-stack/docker-compose.yml`, `start-stack/versions.env`, `test/distribution/test_cli_deps_resources.py`
+  `start-stack/docker-compose.yml`, `start-stack/versions.env`,
+  `packages/dsp-tools/test/distribution/test_cli_deps_resources.py`
 - **Depends on**: none (no code); `api-shapes.ttl`'s CRS table mirrors `utils/geolocation_constants.py`
 - **Used by**: `create` (`project.json`); `excel2json` (`properties-only.json`, `resources-only.json`,
   `lists-only.json`); `validate-data` (SHACL shapes, `shacl-cli-image.yml`); `utils` (`data.xsd`, loaded by
@@ -435,13 +498,16 @@ this map found confirmed violations of both rules; see Conventions and each comp
   (`versions.env`, `data.xsd`, `api-shapes.ttl`); `repo-tooling` (`bump_stack_versions.py` writes
   `versions.env`, `publish-release-to-pypi.yml` reads it)
 - **Boundary rules**:
-    - Read-only at runtime. Single writer per file: a human via PR, except `versions.env`, whose only writer
-    is `scripts/bump_stack_versions.py` via a bot PR from `bump-stack-versions.yml` (the file says "Do not
-    edit by hand"). `start_stack.py` only writes *copies* into the user's `~/.dsp-tools/start-stack`, never
+    - Read-only at runtime. Single writer per file: a human via PR, with two exceptions. The only writer of
+    `versions.env` is `scripts/bump_stack_versions.py` via a bot PR from `bump-stack-versions.yml` (the file
+    says "Do not edit by hand"). The only writer of the copy of `schema/` in `src/dsp_tools/resources/schema/`
+    at the repository root is `just sync-schema-copy` (`just check-schema-copy` in `lint-code.yml` fails on a
+    difference). `start_stack.py` only writes *copies* into the user's `~/.dsp-tools/start-stack`, never
     back into this tree. (enforcement: review)
     - Runtime code (`src/`) loads these files via `importlib.resources` (never a relative `open()` path), as
     required for correct behavior when installed from a wheel. Tests and scripts use repo-relative paths.
-    `test/distribution/test_cli_deps_resources.py` smoke-tests the installed wheel for the `schema/` files
+    `packages/dsp-tools/test/distribution/test_cli_deps_resources.py` smoke-tests the installed wheel for the `schema/`
+    files
     only; nothing checks the loading style or `start-stack/`/`validate_data/`. (enforcement: review)
     - `api-shapes.ttl` must stay equal to `utils/geolocation_constants.py`; `test_api_shapes_geolocation.py`
     asserts this. (enforcement: static-analysis)
@@ -450,27 +516,30 @@ this map found confirmed violations of both rules; see Conventions and each comp
     templates need explicit render logic). (enforcement: review)
 - **Durable state**: these files ARE the durable state; no runtime writer (`versions.env` is bot-written, see
   Boundary rules).
-- **Fingerprint**: `d842f3a4edd9`
+- **Fingerprint**: `ab0afda43a52`
 
 ### docs
 
-- **Paths**: `docs/**`, `mkdocs.yml`
+- **Paths**: `packages/dsp-tools/docs/**`, `docs/adr/**`, `docs/dsp-tools-split/**`, `mkdocs.yml`
 - **Purpose**: The mkdocs-served, user-facing documentation site — distinct from the agent-facing
   `CLAUDE.md`/`CONVENTIONS.md`/`REVIEW.md` at the repo root, which this component does not include.
-  `docs/adr/` is the one exception inside `docs/**`: it is excluded from the published site (`not_in_nav`
-  in `mkdocs.yml`) because ADRs are a lightweight, git-native decision log, not a site page. The five ADRs
-  (0001–0005) have no index page; `CONVENTIONS.md` and `REVIEW.md` reference them.
+  The ADRs are in `docs/adr/` at the repository root, outside the mkdocs `docs_dir`, because ADRs are a
+  lightweight, git-native decision log for the whole repository, not a site page. The six ADRs
+  (0001–0006) have no index page; `CONVENTIONS.md` and `REVIEW.md` reference them.
 - **Key entities**: mkdocs nav sections — Overview, User Guides, Running a Local Stack, Data Modelling, Data
   for Mass-Upload, Advanced Workflows, Information for developers, Changelog
 - **Public interface**: the rendered site's nav tree, defined in `mkdocs.yml`, and its page/anchor URLs on
   docs.dasch.swiss, which xmllib docstrings link to.
-- **Local-context kit**: `mkdocs.yml`, `docs/developers/mkdocs.md`, `.github/workflows/check-docs.yml`,
-  `scripts/validate_xmllib_docstring_links.py`, `docs/xmllib-docs/`, `docs/data-model/json-project/`,
-  `docs/developers/architecture/error-handling.md`
+- **Local-context kit**: `mkdocs.yml`, `packages/dsp-tools/docs/developers/mkdocs.md`,
+  `.github/workflows/check-docs.yml`,
+  `scripts/validate_xmllib_docstring_links.py`, `packages/dsp-tools/docs/xmllib-docs/`,
+  `packages/dsp-tools/docs/data-model/json-project/`,
+  `packages/dsp-tools/docs/developers/architecture/error-handling.md`
 - **Depends on**: `xmllib` (mkdocstrings pulls its docstrings for the API reference); `repo-tooling`
-  (`docs/changelog.md` includes the root `CHANGELOG.md` via include-markdown)
+  (`packages/dsp-tools/docs/changelog.md` includes `packages/dsp-tools/CHANGELOG.md` via include-markdown)
 - **Used by**: developers and agents reading it; `xmllib` (docstrings hard-code page/anchor URLs); a few
-  unchecked links from `commands/excel2xml/excel2xml_lib.py` and `commands/update_legal/exceptions.py`; the
+  unchecked links from `commands/excel2xml/excel2xml_lib.py` and `commands/update_legal/exceptions.py` (the
+  `excel2xml` links point to `/DSP-TOOLS/file-formats/xml-data-file/`, a path that no longer exists); the
   `dasch-swiss/dsp-docs` site. Whether/where to update it on a given change is gated by the `update-docs`
   skill.
 - **Boundary rules**:
@@ -478,33 +547,37 @@ this map found confirmed violations of both rules; see Conventions and each comp
     becomes a build-failing error under the `--strict` flag the required `check-docs` CI check runs (see
     `mkdocs.yml`'s own comment above its `validation:` block), so an unregistered page fails CI, it does not
     silently disappear. (enforcement: static-analysis)
-    - `docs/adr/**` is carved out of this rule via `not_in_nav` in `mkdocs.yml`, since ADRs are never meant
-    to get a nav entry. (enforcement: structure)
     - Renaming or moving a page or heading that an xmllib docstring links to fails
     `just check-xmllib-docstring-links` in `check-docs`. The script scans only `xmllib/`, so links from
     other code are not checked. (enforcement: static-analysis)
     - External http(s) links are checked by lychee on every pull request (`check-external-links.yml`,
     config `lychee.toml`), deliberately not a required check. (enforcement: static-analysis, non-gating)
+    - Every Markdown file except `CHANGELOG.md` must pass `just markdownlint` (`.markdownlint.yml`), which
+    runs in `just lint` and in the required `check-docs` job; MD060, for example, requires one consistent
+    column style per table. (enforcement: static-analysis)
 - **Durable state**: none in this repo — the combined site is published from the separate
   `dasch-swiss/dsp-docs` repo, which dsp-tools' release workflow notifies on release.
-- **Fingerprint**: `9819acf63d34`
+- **Fingerprint**: `49b72badc57d`
 
 ### tests
 
-- **Paths**: `test/**`, `testdata/**`
+- **Paths**: `packages/dsp-tools/test/**`, `packages/dsp-tools/testdata/**`
 - **Purpose**: The six-tier test suite (unittests, integration, e2e via testcontainers, legacy_e2e against
   a running stack, distribution against an installed wheel plus `start-stack`, benchmarking) and its
   fixture data.
-- **Key entities**: `pytest_sessionstart` (`test/conftest.py`), `USED_SHORTCODE_SHORTNAMES.md`,
+- **Key entities**: `pytest_sessionstart` (`packages/dsp-tools/test/conftest.py`), `USED_SHORTCODE_SHORTNAMES.md`,
   `systematic-project-4123.json`/`test-data-systematic-4123.xml`, `_get_image_versions`
-  (`test/e2e/setup_testcontainers/setup.py`)
+  (`packages/dsp-tools/test/e2e/setup_testcontainers/setup.py`)
 - **Public interface**: none — this component consumes the rest of the map.
-- **Local-context kit**: `test/conftest.py`, CONVENTIONS.md's Testing Conventions section,
-  `testdata/USED_SHORTCODE_SHORTNAMES.md`, `test/e2e/setup_testcontainers/setup.py`
+- **Local-context kit**: `packages/dsp-tools/test/conftest.py`, CONVENTIONS.md's Testing Conventions section,
+  `packages/dsp-tools/testdata/USED_SHORTCODE_SHORTNAMES.md`,
+  `packages/dsp-tools/test/e2e/setup_testcontainers/setup.py`
 - **Depends on**: every component in this map (it's what's under test), including `repo-tooling`'s
-  `scripts/` (`test/unittests/scripts/`); testcontainers read image versions from
-  `resources/start-stack/versions.env`; pytest/pytest-xdist/testcontainers and the DSP Docker images
-  (true-external)
+  `scripts/` (`scripts/test/`); testcontainers read image versions from
+  `packages/dsp-tools/src/dsp_tools/resources/start-stack/versions.env`; pytest/pytest-xdist/testcontainers and the DSP
+  Docker
+  images (true-external); the e2e setup needs a running Docker daemon and downloads the Sipi config from
+  `raw.githubusercontent.com/dasch-swiss/dsp-api` (network)
 - **Used by**: CI — `tests.yml` (unittests and integration via `just`; benchmarking and distribution via
   raw `pytest`), `tests-e2e.yml` (via `just e2e-test-*` and `just legacy-e2e-tests`); developers
 - **Boundary rules**:
@@ -512,39 +585,58 @@ this map found confirmed violations of both rules; see Conventions and each comp
     the `scripts/` tests) and occurs in integration tests (7 of 22) and in the e2e `validate_data` tests
     (`_validate_data`, 4 of 15 e2e files). Only legacy_e2e stays strictly black-box (CLI-level).
     (enforcement: review)
-    - E2E three-place wiring: a test dir or file under `test/e2e/commands/`, a `just e2e-test-<name>`
+    - Tests run with `packages/dsp-tools/` as the working directory, because their paths (`testdata/...`)
+    are relative to it. `pytest_sessionstart` in `packages/dsp-tools/test/conftest.py` stops a run from
+    another directory and names `just dsp-tools-pytest`. (enforcement: static-analysis)
+    - E2E three-place wiring: a test dir or file under `packages/dsp-tools/test/e2e/commands/`, a `just e2e-test-<name>`
     recipe, and a matching job in `.github/workflows/tests-e2e.yml` — a test not registered in all three
     silently never runs in CI. (enforcement: docs-only; verified consistent for all six e2e targets)
-- **Durable state**: `testdata/USED_SHORTCODE_SHORTNAMES.md` is a human-maintained register (single writer:
+- **Durable state**: `packages/dsp-tools/testdata/USED_SHORTCODE_SHORTNAMES.md` is a human-maintained register (single
+  writer:
   whoever adds a shortcode, reviewed via PR diff); the e2e testcontainers and the distribution tier's
-  `start-stack` spin up ephemeral Docker state, discarded after the run.
-- **Fingerprint**: `ae188d69bf53`
+  `start-stack` spin up ephemeral Docker state, discarded after the run. The e2e testcontainers also write
+  per-run directories under `packages/dsp-tools/testdata/e2e/` and port lockfiles under
+  `packages/dsp-tools/testdata/e2e/testcontainer_port_lockfiles/`
+  (single writer: `packages/dsp-tools/test/e2e/setup_testcontainers/`). `get_containers` removes them in a `finally`
+  block but
+  ignores a `PermissionError`, so leftovers can remain; they are gitignored.
+- **Fingerprint**: `4dfc701f20ba`
 
 ### repo-tooling
 
-- **Paths**: `pyproject.toml`, `justfile`, `uv.lock`, `.github/**`, `scripts/**`, `k6/**`,
+- **Paths**: `pyproject.toml`, `packages/dsp-tools/pyproject.toml`, `justfile`, `uv.lock`, `.github/**`, `scripts/**`,
+  `k6/**`,
   `.pre-commit-config.yaml`, `.editorconfig`, `.gitignore`, `.markdownlint.yml`, `.yamllint.yml`,
-  `.yamlfmt.yml`, `.kodus-readiness.yml`, `codecov.yml`, `lychee.toml`, `CHANGELOG.md`, `LICENSE`,
-  `README.md`, `.vulture_whitelist.py`, `CLAUDE.md`, `CONVENTIONS.md`, `REVIEW.md`,
-  `CONTEXT.md`, `eng.yaml`, `src/dsp_tools/__init__.py`, `src/dsp_tools/py.typed`,
-  `src/dsp_tools/commands/__init__.py`, `.claude/**`
+  `.yamlfmt.yml`, `.kodus-readiness.yml`, `codecov.yml`, `lychee.toml`, `packages/dsp-tools/CHANGELOG.md`, `LICENSE`,
+  `README.md`, `SECURITY.md`, `.env.example`, `.git-blame-ignore-revs`, `packages/dsp-tools/.vulture_whitelist.py`,
+  `CLAUDE.md`, `CONVENTIONS.md`, `REVIEW.md`, `CONTEXT.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
+  `packages/dsp-tools/src/dsp_tools/py.typed`, `packages/dsp-tools/src/dsp_tools/commands/__init__.py`, `.claude/**`,
+  `.python-version`, `packages/dsp-tools/CLAUDE.md`
 - **Purpose**: Repo-level build, lint, and CI tooling — everything a developer or CI runs that isn't
-  application code, docs, or tests.
+  application code, docs, or tests — plus repo-level policy, templates and developer config (security
+  policy, PR template, `.env.example`, blame-ignore list).
 - **Key entities**: `just` recipes (lint, mypy, vulture, unittests, integration-tests, e2e-tests,
-  legacy-e2e-tests), release-please, `scripts/bump_version.py` (dev-release `.postN`),
+  legacy-e2e-tests, vulture-dsp-tools, vulture-vre), release-please, `scripts/bump_version.py`
+  (dev-release `.postN`, per package),
   `scripts/bump_stack_versions.py` (start-stack version-bump PR), `scripts/merge_pr_when_green.py` and the
-  composite action `.github/actions/merge-pr-when-green` (bot-PR auto-merge), `readiness.yml`
+  composite action `.github/actions/merge-pr-when-green` (bot-PR auto-merge), `scripts/vre_lower_bound.py`
+  (the only writer of the `dsp-vre` line of dsp-tools: lower bound on the release PR, exact pin in the
+  dev release), `.github/actions/setup-from-wheel` (builds and installs both wheels), `readiness.yml`,
+  `.github/pull_request_template.md`, `.env.example` (the optional runtime env vars; never loaded by
+  DSP-TOOLS itself)
 - **Public interface**: the justfile's recipe names, any `.github/workflows/*.yml` (auto-discovered by
   GitHub Actions), and the local composite actions `.github/actions/*/action.yml`.
-- **Local-context kit**: `justfile`, `pyproject.toml`, `README.md` (dev-onboarding lives here; no
-  CONTRIBUTING.md exists)
+- **Local-context kit**: `justfile`, `pyproject.toml`, `CLAUDE.md` (dev commands and the index of the
+  instruction files), `README.md` (detailed dev setup; no CONTRIBUTING.md exists)
 - **Depends on**: ruff, mypy, pytest, vulture, markdownlint-cli, yamllint, yamlfmt, lychee, pre-commit,
   release-please, `gh` CLI (true-external); the dasch-specs `assessments/regression-check` action, fetched
   at `main` by `readiness.yml` (remote-owned); `scripts/validate_xmllib_docstring_links.py` imports
   `dsp_tools.setup.ansi_colors` (the one in-process import); `scripts/bump_stack_versions.py` writes
   `resources/start-stack/versions.env`
 - **Used by**: CI, developers running `just <recipe>`, pre-commit git hooks; `tests`
-  (`test/unittests/scripts/` imports `scripts.*`, incl. private names); `docs` (includes `CHANGELOG.md`)
+  (`scripts/test/` imports `scripts.*`, incl. private names); `docs` (includes `CHANGELOG.md`);
+  GitHub's blame view reads `.git-blame-ignore-revs` (local git only after
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`)
 - **Boundary rules**:
     - `.github/workflows/*.yml` is reserved-path/auto-discovered by GitHub Actions; the justfile is one flat
     file with no such convention. CI does not run `just lint`: `lint-code.yml` and `check-docs.yml` call
@@ -555,46 +647,101 @@ this map found confirmed violations of both rules; see Conventions and each comp
     (enforcement: structure)
     - `scripts/bump_stack_versions.py` writes `resources/start-stack/versions.env` through a bot PR
     (`bump-stack-versions.yml`). (enforcement: review)
-- **Durable state**: `CHANGELOG.md` and `pyproject.toml`'s version field are written by the release-please
-  GitHub Action, not by hand; `scripts/bump_version.py` also rewrites the version to `X.Y.Z.postN`, but only
-  inside the CI checkout of `publish-dev-release-to-pypi.yml` (never committed). `uv.lock` has three
+    - `.env.example` is a hand-kept copy of the env vars that `packages/dsp-tools/src/` reads; nothing checks that the
+      two
+    stay in sync. (enforcement: review)
+    - `.git-blame-ignore-revs` may list only commits that change formatting and nothing else.
+    (enforcement: docs-only, its header comment)
+- **Durable state**: the `CHANGELOG.md` and the `pyproject.toml` version field of each package in `packages/`,
+  and `.github/release-please-manifest.json`, are written by the release-please GitHub Action (one release PR
+  per package), not by hand; `.git-blame-ignore-revs` is
+  maintained by hand; `scripts/bump_version.py` also rewrites the version to `X.Y.Z.postN`, but only
+  inside the CI checkout of `publish-dev-release-to-pypi.yml` (never committed). That workflow publishes a
+  dsp-vre dev release first and pins dsp-tools to it (`vre_lower_bound.py pin`). On the `dsp-tools`
+  release PR,
+  `release-please.yml` also rewrites the `dsp-vre` lower bound in `packages/dsp-tools/pyproject.toml`
+  (`scripts/vre_lower_bound.py raise`). `uv.lock` has three
   writers, all through the uv resolver: developers (`uv sync`/`uv add`), `release-please.yml` (`uv lock`
   plus commit), and dependabot.
-- **Fingerprint**: `8625bc431fbc`
+- **Fingerprint**: `b39d0a461b19`
+
+### dsp-vre
+
+- **Paths**: `packages/dsp-vre/**`
+    - exclude: `packages/dsp-vre/src/dsp_vre/clients/**` (the `clients` component)
+- **Purpose**: Separate workspace package (PyPI name `dsp-vre`):
+  the Python client library for the DSP-API of a DSP server. This entry holds its package files, docs and
+  tests; its source today is the `clients` component. The interface decisions are in
+  `packages/dsp-vre/docs/adr/0001-public-interface.md`.
+- **Key entities**: `NullHandler` on the logger `dsp_vre` (`src/dsp_vre/__init__.py`),
+  `test_no_dsp_tools_import.py`, `test/unittests/clients/` (the client tests), `authentication_client_mock.py`,
+  `.vulture_whitelist.py`
+- **Public interface**: no designed interface yet; `dsp_vre.clients.__all__` is the de facto one.
+- **Local-context kit**: `CLAUDE.md`, `pyproject.toml`, `docs/adr/0001-public-interface.md`,
+  `test/unittests/test_no_dsp_tools_import.py`, `.vulture_whitelist.py`
+- **Depends on**: nothing in dsp-tools; test-only: pytest, `requests-mock` (root dev dependencies).
+- **Used by**: dsp-tools declares it as a dependency (`packages/dsp-tools/pyproject.toml`, source: the uv
+  workspace) and imports `clients`.
+- **Boundary rules**:
+    - `dsp_vre` never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
+    `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`)
+    - No file formats (JSON project file, XML data file, Excel). (enforcement: docs-only,
+    `packages/dsp-vre/CLAUDE.md`)
+    - The tests run with `packages/dsp-vre/` as the working directory (`just vre-unittests`). The two
+    top-level `test` packages cannot import each other, so shared test helpers are copied.
+    (enforcement: structure)
+    - Without a handler of the caller, the package writes nothing (`NullHandler`). (enforcement:
+    static-analysis, `test_logging_setup.py`)
+    - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
+    `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
+- **Durable state**: none.
+- **Fingerprint**: `ca258e473acb`
 
 ## Cross-cutting concerns
 
-### error/ (`src/dsp_tools/error/**`)
+### error/ (`packages/dsp-tools/src/dsp_tools/error/**`)
 
 Two-branch exception hierarchy: `BaseError` → `UserError` (user can fix it) / `InternalError` (needs a
 developer; auto-appends contact info and the log path). `custom_warnings.py` mirrors this for warnings;
-`problems.py` defines the `Problem` protocol used by Group B's aggregated-error pattern. It also holds the
-DSP-admin-account error and warnings (`DspAdminAccountNotUsedForUploadError`,
-`DspAdminAccountNotUsedForUploadWarning`, `DspAdminAccountNotInProjectFileWarning`): an error on prod-like
-servers, a warning elsewhere. Per `docs/developers/architecture/error-handling.md`: catch only recoverable
-external failures and let your own bugs crash; Group A commands (`create`, `xmlupload`, `get`, …) fail
-fast, Group B commands (`excel2json`, `validate-data`, `xmllib`, …) collect every `Problem` into one
-aggregated `UserError`. Ten command modules define their own `exceptions.py` subclassing from here (so do
-`cli/`, `clients/`, `utils/` and `xmllib/internal/`). Imported by 88 files in `src/`, 127 including tests.
-No durable state.
+`problems.py` defines the `Problem` protocol used by Group B's aggregated-error pattern. `exceptions.py` also
+holds `DaschEmployeeAccountUsedForUploadError` (raised by `utils/dsp_user_account_check.py` when the user declines
+an upload to a prod-like server with a DaSCH employee account), and `custom_warnings.py` holds
+`DspAdminAccountNotInProjectFileWarning` (emitted by `create` when the project file lacks the project admin account).
+Per
+`packages/dsp-tools/docs/developers/architecture/error-handling.md`: catch only recoverable external failures and let
+your own
+bugs crash; Group A commands (`create`, `xmlupload`, `get`, …) fail fast, Group B commands (`excel2json`,
+`validate-data`, `xmllib`, …) collect every `Problem` into one aggregated `UserError`. Ten command modules
+define their own `exceptions.py` subclassing from here (so do `cli/`, `utils/` and `xmllib/internal/`).
+`clients` (package `dsp-vre`) has its own parallel hierarchy (`DspVreBaseError` →
+`DspVreUserError`/`DspVreInternalError`). `exceptions.py` imports their two base classes and defines
+`ANY_DSP_ERROR` and `ANY_USER_ERROR`, which name both roots. Every catch around a client call uses them
+(`cli/entry_point.py` for user errors). Imported by 71 files in `src/`, 96 including tests. No durable
+state.
 
-- **Fingerprint**: `e302615efb18`
+- **Fingerprint**: `27f3b4eacb37`
 
-### setup/ (`src/dsp_tools/setup/**`)
+### setup/ (`packages/dsp-tools/src/dsp_tools/setup/**`)
 
-Process-startup wiring, not a component with request-level dependents: `logger_config()` (loguru sinks) and
-`initialize_warnings()` (routes `DspToolsWarning` through custom formatting) are each called once, in
-`cli/entry_point.py` (and once per session in `test/conftest.py`'s `pytest_sessionstart`;
-`test/unittests/setup/test_logger_config.py` calls `logger_config()` again and restores the sinks after each
+Process-startup wiring, not a component with request-level dependents: `logger_config()` (loguru sinks; it
+also passes the records of the standard logger `dsp_vre` to loguru, with the origin of each record, and
+prints `dsp_vre.notices` on the terminal; `_replace_handler` keeps one handler of each type) and
+`initialize_warnings()` (routes `DspToolsWarning` and `DspVreUnexpectedStatusCodeWarning`
+through custom formatting) are each called once, in
+`cli/entry_point.py` (and once per session in `packages/dsp-tools/test/conftest.py`'s `pytest_sessionstart`;
+`packages/dsp-tools/test/unittests/setup/test_logger_config.py` calls `logger_config()` again and restores the sinks
+after each
 test). The log sinks write variable values into tracebacks (loguru `diagnose`) only if
 `DSP_TOOLS_LOG_VARIABLE_VALUES=true` is set in the `.env`, because the values can contain passwords, tokens
 and research data. `dotenv.py` loads a local `.env`; `ansi_colors.py` is terminal color constants. Imported
-by 38 files outside `setup/`. Durable state is the one-shot loguru sink registry, written once at process
-start.
+by 36 files outside `setup/`. Durable state is the one-shot loguru sink registry and the two handlers on
+the `dsp_vre` loggers, written once at process start (repeated calls replace the handlers).
 
-- **Fingerprint**: `94ac21275ecc`
+- **Fingerprint**: `3ff9ca5d2ed5`
 
-### legacy_models/ (`src/dsp_tools/legacy_models/**` — top-level; distinct from `commands/get/legacy_models/`)
+### legacy_models/ (`legacy_models/**` in `packages/dsp-tools/src/dsp_tools/`)
+
+Top-level, distinct from `commands/get/legacy_models/`.
 
 Three shared, effectively-immutable value types: `LangString` (language-tagged string), `DateTimeStamp`
 (validated `xsd:dateTimeStamp`), `ProjectContext` (a one-shot snapshot of a project's shortcode/group/user
@@ -602,21 +749,23 @@ lookups, built once from server data). Imported by `get`, `excel2xml`, `validate
 `utils`. Still raises `BaseError` directly rather than `UserError`/`InternalError` — a known legacy exemption
 per the error-handling doc. No durable state beyond each instance's own value.
 
-- **Fingerprint**: `7e054e7179fd`
+- **Fingerprint**: `1d8e659f0b09`
 
 ## Conventions
 
 - **Module granularity budget**: local-context kit ≤7 files per component (no component in this repo needed
   more). (enforcement: review)
 - **One-way top-level dependency direction** (as designed; violated today in several places — see below):
-  `cli` → `commands/*` → `utils`/`clients`/`xmllib`/`resources` → `error`/`setup`/`legacy_models`. Nothing
-  below a layer should import from above it. Besides the banned constructs below, top-level
+  `cli` → `commands/*` → `utils`/`xmllib`/`resources` → `error`/`setup`/`legacy_models`, and everything in
+  dsp-tools, `error` included → `clients` (package `dsp-vre`), which imports nothing from dsp-tools.
+  Nothing below a layer
+  should import from above it. Besides the banned constructs below, top-level
   `legacy_models/projectContext.py` imports `clients.connection` and `commands/get/legacy_models`.
   (enforcement: docs-only; no import-linter contract exists)
 - **Commands never import from other commands** (stated in `utils/CLAUDE.md` and `CONVENTIONS.md`;
   enforcement: docs-only; currently violated): `mapping`→`excel2json`, `validate-data`↔`create`,
-  `validate-data`↔`xmlupload`, `ingest-xmlupload`/`resume-xmlupload`→`xmlupload`. Shared logic belongs in
-  `utils/` instead.
+  `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`. Shared logic belongs in
+  `utils/` instead. Accepted exception: `ingest-xmlupload`→`xmlupload` (ADR 0006).
 - **Wiring convention**: a new CLI command touches three files — `cli/create_parsers.py`,
   `cli/call_action.py`, and either `cli/call_action_files_only.py` or `cli/call_action_with_network.py`
   depending on whether it needs network/Docker access. (enforcement: review)
@@ -626,8 +775,8 @@ per the error-handling doc. No durable state beyond each instance's own value.
 
 | Pattern | Why it couples globally | Alternative | Enforcement |
 | --- | --- | --- | --- |
-| A command imports directly from another command's package | Spreads blast radius silently; contradicts the stated rule | Move the shared logic into `utils/` or a new neutral module | docs-only (violated: `mapping`→`excel2json`, `validate-data`↔`create`, `validate-data`↔`xmlupload`, `ingest-xmlupload`/`resume-xmlupload`→`xmlupload`) |
+| A command imports directly from another command's package | Spreads blast radius silently; contradicts the stated rule | Move the shared logic into `utils/` or a new neutral module | docs-only (violated: `mapping`→`excel2json`, `validate-data`↔`create`, `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`; accepted by ADR 0006: `ingest-xmlupload`→`xmlupload`) |
 | A command imports from `cli/` | Inverts the `cli` → `commands/*` direction; CLI-argument types leak into command code | Define the shared argument type outside `cli/` (for example in `utils/`) and let `cli` build it | docs-only (violated: 14 files import `cli.args`, `mapping/config_file.py` imports `cli.utils` — see the `cli` entry) |
 | `utils/` importing from `commands/` | Inverts `utils`' leaf-dependency role; real circular-import risk since every command also imports `utils` | Move the shared type/constant into `utils/` itself | docs-only (violated: 5 files / 9 import sites — see the `utils` entry) |
-| `clients/` importing from `commands/` | `clients/` is documented as generic/reusable; a command-specific import defeats that and already forms a module cycle with `commands/xmlupload/exceptions.py` | Define the shared type in `clients/` or `utils/` instead | docs-only (violated: `clients/ingest.py`, `clients/bulk_ingest_client.py`) |
+| `clients/` importing anything from `dsp_tools` | `clients/` is the separate package `dsp-vre`; an import of `dsp_tools` makes the dependency two-way | Define the shared type in `clients/`, or convert at the call site in dsp-tools | static-analysis (ruff `TID251` in `packages/dsp-vre/pyproject.toml`, `test_no_dsp_tools_import.py`; no violations) |
 | `xmllib` importing `dsp_tools.error`/`setup`, or `utils` outside shared constants and data-format utilities | ADR 0002 keeps `xmllib` conceptually independent of the rest of dsp-tools | Vendor the helper into `xmllib/internal/`. Shared constants and data-format utilities go in `utils/` and xmllib imports them from there (ADR 0002 exception) | docs-only (violated: 7 files — see the `xmllib` entry) |

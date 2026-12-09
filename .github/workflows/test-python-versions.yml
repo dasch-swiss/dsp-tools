@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  DSP_TOOLS_TESTING: true
+  DSP_VRE_NO_RETRY: true
   # Literal, not a secret: Dependabot PRs cannot read Actions secrets, and this value only creates
   # a test user on an ephemeral DSP-API stack.
   DSP_USER_PASSWORD: pw
@@ -33,7 +33,7 @@ jobs:
       - name: Install just
         uses: taiki-e/install-action@just
       - name: Install dependencies
-        run: uv sync --all-extras --dev
+        run: uv sync --all-packages --all-extras --dev
       - name: Enable dsp-tools log file in cwd
         run: echo 'DSP_TOOLS_SAVE_ADDITIONAL_LOG_FILE_IN_CWD=true' >> .env
       - name: Run ruff
@@ -42,6 +42,8 @@ jobs:
         run: just mypy
       - name: Run unit tests
         run: just unittests
+      - name: Run dsp-vre unit tests
+        run: just vre-unittests
       - name: Run integration tests
         run: just integration-tests
       - name: Run e2e tests
@@ -51,5 +53,5 @@ jobs:
         if: always()
         with:
           name: logging.log
-          path: logging.log
+          path: packages/dsp-tools/logging.log
           compression-level: 0

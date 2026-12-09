@@ -1,0 +1,76 @@
+{
+    "$schema": "../../../src/dsp_tools/resources/schema/project.json",
+    "project": {
+        "shortcode": "F007",
+        "shortname": "nonexist-super-prop",
+        "longname": "nonexisting-super-property-project",
+        "descriptions": {
+            "en": "nonexisting-super-property-project"
+        },
+        "keywords": [
+            "test"
+        ],
+        "default_permissions": "public",
+        "ontologies": [
+            {
+                "name": "nonexisting-super-property-onto",
+                "label": "nonexisting-super-property-onto",
+                "comment": "Data model for nonexisting-super-property-onto",
+                "properties": [
+                    {
+                        "name": "hasSimpleText",
+                        "super": [
+                            ":SuperPropertyThatWasNotDefined"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "hasSimpleText"
+                        },
+                        "comments": {
+                            "en": "hasSimpleText"
+                        },
+                        "gui_element": "SimpleText"
+                    },
+                    {
+                        "name": "hasRichtext",
+                        "super": [
+                            "hasValue"
+                        ],
+                        "object": "TextValue",
+                        "labels": {
+                            "en": "hasRichtext"
+                        },
+                        "comments": {
+                            "en": "hasRichtext"
+                        },
+                        "gui_element": "Richtext"
+                    }
+                ],
+                "resources": [
+                    {
+                        "name": "TestThing",
+                        "super": [
+                            "Resource"
+                        ],
+                        "labels": {
+                            "en": "TestThing"
+                        },
+                        "comments": {
+                            "en": "TestThing"
+                        },
+                        "cardinalities": [
+                            {
+                                "propname": ":hasSimpleText",
+                                "cardinality": "1-n"
+                            },
+                            {
+                                "propname": ":hasRichtext",
+                                "cardinality": "0-n"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

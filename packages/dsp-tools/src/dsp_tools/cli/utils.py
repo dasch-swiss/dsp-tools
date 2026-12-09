@@ -1,0 +1,172 @@
+import argparse
+import subprocess
+from pathlib import Path
+
+import regex
+import requests
+from loguru import logger
+
+from dsp_tools.cli.args import NetworkRequirements
+from dsp_tools.cli.args import PathDependencies
+from dsp_tools.cli.args import ProhibitedPaths
+from dsp_tools.cli.args import ServerCredentials
+from dsp_tools.cli.exceptions import CliUserError
+from dsp_tools.cli.exceptions import DockerNotReachableError
+from dsp_tools.cli.exceptions import DspApiNotReachableError
+from dsp_tools.cli.exceptions import IngestNotReachableError
+from dsp_tools.error.exceptions import UserDirectoryNotFoundError
+from dsp_tools.error.exceptions import UserFilepathMustNotExistError
+from dsp_tools.error.exceptions import UserFilepathNotFoundError
+
+LOCALHOST_API = "http://0.0.0.0:3333"
+LOCALHOST_INGEST = f"{LOCALHOST_API}/ingest"
+
+
+def get_creds(args: argparse.Namespace) -> ServerCredentials:
+    return ServerCredentials(
+        server=args.server,
+        user=args.user,
+        password=args.password,
+        dsp_ingest_url=args.dsp_ingest_url,
+    )
+
+
+def check_input_dependencies(
+    required_paths: PathDependencies | None = None,
+    network_dependencies: list[NetworkRequirements] | None = None,
+    prohibited_paths: ProhibitedPaths | None = None,
+) -> None:
+    if required_paths:
+        check_path_dependencies(required_paths)
+    if network_dependencies:
+        for netwrk in network_dependencies:
+            _check_network_health(netwrk)
+    if prohibited_paths:
+        _check_that_files_do_not_exist(prohibited_paths)
+
+
+def check_path_dependencies(paths: PathDependencies) -> None:
+    for f_path in paths.required_files:
+        _check_filepath_exists(f_path)
+    for dir_path in paths.required_directories:
+        _check_directory_exists(dir_path)
+
+
+def _check_that_files_do_not_exist(file_paths: ProhibitedPaths) -> None:
+    for f_path in file_paths.prohibited_files:
+        if f_path.exists():
+            raise UserFilepathMustNotExistError(f_path)
+
+
+def _check_filepath_exists(file_path: Path) -> None:
+    if not file_path.exists():
+        raise UserFilepathNotFoundError(file_path)
+
+
+def _check_directory_exists(dir_path: Path) -> None:
+    if not dir_path.is_dir():
+        raise UserDirectoryNotFoundError(dir_path)
+
+
+def _check_network_health(network_requirements: NetworkRequirements) -> None:
+    if network_requirements.api_url == LOCALHOST_API or network_requirements.always_requires_docker:
+        check_docker_health()
+    _check_api_health(network_requirements.api_url)
+    if network_requirements.ingest_url is not None:
+        _check_ingest_health(network_requirements.ingest_url)
+
+
+def check_docker_health() -> None:
+    try:
+        result = subprocess.run(
+            "docker stats --no-stream".split(), check=False, capture_output=True, text=True, timeout=10
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError) as err:
+        raise DockerNotReachableError(details=str(err)) from None
+    if result.returncode != 0:
+        raise DockerNotReachableError(details=f"Exit code {result.returncode}: {result.stderr.strip()}")
+
+
+def _check_api_health(api_url: str) -> None:
+    health_url = f"{api_url}/health"
+
+    try:
+        response = requests.get(health_url, timeout=2)
+    except requests.exceptions.RequestException:
+        logger.exception(f"Failed to connect to DSP-API at {health_url}")
+        raise DspApiNotReachableError(is_localhost=api_url == LOCALHOST_API) from None
+
+    if not response.ok:
+        raise DspApiNotReachableError(
+            is_localhost=bool(api_url == LOCALHOST_API),
+            status_code=response.status_code,
+            response_text=response.text,
+        )
+
+    logger.debug(f"DSP API health check passed: {health_url}")
+
+
+def _check_ingest_health(ingest_url: str) -> None:
+    health_url = f"{ingest_url}/health"
+
+    try:
+        response = requests.get(health_url, timeout=2)
+    except requests.exceptions.RequestException:
+        logger.exception(f"Failed to connect to DSP Ingest at {health_url}")
+        raise IngestNotReachableError(is_localhost=ingest_url == LOCALHOST_INGEST) from None
+
+    if not response.ok:
+        raise IngestNotReachableError(
+            is_localhost=bool(ingest_url == LOCALHOST_INGEST),
+            status_code=response.status_code,
+            response_text=response.text,
+        )
+
+    logger.debug(f"DSP Ingest health check passed: {health_url}")
+
+
+def get_canonical_server_and_dsp_ingest_url(
+    server: str,
+    default_dsp_api_url: str = LOCALHOST_API,
+) -> tuple[str, str]:
+    """
+    Based on the DSP server URL passed by the user,
+    transform it to its canonical form,
+    and derive the ingest URL from it.
+
+    Ingest is served by DSP-API under the path "/ingest" of the canonical DSP server URL.
+
+    If the DSP server URL points to port 3333 on localhost,
+    the canonical DSP server URL is the default DSP server on localhost.
+
+    If the DSP server URL points to a remote server ending in "dasch.swiss",
+    modify it (if necessary) to point to the "api" subdomain of that server.
+    Any of the subdomains "admin", "api", "app" and "ingest" are accepted as input.
+
+    Args:
+        server: DSP server URL passed by the user
+        default_dsp_api_url: default DSP server on localhost
+
+    Raises:
+        CliUserError: if the DSP server URL passed by the user is invalid
+
+    Returns:
+        canonical DSP URL and ingest URL
+    """
+    localhost_match = regex.search(r"(0\.0\.0\.0|localhost):3333", server)
+    remote_url_match = regex.search(
+        r"^(?:https?:\/\/)?(?:admin\.|api\.|ingest\.|app\.)?((?:.+\.)?dasch)\.swiss", server
+    )
+
+    if localhost_match:
+        server = default_dsp_api_url
+    elif remote_url_match:
+        server = f"https://api.{remote_url_match.group(1)}.swiss"
+    else:
+        raise CliUserError(f"Invalid DSP server URL '{server}'")
+    dsp_ingest_url = f"{server}/ingest"
+
+    logger.info(f"Using DSP server '{server}' and ingest URL '{dsp_ingest_url}'")
+    print(f"Using DSP server '{server}'.")
+
+    return server, dsp_ingest_url

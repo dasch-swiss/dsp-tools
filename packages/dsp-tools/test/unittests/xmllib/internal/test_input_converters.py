@@ -152,6 +152,8 @@ class TestOrdinateToStr:
         (0, "0"),
         ("412.50", "412.50"),
         (412.5, "412.5"),
+        (412.0, "412.0"),
+        (np.float64(412.0), "412.0"),
     ],
 )
 def test_elevation_to_str_or_none(value: Any, expected: str | None) -> None:

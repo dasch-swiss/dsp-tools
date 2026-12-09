@@ -813,6 +813,7 @@ class Resource:
         If the value is empty (`None`, `pd.NA`, `""`, ...), or both coordinates are empty,
         return the resource unchanged.
         If only one of the two coordinates is empty, raise an error.
+        If both coordinates are empty, but the elevation is not, raise an error.
 
         [See XML documentation for details](https://docs.dasch.swiss/DSP-TOOLS/data-file/xml-data-file/#geolocation)
 
@@ -829,7 +830,8 @@ class Resource:
 
         Raises:
             XmllibInputError: if `value` is not empty and not `xmllib.GeographicCRS84`, `xmllib.ProjectedLV95`
-                or `xmllib.ProjectedLV03`, or if only one of the coordinates is empty
+                or `xmllib.ProjectedLV03`, if only one of the coordinates is empty,
+                or if both coordinates are empty but the elevation is not
 
         Examples:
             ```python

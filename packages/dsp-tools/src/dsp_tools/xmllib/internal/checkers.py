@@ -236,13 +236,22 @@ def check_and_get_if_coordinates_are_nonempty(
     """
     Returns False if both coordinates are empty.
     Raises an error if the value is not coordinates,
-    or if one coordinate is empty, but the other is not.
+    if one coordinate is empty, but the other is not,
+    or if both coordinates are empty, but the elevation is not.
     """
     check_raise_if_not_geolocation_coordinates(value, prop_name=prop_name, res_id=res_id, provenance=provenance)
     ordinates, crs = value.to_tuple()
     (x_name, x), (y_name, y) = ordinates.items()
     x_present, y_present = is_nonempty_value_internal(x), is_nonempty_value_internal(y)
     if x_present == y_present:
+        if not x_present and is_nonempty_value_internal(value.elevation):
+            msg_str = (
+                f"The elevation is given, but the {x_name} and the {y_name} are empty. "
+                f'With crs="{crs.value}", both are required.'
+            )
+            raise_xmllib_input_error(
+                MessageInfo(message=msg_str, resource_id=res_id, prop_name=prop_name, provenance=provenance)
+            )
         return x_present
     present, missing = (x_name, y_name) if x_present else (y_name, x_name)
     msg_str = f'The {missing} is empty, but the {present} is not. With crs="{crs.value}", both are required.'

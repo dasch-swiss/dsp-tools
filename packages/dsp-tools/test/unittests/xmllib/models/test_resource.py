@@ -384,6 +384,39 @@ class TestAddValues:
         assert len(res.values) == 1
         assert isinstance(res.values[0], GeolocationValue)
 
+    @pytest.mark.parametrize("elevation", ["412.5", 0])
+    @pytest.mark.parametrize(
+        ("value_class", "kwargs"),
+        [
+            (GeographicCRS84, {"longitude": None, "latitude": ""}),
+            (ProjectedLV95, {"easting": pd.NA, "northing": None}),
+            (ProjectedLV03, {"easting": "", "northing": ""}),
+        ],
+    )
+    def test_add_geolocation_optional_elevation_without_coordinates(
+        self, value_class: Any, kwargs: dict[str, Any], elevation: Any
+    ) -> None:
+        res = Resource.create_new("res_id", "restype", "label")
+        value = value_class.create_new(**kwargs, elevation=elevation)
+        with pytest.raises(XmllibInputError, match=regex.escape("The elevation is given, but the")):
+            res.add_geolocation_optional(":prop", value)
+
+    @pytest.mark.parametrize("elevation", [None, "", pd.NA, float("nan")])
+    def test_add_geolocation_optional_empty_elevation_without_coordinates(self, elevation: Any) -> None:
+        value = ProjectedLV95.create_new(easting=None, northing=None, elevation=elevation)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            res = Resource.create_new("res_id", "restype", "label").add_geolocation_optional(":prop", value)
+        assert not res.values
+
+    def test_add_geolocation_optional_both_present_with_elevation(self) -> None:
+        res = Resource.create_new("res_id", "restype", "label").add_geolocation_optional(
+            ":prop", ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.5")
+        )
+        assert len(res.values) == 1
+        assert isinstance(res.values[0], GeolocationValue)
+        assert res.values[0].elevation == "412.5"
+
     def test_add_geoname(self) -> None:
         res = Resource.create_new("res_id", "restype", "label").add_geoname(":prop", "123456")
         assert len(res.values) == 1

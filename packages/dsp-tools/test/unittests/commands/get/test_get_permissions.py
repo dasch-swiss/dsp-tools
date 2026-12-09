@@ -9,6 +9,7 @@ from dsp_tools.commands.get.get_permissions import _construct_overrule_object
 from dsp_tools.commands.get.get_permissions import _convert_prefixes
 from dsp_tools.commands.get.get_permissions import _get_prefixed_iri
 from dsp_tools.commands.get.get_permissions import _parse_default_permissions
+from dsp_tools.commands.get.get_permissions import _parse_default_permissions_overrule
 from dsp_tools.commands.get.get_permissions import _parse_new_style_permissions
 from dsp_tools.commands.get.get_permissions import _parse_project_member_perms
 from dsp_tools.commands.get.get_permissions import _validate_doap_categories
@@ -900,3 +901,33 @@ class TestMovingImageAndAudioDoapTypes:
             "my-onto:VideoClass",
             "my-onto:AudioClass",
         }
+
+
+class TestPrivateClassWithAFile:
+    """A private class with a file has a private DOAP for the class and one for its file value."""
+
+    @staticmethod
+    def _file_value_doap(file_value_prop: str, perms: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "forResourceClass": "http://www.knora.org/ontology/1234/my-onto#MyClass",
+            "forProperty": f"http://www.knora.org/ontology/knora-base#{file_value_prop}",
+            "forProject": PROJ_IRI,
+            "hasPermissions": perms,
+        }
+
+    @pytest.mark.parametrize("file_value_prop", ["hasStillImageFileValue", "hasDocumentFileValue"])
+    def test_the_file_value_doap_belongs_to_the_private_class(
+        self, class_doap_private: dict[str, Any], file_value_prop: str
+    ) -> None:
+        file_doap = self._file_value_doap(file_value_prop, class_doap_private["hasPermissions"])
+        prefixes = {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"}
+        result = _parse_default_permissions_overrule([class_doap_private, file_doap], prefixes)
+        assert result == {"private": ["my-onto:MyClass"]}
+
+    def test_a_private_file_value_doap_without_a_private_class_is_not_skipped(
+        self, class_doap_private: dict[str, Any], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        file_doap = self._file_value_doap("hasStillImageFileValue", class_doap_private["hasPermissions"])
+        prefixes = {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"}
+        assert _parse_default_permissions_overrule([file_doap], prefixes) is None
+        assert "limited_view" in caplog.text

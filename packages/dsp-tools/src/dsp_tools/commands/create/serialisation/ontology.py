@@ -20,14 +20,12 @@ from dsp_tools.utils.rdflib_utils import serialise_json
 
 
 def serialise_ontology_graph_for_request(parsed_ontology: ParsedOntology, project_iri: str) -> dict[str, Any]:
-    onto_graph = {
+    return {
         f"{KNORA_API_PREFIX}attachedToProject": {"@id": project_iri},
         f"{KNORA_API_PREFIX}ontologyName": parsed_ontology.name,
         str(RDFS.label): parsed_ontology.label,
+        str(RDFS.comment): parsed_ontology.comment,
     }
-    if parsed_ontology.comment:
-        onto_graph[str(RDFS.comment)] = parsed_ontology.comment
-    return onto_graph
 
 
 def _make_ontology_base_graph(onto_iri: URIRef, last_modification_date: Literal) -> Graph:

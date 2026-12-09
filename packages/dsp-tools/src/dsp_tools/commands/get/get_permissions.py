@@ -155,6 +155,30 @@ def _is_file_value_prop(for_prop: str) -> bool:
     return for_prop in limited_view_file_value_props
 
 
+_FILE_VALUE_PROPS = {
+    f"{_KNORA_BASE}{name}"
+    for name in (
+        "hasStillImageFileValue",
+        "hasMovingImageFileValue",
+        "hasAudioFileValue",
+        "hasDocumentFileValue",
+        "hasTextFileValue",
+        "hasArchiveFileValue",
+    )
+}
+_PRIVATE_PERMISSIONS = {("CR", "ProjectAdmin"), ("D", "ProjectMember")}
+
+
+def _is_file_value_doap_of_private_class(doap: dict[str, Any], private_classes: set[str]) -> bool:
+    """`create` gives a private class with a file a private DOAP for its file value too: it is part of the class."""
+    permissions = {(p["name"], p["additionalInformation"].split("#")[-1]) for p in doap["hasPermissions"]}
+    return (
+        doap.get("forResourceClass") in private_classes
+        and doap.get("forProperty") in _FILE_VALUE_PROPS
+        and permissions == _PRIVATE_PERMISSIONS
+    )
+
+
 def _categorize_doaps(project_doaps: list[dict[str, Any]]) -> DoapCategories | None:
     """
     The overrule object of the JSON project definition file has 2 categories: private and limited_view.
@@ -178,7 +202,12 @@ def _categorize_doaps(project_doaps: list[dict[str, Any]]) -> DoapCategories | N
     limited_view_all_classes_doaps = []
     limited_view_specific_class_doaps = []
     other_doaps = []
+    private_classes = {
+        d["forResourceClass"] for d in project_doaps if d.get("forResourceClass") and not d.get("forProperty")
+    }
     for doap in project_doaps:
+        if _is_file_value_doap_of_private_class(doap, private_classes):
+            continue
         match (doap.get("forResourceClass"), doap.get("forProperty")):
             case (for_class, None) if for_class:
                 class_doaps.append(doap)

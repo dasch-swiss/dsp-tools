@@ -656,6 +656,7 @@ Each class and each property names its data model, thus the classes and properti
 An operation takes data models, classes and properties as separate sequences.
 A class can be in a data model of the input or in a data model on the server.
 The label is one string and the comment is optional.
+The JSON project file of dsp-tools requires the comment, but the server does not.
 They are not `Labels` and `Comments`, because the server supports only one language for a data model.
 
 ```python

@@ -10,6 +10,7 @@ from dsp_tools.commands.create.models.parsed_project import LimitedViewPermissio
 from dsp_tools.commands.create.models.parsed_project import ParsedPermissions
 from dsp_tools.commands.create.project_validate import _check_for_invalid_default_permissions_overrule
 from dsp_tools.commands.create.project_validate import _get_limited_view_classes
+from dsp_tools.commands.create.project_validate import _get_private_file_values
 from dsp_tools.utils.rdf_constants import KNORA_API_PREFIX
 from test.unittests.commands.create.constants import ONTO_IRI
 from test.unittests.commands.create.constants import ONTO_NAMESPACE_STR
@@ -427,3 +428,50 @@ class TestGetLimitedViewClasses:
         assert result.still_image == {f"{ONTO_NAMESPACE_STR}Photo", f"{ONTO_NAMESPACE_STR}DigitalPhoto"}
         assert result.moving_image == {f"{ONTO_NAMESPACE_STR}Video"}
         assert result.audio == {f"{ONTO_NAMESPACE_STR}Recording"}
+
+
+class TestGetPrivateFileValues:
+    @staticmethod
+    def _cls(name: str, supers: list[str]) -> ParsedClass:
+        return ParsedClass(
+            name=f"{ONTO_NAMESPACE_STR}{name}", labels={"en": name}, comments={}, supers=supers, onto_iri=ONTO_IRI
+        )
+
+    @staticmethod
+    def _permissions(default: DefaultPermissions, private: list[str] | None) -> ParsedPermissions:
+        return ParsedPermissions(
+            default_permissions=default,
+            overrule_private=private,
+            overrule_limited_view=GlobalLimitedViewPermission.NONE,
+        )
+
+    @pytest.mark.parametrize(
+        ("knora_class", "file_value"),
+        [
+            ("StillImageRepresentation", "hasStillImageFileValue"),
+            ("MovingImageRepresentation", "hasMovingImageFileValue"),
+            ("AudioRepresentation", "hasAudioFileValue"),
+            ("DocumentRepresentation", "hasDocumentFileValue"),
+            ("TextRepresentation", "hasTextFileValue"),
+            ("ArchiveRepresentation", "hasArchiveFileValue"),
+        ],
+    )
+    def test_each_kind_of_file_through_a_super_class(self, knora_class: str, file_value: str) -> None:
+        classes = [
+            self._cls("Parent", [f"{KNORA_API_PREFIX}{knora_class}"]),
+            self._cls("Child", [f"{ONTO_NAMESPACE_STR}Parent"]),
+        ]
+        permissions = self._permissions(DefaultPermissions.PUBLIC, [f"{ONTO_NAMESPACE_STR}Child"])
+        assert _get_private_file_values(permissions, classes) == {
+            f"{ONTO_NAMESPACE_STR}Child": f"{KNORA_API_PREFIX}{file_value}"
+        }
+
+    def test_a_private_class_without_a_file_and_a_private_property(self) -> None:
+        classes = [self._cls("Book", [f"{KNORA_API_PREFIX}Resource"])]
+        permissions = self._permissions(DefaultPermissions.PUBLIC, [f"{ONTO_NAMESPACE_STR}Book", TEST_PROPERTY])
+        assert _get_private_file_values(permissions, classes) == {}
+
+    def test_a_private_project_needs_no_overrule(self) -> None:
+        classes = [self._cls("Photo", [KNORA_STILL_IMAGE])]
+        permissions = self._permissions(DefaultPermissions.PRIVATE, [f"{ONTO_NAMESPACE_STR}Photo"])
+        assert _get_private_file_values(permissions, classes) == {}

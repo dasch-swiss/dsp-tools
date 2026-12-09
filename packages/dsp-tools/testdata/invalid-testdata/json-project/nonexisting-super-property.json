@@ -15,6 +15,7 @@
             {
                 "name": "nonexisting-super-property-onto",
                 "label": "nonexisting-super-property-onto",
+                "comment": "Data model for nonexisting-super-property-onto",
                 "properties": [
                     {
                         "name": "hasSimpleText",

@@ -14,7 +14,7 @@ def cols_en_list_only() -> Columns:
 @pytest.fixture
 def cols_en_1() -> Columns:
     n_1 = ColumnNodes(level_num=1, columns=["en_1"])
-    return Columns(preferred_lang="en", list_cols=["en_list"], comment_cols=["en_comment"], node_cols=[n_1])
+    return Columns(preferred_lang="en", list_cols=["en_list"], comment_cols=["en_comments"], node_cols=[n_1])
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def cols_en_de_1() -> Columns:
     return Columns(
         preferred_lang="en",
         list_cols=["en_list", "de_list"],
-        comment_cols=["en_comment", "de_comment"],
+        comment_cols=["en_comments", "de_comments"],
         node_cols=[n_1],
     )
 
@@ -78,15 +78,16 @@ def cols_en_de_1_3_no_comments() -> Columns:
 
 
 @pytest.fixture
-def f1_s1_good_en(cols_en_1_no_comments: Columns) -> ExcelSheet:
+def f1_s1_good_en(cols_en_1: Columns) -> ExcelSheet:
     df = pd.DataFrame(
         {
             "id (optional)": [11, 22, pd.NA, 44],
             "en_list": ["list1", "list1", "list1", "list1"],
+            "en_comments": ["comment list1", pd.NA, pd.NA, pd.NA],
             "en_1": [pd.NA, "node1", "node2", "node3"],
         }
     )
-    return ExcelSheet(excel_name="file1", sheet_name="sheet1", df=df, col_info=cols_en_1_no_comments)
+    return ExcelSheet(excel_name="file1", sheet_name="sheet1", df=df, col_info=cols_en_1)
 
 
 @pytest.fixture
@@ -205,7 +206,9 @@ def f1_s1_empty_node_column(cols_en_1_2: Columns) -> ExcelSheet:
 
 @pytest.fixture
 def f1_s1_no_list_columns(cols_en_list_only: Columns) -> ExcelSheet:
-    df = pd.DataFrame({"en_list": ["list1", "list1", "list1", "list1"]})
+    df = pd.DataFrame(
+        {"en_list": ["list1", "list1", "list1", "list1"], "en_comments": ["comment list1", pd.NA, pd.NA, pd.NA]}
+    )
     return ExcelSheet(excel_name="file1", sheet_name="sheet1", df=df, col_info=cols_en_list_only)
 
 
@@ -364,6 +367,7 @@ def f2_s3_one_row(cols_en_1: Columns) -> ExcelSheet:
     df = pd.DataFrame(
         {
             "en_list": ["list1"],
+            "en_comments": ["comment list1"],
             "en_1": ["node1"],
         }
     )

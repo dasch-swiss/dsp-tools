@@ -918,6 +918,7 @@
             {
                 "name": "testontoPermissions",
                 "label": "Test ontology permissions",
+                "comment": "Data model for testontoPermissions",
                 "properties": [
                     {
                         "name": "hasText",

@@ -15,6 +15,7 @@
             {
                 "name": "onto",
                 "label": "nonexisting-cardinality-onto",
+                "comment": "Data model for onto",
                 "properties": [
                     {
                         "name": "hasSimpleText",

@@ -47,8 +47,23 @@ from dsp_tools.setup.ansi_colors import RESET_TO_DEFAULT
 from dsp_tools.utils.data_formats.iri_util import from_dsp_iri_to_prefixed_iri
 from dsp_tools.utils.data_formats.iri_util import is_dsp_project_iri
 from dsp_tools.utils.json_parsing import parse_json_file
+from dsp_tools.utils.rdf_constants import KNORA_API_HAS_ARCHIVE_FILE_VALUE
+from dsp_tools.utils.rdf_constants import KNORA_API_HAS_AUDIO_FILE_VALUE
+from dsp_tools.utils.rdf_constants import KNORA_API_HAS_DOCUMENT_FILE_VALUE
+from dsp_tools.utils.rdf_constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
+from dsp_tools.utils.rdf_constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
+from dsp_tools.utils.rdf_constants import KNORA_API_HAS_TEXT_FILE_VALUE
 from dsp_tools.utils.rdf_constants import KNORA_API_PREFIX
 from dsp_tools.utils.rdf_constants import KNORA_PROPERTIES_FOR_DIRECT_USE
+
+_FILE_VALUE_BY_REPRESENTATION = {
+    f"{KNORA_API_PREFIX}StillImageRepresentation": KNORA_API_HAS_STILL_IMAGE_FILE_VALUE,
+    f"{KNORA_API_PREFIX}MovingImageRepresentation": KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE,
+    f"{KNORA_API_PREFIX}AudioRepresentation": KNORA_API_HAS_AUDIO_FILE_VALUE,
+    f"{KNORA_API_PREFIX}DocumentRepresentation": KNORA_API_HAS_DOCUMENT_FILE_VALUE,
+    f"{KNORA_API_PREFIX}TextRepresentation": KNORA_API_HAS_TEXT_FILE_VALUE,
+    f"{KNORA_API_PREFIX}ArchiveRepresentation": KNORA_API_HAS_ARCHIVE_FILE_VALUE,
+}
 
 
 def validate_project_only(project_file: Path, server: str) -> bool:
@@ -188,6 +203,9 @@ def _complex_parsed_project_validation(
     )
     if perm_problems:
         problems.append(perm_problems)
+    validated_permissions = dataclasses.replace(
+        validated_permissions, private_file_values=_get_private_file_values(validated_permissions, cls_flattened)
+    )
     potential_circles = _check_for_mandatory_cardinalities_with_knora_resources(
         props_flattened, cardinalities_flattened
     )
@@ -391,30 +409,50 @@ def _get_unknown_iris_and_problem(
 
 
 def _get_limited_view_classes(parsed_classes: list[ParsedClass]) -> LimitedViewClasses:
-    parent_iris = (
-        f"{KNORA_API_PREFIX}StillImageRepresentation",
-        f"{KNORA_API_PREFIX}MovingImageRepresentation",
-        f"{KNORA_API_PREFIX}AudioRepresentation",
+    children_by_parent = _get_children_by_parent(parsed_classes)
+    return LimitedViewClasses(
+        still_image=_get_descendants(f"{KNORA_API_PREFIX}StillImageRepresentation", children_by_parent),
+        moving_image=_get_descendants(f"{KNORA_API_PREFIX}MovingImageRepresentation", children_by_parent),
+        audio=_get_descendants(f"{KNORA_API_PREFIX}AudioRepresentation", children_by_parent),
     )
 
+
+def _get_private_file_values(
+    parsed_permissions: ParsedPermissions, parsed_classes: list[ParsedClass]
+) -> dict[str, str]:
+    """
+    The file value property of each private class with a file.
+    Sipi uses only the permissions of the file value, thus a private class needs a DOAP for its file value.
+    In a private project, the file values are private already.
+    """
+    if parsed_permissions.default_permissions == DefaultPermissions.PRIVATE or not parsed_permissions.overrule_private:
+        return {}
+    children_by_parent = _get_children_by_parent(parsed_classes)
+    file_value_by_class = {
+        cls_iri: file_value
+        for representation, file_value in _FILE_VALUE_BY_REPRESENTATION.items()
+        for cls_iri in _get_descendants(representation, children_by_parent)
+    }
+    return {iri: file_value_by_class[iri] for iri in parsed_permissions.overrule_private if iri in file_value_by_class}
+
+
+def _get_children_by_parent(parsed_classes: list[ParsedClass]) -> dict[str, list[str]]:
     children_by_parent: dict[str, list[str]] = defaultdict(list)
     for cls in parsed_classes:
         for super_cls in cls.supers:
             children_by_parent[super_cls].append(cls.name)
+    return children_by_parent
 
-    def _collect_all_descendants(parent_iri: str, visited: set[str]) -> None:
-        for child_iri in children_by_parent.get(parent_iri, []):
-            if child_iri not in visited:  # Prevent infinite recursion on cycles
-                visited.add(child_iri)
-                _collect_all_descendants(child_iri, visited)
 
-    descendants: list[set[str]] = []
-    for parent_iri in parent_iris:
-        collected: set[str] = set()
-        _collect_all_descendants(parent_iri, collected)
-        descendants.append(collected)
-    still_image, moving_image, audio = descendants
-    return LimitedViewClasses(still_image=still_image, moving_image=moving_image, audio=audio)
+def _get_descendants(parent_iri: str, children_by_parent: dict[str, list[str]]) -> set[str]:
+    descendants: set[str] = set()
+    to_visit = [parent_iri]
+    while to_visit:
+        for child_iri in children_by_parent.get(to_visit.pop(), []):
+            if child_iri not in descendants:  # a cycle stops here
+                descendants.add(child_iri)
+                to_visit.append(child_iri)
+    return descendants
 
 
 def _check_circular_references_in_mandatory_property_cardinalities(

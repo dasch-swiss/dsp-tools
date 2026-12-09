@@ -134,6 +134,28 @@ def test_list_node_keeps_rules(node: dict[str, Any]) -> None:
     assert not list(validator.iter_errors(node))
 
 
+def _lists_validator(file_name: str) -> jsonschema.Draft7Validator:
+    schema = _load_schema(file_name)
+    if file_name == "project.json":
+        lists_schema = schema["properties"]["project"]["properties"]["lists"]
+    else:
+        lists_schema = schema["properties"]["lists"]
+    return jsonschema.Draft7Validator({"definitions": schema["definitions"], **lists_schema})
+
+
+@pytest.mark.parametrize("file_name", ["project.json", "lists-only.json"])
+@pytest.mark.parametrize(
+    ("lst", "is_valid"),
+    [
+        pytest.param({"name": "l", "labels": {"en": "List"}, "comments": {"en": "c"}, "nodes": []}, True, id="valid"),
+        pytest.param({"name": "l", "labels": {"en": "List"}, "nodes": []}, False, id="without-comments"),
+    ],
+)
+def test_list_requires_comments(file_name: str, lst: dict[str, Any], is_valid: bool) -> None:
+    errors = list(_lists_validator(file_name).iter_errors([lst]))
+    assert not errors if is_valid else errors
+
+
 SHARED_DEFINITIONS = ["langstring", "langstring_with_en", "matching_label_and_comment_languages"]
 
 

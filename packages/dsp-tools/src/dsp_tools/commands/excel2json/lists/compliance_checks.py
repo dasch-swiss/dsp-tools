@@ -24,6 +24,7 @@ from dsp_tools.commands.excel2json.lists.models.input_error import ListSheetComp
 from dsp_tools.commands.excel2json.lists.models.input_error import ListSheetContentProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MinimumRowsProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingExpectedColumn
+from dsp_tools.commands.excel2json.lists.models.input_error import MissingListCommentsProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingNodeColumn
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingNodeTranslationProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingTranslationsSheetProblem
@@ -154,9 +155,21 @@ def _make_shape_compliance_one_sheet(sheet: ExcelSheet) -> ListSheetCompliancePr
         problems.append(MissingNodeColumn())
     if missing := _check_if_all_translations_in_all_column_levels_present_one_sheet(sheet.df.columns):
         problems.append(missing)
+    if missing_comments := _check_for_list_comments_one_sheet(sheet):
+        problems.append(missing_comments)
     _check_warn_unusual_columns_one_sheet(sheet.df.columns)
     if problems:
         return ListSheetComplianceProblem(sheet.excel_name, sheet.sheet_name, problems)
+    return None
+
+
+def _check_for_list_comments_one_sheet(sheet: ExcelSheet) -> MissingListCommentsProblem | None:
+    # Missing comment columns are reported by the check for the expected columns.
+    existing_cols = [c for c in sheet.col_info.comment_cols if c in sheet.df.columns]
+    if sheet.df.empty or not existing_cols:
+        return None
+    if sheet.df.iloc[0][existing_cols].isna().all():
+        return MissingListCommentsProblem()
     return None
 
 
@@ -176,7 +189,7 @@ def _check_if_all_translations_in_all_column_levels_present_one_sheet(
     # All levels, eg. 1, 2, 3 must have the same languages
     languages = {r for c in cols if (r := get_lang_string_from_column_name(c)) is not None}
     all_nums = [str(n) for n in get_hierarchy_nums(cols)]
-    all_nums.append("list")
+    all_nums.extend(["list", "comments"])
 
     def make_col_names(lang: str) -> set[str]:
         return {f"{lang}_{num}" for num in all_nums}

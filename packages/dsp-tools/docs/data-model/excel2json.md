@@ -416,9 +416,8 @@ The Excel sheets must have the following structure:
       For example:
           - `list1:node1:node1.1` for the node `node1.1` in `list1`
           - `list2:node1:node1.1` for the node `node1.1` in `list2`
-- `<language>_comments`: These are optional but recommended at least for the list itself (the second row of the Excel).
-  If they are not provided for the list, the labels will be entered in the comments section.
-  Nodes will not have comments if not explicitly provided.
+- `<language>_comments`: These are mandatory for the list itself (the second row of the Excel)
+  and optional for the nodes.
   All languages that are used for one list must also be used for the comments.
   It is possible to provide a comment only for some nodes.
 - `<language>_list`: At least one column with the name of the list in that language.
@@ -432,7 +431,7 @@ The Excel sheets must have the following structure:
 - At least one language must be used.
 - There is no limit to the number of columns (i.e. node hierarchies).
 - Within one list, i.e. Excel sheet, all nodes must be consistently translated into the same languages.
-    - Correct:
+    - Correct (the mandatory `<language>_comments` columns are not shown):
 
         ![img-excel2json-list-columns-correct.png](../assets/images/img-excel2json-list-columns-correct.png)
 

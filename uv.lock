@@ -567,7 +567,7 @@ requires-dist = [
 
 [[package]]
 name = "dsp-vre"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/dsp-vre" }
 dependencies = [
     { name = "rdflib" },

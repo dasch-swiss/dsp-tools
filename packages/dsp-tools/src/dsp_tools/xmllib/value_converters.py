@@ -147,6 +147,7 @@ def crs84_to_lv95(value: GeographicCRS84) -> ProjectedLV95:
     The conversion uses the approximate formulas of swisstopo.
     They are accurate to about 1 metre, and they apply to Switzerland only.
     `add_geolocation()` warns if a result is outside the range of `LV95`.
+    The elevation is copied unchanged, without a check, because it is the same in both systems.
 
     Args:
         value: the coordinates in `CRS84`
@@ -174,7 +175,7 @@ def crs84_to_lv95(value: GeographicCRS84) -> ProjectedLV95:
     northing = (
         1200147.07 + 308807.95 * phi + 3745.25 * lam**2 + 76.63 * phi**2 - 194.56 * lam**2 * phi + 119.79 * phi**3
     )
-    return ProjectedLV95.create_new(easting=f"{easting:.2f}", northing=f"{northing:.2f}")
+    return ProjectedLV95.create_new(easting=f"{easting:.2f}", northing=f"{northing:.2f}", elevation=value.elevation)
 
 
 def lv95_to_crs84(value: ProjectedLV95) -> GeographicCRS84:
@@ -183,6 +184,7 @@ def lv95_to_crs84(value: ProjectedLV95) -> GeographicCRS84:
 
     The conversion uses the approximate formulas of swisstopo.
     They are accurate to about 1 metre, and they apply to Switzerland only.
+    The elevation is copied unchanged, without a check, because it is the same in both systems.
 
     Args:
         value: the coordinates in `LV95`
@@ -207,7 +209,9 @@ def lv95_to_crs84(value: ProjectedLV95) -> GeographicCRS84:
     lam = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x**2 - 0.0436 * y**3
     phi = 16.9023892 + 3.238272 * x - 0.270978 * y**2 - 0.002528 * x**2 - 0.0447 * y**2 * x - 0.0140 * x**3
     # lam and phi are in units of 10000"
-    return GeographicCRS84.create_new(longitude=f"{lam * 100 / 36:.6f}", latitude=f"{phi * 100 / 36:.6f}")
+    return GeographicCRS84.create_new(
+        longitude=f"{lam * 100 / 36:.6f}", latitude=f"{phi * 100 / 36:.6f}", elevation=value.elevation
+    )
 
 
 def _get_coordinate_as_float(coordinate: Any) -> float:

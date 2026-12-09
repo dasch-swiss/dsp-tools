@@ -561,6 +561,18 @@ class TestSwissCoordinateConversion:
         result = lv95_to_crs84(ProjectedLV95.create_new(easting=np.float64(2700000), northing=np.float64(1100000)))
         assert result == GeographicCRS84.create_new(longitude="8.730499", latitude="46.044127")
 
+    @pytest.mark.parametrize("elevation", ["412.50", 0, None, "9500"])
+    def test_crs84_to_lv95_keeps_elevation(self, elevation: Any) -> None:
+        result = crs84_to_lv95(
+            GeographicCRS84.create_new(longitude="8.730497222", latitude="46.044130556", elevation=elevation)
+        )
+        assert result.elevation == elevation
+
+    @pytest.mark.parametrize("elevation", ["412.50", 0, None, "9500"])
+    def test_lv95_to_crs84_keeps_elevation(self, elevation: Any) -> None:
+        result = lv95_to_crs84(ProjectedLV95.create_new(easting=2700000, northing=1100000, elevation=elevation))
+        assert result.elevation == elevation
+
     def test_round_trip_is_within_one_metre(self) -> None:
         result = lv95_to_crs84(crs84_to_lv95(GeographicCRS84.create_new(longitude=8.55, latitude=47.37)))
         # 0.00001 degrees is about 1 metre

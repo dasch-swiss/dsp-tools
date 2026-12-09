@@ -308,6 +308,11 @@ def test_reformat_content_violation(authentication) -> None:
             "onto:testSubDate1",
             "The entered date cannot be parsed into a valid date. It may have issues with the month and/or day number.",
         ),
+        (
+            "geolocation_elevation_out_of_range",
+            "onto:testGeolocation",
+            "The attribute 'elevation' must be a decimal number between -12000 and 9000 metres inclusive.",
+        ),
         ("geolocation_lv03_number_as_lv95", "onto:testGeolocation", msg_geolocation_lv95),
         (
             "geolocation_out_of_range",

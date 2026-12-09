@@ -90,6 +90,7 @@ TRIPLE_PROP_TYPE_TO_IRI_MAPPER = {
     TriplePropertyType.GEOLOCATION_LATITUDE: API_SHAPES.geolocationHasLatitude,
     TriplePropertyType.GEOLOCATION_EASTING: API_SHAPES.geolocationHasEasting,
     TriplePropertyType.GEOLOCATION_NORTHING: API_SHAPES.geolocationHasNorthing,
+    TriplePropertyType.GEOLOCATION_ELEVATION: API_SHAPES.geolocationHasElevation,
 }
 
 # The keys are the ordinate names of geolocation_constants.ALL_CRS, which are also the XML attribute names.

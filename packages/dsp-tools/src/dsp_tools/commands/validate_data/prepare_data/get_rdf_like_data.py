@@ -21,6 +21,7 @@ from dsp_tools.commands.validate_data.models.rdf_like_data import TripleProperty
 from dsp_tools.utils.data_formats.date_util import Era
 from dsp_tools.utils.data_formats.date_util import SingleDate
 from dsp_tools.utils.data_formats.date_util import parse_date_string
+from dsp_tools.utils.geolocation_constants import ELEVATION_NAME
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraValueType
 from dsp_tools.utils.xml_parsing.models.parsed_resource import ParsedFileValue
@@ -246,7 +247,7 @@ def _get_geolocation_value(value: ParsedValue) -> RdfLikeValue:
     user_value = None
     if isinstance(value.value, ParsedGeolocation):
         user_value = _format_geolocation(value.value)
-        geolocation_metadata.extend(_get_geolocation_crs_and_ordinates(value.value))
+        geolocation_metadata.extend(_get_geolocation_property_objects(value.value))
     return RdfLikeValue(
         user_facing_prop=value.prop_name,
         user_facing_value=user_value,
@@ -257,17 +258,25 @@ def _get_geolocation_value(value: ParsedValue) -> RdfLikeValue:
 
 def _format_geolocation(geolocation: ParsedGeolocation) -> str:
     ordinates = " ".join(f'{name}="{value}"' for name, value in geolocation.ordinates.items())
-    return f'crs="{geolocation.crs}" {ordinates}'.strip()
+    formatted = f'crs="{geolocation.crs}" {ordinates}'.strip()
+    if geolocation.elevation is not None:
+        formatted += f' {ELEVATION_NAME}="{geolocation.elevation}"'
+    return formatted
 
 
-def _get_geolocation_crs_and_ordinates(geolocation: ParsedGeolocation) -> list[PropertyObject]:
+def _get_geolocation_property_objects(geolocation: ParsedGeolocation) -> list[PropertyObject]:
     # The ordinates keep the names the user gave, so that the SHACL shape of the CRS can find a mismatched pair.
     crs = PropertyObject(TriplePropertyType.GEOLOCATION_CRS, geolocation.crs, TripleObjectType.STRING)
     ordinates = [
         PropertyObject(ORDINATE_NAME_TO_TRIPLE_PROP_TYPE[name], ordinate, TripleObjectType.DECIMAL)
         for name, ordinate in geolocation.ordinates.items()
     ]
-    return [crs, *ordinates]
+    elevation = []
+    if geolocation.elevation is not None:
+        elevation.append(
+            PropertyObject(TriplePropertyType.GEOLOCATION_ELEVATION, geolocation.elevation, TripleObjectType.DECIMAL)
+        )
+    return [crs, *ordinates, *elevation]
 
 
 def _get_geometry_value_str(user_value: str | tuple[str | None, str | None] | ParsedGeolocation | None) -> str | None:

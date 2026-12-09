@@ -207,6 +207,7 @@
         <xs:attribute name="latitude" type="decimal_ordinate" use="optional"/>
         <xs:attribute name="easting" type="decimal_ordinate" use="optional"/>
         <xs:attribute name="northing" type="decimal_ordinate" use="optional"/>
+        <xs:attribute name="elevation" type="decimal_ordinate" use="optional"/>
         <xs:attribute name="comment" type="xs:string"/>
         <xs:attribute name="permissions" type="xs:IDREF" use="optional"/>
         <xs:attribute name="order" type="xs:nonNegativeInteger" use="optional"/>

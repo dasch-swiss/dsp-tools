@@ -7,6 +7,7 @@ from dsp_tools.utils.data_formats.geolocation_util import compose_geolocation_li
 from dsp_tools.utils.data_formats.geolocation_util import get_geolocation_problem
 from dsp_tools.utils.geolocation_constants import CRS84
 from dsp_tools.utils.geolocation_constants import CRS_BY_CODE
+from dsp_tools.utils.geolocation_constants import ELEVATION_NAME
 from dsp_tools.utils.geolocation_constants import LV95
 from dsp_tools.utils.geolocation_constants import ORDINATE_NAMES
 
@@ -109,7 +110,7 @@ class TestXsdMatchesCrsTable:
         geolocation_type = self.xsd.find(f"{self.xs}complexType[@name='geolocation_type']")
         assert geolocation_type is not None
         attributes = {ele.attrib["name"] for ele in geolocation_type.iter(f"{self.xs}attribute")}
-        assert attributes - {"crs", "permissions", "comment", "order"} == set(ORDINATE_NAMES)
+        assert attributes - {"crs", "permissions", "comment", "order"} == set(ORDINATE_NAMES) | {ELEVATION_NAME}
 
 
 class TestComposeLiteral:

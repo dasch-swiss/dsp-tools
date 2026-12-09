@@ -18,7 +18,7 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [
     "argparse",
-    "dsp-vre>=0.2.0",
+    "dsp-vre>=0.3.0",
     "jinja2",
     "jsonpath-ng>=1.12",
     "jsonschema",

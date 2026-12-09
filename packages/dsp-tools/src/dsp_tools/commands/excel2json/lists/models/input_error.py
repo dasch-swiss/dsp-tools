@@ -211,12 +211,21 @@ class MissingNodeColumn:
         )
 
 
+@dataclass(frozen=True)
+class MissingListCommentsProblem:
+    def execute_error_protocol(self) -> str:
+        return (
+            "The list itself must have comments. "
+            "Write them into the columns '[lang]_comments' of row 2 (the row of the list)."
+        )
+
+
 @dataclass
 class MissingExpectedColumn:
     missing_cols: set[str]
 
     def execute_error_protocol(self) -> str:
         return (
-            f"All nodes and lists must be translated into the same languages. "
-            f"Based on the languages used, the following column(s) are missing: {', '.join(self.missing_cols)}"
+            f"All nodes, lists and list comments must be translated into the same languages. "
+            f"Based on the languages used, the following column(s) are missing: {', '.join(sorted(self.missing_cols))}"
         )

@@ -1,5 +1,34 @@
 # Changelog
 
+## [21.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v20.0.0...v21.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* excel2lists requires the comments of a list (DEV-8207) ([#2537](https://github.com/dasch-swiss/dsp-tools/issues/2537))
+* make the ontology comment mandatory (RDU-209) ([#2538](https://github.com/dasch-swiss/dsp-tools/issues/2538))
+
+### Enhancements
+
+* excel2lists requires the comments of a list (DEV-8207) ([#2537](https://github.com/dasch-swiss/dsp-tools/issues/2537)) ([66c28cf](https://github.com/dasch-swiss/dsp-tools/commit/66c28cffcfe816d9da357fbaadcd58c1b1b7d072))
+* make the ontology comment mandatory (RDU-209) ([#2538](https://github.com/dasch-swiss/dsp-tools/issues/2538)) ([a0edc38](https://github.com/dasch-swiss/dsp-tools/commit/a0edc38e3a9579f09a700fdd8d84bb912def5feb))
+
+
+### Bug Fixes
+
+* **create:** hide the file of a private class ([#2536](https://github.com/dasch-swiss/dsp-tools/issues/2536)) ([779f549](https://github.com/dasch-swiss/dsp-tools/commit/779f549e4fe345b73856197dc3f36333e15539f2))
+* **create:** report the problems of lists and list nodes ([#2531](https://github.com/dasch-swiss/dsp-tools/issues/2531)) ([2d81d99](https://github.com/dasch-swiss/dsp-tools/commit/2d81d9914a4d1cfa943897cea63cfe95860b10d2))
+
+
+### Maintenance
+
+* **cli:** remove redundant ingest URL print statement ([#2527](https://github.com/dasch-swiss/dsp-tools/issues/2527)) ([e24eccd](https://github.com/dasch-swiss/dsp-tools/commit/e24eccdc1099cf85dbd9e76fd4f7d42045bbf85b))
+
+
+### Documentation
+
+* point developers at dsp-api's frontend/ for DSP-APP (DEV-8148) ([#2523](https://github.com/dasch-swiss/dsp-tools/issues/2523)) ([355afe2](https://github.com/dasch-swiss/dsp-tools/commit/355afe2e8418a70c61a09b6c7e9d0a56e9e2d4ac))
+
 ## [20.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v19.4.0...v20.0.0) (2026-12-02)
 
 

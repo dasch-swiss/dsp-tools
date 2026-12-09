@@ -21,22 +21,6 @@ class TestListRoot:
         res = root._make_list_root()
         assert expected == res
 
-    def test_make_myself_no_comments(self) -> None:
-        sub_1 = ListNode(id_="Node_1", labels={"en": "Node_1_label_en"}, comments={}, parent_id="RootID")
-        root = ListRoot(
-            id_="RootID",
-            labels={"en": "root_label_en", "de": "root_label_de"},
-            comments={"en": "root_comment_en", "de": "root_comment_de"},
-            nodes=[sub_1],
-        )
-        expected = {
-            "name": "RootID",
-            "labels": {"en": "root_label_en", "de": "root_label_de"},
-            "comments": {"en": "root_comment_en", "de": "root_comment_de"},
-        }
-        res = root._make_list_root()
-        assert expected == res
-
     def test_to_dict(self) -> None:
         sub_1 = ListNode(id_="Node_1", labels={"en": "Node_1_label_en"}, comments={}, parent_id="RootID")
         sub_21 = ListNode(
@@ -48,13 +32,13 @@ class TestListRoot:
         root = ListRoot(
             id_="RootID",
             labels={"en": "root_label_en", "de": "root_label_de"},
-            comments={},
+            comments={"en": "root_comment_en"},
             nodes=[sub_1, sub_2],
         )
         expected = {
             "name": "RootID",
             "labels": {"en": "root_label_en", "de": "root_label_de"},
-            "comments": {"en": "root_label_en", "de": "root_label_de"},
+            "comments": {"en": "root_comment_en"},
             "nodes": [
                 {"name": "Node_1", "labels": {"en": "Node_1_label_en"}},
                 {

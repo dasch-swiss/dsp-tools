@@ -1,7 +1,7 @@
 ---
 dune_map: true
 schema_version: 2
-date: 2026-11-26
+date: 2026-12-09
 ---
 
 # ARCH-MAP.md
@@ -258,7 +258,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   Writes user-visible output next to the XML file, one writer each: `<stem>_validation_<severity>.csv`
   when there are many problems, `<timestamp>_validation_result.ttl`/`_shacl.ttl`/`_data.ttl` on unexpected
   results, and a `graphs/` directory when `save_graphs` is set.
-- **Fingerprint**: `cd8dd93d1567`
+- **Fingerprint**: `f739ec14f050`
 
 ### xmlupload
 
@@ -304,7 +304,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `_report_incomplete_upload` and `persist_state_for_resume`; read by `resume_xmlupload`. On every run,
   writes an ID→IRI mapping JSON twice: `./id2iri_<shortcode>_<server>_<ts>.json` and
   `~/.dsp-tools/id2iri/id2iri_<ts>_<shortcode>_<server>.json`.
-- **Fingerprint**: `79bc79626ca8`
+- **Fingerprint**: `6908d40a9f9a`
 
 ### ingest-xmlupload
 
@@ -433,14 +433,15 @@ this map found confirmed violations of both rules; see Conventions and each comp
     (enforcement: review)
 - **Durable state**: none persistent — writes XML files on demand (`models/root.py`) and, if
   `XMLLIB_WARNINGS_CSV_SAVEPATH` is set, a warnings CSV (single writer: `internal/xmllib_warnings_util.py`).
-- **Fingerprint**: `7d1c0028815c`
+- **Fingerprint**: `bd2db111b7be`
 
 ### utils
 
 - **Paths**: `packages/dsp-tools/src/dsp_tools/utils/**`
 - **Purpose**: Shared, stateless helpers used by every command: XML parsing (`xml_parsing/`), data-format
   checks (`data_formats/`), JSON parsing, interactive prompts, RDF constants,
-  the geolocation CRS table and checks (`geolocation_constants.py`, `data_formats/geolocation_util.py`), and
+  the geolocation CRS table, elevation range and checks (`geolocation_constants.py`,
+  `data_formats/geolocation_util.py`), and
   the DaSCH-employee-account check for uploads (`dsp_user_account_check.py`).
 - **Key entities**: `parse_clean_validate_xml`, `get_parsed_resources`,
   `replace_id_with_iri`, `rdf_constants`, `geolocation_constants`, `get_geolocation_problem`,
@@ -465,12 +466,13 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - One instance of a repo-wide pattern — see the banned-constructs table in Conventions.
     - New shared helper: drop a file into `utils/` or a subpackage; no registration needed.
     (enforcement: structure)
-    - `geolocation_constants.py` is mirrored by `resources/validate_data/api-shapes.ttl`; a unit test
-    (`test_api_shapes_geolocation.py`) keeps the two equal. (enforcement: static-analysis)
+    - `geolocation_constants.py` (the CRS table and the elevation range `ELEVATION_MIN`/`ELEVATION_MAX`) is
+    mirrored by `resources/validate_data/api-shapes.ttl`; a unit test (`test_api_shapes_geolocation.py`) keeps
+    their bounds equal. (enforcement: static-analysis)
 - **Durable state**: none. The only file write is the user-facing `xsd_validation_errors.csv`
   (`parse_clean_validate_xml.py`, more
   than 50 XSD errors).
-- **Fingerprint**: `c8dd3aa987f3`
+- **Fingerprint**: `29d2e1da209f`
 
 ### resources
 
@@ -490,7 +492,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Local-context kit**: `schema/project.json`, `schema/data.xsd`, `validate_data/api-shapes.ttl`,
   `start-stack/docker-compose.yml`, `start-stack/versions.env`,
   `packages/dsp-tools/test/distribution/test_cli_deps_resources.py`
-- **Depends on**: none (no code); `api-shapes.ttl`'s CRS table mirrors `utils/geolocation_constants.py`
+- **Depends on**: none (no code); `api-shapes.ttl`'s CRS table and elevation range mirror `utils/geolocation_constants.py`
 - **Used by**: `create` (`project.json`); `excel2json` (`properties-only.json`, `resources-only.json`,
   `lists-only.json`); `validate-data` (SHACL shapes, `shacl-cli-image.yml`); `utils` (`data.xsd`, loaded by
   `xml_parsing` for `xmlupload`, `ingest-xmlupload`, `validate-data`, `cli`, `id2iri`, `excel2xml` and
@@ -516,7 +518,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
     templates need explicit render logic). (enforcement: review)
 - **Durable state**: these files ARE the durable state; no runtime writer (`versions.env` is bot-written, see
   Boundary rules).
-- **Fingerprint**: `ab0afda43a52`
+- **Fingerprint**: `0397d1715844`
 
 ### docs
 
@@ -557,7 +559,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
     column style per table. (enforcement: static-analysis)
 - **Durable state**: none in this repo — the combined site is published from the separate
   `dasch-swiss/dsp-docs` repo, which dsp-tools' release workflow notifies on release.
-- **Fingerprint**: `49b72badc57d`
+- **Fingerprint**: `99730cd1e08a`
 
 ### tests
 
@@ -600,7 +602,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   (single writer: `packages/dsp-tools/test/e2e/setup_testcontainers/`). `get_containers` removes them in a `finally`
   block but
   ignores a `PermissionError`, so leftovers can remain; they are gitignored.
-- **Fingerprint**: `4dfc701f20ba`
+- **Fingerprint**: `a03ac76de102`
 
 ### repo-tooling
 

@@ -47,6 +47,7 @@ def minimal_failing_project() -> dict[str, Any]:
                 {
                     "name": "onto",
                     "label": "Test Ontology",
+                    "comment": "Test Ontology comment",
                     "properties": [
                         {
                             "name": "testProp",
@@ -84,6 +85,7 @@ def minimal_project_json() -> dict[str, Any]:
             {
                 "name": "onto",
                 "label": "Minimal Ontology",
+                "comment": "Minimal Ontology comment",
                 "properties": [],
                 "resources": [],
             }

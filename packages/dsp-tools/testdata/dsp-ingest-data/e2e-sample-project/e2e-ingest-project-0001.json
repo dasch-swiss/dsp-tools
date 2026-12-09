@@ -28,6 +28,7 @@
             {
                 "name": "e2e-ingest-onto",
                 "label": "e2e Test ontology",
+                "comment": "Data model for e2e-ingest-onto",
                 "properties": [
                     {
                         "name": "hasText",

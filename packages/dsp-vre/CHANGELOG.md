@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.2.0...dsp-vre-v0.3.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* make the ontology comment mandatory (RDU-209) ([#2538](https://github.com/dasch-swiss/dsp-tools/issues/2538))
+
+### Enhancements
+
+* make the ontology comment mandatory (RDU-209) ([#2538](https://github.com/dasch-swiss/dsp-tools/issues/2538)) ([a0edc38](https://github.com/dasch-swiss/dsp-tools/commit/a0edc38e3a9579f09a700fdd8d84bb912def5feb))
+
 ## [0.2.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.1.0...dsp-vre-v0.2.0) (2026-12-02)
 
 

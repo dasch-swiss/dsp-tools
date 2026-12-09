@@ -237,7 +237,7 @@
                     "en": "List 3"
                 },
                 "comments": {
-                    "en": "List 3"
+                    "en": "Comment List 3"
                 },
                 "nodes": [
                     {
@@ -287,6 +287,7 @@
             {
                 "name": "test-name",
                 "label": "test_label",
+                "comment": "Data model for test-name",
                 "properties": [
                     {
                         "name": "correspondsToGenericAnthroponym",

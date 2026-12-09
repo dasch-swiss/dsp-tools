@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 from typing import cast
@@ -54,6 +55,17 @@ def test_resources(returned_project: dict[str, Any], expected_project: dict[str,
     ex_resources = sorted(expected_project["project"]["ontologies"][0]["resources"], key=lambda x: x["name"])
     for r, e in zip(res_resources, ex_resources):
         assert r == e, r["name"]
+
+
+def test_ontology_comment(returned_project: dict[str, Any]) -> None:
+    assert returned_project["project"]["ontologies"][0]["comment"] == "Data model for test-name"
+
+
+def test_ontology_comment_empty_without_json_header(tmp_path: Path) -> None:
+    onto_folder = tmp_path / "test-name (test_label)"
+    shutil.copytree("testdata/excel2json/excel2json_files/test-name (test_label)", onto_folder)
+    _, project = _create_project_json(str(tmp_path), [onto_folder], None)
+    assert project["project"]["ontologies"][0]["comment"] == ""
 
 
 def test_entire_project(returned_project: dict[str, Any], expected_project: dict[str, Any]) -> None:

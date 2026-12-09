@@ -44,6 +44,7 @@
             {
                 "name": "e2e-testonto",
                 "label": "e2e Test ontology",
+                "comment": "Data model for e2e-testonto",
                 "properties": [
                     {
                         "name": "hasText",
@@ -128,6 +129,7 @@
             {
                 "name": "second-onto",
                 "label": "Second test ontology",
+                "comment": "Data model for second-onto",
                 "properties": [
                     {
                         "name": "defaultPermissionsProp",

@@ -48,10 +48,5 @@ class ListRoot:
 
     def _make_list_root(self) -> dict[str, Any]:
         sorted_labels = {k: self.labels[k] for k in sorted(self.labels.keys())}
-        lst = {"name": self.id_, "labels": sorted_labels}
-        if self.comments:
-            sorted_comments = {k: self.comments[k] for k in sorted(self.comments.keys())}
-            lst["comments"] = sorted_comments
-        else:
-            lst["comments"] = sorted_labels
-        return lst
+        sorted_comments = {k: self.comments[k] for k in sorted(self.comments.keys())}
+        return {"name": self.id_, "labels": sorted_labels, "comments": sorted_comments}

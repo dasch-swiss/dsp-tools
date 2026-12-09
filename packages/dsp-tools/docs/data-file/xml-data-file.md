@@ -733,13 +733,15 @@ Attributes:
 
 #### `<geolocation>`
 
-An empty element whose attributes give a location as a coordinate reference system and a pair of coordinates.
+An empty element whose attributes give a location as a coordinate reference system, a pair of coordinates
+and an optional elevation.
 
 Attributes:
 
 - `crs`: the coordinate reference system (required, see the table below)
 - `longitude` and `latitude`: the coordinates, if `crs` is a geographic coordinate reference system
 - `easting` and `northing`: the coordinates, if `crs` is a projected coordinate reference system
+- `elevation`: the elevation in metres above mean sea level (optional, for every `crs`)
 - `permissions`: Permission ID (optional)
 - `comment`: a comment for this specific value (optional)
 - `order`: display order relative to other values of the same property (optional, see [Value Order](#value-order))
@@ -759,11 +761,17 @@ convert them with [`xmllib.dms_to_decimal_degrees()`](../xmllib-docs/value-conve
 To convert between `CRS84` and `LV95`, use
 [`xmllib.crs84_to_lv95()` and `xmllib.lv95_to_crs84()`](../xmllib-docs/value-converters.md).
 
+The `elevation` is in metres above mean sea level. The vertical datum is not recorded.
+It ranges from -12000 to 9000 inclusive, for every `crs`.
+Like the coordinates, it is a decimal number written with a dot and without an exponent, and it is stored exactly as
+written.
+To give no elevation, omit the attribute: an empty `elevation=""` is rejected.
+
 A missing `crs`, an unsupported `crs`, the wrong pair of coordinates for the `crs`,
-and coordinates outside its range are all reported before the upload starts.
+coordinates outside its range and an elevation outside its range are all reported before the upload starts.
 `EPSG:4326` is not supported: use `CRS84` instead, which is the same datum.
 
-Only points are supported. Lines, areas and elevations are not yet accepted.
+Only points are supported. Lines and areas are not yet accepted.
 
 Example of a property with a location in Zurich and one in Bern:
 
@@ -779,6 +787,14 @@ Example using Swiss coordinates:
 ```xml
 <geolocation-prop name=":hasFindspot">
     <geolocation crs="LV95" easting="2600000" northing="1200000"/>
+</geolocation-prop>
+```
+
+Example with an elevation of 408 metres:
+
+```xml
+<geolocation-prop name=":hasLocation">
+    <geolocation crs="CRS84" longitude="8.55" latitude="47.37" elevation="408"/>
 </geolocation-prop>
 ```
 

@@ -204,9 +204,12 @@ class GeolocationValue(Value):
             )
         fixed_comment = check_and_get_corrected_comment(comment, resource_id, prop_name, provenance=provenance)
         fixed_order = check_and_fix_value_order(order, prop_name, resource_id, provenance=provenance)
+        sort_key_parts = [crs.value, *fixed_ordinates.values()]
+        if fixed_elevation is not None:
+            sort_key_parts.append(fixed_elevation)
         return cls(
             # The value is only the key to sort the values of a property. It is not written to the XML.
-            value=" ".join([crs.value, *fixed_ordinates.values(), *([fixed_elevation] if fixed_elevation else [])]),
+            value=" ".join(sort_key_parts),
             prop_name=prop_name,
             crs=crs,
             ordinates=fixed_ordinates,

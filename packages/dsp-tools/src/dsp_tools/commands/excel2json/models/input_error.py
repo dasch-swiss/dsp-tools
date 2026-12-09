@@ -293,6 +293,30 @@ class ResourceSheetNotListedProblem:
 
 
 @dataclass(frozen=True)
+class OntologyNamesMismatchProblem:
+    """The ontology names in the 'ontologies' sheet differ from the names of the ontology folders."""
+
+    names_without_row: list[str]
+    names_without_folder: list[str]
+
+    def execute_error_protocol(self) -> str:
+        """
+        This function initiates all the steps for successful problem communication with the user.
+
+        Returns:
+            message for the error
+        """
+        msg = "The column 'name' must contain the name of each ontology folder, and no other names."
+        if self.names_without_row:
+            msg += f"\nThese ontology folders have no row:{list_separator}{list_separator.join(self.names_without_row)}"
+        if self.names_without_folder:
+            msg += (
+                f"\nThese rows have no ontology folder:{list_separator}{list_separator.join(self.names_without_folder)}"
+            )
+        return msg
+
+
+@dataclass(frozen=True)
 class MoreThanOneRowProblem:
     """This class contains information if a sheet has more than one row."""
 

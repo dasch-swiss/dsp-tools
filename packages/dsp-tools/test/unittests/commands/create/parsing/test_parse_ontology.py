@@ -27,6 +27,7 @@ class TestParseOntology:
         onto_wrong = {
             "name": "onto",
             "label": "Ontology",
+            "comment": "Ontology comment",
             "properties": [],
             "resources": [
                 {

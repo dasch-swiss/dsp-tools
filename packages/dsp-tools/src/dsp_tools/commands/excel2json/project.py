@@ -9,6 +9,7 @@ import regex
 from dsp_tools.commands.excel2json.exceptions import InvalidFolderStructureError
 from dsp_tools.commands.excel2json.json_header import get_json_header
 from dsp_tools.commands.excel2json.lists.make_lists import excel2lists
+from dsp_tools.commands.excel2json.models.json_header import JsonHeader
 from dsp_tools.commands.excel2json.models.json_header import PermissionsOverrulesPrefixed
 from dsp_tools.commands.excel2json.old_lists import old_excel2lists
 from dsp_tools.commands.excel2json.properties import excel2properties
@@ -194,10 +195,13 @@ def _old_create_project_json(
     lists, success = old_excel2lists(excelfolder=f"{data_model_files}/lists") if listfolder else (None, True)
     if not success:
         overall_success = False
-    ontologies, default_permissions_overrule, success = _get_ontologies(data_model_files, onto_folders)
+    header = _get_header(data_model_files, onto_folders)
+    ontologies, default_permissions_overrule, success = _get_ontologies(
+        data_model_files, onto_folders, header.ontology_comments
+    )
     if not success:
         overall_success = False
-    project = get_json_header(Path(data_model_files) / "json_header.xlsx").to_dict()
+    project = header.to_dict()
     if default_permissions_overrule.non_empty():
         project["project"]["default_permissions_overrule"] = default_permissions_overrule.serialize()
     if lists:
@@ -216,10 +220,13 @@ def _create_project_json(
         lists, success = excel2lists(list_folder)
         if not success:
             overall_success = False
-    ontologies, default_permissions_overrule, success = _get_ontologies(data_model_files, onto_folders)
+    header = _get_header(data_model_files, onto_folders)
+    ontologies, default_permissions_overrule, success = _get_ontologies(
+        data_model_files, onto_folders, header.ontology_comments
+    )
     if not success:
         overall_success = False
-    project = get_json_header(Path(data_model_files) / "json_header.xlsx").to_dict()
+    project = header.to_dict()
     if default_permissions_overrule.non_empty():
         project["project"]["default_permissions_overrule"] = default_permissions_overrule.serialize()
     if lists:
@@ -261,14 +268,24 @@ def _sort_project_dict(unsorted_project_dict: dict[str, Any]) -> dict[str, Any]:
     return {key: unsorted_project_dict[key] for key in ordered_keys}
 
 
+def _get_header(data_model_files: str, onto_folders: list[Path]) -> JsonHeader:
+    ontology_names = [_get_ontology_name_and_label(x)[0] for x in onto_folders]
+    return get_json_header(Path(data_model_files) / "json_header.xlsx", ontology_names)
+
+
+def _get_ontology_name_and_label(onto_folder: Path) -> tuple[str, str]:
+    name, label = regex.search(r"([\w.-]+) \(([\w.\- ]+)\)", onto_folder.name).groups()  # type: ignore[union-attr]
+    return name, label
+
+
 def _get_ontologies(
-    data_model_files: str, onto_folders: list[Path]
+    data_model_files: str, onto_folders: list[Path], ontology_comments: dict[str, str]
 ) -> tuple[list[dict[str, Any]], PermissionsOverrulesPrefixed, bool]:
     success = True
     ontologies = []
     permissions_overrules = PermissionsOverrulesPrefixed(private=[], limited_view=[])
     for onto_folder in onto_folders:
-        name, label = regex.search(r"([\w.-]+) \(([\w.\- ]+)\)", onto_folder.name).groups()  # type: ignore[union-attr]
+        name, label = _get_ontology_name_and_label(onto_folder)
         resources, r_overrules, success1 = excel2resources(f"{data_model_files}/{onto_folder.name}/resources.xlsx")
         properties, p_overrules, success2 = excel2properties(f"{data_model_files}/{onto_folder.name}/properties.xlsx")
         if not success1 or not success2:
@@ -277,6 +294,7 @@ def _get_ontologies(
             {
                 "name": name,
                 "label": label,
+                "comment": ontology_comments.get(name, ""),
                 "properties": properties,
                 "resources": resources,
             }

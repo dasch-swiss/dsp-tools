@@ -16,6 +16,7 @@
             {
                 "name": "circular-onto",
                 "label": "circular-onto",
+                "comment": "Data model for circular-onto",
                 "properties": [
                     {
                         "name": "linkToClass1",

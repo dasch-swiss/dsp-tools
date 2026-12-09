@@ -26,6 +26,7 @@
             {
                 "name": "onto",
                 "label": "ontology",
+                "comment": "Data model for onto",
                 "properties": [
                     {
                         "name": "hasText",

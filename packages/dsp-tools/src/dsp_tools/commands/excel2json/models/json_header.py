@@ -1,20 +1,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from dataclasses import field
 from typing import Any
 from typing import Protocol
 
 SCHEMA = "https://raw.githubusercontent.com/dasch-swiss/dsp-tools/main/packages/dsp-tools/src/dsp_tools/resources/schema/project.json"
 
 
-@dataclass
 class JsonHeader(Protocol):
+    ontology_comments: dict[str, str]
+
     def to_dict(self) -> dict[str, Any]:
         raise NotImplementedError
 
 
 @dataclass
 class EmptyJsonHeader(JsonHeader):
+    ontology_comments: dict[str, str] = field(default_factory=dict)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "prefixes": {"": ""},
@@ -34,6 +38,7 @@ class EmptyJsonHeader(JsonHeader):
 class FilledJsonHeader(JsonHeader):
     project: Project
     prefixes: Prefixes | None
+    ontology_comments: dict[str, str]
 
     def to_dict(self) -> dict[str, Any]:
         header_dict: dict[str, Any] = {}

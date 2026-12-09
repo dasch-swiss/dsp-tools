@@ -118,12 +118,12 @@ def project_no_licenses(
 
 @pytest.fixture
 def filled_json_header_with_users_without_prefix(project_with_users: Project) -> FilledJsonHeader:
-    return FilledJsonHeader(project_with_users, None)
+    return FilledJsonHeader(project_with_users, None, {})
 
 
 @pytest.fixture
 def filled_json_header_with_users_with_prefix(project_no_users: Project, prefixes: Prefixes) -> FilledJsonHeader:
-    return FilledJsonHeader(project_no_users, prefixes)
+    return FilledJsonHeader(project_no_users, prefixes, {})
 
 
 def test_filled_json_header_with_users_without_prefix(
@@ -189,7 +189,7 @@ def test_filled_json_header_with_users_with_prefix(filled_json_header_with_users
 
 
 def test_filled_json_header_no_license(project_no_licenses: Project) -> None:
-    header = FilledJsonHeader(project_no_licenses, None)
+    header = FilledJsonHeader(project_no_licenses, None, {})
     expected = {
         "$schema": SCHEMA,
         "project": {

@@ -15,6 +15,7 @@
             {
                 "name": "nonexisting-super-resource-onto",
                 "label": "nonexisting-super-resource-onto",
+                "comment": "Data model for nonexisting-super-resource-onto",
                 "properties": [
                     {
                         "name": "hasSimpleText",

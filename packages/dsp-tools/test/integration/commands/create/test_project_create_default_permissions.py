@@ -279,3 +279,25 @@ def test_create_default_permissions_hide_data_on_test(
     assert len(calls) == 1
     groups = {perm["additionalInformation"] for perm in calls[0][0][0]["hasPermissions"]}
     assert groups == {f"{KNORA_ADMIN_PREFIX}ProjectAdmin", f"{KNORA_ADMIN_PREFIX}ProjectMember"}
+
+
+def test_create_default_permissions_private_class_with_a_file_hides_the_file(
+    mock_permissions_client: MagicMock, created_iris: CreatedIriCollection
+) -> None:
+    """Sipi uses only the permissions of the file value. A DOAP for the class alone does not apply to values."""
+    result = create_default_permissions(
+        perm_client=mock_permissions_client,
+        validated_permissions=ParsedPermissions(
+            default_permissions=DefaultPermissions.PUBLIC,
+            overrule_private=[STILL_IMAGE_IRI],
+            overrule_limited_view=GlobalLimitedViewPermission.NONE,
+            private_file_values={STILL_IMAGE_IRI: KNORA_API_HAS_STILL_IMAGE_FILE_VALUE},
+        ),
+        created_iris=created_iris,
+    )
+    assert result is True
+    payloads = [c[0][0] for c in mock_permissions_client.create_new_doap.call_args_list]
+    private_doaps = [(p["forResourceClass"], p["forProperty"]) for p in payloads if p.get("forResourceClass")]
+    assert private_doaps == [(STILL_IMAGE_IRI, None), (STILL_IMAGE_IRI, KNORA_API_HAS_STILL_IMAGE_FILE_VALUE)]
+    file_doap = next(p for p in payloads if p.get("forProperty") == KNORA_API_HAS_STILL_IMAGE_FILE_VALUE)
+    assert [x["name"] for x in file_doap["hasPermissions"]] == ["CR", "D"]

@@ -28,7 +28,12 @@ def onto_1():
 @pytest.fixture
 def onto_2():
     return ParsedOntology(
-        name="onto-2", label="Test Ontology 2", comment=None, classes=[], properties=[], cardinalities=[]
+        name="onto-2",
+        label="Test Ontology 2",
+        comment="Test Ontology 2 comment",
+        classes=[],
+        properties=[],
+        cardinalities=[],
     )
 
 

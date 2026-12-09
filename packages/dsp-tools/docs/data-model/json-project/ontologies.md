@@ -71,11 +71,14 @@ A string that provides the full name of the ontology.
 
 ### Ontology: `comment`
 
-(optional)
+(required)
 
 `"comment": "<string>"`
 
-A string that provides a comment to the ontology.
+A string that describes the data model.
+
+The `get` command does not write a comment if the ontology on the server has none.
+Add a comment to such a file before you use it with `create`.
 
 
 

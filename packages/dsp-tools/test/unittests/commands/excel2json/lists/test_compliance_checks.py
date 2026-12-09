@@ -36,6 +36,7 @@ from dsp_tools.commands.excel2json.lists.models.input_error import ListSheetComp
 from dsp_tools.commands.excel2json.lists.models.input_error import ListSheetContentProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MinimumRowsProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingExpectedColumn
+from dsp_tools.commands.excel2json.lists.models.input_error import MissingListCommentsProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingNodeColumn
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingNodeTranslationProblem
 from dsp_tools.commands.excel2json.lists.models.input_error import MissingTranslationsSheetProblem
@@ -65,12 +66,16 @@ class TestMakeAllExcelComplianceChecks:
         with pytest.raises(InvalidListSectionError, match=expected):
             make_all_excel_compliance_checks(all_sheets)
 
-    def test_duplicate_list_names(self, cols_en_1_no_comments: Columns) -> None:
-        df_1 = pd.DataFrame({"id (optional)": [1, 2], "en_list": ["list2", "list2"], "en_1": [pd.NA, 1]})
-        df_2 = pd.DataFrame({"id (optional)": [3, 4], "en_list": ["list2", "list2"], "en_1": [pd.NA, 1]})
+    def test_duplicate_list_names(self, cols_en_1: Columns) -> None:
+        df_1 = pd.DataFrame(
+            {"id (optional)": [1, 2], "en_list": ["list2", "list2"], "en_comments": ["c", pd.NA], "en_1": [pd.NA, 1]}
+        )
+        df_2 = pd.DataFrame(
+            {"id (optional)": [3, 4], "en_list": ["list2", "list2"], "en_comments": ["c", pd.NA], "en_1": [pd.NA, 1]}
+        )
         all_sheets = [
-            ExcelSheet(excel_name="file1", sheet_name="sheet2", df=df_1, col_info=cols_en_1_no_comments),
-            ExcelSheet(excel_name="file2", sheet_name="sheet2", df=df_2, col_info=cols_en_1_no_comments),
+            ExcelSheet(excel_name="file1", sheet_name="sheet2", df=df_1, col_info=cols_en_1),
+            ExcelSheet(excel_name="file2", sheet_name="sheet2", df=df_2, col_info=cols_en_1),
         ]
         expected = regex.escape(
             "\nThe excel file(s) used to create the list section have the following problem(s):\n\n"
@@ -121,8 +126,8 @@ class TestFormalExcelCompliance:
             "\n\n---------------------------------------\n\n"
             "The Excel file 'file2' contains the following problems:\n\n"
             "The excel sheet 'sheet2' has the following problem(s):\n"
-            "    - All nodes and lists must be translated into the same languages. "
-            "Based on the languages used, the following column(s) are missing: de_3"
+            "    - All nodes, lists and list comments must be translated into the same languages. "
+            "Based on the languages used, the following column(s) are missing: de_3, en_comments"
             "\n----------------------------\n"
             "The excel sheet 'sheet3' has the following problem(s):\n"
             "    - The Excel sheet must contain at least two rows, "
@@ -210,7 +215,9 @@ class TestCheckForDuplicateListNames:
 
 class TestCheckForDuplicates:
     def test_good(self, cols_en_1: Columns) -> None:
-        test_df = pd.DataFrame({"en_list": ["a", "b", "c"], "en_1": ["d", "e", "f"]})
+        test_df = pd.DataFrame(
+            {"en_list": ["a", "b", "c"], "en_comments": ["comment", pd.NA, pd.NA], "en_1": ["d", "e", "f"]}
+        )
         test_sheet = ExcelSheet(excel_name="", sheet_name="sheet", df=test_df, col_info=cols_en_1)
         assert not _check_for_duplicate_nodes_one_df(test_sheet)
 
@@ -257,17 +264,33 @@ class TestCheckForDuplicates:
 
 class TestShapeCompliance:
     def test_good(self, cols_en_1: Columns) -> None:
-        test_df = pd.DataFrame({"id (optional)": [1, 2, 3], "en_list": ["a", "b", "c"], "en_1": ["d", "e", "f"]})
+        test_df = pd.DataFrame(
+            {
+                "id (optional)": [1, 2, 3],
+                "en_list": ["a", "b", "c"],
+                "en_comments": ["comment", pd.NA, pd.NA],
+                "en_1": ["d", "e", "f"],
+            }
+        )
         test_sheet = ExcelSheet(excel_name="", sheet_name="sheet", df=test_df, col_info=cols_en_1)
         assert not _make_shape_compliance_one_sheet(test_sheet)
 
     def test_good_no_id(self, cols_en_1: Columns) -> None:
-        test_df = pd.DataFrame({"en_list": ["a", "b", "c"], "en_1": ["d", "e", "f"]})
+        test_df = pd.DataFrame(
+            {"en_list": ["a", "b", "c"], "en_comments": ["comment", pd.NA, pd.NA], "en_1": ["d", "e", "f"]}
+        )
         test_sheet = ExcelSheet(excel_name="", sheet_name="sheet", df=test_df, col_info=cols_en_1)
         assert not _make_shape_compliance_one_sheet(test_sheet)
 
     def test_missing_node_column(self, cols_en_list_only: Columns) -> None:
-        test_df = pd.DataFrame({"id (optional)": [1, 1], "en_list": ["a", "b"], "additional_1": ["b", "c"]})
+        test_df = pd.DataFrame(
+            {
+                "id (optional)": [1, 1],
+                "en_list": ["a", "b"],
+                "en_comments": ["comment", pd.NA],
+                "additional_1": ["b", "c"],
+            }
+        )
         test_sheet = ExcelSheet(excel_name="excel", sheet_name="sheet", df=test_df, col_info=cols_en_list_only)
         warning_msg = regex.escape(
             "The following columns do not conform to the expected format "
@@ -282,7 +305,7 @@ class TestShapeCompliance:
         assert isinstance(res.problems[0], MissingNodeColumn)
 
     def test_missing_list_column(self, cols_en_1: Columns) -> None:
-        test_df = pd.DataFrame({"id (optional)": [1, 2], "en_1": ["b", "c"]})
+        test_df = pd.DataFrame({"id (optional)": [1, 2], "en_comments": ["comment", pd.NA], "en_1": ["b", "c"]})
         test_sheet = ExcelSheet(excel_name="excel", sheet_name="sheet", df=test_df, col_info=cols_en_1)
         res = _make_shape_compliance_one_sheet(test_sheet)
         assert isinstance(res, ListSheetComplianceProblem)
@@ -295,7 +318,14 @@ class TestShapeCompliance:
 
     def test_missing_translation_column(self, cols_en_de_1: Columns) -> None:
         test_df = pd.DataFrame(
-            {"id (optional)": [1, 2], "en_list": ["a", "b"], "de_list": ["b", "c"], "de_1": ["b", "c"]}
+            {
+                "id (optional)": [1, 2],
+                "en_list": ["a", "b"],
+                "de_list": ["b", "c"],
+                "en_comments": ["comment", pd.NA],
+                "de_comments": ["Kommentar", pd.NA],
+                "de_1": ["b", "c"],
+            }
         )
         test_sheet = ExcelSheet(excel_name="excel", sheet_name="sheet", df=test_df, col_info=cols_en_de_1)
         res = _make_shape_compliance_one_sheet(test_sheet)
@@ -308,12 +338,30 @@ class TestShapeCompliance:
         assert missing.missing_cols == {"en_1"}
 
     def test_missing_rows(self, cols_en_1: Columns) -> None:
-        test_df = pd.DataFrame({"id (optional)": [1], "en_list": ["a"], "en_1": ["d"]})
+        test_df = pd.DataFrame({"id (optional)": [1], "en_list": ["a"], "en_comments": ["comment"], "en_1": ["d"]})
         test_sheet = ExcelSheet(excel_name="", sheet_name="sheet", df=test_df, col_info=cols_en_1)
         res = _make_shape_compliance_one_sheet(test_sheet)
         assert isinstance(res, ListSheetComplianceProblem)
         assert len(res.problems) == 1
         assert isinstance(res.problems[0], MinimumRowsProblem)
+
+    def test_missing_comment_column(self, cols_en_1_no_comments: Columns) -> None:
+        test_df = pd.DataFrame({"en_list": ["a", "b"], "en_1": ["d", "e"]})
+        test_sheet = ExcelSheet(excel_name="", sheet_name="sheet", df=test_df, col_info=cols_en_1_no_comments)
+        res = _make_shape_compliance_one_sheet(test_sheet)
+        assert isinstance(res, ListSheetComplianceProblem)
+        assert len(res.problems) == 1
+        missing = res.problems[0]
+        assert isinstance(missing, MissingExpectedColumn)
+        assert missing.missing_cols == {"en_comments"}
+
+    def test_missing_list_comment(self, cols_en_1: Columns) -> None:
+        test_df = pd.DataFrame({"en_list": ["a", "b"], "en_comments": [pd.NA, "node comment"], "en_1": ["d", "e"]})
+        test_sheet = ExcelSheet(excel_name="", sheet_name="sheet", df=test_df, col_info=cols_en_1)
+        res = _make_shape_compliance_one_sheet(test_sheet)
+        assert isinstance(res, ListSheetComplianceProblem)
+        assert len(res.problems) == 1
+        assert isinstance(res.problems[0], MissingListCommentsProblem)
 
 
 class TestCheckWarnUnusualColumns:
@@ -335,20 +383,30 @@ class TestCheckWarnUnusualColumns:
 
 class TestCheckAllTranslationsPresent:
     def test_good(self) -> None:
-        test_cols = pd.Index(["id (optional)", "en_list", "de_list", "de_1", "en_1", "de_2", "en_2"])
+        test_cols = pd.Index(
+            ["id (optional)", "en_list", "de_list", "en_comments", "de_comments", "de_1", "en_1", "de_2", "en_2"]
+        )
         assert not _check_if_all_translations_in_all_column_levels_present_one_sheet(test_cols)
 
     def test_missing_translations_node_columns(self) -> None:
-        test_cols = pd.Index(["id (optional)", "en_list", "de_list", "de_1", "en_1", "de_2"])
+        test_cols = pd.Index(
+            ["id (optional)", "en_list", "de_list", "en_comments", "de_comments", "de_1", "en_1", "de_2"]
+        )
         res = _check_if_all_translations_in_all_column_levels_present_one_sheet(test_cols)
         assert isinstance(res, MissingExpectedColumn)
         assert res.missing_cols == {"en_2"}
 
     def test_missing_translations_list_columns(self) -> None:
-        test_cols = pd.Index(["id (optional)", "en_list", "de_1", "en_1", "de_2", "en_2"])
+        test_cols = pd.Index(["id (optional)", "en_list", "en_comments", "de_comments", "de_1", "en_1", "de_2", "en_2"])
         res = _check_if_all_translations_in_all_column_levels_present_one_sheet(test_cols)
         assert isinstance(res, MissingExpectedColumn)
         assert res.missing_cols == {"de_list"}
+
+    def test_missing_translations_comment_columns(self) -> None:
+        test_cols = pd.Index(["id (optional)", "en_list", "de_list", "en_comments", "de_1", "en_1"])
+        res = _check_if_all_translations_in_all_column_levels_present_one_sheet(test_cols)
+        assert isinstance(res, MissingExpectedColumn)
+        assert res.missing_cols == {"de_comments"}
 
 
 class TestCheckAllExcelsMissingTranslations:

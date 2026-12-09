@@ -449,10 +449,12 @@
                     "$ref": "#/definitions/ncname"
                 },
                 "label": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "\\S"
                 },
                 "comment": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "\\S"
                 },
                 "properties": {
                     "type": "array",
@@ -472,6 +474,7 @@
             "required": [
                 "name",
                 "label",
+                "comment",
                 "properties",
                 "resources"
             ],

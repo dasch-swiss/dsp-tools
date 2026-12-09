@@ -110,7 +110,12 @@ def _create_overrules(
 ) -> bool:
     overall_success = True
     if validated_permissions.overrule_private:
-        success = _create_private_overrule(validated_permissions.overrule_private, perm_client, created_collection)
+        success = _create_private_overrule(
+            validated_permissions.overrule_private,
+            validated_permissions.private_file_values,
+            perm_client,
+            created_collection,
+        )
         if not success:
             overall_success = False
 
@@ -125,7 +130,10 @@ def _create_overrules(
 
 
 def _create_private_overrule(
-    private_overrule: list[str], perm_client: PermissionsClient, created_collection: CreatedIriCollection
+    private_overrule: list[str],
+    private_file_values: dict[str, str],
+    perm_client: PermissionsClient,
+    created_collection: CreatedIriCollection,
 ) -> bool:
     results = []
     props, cls = _separate_props_and_classes(private_overrule, created_collection)
@@ -133,6 +141,9 @@ def _create_private_overrule(
         results.append(_create_one_private_overrule(perm_client=perm_client, res_iri=None, prop_iri=p))
     for c in cls:
         results.append(_create_one_private_overrule(perm_client=perm_client, res_iri=c, prop_iri=None))
+        # a DOAP for the class alone does not apply to its values: the file value needs its own
+        if file_value := private_file_values.get(c):
+            results.append(_create_one_private_overrule(perm_client=perm_client, res_iri=c, prop_iri=file_value))
     return all(results)
 
 

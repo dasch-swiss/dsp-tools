@@ -93,8 +93,8 @@ def test_invalid_shape() -> None:
         "'testdata/invalid-testdata/excel2json/lists_invalid_shape/list_missing_translation_column.xlsx' "
         "contains the following problems:\n\n"
         "The excel sheet 'Sheet1' has the following problem(s):\n"
-        "    - All nodes and lists must be translated into the same languages. "
-        "Based on the languages used, the following column(s) are missing: de_list"
+        "    - All nodes, lists and list comments must be translated into the same languages. "
+        "Based on the languages used, the following column(s) are missing: de_comments, de_list"
     )
 
     with pytest.raises(InvalidFileFormatError, match=expected):

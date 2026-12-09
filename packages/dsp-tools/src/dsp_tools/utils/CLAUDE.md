@@ -53,12 +53,12 @@ of the package `dsp-vre`. They are not in these utilities.
 
 **`data_formats/geolocation_util.py`**
 
-- `get_geolocation_problem`: check a geolocation (CRS code and named ordinates) against the CRS table
-  and describe the first problem. Used in: xmllib, xmlupload.
+- `get_geolocation_problem`: check a geolocation (CRS code, named ordinates and an optional elevation)
+  against the CRS table and the elevation range, and describe the first problem. Used in: xmllib, xmlupload.
   validate-data checks with the SHACL shapes in `api-shapes.ttl` instead.
 - `DECIMAL_ORDINATE_PATTERN`: the decimal form an ordinate must have.
   Used in: `get_geolocation_problem`, xmllib converters.
-- `compose_geolocation_literal`: the CRS-prefixed WKT literal
+- `compose_geolocation_literal`: the CRS-prefixed WKT literal (`POINT Z` with an optional elevation)
   that is sent to dsp-api. Used in: xmlupload only.
   xmllib writes the CRS and the ordinates as XML attributes, not the literal.
 
@@ -141,7 +141,8 @@ of the package `dsp-vre`. They are not in these utilities.
 
 **`geolocation_constants.py`**
 
-- The supported coordinate reference systems (`CRS84`, `LV95`, `LV03`): codes, IRIs, ordinate names, bounds
+- The supported coordinate reference systems (`CRS84`, `LV95`, `LV03`): codes, IRIs, ordinate names, bounds,
+  and the optional elevation's name and range (`ELEVATION_NAME`, `ELEVATION_MIN`, `ELEVATION_MAX`)
 - Single source shared by xmllib, XML parsing and xmlupload
 - The geolocation shapes in `resources/validate_data/api-shapes.ttl` mirror this table. A unit test keeps them equal
 - Used in: everywhere a geolocation is created, parsed, checked or uploaded

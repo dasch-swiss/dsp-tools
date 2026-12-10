@@ -19,6 +19,7 @@ dependencies = [
     "rdflib",
     "regex",
     "requests",
+    "rustworkx>=0.17.1,<0.19.0",
 ]
 
 

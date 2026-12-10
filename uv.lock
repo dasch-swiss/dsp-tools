@@ -573,6 +573,7 @@ dependencies = [
     { name = "rdflib" },
     { name = "regex" },
     { name = "requests" },
+    { name = "rustworkx" },
 ]
 
 [package.metadata]
@@ -580,6 +581,7 @@ requires-dist = [
     { name = "rdflib" },
     { name = "regex" },
     { name = "requests" },
+    { name = "rustworkx", specifier = ">=0.17.1,<0.19.0" },
 ]
 
 [[package]]

@@ -14,8 +14,8 @@ A class or a property has a name and the name of its data model.
 from dsp_vre.names import names
 
 biblio = names("biblio")
-biblio.cls("Book")     # ClassName(data_model="biblio", name="Book")
-biblio.prop("title")   # PropertyName(data_model="biblio", name="title")
+biblio.cls("Book")  # ClassName(data_model="biblio", name="Book")
+biblio.prop("title")  # PropertyName(data_model="biblio", name="title")
 ```
 
 A class or a property can refer to an item of another data model of the project.

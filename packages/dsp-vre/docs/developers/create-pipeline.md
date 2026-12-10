@@ -231,8 +231,6 @@ stateDiagram-v2
 - `rejections` maps the object that the server code names (an IRI, a name, or `"class / property"` for a
   cardinality) to the public `Context`. A problem of an unknown object gets `context=None`, and its reason names the
   object.
-- The data model step pairs each rejected data model with a problem by their order (`writes.data_models`).
-  The server code does not name the data model in the problem.
 - `to_result` gives `PartialSuccess` if a step has a failed item. Otherwise it gives `Success`.
   Only the validation, the read before the writes and the project step give a `Failure`.
 

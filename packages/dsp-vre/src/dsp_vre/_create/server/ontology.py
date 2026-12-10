@@ -77,5 +77,5 @@ def _create_one_ontology(
             time.sleep(5)
             result = client.post_new_ontology(serialised)
         if isinstance(result, ResponseCodeAndText):
-            return UploadProblem(result.text, UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED)
+            return UploadProblem(onto.name, f"{UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED} {result.text}")
     return result

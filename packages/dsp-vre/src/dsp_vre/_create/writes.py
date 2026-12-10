@@ -47,7 +47,6 @@ from dsp_vre.data_model.models.properties import Property
 from dsp_vre.data_model.models.properties import SeqnumProperty
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
-from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.contexts import LegalSettingsContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import PermissionSettingsContext
@@ -218,10 +217,7 @@ def data_models(ctx: WriteContext) -> DataModelOutcome:
     result = StepResult(
         created=created_items((x.as_context(), onto_lookup.onto_iris.get(x.name)) for x in written),
         skipped=tuple(SkippedItem(context=x.as_context()) for x in models if x not in new),
-        failed=tuple(
-            rejection(f"{problem.problem} {problem.problematic_object}", DataModelContext(data_model=model.name))
-            for model, problem in zip(rejected, listed(problems), strict=False)
-        ),
+        failed=rejections(listed(problems), {x.name: x.as_context() for x in rejected}),
     )
     writable = frozenset(ctx.existing.data_models | {x.name for x in written})
     return DataModelOutcome(result=result, onto_lookup=onto_lookup, writable=writable)

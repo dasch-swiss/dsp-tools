@@ -7,7 +7,6 @@ from dsp_vre._create import pipeline
 from dsp_vre._create import writes
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import UploadProblem
-from dsp_vre._create.models.create_problems import UploadProblemType
 from dsp_vre._create.models.parsed_ontology import ParsedClass
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
@@ -254,9 +253,7 @@ def test_add_to_project_adds_a_class_to_a_data_model_that_is_not_in_the_input(se
 
 
 def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
-    problems = CollectedProblems(
-        "header", [UploadProblem("bad request", UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED)]
-    )
+    problems = CollectedProblems("header", [UploadProblem("biblio", "The ontology cannot be created. bad request")])
     server.create_new_ontologies.return_value = (ProjectIriLookup(PROJECT_IRI), problems)
     result = set_up_project(SESSION, project=PROJECT, data_models=[BIBLIO_MODEL], classes=[BOOK], properties=[TITLE])
     assert isinstance(result, PartialSuccess)
@@ -267,6 +264,24 @@ def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
         ),
     )
     server.create_all_classes.assert_not_called()
+
+
+def test_each_rejected_data_model_gets_its_own_problem(server: Server) -> None:
+    persons_model = data_models.data_model(name="persons", label="Persons")
+    problems = CollectedProblems(
+        "header", [UploadProblem("persons", "persons rejected"), UploadProblem("biblio", "biblio rejected")]
+    )
+    server.create_new_ontologies.return_value = (ProjectIriLookup(PROJECT_IRI), problems)
+    result = set_up_project(SESSION, project=PROJECT, data_models=[BIBLIO_MODEL, persons_model])
+    assert isinstance(result, PartialSuccess)
+    assert set(result.failed) == {
+        ProblemDetails(
+            detail=RejectedByServer(reason="biblio rejected"), context=DataModelContext(data_model="biblio")
+        ),
+        ProblemDetails(
+            detail=RejectedByServer(reason="persons rejected"), context=DataModelContext(data_model="persons")
+        ),
+    }
 
 
 def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None:

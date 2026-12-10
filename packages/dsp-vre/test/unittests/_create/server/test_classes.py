@@ -1,5 +1,6 @@
 from http import HTTPStatus
 from unittest.mock import MagicMock
+from unittest.mock import Mock
 from unittest.mock import patch
 
 import pytest
@@ -302,3 +303,23 @@ class TestCreateAllClasses:
         onto_lookup.update_last_mod_date.assert_not_called()
         assert result_problems is not None
         assert len(result_problems.problems) == 1
+
+
+class TestClassProgress:
+    @patch("dsp_vre._create.server.classes.get_modification_date_onto_lookup")
+    @patch("dsp_vre._create.server.classes._create_one_class")
+    def test_reports_each_class_also_a_blocked_one(self, mock_create_one, mock_get_lookup):
+        failed_super = make_test_class("FailedSuper")
+        blocked = make_test_class("Blocked", supers=[failed_super.name])
+        created = make_test_class("Created")
+        mock_create_one.side_effect = [UploadProblem(failed_super.name, "error"), LAST_MOD_2]
+        mock_get_lookup.return_value = MagicMock()
+        on_item_done = Mock()
+        create_all_classes(
+            [failed_super, blocked, created],
+            ProjectIriLookup(project_iri=PROJECT_IRI),
+            CreatedIriCollection(),
+            MagicMock(),
+            on_item_done=on_item_done,
+        )
+        assert on_item_done.call_count == 3

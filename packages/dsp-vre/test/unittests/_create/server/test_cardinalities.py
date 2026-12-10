@@ -379,3 +379,18 @@ class TestAddAllCardinalities:
         mod_date = next(iter(second_graph_dates["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"]))
         assert mod_date["@value"] == "2025-10-14T14:01:00.000000Z"
         assert len(second_graph_dates["@graph"]) == 2
+
+
+class TestCardinalityProgress:
+    def test_reports_each_class_also_one_that_was_not_created(self, onto_client_ok) -> None:
+        card = ParsedPropertyCardinality(propname=str(PROP_IRI), cardinality=Cardinality.C_1, gui_order=None)
+        cardinalities = [
+            ParsedClassCardinalities(class_iri=RES_1, cards=[card]),
+            ParsedClassCardinalities(class_iri="http://0.0.0.0:3333/ontology/9999/onto/v2#NotCreated", cards=[card]),
+        ]
+        created = CreatedIriCollection(created_classes={RES_1}, created_properties={str(PROP_IRI)})
+        on_item_done = Mock()
+        _add_all_cardinalities_for_one_onto(
+            cardinalities, ONTO_IRI, LAST_MODIFICATION_DATE, onto_client_ok, created, on_item_done=on_item_done
+        )
+        assert on_item_done.call_count == 2

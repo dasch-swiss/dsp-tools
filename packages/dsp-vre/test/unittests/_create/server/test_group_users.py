@@ -727,7 +727,7 @@ class TestCreateUsers:
         mock_client.add_user_to_custom_groups.return_value = True
         mock_user_client_class = Mock(return_value=mock_client)
         with patch("dsp_vre._create.server.group_users.UserClientLive", mock_user_client_class):
-            result = create_users(parsed_users, user_memberships, group_lookup_with_groups, mock_auth, PROJECT_IRI)
+            _, result = create_users(parsed_users, user_memberships, group_lookup_with_groups, mock_auth, PROJECT_IRI)
         assert result is None
         mock_user_client_class.assert_called_once_with("http://0.0.0.0:3333", mock_auth)
 
@@ -746,7 +746,7 @@ class TestCreateUsers:
         mock_client.add_user_to_custom_groups.return_value = True
         mock_user_client_class = Mock(return_value=mock_client)
         with patch("dsp_vre._create.server.group_users.UserClientLive", mock_user_client_class):
-            result = create_users(parsed_users, user_memberships, group_lookup_with_groups, mock_auth, PROJECT_IRI)
+            _, result = create_users(parsed_users, user_memberships, group_lookup_with_groups, mock_auth, PROJECT_IRI)
         assert isinstance(result, CollectedProblems)
         assert len(result.problems) == 1
         assert result.problems[0].problem == UploadProblemType.USER_COULD_NOT_BE_CREATED
@@ -754,3 +754,56 @@ class TestCreateUsers:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+class TestGroupProgress:
+    def test_reports_each_group(
+        self, parsed_groups: list[ParsedGroup], mock_group_client: Mock, empty_group_lookup: GroupNameToIriLookup
+    ):
+        mock_group_client.create_new_group.side_effect = [None, "http://rdfh.ch/groups/4123/readers"]
+        on_item_done = Mock()
+        create_groups(parsed_groups, mock_group_client, PROJECT_IRI, empty_group_lookup, on_item_done=on_item_done)
+        assert on_item_done.call_count == 2
+
+
+class TestCreateUsersProgress:
+    @patch("dsp_vre._create.server.group_users.UserClientLive")
+    def test_returns_the_user_iris_and_reports_progress(
+        self, mock_client_class: Mock, parsed_users: list[ParsedUser], empty_group_lookup: GroupNameToIriLookup
+    ):
+        client = mock_client_class.return_value
+        client.get_all_users.return_value = []
+        client.post_new_user.side_effect = [USER_1_IRI, USER_2_IRI]
+        client.add_user_as_project_member.return_value = True
+        memberships = [ParsedUserMemberShipInfo(username="testuser1", is_admin=False, groups=[])]
+        on_user_done = Mock()
+        on_membership_done = Mock()
+        lookup, problems = create_users(
+            users=parsed_users,
+            user_memberships=memberships,
+            group_lookup=empty_group_lookup,
+            auth=Mock(),
+            project_iri=PROJECT_IRI,
+            on_user_done=on_user_done,
+            on_membership_done=on_membership_done,
+        )
+        assert problems is None
+        assert lookup.get_iri("testuser1") == USER_1_IRI
+        assert lookup.get_iri("testuser2") == USER_2_IRI
+        assert on_user_done.call_count == 2
+        assert on_membership_done.call_count == 1
+
+
+class TestGroupProgressWithExistingGroups:
+    def test_reports_a_group_that_exists(
+        self,
+        parsed_groups: list[ParsedGroup],
+        mock_group_client: Mock,
+        group_lookup_with_existing: GroupNameToIriLookup,
+    ):
+        mock_group_client.create_new_group.return_value = "http://rdfh.ch/groups/4123/readers"
+        on_item_done = Mock()
+        create_groups(
+            parsed_groups, mock_group_client, PROJECT_IRI, group_lookup_with_existing, on_item_done=on_item_done
+        )
+        assert on_item_done.call_count == 2

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from http import HTTPStatus
 from typing import Any
 
@@ -18,6 +19,7 @@ from dsp_vre._create.serialisation.ontology import serialise_class_graph_for_req
 from dsp_vre._create.server.onto_utils import get_modification_date_onto_lookup
 from dsp_vre._create.server.onto_utils import should_retry_request
 from dsp_vre._create.server.onto_utils import sort_for_upload
+from dsp_vre._create.server.progress import ignore_progress
 from dsp_vre.clients import OntologyCreateClient
 
 logger = logging.getLogger(__name__)
@@ -28,6 +30,7 @@ def create_all_classes(
     project_iri_lookup: ProjectIriLookup,
     created_iris: CreatedIriCollection,
     client: OntologyCreateClient,
+    on_item_done: Callable[[], None] = ignore_progress,
 ) -> tuple[CreatedIriCollection, CollectedProblems | None]:
     upload_order = _get_class_create_order(classes)
     logger.debug(f"Class creation order: {upload_order}")
@@ -48,6 +51,7 @@ def create_all_classes(
             else:
                 all_problems.append(create_result)
                 created_iris.failed_classes.add(cls.name)
+        on_item_done()
     upload_problems = None
     if all_problems:
         upload_problems = CollectedProblems("    While creating classes the following problems occurred:", all_problems)

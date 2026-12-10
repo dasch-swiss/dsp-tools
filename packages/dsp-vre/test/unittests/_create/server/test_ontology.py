@@ -1,5 +1,6 @@
 from http import HTTPStatus
 from unittest.mock import MagicMock
+from unittest.mock import Mock
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +12,7 @@ from dsp_vre._create.models.parsed_ontology import ParsedOntology
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
 from dsp_vre._create.server.ontology import _create_one_ontology
 from dsp_vre._create.server.ontology import create_all_ontologies
+from dsp_vre._create.server.ontology import create_new_ontologies
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from test.unittests._create.constants import PROJECT_IRI
 
@@ -124,3 +126,37 @@ class TestCreateAllOntologies:
         assert len(problems.problems) == 1
         assert problems.problems[0].problematic_object == onto_2.name
         assert result_lookup.onto_iris == {onto_1.name: ONTO_1_IRI}
+
+
+class TestOntologyProgress:
+    @patch("dsp_vre._create.server.ontology._create_one_ontology")
+    def test_reports_each_ontology(self, mock_create_one, onto_1, onto_2):
+        failure = UploadProblem("text", UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED)
+        mock_create_one.side_effect = [ONTO_1_IRI, failure]
+        on_item_done = Mock()
+        create_all_ontologies([onto_1, onto_2], ProjectIriLookup(PROJECT_IRI), MagicMock(), on_item_done=on_item_done)
+        assert on_item_done.call_count == 2
+
+
+class TestCreateNewOntologies:
+    @patch("dsp_vre._create.server.ontology.get_project_iri_lookup")
+    @patch("dsp_vre._create.server.ontology._create_one_ontology")
+    def test_creates_only_the_ontologies_that_do_not_exist(self, mock_create_one, mock_get_lookup, onto_1, onto_2):
+        mock_get_lookup.return_value = ProjectIriLookup(PROJECT_IRI, {"onto-1": ONTO_1_IRI})
+        mock_create_one.return_value = ONTO_2_IRI
+        client = MagicMock()
+        lookup, problems = create_new_ontologies([onto_1, onto_2], PROJECT_IRI, "9999", client)
+        assert problems is None
+        assert lookup.onto_iris == {"onto-1": ONTO_1_IRI, "onto-2": ONTO_2_IRI}
+        mock_create_one.assert_called_once_with(onto_2, PROJECT_IRI, client)
+
+    @patch("dsp_vre._create.server.ontology.get_project_iri_lookup")
+    @patch("dsp_vre._create.server.ontology._create_one_ontology")
+    def test_all_exist_creates_nothing(self, mock_create_one, mock_get_lookup, onto_1):
+        mock_get_lookup.return_value = ProjectIriLookup(PROJECT_IRI, {"onto-1": ONTO_1_IRI})
+        on_item_done = Mock()
+        lookup, problems = create_new_ontologies([onto_1], PROJECT_IRI, "9999", MagicMock(), on_item_done=on_item_done)
+        assert problems is None
+        assert lookup.onto_iris == {"onto-1": ONTO_1_IRI}
+        mock_create_one.assert_not_called()
+        assert on_item_done.call_count == 1

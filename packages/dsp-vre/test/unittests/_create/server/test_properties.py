@@ -1,5 +1,6 @@
 from http import HTTPStatus
 from unittest.mock import MagicMock
+from unittest.mock import Mock
 from unittest.mock import patch
 
 import pytest
@@ -357,3 +358,23 @@ class TestCreateAllProperties:
         onto_lookup.update_last_mod_date.assert_not_called()
         assert result_problems is not None
         assert len(result_problems.problems) == 1
+
+
+class TestPropertyProgress:
+    @patch("dsp_vre._create.server.properties.get_modification_date_onto_lookup")
+    @patch("dsp_vre._create.server.properties._create_one_property")
+    def test_reports_each_property(self, mock_create_one, mock_get_lookup):
+        prop1 = make_test_property("Prop1")
+        prop2 = make_test_property("Prop2")
+        mock_create_one.side_effect = [LAST_MOD_2, UploadProblem(prop2.name, "error")]
+        mock_get_lookup.return_value = MagicMock()
+        on_item_done = Mock()
+        create_all_properties(
+            [prop1, prop2],
+            ProjectIriLookup(project_iri=PROJECT_IRI),
+            CreatedIriCollection(),
+            ListNameToIriLookup(name2iri={}),
+            MagicMock(),
+            on_item_done=on_item_done,
+        )
+        assert on_item_done.call_count == 2

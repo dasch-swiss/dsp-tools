@@ -1,7 +1,7 @@
 # Project
 
 A project holds all other items.
-Build it with `projects.project`, and give it to `set_up_project`. See the [example](../index.md#example).
+Build it with `projects.project`, and give it to `set_up_project`. See the [example](workflows/set-up-project.md#example).
 
 The legal settings are optional. Build them with `legal.settings`, and give them to `set_up_project` as
 `legal_settings`. Without them, the project gets the default legal settings.

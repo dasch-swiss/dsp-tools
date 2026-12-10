@@ -2,7 +2,7 @@
 
 `connect` logs in to a DSP server and returns a `Connected` object, which holds the `Session`.
 Give the `Session` to each operation.
-Bad credentials and an unreachable server give a `Failure`. See the [example](../index.md#example).
+Bad credentials and an unreachable server give a `Failure`. See the [example](../workflows/set-up-project.md#example).
 
 ## Rights
 

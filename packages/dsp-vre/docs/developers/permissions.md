@@ -1,0 +1,71 @@
+# Permissions
+
+Users and memberships have no `Parsed*` model: `_create/users.py` builds the requests directly.
+
+## Groups
+
+```mermaid
+---
+title: Groups
+---
+stateDiagram-v2
+    state "Group" as g_pub
+    state "ParsedGroup" as g_parsed
+    state "dict" as g_req
+    state "GroupNameToIriLookup" as g_out
+    g_pub --> g_parsed: groups
+    g_parsed --> g_req: serialise_one_group
+    g_req --> g_out: create_groups
+```
+
+## Users
+
+```mermaid
+---
+title: Users
+---
+stateDiagram-v2
+    state "User" as u_pub
+    state "dict" as u_req
+    state "user IRI" as u_out
+    u_pub --> u_req: _user_dict
+    u_req --> u_out: write_users
+```
+
+`write_users` skips a user whose username or email is on the server (`read_server_users`).
+`add_user` calls it directly, without the workflow.
+
+## Memberships
+
+```mermaid
+---
+title: Memberships
+---
+stateDiagram-v2
+    state "ProjectMembership" as m_pub
+    state "MembershipTargets" as m_targets
+    state "API calls" as m_req
+    m_pub --> m_targets: user IRIs<br/>GroupNameToIriLookup
+    m_targets --> m_req: write_memberships
+```
+
+## Default Permissions
+
+```mermaid
+---
+title: Default permissions
+---
+stateDiagram-v2
+    state "ProjectPermissionSettings<br/>written classes and properties" as pe_pub
+    state "ParsedPermissions" as pe_parsed
+    state "dict for each DOAP" as pe_req
+    pe_pub --> pe_parsed: permissions
+    pe_parsed --> pe_req: create_default_permissions<br/>create_overrules
+```
+
+A new project gets `create_default_permissions`.
+`add_to_project` calls `create_overrules` for the new private items only.
+
+| Public value                   | Server value                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `Visibility`, `FileVisibility` | `ParsedPermissions`: default permissions, overrules of private items, limited view, private file values |

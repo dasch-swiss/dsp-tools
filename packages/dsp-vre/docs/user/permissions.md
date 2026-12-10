@@ -2,7 +2,7 @@
 
 Users, custom groups and memberships control who can work in a project.
 The permission settings and the visibility of classes and properties control who can see the data.
-See the [example](../index.md#example).
+See the [example](workflows/set-up-project.md#example).
 
 ## Users, Groups and Memberships
 
@@ -29,7 +29,7 @@ The run creates the default permissions of a new project from these values.
 !!! note "Not supported yet"
 
     `restricted_view` in the permission settings gives a `Failure` with `NotSupportedYet`.
-    See [Not Supported Yet](set-up-project.md#not-supported-yet).
+    See [Not Supported Yet](workflows/set-up-project.md#not-supported-yet).
 
 !!! note "Planned"
 

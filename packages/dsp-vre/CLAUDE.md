@@ -10,8 +10,8 @@ The decisions about its interface are in `docs/adr/` of this package, the interf
   The ruff rule `TID251` (banned-api in `pyproject.toml`) enforces this.
 - The dataclasses and enums are in a `models/` package. The factories and operations are in the module above it,
   for example `ClassName` in `models/names.py` and `class_name` in `names.py`. A module never mixes both.
-- The user docs (`docs/index.md`, `docs/user/`) and the diagrams of `docs/developers/create-pipeline.md`
-  describe the code as it is. Update them in the same change as the public interface or the pipeline in `_create/`.
+- The user docs (`docs/user/`) and the diagrams of the developer docs (`docs/developers/`) describe the code as it
+  is. Both follow the domains. Update them in the same change as the public interface or the pipeline in `_create/`.
 - The package has no file formats: no parsing or writing of JSON project files, XML data files or Excel files.
   Input and output are Python objects.
 

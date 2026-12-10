@@ -2,7 +2,7 @@
 
 A data model holds classes and properties.
 A class has cardinalities: each cardinality says how many values of a property a resource of the class has.
-See the [example](../index.md#example).
+See the [example](workflows/set-up-project.md#example).
 
 ## Names and References
 
@@ -62,7 +62,7 @@ The order in the list of the class is the order in the user interface.
 !!! note "Planned"
 
     `data_models.add_data_model` adds data models, classes and properties to a project. It is not implemented yet.
-    Use `add_to_project`.
+    Use [`add_to_project`](workflows/set-up-project.md).
 
 ## Reference
 

@@ -19,15 +19,28 @@ validation:
 nav:
   - Overview: index.md
   - User Guide:
-      - Connect: user/connect.md
-      - Set up a project: user/set-up-project.md
+      - Working with dsp-vre:
+          - Connect: user/working-with-dsp-vre/connect.md
+          - Progress: user/working-with-dsp-vre/progress.md
+          - Results: user/working-with-dsp-vre/results.md
+          - Problems: user/working-with-dsp-vre/problems.md
       - Project: user/project.md
+      - Permissions: user/permissions.md
       - Data model: user/data-model.md
       - Controlled vocabularies: user/controlled-vocabularies.md
-      - Permissions: user/permissions.md
-      - Results and problems: user/results.md
-  - Developers:
-      - Create pipeline: developers/create-pipeline.md
+      - Workflows:
+          - Set up a project: user/workflows/set-up-project.md
+  - Developer Guide:
+      - Working with dsp-vre:
+          - Architecture: developers/working-with-dsp-vre/architecture.md
+          - Progress: developers/working-with-dsp-vre/progress.md
+          - Problems: developers/working-with-dsp-vre/problems.md
+      - Project: developers/project.md
+      - Permissions: developers/permissions.md
+      - Data model: developers/data-model.md
+      - Controlled vocabularies: developers/controlled-vocabularies.md
+      - Workflows:
+          - Set up a project: developers/workflows/set-up-project.md
 
 theme:
   name: material

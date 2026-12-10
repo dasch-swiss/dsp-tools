@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from dataclasses import field
 from enum import Enum
 from enum import auto
 
@@ -46,6 +47,7 @@ class ParsedPermissions:
     overrule_private: list[str] | None
     overrule_limited_view: LimitedViewPermissionsSelection | LimitedViewClasses | GlobalLimitedViewPermission
     hide_data_on_test: bool = False
+    private_file_values: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -58,23 +60,6 @@ class ParsedGroup:
 class ParsedGroupDescription:
     lang: str
     text: str
-
-
-@dataclass
-class ParsedUser:
-    username: str
-    email: str
-    given_name: str
-    family_name: str
-    password: str
-    lang: str
-
-
-@dataclass
-class ParsedUserMemberShipInfo:
-    username: str
-    is_admin: bool
-    groups: list[str]
 
 
 @dataclass

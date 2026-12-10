@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from dsp_vre.models.results import Failure
-    from dsp_vre.models.session import Connected
+from dsp_vre._server_errors import SERVER_ERRORS
+from dsp_vre._server_errors import server_problem
+from dsp_vre.clients.authentication_client_live import AuthenticationClientLive
+from dsp_vre.clients.exceptions import BadCredentialsError
+from dsp_vre.models.contexts import ServerContext
+from dsp_vre.models.problem_types import BadCredentials
+from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.results import Failure
+from dsp_vre.models.session import Connected
+from dsp_vre.models.session import Session
 
 
 def connect(*, server: str, email: str, password: str) -> Connected | Failure:
     """Log in. Bad credentials or an unreachable server return a `Failure`."""
-    raise NotImplementedError
+    authentication = AuthenticationClientLive(server, email, password)
+    try:
+        authentication.get_token()
+    except BadCredentialsError:
+        return Failure(problems=(ProblemDetails(detail=BadCredentials(), context=ServerContext(server=server)),))
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, server),))
+    return Connected(session=Session(server=server, authentication=authentication))

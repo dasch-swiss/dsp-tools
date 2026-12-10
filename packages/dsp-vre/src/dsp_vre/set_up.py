@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._create import pipeline
+from dsp_vre._create.validation import RunInput
+from dsp_vre.models.complete_input import ProjectInput
+
 if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Sequence
@@ -50,8 +54,25 @@ def set_up_project(  # noqa: PLR0913  # one parameter for each part of the proje
 
     Validates the complete input first.
     `dry_run=True` only validates and writes nothing.
+    An error of the server before the first write is a `Failure`. During the writes, it stops the run with a
+    `PartialSuccess` that names the complete steps.
     """
-    raise NotImplementedError
+    run_input = RunInput(
+        project=project,
+        legal_settings=legal_settings,
+        project_input=ProjectInput(
+            shortcode=project.shortcode,
+            permission_settings=permission_settings,
+            controlled_vocabularies=tuple(controlled_vocabularies),
+            data_models=tuple(data_models),
+            classes=tuple(classes),
+            properties=tuple(properties),
+            groups=tuple(groups),
+            users=tuple(users),
+            memberships=tuple(memberships),
+        ),
+    )
+    return pipeline.run(session, run_input, dry_run=dry_run, on_progress=on_progress)
 
 
 def add_to_project(  # noqa: PLR0913  # one parameter for each part of the project
@@ -79,5 +100,22 @@ def add_to_project(  # noqa: PLR0913  # one parameter for each part of the proje
 
     Validates the complete input against the existing data models of the project on the server first.
     `dry_run=True` only validates and writes nothing.
+    An error of the server before the first write is a `Failure`. During the writes, it stops the run with a
+    `PartialSuccess` that names the complete steps.
     """
-    raise NotImplementedError
+    run_input = RunInput(
+        project=None,
+        legal_settings=legal_settings,
+        project_input=ProjectInput(
+            shortcode=shortcode,
+            permission_settings=permission_settings,
+            controlled_vocabularies=tuple(controlled_vocabularies),
+            data_models=tuple(data_models),
+            classes=tuple(classes),
+            properties=tuple(properties),
+            groups=tuple(groups),
+            users=tuple(users),
+            memberships=tuple(memberships),
+        ),
+    )
+    return pipeline.run(session, run_input, dry_run=dry_run, on_progress=on_progress)

@@ -2,6 +2,7 @@ from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
+from dsp_vre.models.problem_types import CircularInheritance
 from dsp_vre.models.problem_types import DuplicateCardinality
 from dsp_vre.models.problem_types import EmptyText
 from dsp_vre.models.problem_types import EmptyValue
@@ -10,6 +11,7 @@ from dsp_vre.models.problem_types import InvalidFormat
 from dsp_vre.models.problem_types import InvalidRestrictedView
 from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problem_types import NotFound
+from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions.models.visibility import FileVisibility
@@ -102,3 +104,19 @@ def test_not_found_names_the_missing_item() -> None:
     problem = ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854"))
     assert problem.to_string() == "shortcode='0854': The item does not exist on the server."
     assert problem.to_dict() == {"detail": {"type": "NotFound"}, "context": {"shortcode": "0854"}}
+
+
+def test_not_supported_yet_names_the_feature() -> None:
+    problem = ProblemDetails(detail=NotSupportedYet(feature="part_of"), context=ClassName(data_model="b", name="Page"))
+    assert problem.to_string() == "b:Page: dsp-vre does not support part_of yet."
+    assert problem.to_dict()["detail"] == {"feature": "part_of", "type": "NotSupportedYet"}
+
+
+def test_circular_inheritance_names_the_super() -> None:
+    detail = CircularInheritance(super_name=ClassName(data_model="b", name="A"))
+    problem = ProblemDetails(detail=detail, context=ClassName(data_model="b", name="B"))
+    assert problem.to_string() == "b:B: The inheritance from b:A is circular."
+    assert problem.to_dict()["detail"] == {
+        "super_name": {"data_model": "b", "name": "A"},
+        "type": "CircularInheritance",
+    }

@@ -14,6 +14,7 @@ from typing import Any
 from dsp_vre.models import _serialisation
 
 if TYPE_CHECKING:
+    from dsp_vre.models.names import ClassName
     from dsp_vre.models.names import PropertyName
     from dsp_vre.models.texts import Language
     from dsp_vre.permissions.models.rights import Operation
@@ -85,6 +86,32 @@ class AlreadyExists:
 class NotFound:
     def to_string(self) -> str:
         return "The item does not exist on the server."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class NotSupportedYet:
+    """The input uses a feature that the interface has, but that dsp-vre cannot write yet."""
+
+    feature: str
+
+    def to_string(self) -> str:
+        return f"dsp-vre does not support {self.feature} yet."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class CircularInheritance:
+    """The item inherits from `super_name`, and `super_name` inherits from the item, directly or not."""
+
+    super_name: ClassName | PropertyName
+
+    def to_string(self) -> str:
+        return f"The inheritance from {self.super_name.to_string()} is circular."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)
@@ -292,6 +319,8 @@ type ProblemType = (
     | UnsupportedByServer
     | AlreadyExists
     | NotFound
+    | NotSupportedYet
+    | CircularInheritance
     | DuplicateName
     | UnresolvedReference
     | MissingLanguage

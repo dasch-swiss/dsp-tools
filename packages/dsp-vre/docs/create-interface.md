@@ -75,11 +75,23 @@ A reference resolves to an item of the input or to an item in `ExistingItems`.
 The check also reports these problems across items:
 
 - Two items of one kind with the same name, for example two classes `biblio:Book`, as `DuplicateName`.
+- A class or a property that inherits from itself, directly or not, as `CircularInheritance`.
 - The rules across items in the sections of the domains.
+- A feature that the interface has, but that `dsp-vre` cannot write yet, as `NotSupportedYet`.
+  See [Not Supported Yet](#not-supported-yet).
 
 If there are problems, the action returns `Failure` with all problems and writes nothing.
 `set_up_project(..., dry_run=True)` runs all checks and writes nothing.
-Runtime conditions are also a `Failure`, for example bad credentials or a rejection by the server (ADR principle 11).
+Runtime conditions are also a result, not an exception (ADR principle 11):
+
+- `connect()` returns a `Failure` for bad credentials or an unreachable server.
+- An error of the server before the first write is a `Failure`, and nothing is written.
+  For example, a user who is not a system admin cannot read the users of the server, and each run reads them.
+- If the server rejects an item during the writes, the result has a `RejectedByServer` problem for the item.
+- Any other error of the server during the writes stops the run. The result is a `PartialSuccess`
+  with the items of the complete steps and one problem: `ServerUnreachable` for a lost connection,
+  `RejectedByServer` with the message of the server for each other error.
+  `add_to_project()` with the same input adds the missing items.
 
 One `ProblemDetails` holds one issue of one object. An object with several issues has several `ProblemDetails` objects:
 
@@ -158,14 +170,19 @@ Each domain has its own operations, named by their intent:
 
 Each operation needs exactly one right (ADR principle 10).
 
-| Domain                  | Operation                                 | Right         |
-|-------------------------|-------------------------------------------|---------------|
-| Projects                | `create_project`                          | System admin  |
-| Projects                | `set_legal_settings`                      | Project admin |
-| Permissions             | `set_permission_settings`                 | Project admin |
-| Permissions             | `add_user`, `add_group`, `add_membership` | Project admin |
-| Data Model              | `add_data_model`                          | Project admin |
-| Controlled Vocabularies | `add_controlled_vocabulary`               | Project admin |
+| Domain                  | Operation                            | Right         |
+|-------------------------|--------------------------------------|---------------|
+| Projects                | `create_project`                     | System admin  |
+| Projects                | `set_up_project`, `add_to_project`   | System admin  |
+| Projects                | `set_legal_settings`                 | Project admin |
+| Permissions             | `set_permission_settings`            | Project admin |
+| Permissions             | `add_user`, `add_membership`         | System admin  |
+| Permissions             | `add_group`                          | Project admin |
+| Data Model              | `add_data_model`                     | Project admin |
+| Controlled Vocabularies | `add_controlled_vocabulary`          | Project admin |
+
+`set_up_project`, `add_to_project`, `add_user` and `add_membership` read all users of the server,
+to find the users that exist. DSP-API gives this list only to a system admin.
 
 Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
 
@@ -214,7 +231,11 @@ The two operations have these rules for an existing project:
 - `dsp-vre` does not decide between the two. The caller selects the operation, for example after a `Failure`.
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
-The steps are a `ProgressStep` enum, in the order of the set-up: `VALIDATION`, `PROJECT`, `SETTINGS`, and so on.
+The steps are a `ProgressStep` enum, in the order of the writes:
+`VALIDATION`, `PROJECT`, `CONTROLLED_VOCABULARIES`, `GROUPS`, `USERS`, `MEMBERSHIPS`,
+`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` (one item for each class with cardinalities)
+and `PERMISSIONS` (one item).
+`PROJECT` includes the legal settings.
 `VALIDATION` has one item: the complete input. An item that exists counts as done.
 A step with no items in the input sends no events.
 
@@ -236,11 +257,20 @@ The aggregate has these advantages:
 - The call has one progress stream and one result.
 
 An operation for one kind of item fails if the item exists.
+The exceptions are `add_user` and `add_membership`.
+They skip a user or a membership that exists, as `add_to_project` does.
 `add_to_project` adds items only. It skips each item of the input that exists on the server, and does not change it:
 
-- A data model that exists is skipped with all its classes, properties and cardinalities of the input.
+- A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
+- A class or a property that exists is skipped. A class that exists gets no cardinalities.
 - A controlled vocabulary that exists is skipped with all its nodes.
-- A user or a group that exists is skipped. The memberships of the input are added.
+- A group that exists is skipped.
+- A user exists if a user on the server has its username or its email. It is skipped.
+- A membership of a user that is a member of the project is skipped, with its role and its groups.
+  The membership step reads the user IRIs from the server.
+  Thus a membership can name a user that is not in the input. Its user must be on the server.
+- The legal settings and the permission settings of the input are skipped.
+  The overrules of the new private items and files are added (see [Permissions](#permissions)).
 
 To change an item that exists is an update. The update operations are separate and are not in this document.
 `set_up_project` skips only the users that exist on the server, because a user exists without a project.
@@ -275,11 +305,15 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"))
 
 A created class is one `CreatedItem`, not one item for each of its cardinalities.
 The result lists the items in the order of the writes.
+An item without an IRI of its own has the IRI of its owner:
+the legal settings and the permission settings have the project IRI, and a membership has the user IRI.
+If the server rejects a data model, the run writes no classes, properties and cardinalities of it.
+The problem of the data model is the only problem for them.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
-`add_to_project()` with the same input continues an interrupted run only for the items that the run did not start.
-For example, if the run stopped inside a data model, `add_to_project()` skips this data model,
-and its missing classes stay missing. An update operation completes it.
+`add_to_project()` with the same input continues an interrupted run, because it adds the items that are missing.
+Only the cardinalities of a class are not completed: if the run stopped after it created a class and before it added
+the cardinalities of the class, `add_to_project()` skips the class. An update operation adds the missing cardinalities.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
 
 The names of the operations are working names.
@@ -526,6 +560,7 @@ project_permissions.settings(restricted_view=restricted_view.watermark())
 `User` is a person who can log in.
 `dsp-vre` always gets a password.
 If the JSON project file has no password, `dsp-tools` reads it from the environment variable `DSP_USER_PASSWORD`.
+`add_user` skips a user whose username or email is on the server. The result reports it as a `SkippedItem`.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -556,6 +591,7 @@ class Group:
 `ProjectMembership` connects a user to the project.
 `validate()` reports a group that occurs more than once as `DuplicateName`.
 The check on the complete input reports a user or a group that does not resolve.
+`add_membership` is `add_to_project` with only memberships.
 It sets the project role of the user and the custom groups of the user.
 A user has one project role in a project.
 It is separate from `User`, because a user can exist before the project and be a member of many projects.
@@ -1066,16 +1102,14 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `add_user` has no shortcode, because a user exists without a project.
-   But the right "project admin" applies to one project. Which project gives the right?
-2. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
-3. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+1. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
+2. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
-4. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-5. The factories of the classes and of 3 properties have 9 or 10 parameters.
+3. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+4. The factories of the classes and of 3 properties have 9 or 10 parameters.
    `set_up_project` and `add_to_project` have 13.
    The ruff limit is 8, thus they need a `noqa`.
-6. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+5. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 
@@ -1092,6 +1126,18 @@ They are the exceptions to the parity rule in the ADR.
 | `isPartOf`, `seqnum` other than on an image class, with cardinality `1` | DSP shows a compound object as a sequence of images. See `part_of`.        |
 | `isPartOf` with a target that has a file                                | The target of a compound object is a `PlainClass`.                         |
 | `users[].projects` of other projects                                    | `dsp-tools create` ignores them today. The project is a function argument. |
+
+## Not Supported Yet
+
+The interface has these features, but `dsp-vre` cannot write them yet, because `dsp-tools create` does not have them.
+An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing is written.
+
+| Feature                                        | Context of the problem      |
+|------------------------------------------------|-----------------------------|
+| `ProjectRole.READ`                             | `MembershipContext`         |
+| `ProjectPermissionSettings.restricted_view`    | `PermissionSettingsContext` |
+| `Cardinality.visibility=PRIVATE`               | The name of the class       |
+| `file_visibility=FileVisibility.PRIVATE`       | The name of the class       |
 
 ## Example: Set Up a Project
 
@@ -1149,6 +1195,9 @@ result = set_up_project(
     properties=(title, publication_date, note),
 )
 ```
+
+The example shows the target interface. Until `dsp-vre` writes `restricted_view`,
+the result is a `Failure` with a `NotSupportedYet` problem (see [Not Supported Yet](#not-supported-yet)).
 
 ## Example: Validate a Plain Class
 

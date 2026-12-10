@@ -116,8 +116,10 @@ _STEP_NAMES = {
     ProgressStep.VALIDATION: "validation",
     ProgressStep.PROJECT: "project",
     ProgressStep.DATA_MODELS: "data models",
-    ProgressStep.PROPERTIES: "properties",
     ProgressStep.CLASSES: "classes",
+    ProgressStep.PROPERTIES: "properties",
+    ProgressStep.CARDINALITIES: "cardinalities",
+    ProgressStep.PERMISSIONS: "permissions",
     # ... one name for each ProgressStep
 }
 ```
@@ -129,6 +131,7 @@ A step with no items in the input sends no events.
 ## The Result
 
 `set_up_project()` returns `Success`, `PartialSuccess` or `Failure`.
+An error of the server is also one of the three results, never an exception.
 `match` checks that `dsp-tools` handles each variant.
 A `Failure` with only `AlreadyExists` on the project means that the project exists:
 
@@ -180,8 +183,10 @@ The project does not exist on the server. The console shows:
 validation               100%|██████████| 1/1
 project                  100%|██████████| 1/1
 data models              100%|██████████| 1/1
-properties               100%|██████████| 2/2
 classes                  100%|██████████| 1/1
+properties               100%|██████████| 2/2
+cardinalities            100%|██████████| 1/1
+permissions              100%|██████████| 1/1
 Items created: 5. Items skipped because they exist on the server: 0.
 The project is set up.
 ```
@@ -197,8 +202,10 @@ The second run shows the validation of `set_up_project()`, then the steps of `ad
 validation               100%|██████████| 1/1
 validation               100%|██████████| 1/1
 data models              100%|██████████| 2/2
-properties               100%|██████████| 3/3
 classes                  100%|██████████| 2/2
+properties               100%|██████████| 3/3
+cardinalities            100%|██████████| 2/2
+permissions              100%|██████████| 1/1
 Items created: 3. Items skipped because they exist on the server: 4.
     - data_model='biblio'
     - biblio:title

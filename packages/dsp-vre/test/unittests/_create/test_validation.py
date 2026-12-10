@@ -16,6 +16,7 @@ from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.texts import Descriptions
 from dsp_vre.models.texts import Labels
+from dsp_vre.names import names
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import restricted_view
 from dsp_vre.project import legal
@@ -73,7 +74,7 @@ def test_the_problems_of_the_project_and_its_legal_settings() -> None:
 
 
 def test_the_problems_of_an_item_across_items_and_of_unsupported_features() -> None:
-    book = classes.plain(data_model="biblio", name="Book", labels=Labels())
+    book = classes.plain(names("biblio").cls("Book"), labels=Labels())
     project_input = ProjectInput(
         shortcode="0854",
         classes=(book,),

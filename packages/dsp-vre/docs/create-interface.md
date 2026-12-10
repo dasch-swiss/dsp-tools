@@ -408,6 +408,15 @@ biblio.cls("Book")  # ClassName(data_model="biblio", name="Book")
 biblio.prop("hasAuthor")  # PropertyName(data_model="biblio", name="hasAuthor")
 ```
 
+The factories of a data model, a class and a property take the name object as the first parameter.
+Thus, the name of a data model is in one place, and a copy under a new name changes one line:
+
+```python
+data_models.data_model(biblio, label="Bibliography")
+properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title"))
+classes.plain(biblio.cls("Book"), labels=Labels(en="Book"))
+```
+
 A vocabulary belongs to the project, thus `ControlledVocabularyRef` has no data model.
 A user reference and a group reference are the name only.
 
@@ -756,26 +765,22 @@ type ResourceClass = (
 The factories build the classes:
 
 ```python
-classes.plain(data_model="biblio", name="Book", labels=Labels(en="Book"))
+classes.plain(biblio.cls("Book"), labels=Labels(en="Book"))
+classes.image(biblio.cls("Page"), labels=Labels(en="Page"), part_of=classes.part_of(target=biblio.cls("Book")))
 classes.image(
-    data_model="biblio", name="Page", labels=Labels(en="Page"), part_of=classes.part_of(target=biblio.cls("Book"))
-)
-classes.image(
-    data_model="biblio",
-    name="Plate",
+    biblio.cls("Plate"),
     labels=Labels(en="Plate"),
     part_of=classes.part_of(
         target=biblio.cls("Book"),
-        is_part_of=properties.is_part_of(data_model="biblio", name="isPlateOf", labels=Labels(en="Plate of")),
+        is_part_of=properties.is_part_of(biblio.prop("isPlateOf"), labels=Labels(en="Plate of")),
         seqnum=properties.seqnum(
-            data_model="biblio",
-            name="plateNumber",
+            biblio.prop("plateNumber"),
             labels=Labels(en="Plate number"),
             comments=Comments(en="The position of the plate in the book"),
         ),
     ),
 )
-classes.image(data_model="biblio", name="Photo", labels=Labels(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
+classes.image(biblio.cls("Photo"), labels=Labels(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
 ```
 
 | Factory                      | Dataclass                | `knora-api` super-class     |
@@ -902,13 +907,10 @@ type Property = (
 The factories build the properties:
 
 ```python
-properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title", de="Titel"))
-properties.link(
-    data_model="biblio", name="hasAuthor", target_restriction=biblio.cls("Person"), labels=Labels(en="Author")
-)
+properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title", de="Titel"))
+properties.link(biblio.prop("hasAuthor"), target_restriction=biblio.cls("Person"), labels=Labels(en="Author"))
 properties.controlled_vocabulary(
-    data_model="biblio",
-    name="hasGenre",
+    biblio.prop("hasGenre"),
     controlled_vocabulary=ControlledVocabularyRef(name="genres"),
     labels=Labels(en="Genre"),
 )
@@ -1107,7 +1109,7 @@ The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 2. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
 3. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-4. The factories of the classes and of 3 properties have 9 or 10 parameters.
+4. The factory `classes.image` has 9 parameters.
    `set_up_project` and `add_to_project` have 13.
    The ruff limit is 8, thus they need a `noqa`.
 5. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
@@ -1152,14 +1154,13 @@ biblio = names("biblio")  # binds the data model name, for short names in refere
 data_model = DataModel(name="biblio", label="Bibliography")
 
 # Properties
-title = properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title"))
-publication_date = properties.date(data_model="biblio", name="publicationDate", labels=Labels(en="Publication date"))
-note = properties.text_multi_line(data_model="biblio", name="note", labels=Labels(en="Note"))
+title = properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title"))
+publication_date = properties.date(biblio.prop("publicationDate"), labels=Labels(en="Publication date"))
+note = properties.text_multi_line(biblio.prop("note"), labels=Labels(en="Note"))
 
 # Classes
 book = classes.plain(
-    data_model="biblio",
-    name="Book",
+    biblio.cls("Book"),
     labels=Labels(en="Book"),
     cardinalities=(  # the order is the display order in the user interface
         cardinalities.one(biblio.prop("title")),
@@ -1168,8 +1169,7 @@ book = classes.plain(
     ),
 )
 page = classes.image(
-    data_model="biblio",
-    name="Page",
+    biblio.cls("Page"),
     labels=Labels(en="Page"),
     cardinalities=(
         cardinalities.zero_or_one(biblio.prop("title")),
@@ -1250,14 +1250,12 @@ def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName)
 
 
 # A wrong type raises when the object is built
-classes.plain(data_model="biblio", name=1, labels=Labels(en="Book"))
-# TypeError: ClassName has fields with a wrong type:
-# - name expects str, got 1
+classes.plain("Book", labels=Labels(en="Book"))
+# TypeError: PlainClass has fields with a wrong type:
+# - name expects ClassName, got 'Book'
 
 # All domain problems are a flat tuple, one ProblemDetails for each issue
-book = classes.plain(
-    data_model="biblio", name="Book", labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),)
-)
+book = classes.plain(biblio.cls("Book"), labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
 # The check of the complete input: each property of a cardinality resolves
 project_input = ProjectInput(shortcode="0854", data_models=(data_model,), classes=(book,), properties=(title,))
 problems = book.validate() + check_complete_input(project_input, existing=ExistingItems())

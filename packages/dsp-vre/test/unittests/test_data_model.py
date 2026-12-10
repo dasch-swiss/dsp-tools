@@ -6,13 +6,19 @@ from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.problem_types import EmptyValue
 from dsp_vre.models.problem_types import InvalidFormat
 from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.names import names
 
 CONTEXT = DataModelContext(data_model="biblio")
 
 
 def test_factory() -> None:
     expected = DataModel(name="biblio", label="Bibliography", comment="Books")
-    assert data_models.data_model(name="biblio", label="Bibliography", comment="Books") == expected
+    assert data_models.data_model(names("biblio"), label="Bibliography", comment="Books") == expected
+
+
+def test_factory_string_for_names_raises() -> None:
+    with pytest.raises(TypeError, match="names expects DataModelNames"):
+        data_models.data_model("biblio", label="Bibliography")  # type: ignore[arg-type]
 
 
 def test_wrong_types_raise() -> None:

@@ -17,6 +17,7 @@ from dsp_vre.models.refs import ExternalIri
 from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
 from dsp_vre.models.texts import Language
+from dsp_vre.names import names
 from dsp_vre.permissions.models.visibility import Visibility
 
 NAME = PropertyName(data_model="biblio", name="hasAuthor")
@@ -52,8 +53,7 @@ def test_factory_builds_name_and_converts_sequences(
     factory: Callable[..., Property], dataclass: type[Property], own_fields: dict[str, Any]
 ) -> None:
     result = factory(
-        data_model="biblio",
-        name="hasAuthor",
+        names("biblio").prop("hasAuthor"),
         labels=Labels(en="Author"),
         comments=Comments(en="The author."),
         subject_class=PERSON,
@@ -82,9 +82,17 @@ def test_factory_string_for_sequence_raises(
     own_fields: dict[str, Any],
 ) -> None:
     with pytest.raises(TypeError, match="external_mappings expects"):
-        factory(
-            data_model="biblio", name="hasAuthor", labels=Labels(en="Author"), external_mappings="iri", **own_fields
-        )
+        factory(names("biblio").prop("hasAuthor"), labels=Labels(en="Author"), external_mappings="iri", **own_fields)
+
+
+@pytest.mark.parametrize(("factory", "dataclass", "own_fields"), FACTORIES)
+def test_factory_string_for_name_raises(
+    factory: Callable[..., Property],
+    dataclass: type[Property],  # noqa: ARG001  # parametrized together with the factory
+    own_fields: dict[str, Any],
+) -> None:
+    with pytest.raises(TypeError, match="name expects PropertyName"):
+        factory("hasAuthor", labels=Labels(en="Author"), **own_fields)
 
 
 @pytest.mark.parametrize(("dataclass", "own_fields"), DATACLASSES)
@@ -159,8 +167,7 @@ PART_FACTORIES: list[tuple[Callable[..., Any], type]] = [
 @pytest.mark.parametrize(("factory", "dataclass"), PART_FACTORIES)
 def test_part_property_factory_builds_name(factory: Callable[..., Any], dataclass: type) -> None:
     result = factory(
-        data_model="biblio",
-        name="hasAuthor",
+        names("biblio").prop("hasAuthor"),
         labels=Labels(en="Author"),
         comments=Comments(en="The author."),
         external_mappings=[CRM_AUTHOR],

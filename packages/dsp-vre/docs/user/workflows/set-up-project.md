@@ -62,20 +62,18 @@ result = set_up_project(
             ],
         )
     ],
-    data_models=[data_models.data_model(name="biblio", label="Bibliography")],
+    data_models=[data_models.data_model(biblio, label="Bibliography")],
     properties=[
-        properties.text_one_line(data_model="biblio", name="title", labels=labels(en="Title")),
+        properties.text_one_line(biblio.prop("title"), labels=labels(en="Title")),
         properties.controlled_vocabulary(
-            data_model="biblio",
-            name="hasGenre",
+            biblio.prop("hasGenre"),
             labels=labels(en="Genre"),
             controlled_vocabulary=controlled_vocabulary_ref(name="genres"),
         ),
     ],
     classes=[
         classes.plain(
-            data_model="biblio",
-            name="Book",
+            biblio.cls("Book"),
             labels=labels(en="Book"),
             cardinalities=[
                 cardinalities.one(biblio.prop("title")),

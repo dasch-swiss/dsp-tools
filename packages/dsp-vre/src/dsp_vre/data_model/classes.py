@@ -13,7 +13,6 @@ from dsp_vre.data_model.models.classes import PartOf
 from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.classes import TextClass
 from dsp_vre.data_model.models.classes import VideoClass
-from dsp_vre.models.names import ClassName
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
@@ -22,16 +21,17 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.cardinality import Cardinality
     from dsp_vre.data_model.models.properties import IsPartOfProperty
     from dsp_vre.data_model.models.properties import SeqnumProperty
+    from dsp_vre.models.names import ClassName
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
     from dsp_vre.models.texts import Labels
     from dsp_vre.permissions.models.visibility import FileVisibility
 
 
-def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def audio(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -42,7 +42,7 @@ def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
 ) -> AudioClass:
     """Build a class with the super-class `AudioRepresentation`."""
     return AudioClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
@@ -53,10 +53,10 @@ def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
     )
 
 
-def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def compressed_archive(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -67,7 +67,7 @@ def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one pa
 ) -> CompressedArchiveClass:
     """Build a class with the super-class `ArchiveRepresentation`."""
     return CompressedArchiveClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
@@ -78,10 +78,10 @@ def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one pa
     )
 
 
-def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def document(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -92,7 +92,7 @@ def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter fo
 ) -> DocumentClass:
     """Build a class with the super-class `DocumentRepresentation`."""
     return DocumentClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
@@ -104,9 +104,9 @@ def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter fo
 
 
 def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -118,7 +118,7 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
 ) -> ImageClass:
     """Build a class with the super-class `StillImageRepresentation`."""
     return ImageClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
@@ -131,9 +131,9 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
 
 
 def plain(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -143,7 +143,7 @@ def plain(
 ) -> PlainClass:
     """Build a class with the super-class `Resource`."""
     return PlainClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
@@ -153,10 +153,10 @@ def plain(
     )
 
 
-def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def text(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -167,7 +167,7 @@ def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
 ) -> TextClass:
     """Build a class with the super-class `TextRepresentation`."""
     return TextClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
@@ -178,10 +178,10 @@ def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
     )
 
 
-def video(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def video(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     project_super_classes: Sequence[ClassName] = (),
@@ -192,7 +192,7 @@ def video(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
 ) -> VideoClass:
     """Build a class with the super-class `MovingImageRepresentation`."""
     return VideoClass(
-        name=ClassName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),

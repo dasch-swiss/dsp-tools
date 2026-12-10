@@ -36,11 +36,10 @@ The parsing gives the same objects as in [Example: Set Up a Project](create-inte
 biblio = names("biblio")
 
 data_model = DataModel(name="biblio", label="Bibliography")
-title = properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title"))
-note = properties.text_multi_line(data_model="biblio", name="note", labels=Labels(en="Note"))
+title = properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title"))
+note = properties.text_multi_line(biblio.prop("note"), labels=Labels(en="Note"))
 book = classes.plain(
-    data_model="biblio",
-    name="Book",
+    biblio.cls("Book"),
     labels=Labels(en="Book"),
     cardinalities=(cardinalities.one(biblio.prop("title")), cardinalities.zero_or_more(biblio.prop("note"))),
 )

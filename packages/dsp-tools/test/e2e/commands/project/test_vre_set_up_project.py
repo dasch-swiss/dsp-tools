@@ -64,14 +64,12 @@ LEGAL_SETTINGS = legal.settings(
 )
 CLASSES_INPUT = [
     classes.plain(
-        data_model="persons",
-        name="Person",
+        PERSONS.cls("Person"),
         labels=Labels(en="Person"),
         cardinalities=[cardinalities.one(PERSONS.prop("name"))],
     ),
     classes.plain(
-        data_model="biblio",
-        name="Book",
+        BIBLIO.cls("Book"),
         labels=Labels(en="Book"),
         cardinalities=[
             cardinalities.one(BIBLIO.prop("title")),
@@ -80,24 +78,21 @@ CLASSES_INPUT = [
         ],
     ),
     classes.image(
-        data_model="biblio",
-        name="Page",
+        BIBLIO.cls("Page"),
         labels=Labels(en="Page"),
         cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
         file_visibility=FileVisibility.LIMITED_VIEW,
         part_of=classes.part_of(target=BIBLIO.cls("Book")),
     ),
-    classes.image(data_model="biblio", name="Letter", labels=Labels(en="Letter"), visibility=Visibility.PRIVATE),
+    classes.image(BIBLIO.cls("Letter"), labels=Labels(en="Letter"), visibility=Visibility.PRIVATE),
     classes.image(
-        data_model="biblio",
-        name="Plate",
+        BIBLIO.cls("Plate"),
         labels=Labels(en="Plate"),
         part_of=classes.part_of(
             target=BIBLIO.cls("Book"),
-            is_part_of=properties.is_part_of(data_model="biblio", name="isPlateOf", labels=Labels(en="Plate of")),
+            is_part_of=properties.is_part_of(BIBLIO.prop("isPlateOf"), labels=Labels(en="Plate of")),
             seqnum=properties.seqnum(
-                data_model="biblio",
-                name="plateNumber",
+                BIBLIO.prop("plateNumber"),
                 labels=Labels(en="Plate number"),
                 comments=Comments(en="The position of the plate in the book"),
             ),
@@ -117,23 +112,18 @@ PARTS = {
         )
     ],
     "data_models": [
-        data_models.data_model(name="biblio", label="Bibliography"),
-        data_models.data_model(name="persons", label="Persons"),
+        data_models.data_model(BIBLIO, label="Bibliography"),
+        data_models.data_model(PERSONS, label="Persons"),
     ],
     "properties": [
-        properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title")),
+        properties.text_one_line(BIBLIO.prop("title"), labels=Labels(en="Title")),
         properties.controlled_vocabulary(
-            data_model="biblio",
-            name="hasColour",
+            BIBLIO.prop("hasColour"),
             labels=Labels(en="Colour"),
             controlled_vocabulary=ControlledVocabularyRef(name="colours"),
         ),
-        properties.link(
-            data_model="biblio", name="hasAuthor", labels=Labels(en="Author"), target_restriction=PERSONS.cls("Person")
-        ),
-        properties.text_one_line(
-            data_model="persons", name="name", labels=Labels(en="Name"), visibility=Visibility.PRIVATE
-        ),
+        properties.link(BIBLIO.prop("hasAuthor"), labels=Labels(en="Author"), target_restriction=PERSONS.cls("Person")),
+        properties.text_one_line(PERSONS.prop("name"), labels=Labels(en="Name"), visibility=Visibility.PRIVATE),
     ],
     "classes": CLASSES_INPUT,
     "groups": [groups.group(name="editors", descriptions=Descriptions(en="The server requires a description."))],
@@ -150,8 +140,7 @@ PARTS = {
 }
 MEMBERSHIP = MembershipContext(shortcode=SHORTCODE, username="vre-e2e-user")
 NOVEL = classes.plain(
-    data_model="biblio",
-    name="Novel",
+    BIBLIO.cls("Novel"),
     labels=Labels(en="Novel"),
     project_super_classes=[BIBLIO.cls("Book")],
     cardinalities=[cardinalities.one(BIBLIO.prop("title"))],

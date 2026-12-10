@@ -29,10 +29,8 @@ def test_supported_input_has_no_problems() -> None:
         shortcode="0854",
         permission_settings=project_permissions.settings(visibility=Visibility.PRIVATE),
         classes=(
-            classes.image(
-                data_model="biblio", name="Photo", labels=LABELS, file_visibility=FileVisibility.LIMITED_VIEW
-            ),
-            classes.plain(data_model="biblio", name="Diary", labels=LABELS, visibility=Visibility.PRIVATE),
+            classes.image(BIBLIO.cls("Photo"), labels=LABELS, file_visibility=FileVisibility.LIMITED_VIEW),
+            classes.plain(BIBLIO.cls("Diary"), labels=LABELS, visibility=Visibility.PRIVATE),
         ),
         memberships=(memberships.membership(username="jdoe", role=ProjectRole.WRITE),),
     )
@@ -58,8 +56,7 @@ def test_restricted_view() -> None:
 
 def test_private_cardinality() -> None:
     cls = classes.plain(
-        data_model="biblio",
-        name="Book",
+        BIBLIO.cls("Book"),
         labels=LABELS,
         cardinalities=[cardinalities.one(BIBLIO.prop("title"), visibility=Visibility.PRIVATE)],
     )
@@ -69,18 +66,18 @@ def test_private_cardinality() -> None:
 
 
 def test_private_file_visibility() -> None:
-    cls = classes.document(data_model="biblio", name="Scan", labels=LABELS, file_visibility=FileVisibility.PRIVATE)
+    cls = classes.document(BIBLIO.cls("Scan"), labels=LABELS, file_visibility=FileVisibility.PRIVATE)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == (
         _problem("the file visibility PRIVATE", BIBLIO.cls("Scan")),
     )
 
 
 def test_a_private_class_with_a_file_is_supported() -> None:
-    cls = classes.audio(data_model="biblio", name="Song", labels=LABELS, visibility=Visibility.PRIVATE)
+    cls = classes.audio(BIBLIO.cls("Song"), labels=LABELS, visibility=Visibility.PRIVATE)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()
 
 
 def test_part_of_is_supported() -> None:
     part_of = classes.part_of(target=BIBLIO.cls("Book"))
-    cls = classes.image(data_model="biblio", name="Page", labels=LABELS, part_of=part_of)
+    cls = classes.image(BIBLIO.cls("Page"), labels=LABELS, part_of=part_of)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()

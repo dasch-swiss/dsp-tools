@@ -24,13 +24,13 @@ from dsp_vre.data_model.models.properties import TextMultiLineProperty
 from dsp_vre.data_model.models.properties import TextOneLineProperty
 from dsp_vre.data_model.models.properties import TimeProperty
 from dsp_vre.data_model.models.properties import UriProperty
-from dsp_vre.models.names import PropertyName
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.models.names import ClassName
+    from dsp_vre.models.names import PropertyName
     from dsp_vre.models.refs import ControlledVocabularyRef
     from dsp_vre.models.refs import ExternalIri
     from dsp_vre.models.texts import Comments
@@ -38,9 +38,9 @@ if TYPE_CHECKING:
 
 
 def boolean(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -50,7 +50,7 @@ def boolean(
 ) -> BooleanProperty:
     """Build a property for a yes or no value."""
     return BooleanProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -61,9 +61,9 @@ def boolean(
 
 
 def color(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -73,7 +73,7 @@ def color(
 ) -> ColorProperty:
     """Build a property for a color."""
     return ColorProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -84,9 +84,9 @@ def color(
 
 
 def comment(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -96,7 +96,7 @@ def comment(
 ) -> CommentProperty:
     """Build a property for a comment."""
     return CommentProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -106,10 +106,10 @@ def comment(
     )
 
 
-def controlled_vocabulary(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def controlled_vocabulary(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -120,7 +120,7 @@ def controlled_vocabulary(  # noqa: PLR0913  # `data_model` and `name`, then one
 ) -> ControlledVocabularyProperty:
     """Build a property for a node of a controlled vocabulary."""
     return ControlledVocabularyProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -132,9 +132,9 @@ def controlled_vocabulary(  # noqa: PLR0913  # `data_model` and `name`, then one
 
 
 def date(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -144,7 +144,7 @@ def date(
 ) -> DateProperty:
     """Build a property for a date."""
     return DateProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -155,9 +155,9 @@ def date(
 
 
 def decimal(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -167,7 +167,7 @@ def decimal(
 ) -> DecimalProperty:
     """Build a property for a decimal number."""
     return DecimalProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -178,9 +178,9 @@ def decimal(
 
 
 def geolocation(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -190,7 +190,7 @@ def geolocation(
 ) -> GeolocationProperty:
     """Build a property for a geolocation."""
     return GeolocationProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -201,9 +201,9 @@ def geolocation(
 
 
 def geoname(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -213,7 +213,7 @@ def geoname(
 ) -> GeonameProperty:
     """Build a property for a place from GeoNames."""
     return GeonameProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -224,9 +224,9 @@ def geoname(
 
 
 def integer(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -236,7 +236,7 @@ def integer(
 ) -> IntegerProperty:
     """Build a property for an integer."""
     return IntegerProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -246,10 +246,10 @@ def integer(
     )
 
 
-def link(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def link(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -260,7 +260,7 @@ def link(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
 ) -> LinkProperty:
     """Build a property for a link to a resource."""
     return LinkProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -271,10 +271,10 @@ def link(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
     )
 
 
-def link_to_class_with_file(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def link_to_class_with_file(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -285,7 +285,7 @@ def link_to_class_with_file(  # noqa: PLR0913  # `data_model` and `name`, then o
 ) -> LinkToClassWithFileProperty:
     """Build a property for a link to a resource with a file."""
     return LinkToClassWithFileProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -297,9 +297,9 @@ def link_to_class_with_file(  # noqa: PLR0913  # `data_model` and `name`, then o
 
 
 def region_preview(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -309,7 +309,7 @@ def region_preview(
 ) -> RegionPreviewProperty:
     """Build a property for the preview of a region."""
     return RegionPreviewProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -320,9 +320,9 @@ def region_preview(
 
 
 def text_formatted(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -332,7 +332,7 @@ def text_formatted(
 ) -> TextFormattedProperty:
     """Build a property for a formatted text."""
     return TextFormattedProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -343,9 +343,9 @@ def text_formatted(
 
 
 def text_multi_line(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -355,7 +355,7 @@ def text_multi_line(
 ) -> TextMultiLineProperty:
     """Build a property for a text with many lines."""
     return TextMultiLineProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -366,9 +366,9 @@ def text_multi_line(
 
 
 def text_one_line(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -378,7 +378,7 @@ def text_one_line(
 ) -> TextOneLineProperty:
     """Build a property for a text in one line."""
     return TextOneLineProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -389,9 +389,9 @@ def text_one_line(
 
 
 def time(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -401,7 +401,7 @@ def time(
 ) -> TimeProperty:
     """Build a property for a time stamp."""
     return TimeProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -412,9 +412,9 @@ def time(
 
 
 def uri(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     subject_class: ClassName | None = None,
@@ -424,7 +424,7 @@ def uri(
 ) -> UriProperty:
     """Build a property for a URI."""
     return UriProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         subject_class=subject_class,
@@ -435,9 +435,9 @@ def uri(
 
 
 def is_part_of(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     external_mappings: Sequence[ExternalIri] = (),
@@ -445,7 +445,7 @@ def is_part_of(
 ) -> IsPartOfProperty:
     """Build the link of an image to its compound object, for `classes.part_of`."""
     return IsPartOfProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -454,9 +454,9 @@ def is_part_of(
 
 
 def seqnum(
+    name: PropertyName,
+    /,
     *,
-    data_model: str,
-    name: str,
     labels: Labels,
     comments: Comments | None = None,
     external_mappings: Sequence[ExternalIri] = (),
@@ -464,7 +464,7 @@ def seqnum(
 ) -> SeqnumProperty:
     """Build the position of an image in its compound object, for `classes.part_of`."""
     return SeqnumProperty(
-        name=PropertyName(data_model=data_model, name=name),
+        name=name,
         labels=labels,
         comments=comments,
         external_mappings=to_tuple(external_mappings, "external_mappings"),

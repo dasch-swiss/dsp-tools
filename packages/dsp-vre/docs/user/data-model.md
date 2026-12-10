@@ -8,14 +8,23 @@ See the [example](workflows/set-up-project.md#example).
 
 A class or a property has a name and the name of its data model.
 `ClassName` and `PropertyName` hold both. Other items use these names to refer to a class or a property.
-`names` binds the name of a data model, for short names:
+`names` binds the name of a data model, for short names.
+The factories of a data model, a class and a property take the bound name as the first parameter:
 
 ```python
+from dsp_vre.data_model import classes
+from dsp_vre.data_model import data_models
+from dsp_vre.data_model import properties
 from dsp_vre.names import names
+from dsp_vre.texts import labels
 
 biblio = names("biblio")
 biblio.cls("Book")  # ClassName(data_model="biblio", name="Book")
 biblio.prop("title")  # PropertyName(data_model="biblio", name="title")
+
+data_models.data_model(biblio, label="Bibliography")
+properties.text_one_line(biblio.prop("title"), labels=labels(en="Title"))
+classes.plain(biblio.cls("Book"), labels=labels(en="Book"))
 ```
 
 A class or a property can refer to an item of another data model of the project.

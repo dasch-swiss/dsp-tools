@@ -63,16 +63,12 @@ PROJECT = projects.project(
 BIBLIO = names("biblio")
 LABELS = Labels(en="Label")
 
-BIBLIO_MODEL = data_models.data_model(name="biblio", label="Bibliography")
-BOOK = classes.plain(
-    data_model="biblio", name="Book", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
-)
-TITLE = properties.text_one_line(data_model="biblio", name="title", labels=LABELS)
-PERSON = classes.plain(data_model="persons", name="Person", labels=LABELS)
-NOVEL = classes.plain(
-    data_model="biblio", name="Novel", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
-)
-SUBTITLE = properties.text_one_line(data_model="biblio", name="subtitle", labels=LABELS)
+BIBLIO_MODEL = data_models.data_model(BIBLIO, label="Bibliography")
+BOOK = classes.plain(BIBLIO.cls("Book"), labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
+TITLE = properties.text_one_line(BIBLIO.prop("title"), labels=LABELS)
+PERSON = classes.plain(names("persons").cls("Person"), labels=LABELS)
+NOVEL = classes.plain(BIBLIO.cls("Novel"), labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
+SUBTITLE = properties.text_one_line(BIBLIO.prop("subtitle"), labels=LABELS)
 
 
 @dataclass(frozen=True)
@@ -140,9 +136,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
 
 
 def test_invalid_input_writes_nothing(server: Server) -> None:
-    result = set_up_project(
-        SESSION, project=PROJECT, classes=[classes.plain(data_model="biblio", name="X", labels=Labels())]
-    )
+    result = set_up_project(SESSION, project=PROJECT, classes=[classes.plain(BIBLIO.cls("X"), labels=Labels())])
     assert isinstance(result, Failure)
     server.create_project.assert_not_called()
 
@@ -267,7 +261,7 @@ def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
 
 
 def test_each_rejected_data_model_gets_its_own_problem(server: Server) -> None:
-    persons_model = data_models.data_model(name="persons", label="Persons")
+    persons_model = data_models.data_model(names("persons"), label="Persons")
     problems = CollectedProblems(
         "header", [UploadProblem("persons", "persons rejected"), UploadProblem("biblio", "biblio rejected")]
     )
@@ -332,10 +326,9 @@ def test_a_membership_finds_the_user_that_the_run_created(server: Server) -> Non
 
 
 def test_the_custom_properties_of_part_of_are_written_with_the_properties(server: Server) -> None:
-    position = properties.seqnum(data_model="biblio", name="position", labels=LABELS)
+    position = properties.seqnum(BIBLIO.prop("position"), labels=LABELS)
     page = classes.image(
-        data_model="biblio",
-        name="Page",
+        BIBLIO.cls("Page"),
         labels=LABELS,
         part_of=classes.part_of(target=BIBLIO.cls("Book"), seqnum=position),
     )

@@ -19,6 +19,7 @@ from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ExternalIri
 from dsp_vre.models.texts import Comments
 from dsp_vre.models.texts import Labels
+from dsp_vre.names import names
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -53,8 +54,7 @@ def test_factory_builds_name_and_converts_sequences(
     factory: Callable[..., ResourceClass], dataclass: type[ResourceClass], own_fields: dict[str, Any]
 ) -> None:
     result = factory(
-        data_model="biblio",
-        name="Letter",
+        names("biblio").cls("Letter"),
         labels=Labels(en="Letter"),
         comments=Comments(en="A letter."),
         project_super_classes=[BOOK],
@@ -79,7 +79,13 @@ def test_factory_builds_name_and_converts_sequences(
 @pytest.mark.parametrize("factory", [factory for factory, _, _ in FACTORIES])
 def test_factory_string_for_sequence_raises(factory: Callable[..., ResourceClass]) -> None:
     with pytest.raises(TypeError, match="project_super_classes expects"):
-        factory(data_model="biblio", name="Letter", labels=Labels(en="Letter"), project_super_classes="Book")
+        factory(names("biblio").cls("Letter"), labels=Labels(en="Letter"), project_super_classes="Book")
+
+
+@pytest.mark.parametrize("factory", [factory for factory, _, _ in FACTORIES])
+def test_factory_string_for_name_raises(factory: Callable[..., ResourceClass]) -> None:
+    with pytest.raises(TypeError, match="name expects ClassName"):
+        factory("Letter", labels=Labels(en="Letter"))
 
 
 @pytest.mark.parametrize("dataclass", DATACLASSES)
@@ -161,8 +167,8 @@ def test_file_visibility_on_private_class(dataclass: type[ResourceClass]) -> Non
 
 class TestPartOf:
     def test_factory_builds_the_dataclass(self) -> None:
-        seqnum = properties.seqnum(data_model="biblio", name="pageNumber", labels=Labels(en="Page number"))
-        is_part_of = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=Labels(en="Book"))
+        seqnum = properties.seqnum(names("biblio").prop("pageNumber"), labels=Labels(en="Page number"))
+        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), labels=Labels(en="Book"))
         result = classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
         assert result == models.PartOf(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
 
@@ -176,11 +182,10 @@ class TestPartOf:
 
     def test_the_image_class_reports_the_problems_of_its_part_properties(self) -> None:
         bad_name = PropertyName(data_model="biblio", name="1position")
-        seqnum = properties.seqnum(data_model="biblio", name="1position", labels=Labels(en="Position"))
-        is_part_of = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=Labels())
+        seqnum = properties.seqnum(names("biblio").prop("1position"), labels=Labels(en="Position"))
+        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), labels=Labels())
         page = classes.image(
-            data_model="biblio",
-            name="Page",
+            names("biblio").cls("Page"),
             labels=Labels(en="Page"),
             part_of=classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
         )

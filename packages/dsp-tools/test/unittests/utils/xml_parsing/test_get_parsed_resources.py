@@ -365,6 +365,16 @@ class TestParseValues:
         assert val.comment == "a comment"
         assert val.value_order == 1
 
+    @pytest.mark.parametrize("elevation", ["-412.50", "0"])
+    def test_geolocation_value_elevation_kept_as_written_outside_ordinates(self, elevation: str):
+        xml_val = etree.fromstring(f"""
+        <geolocation-prop name=":hasProp">
+            <geolocation crs="CRS84" longitude="8.550" latitude="47.37" elevation="{elevation}"/>
+        </geolocation-prop>
+        """)
+        val = _parse_one_value(xml_val, IRI_LOOKUP).pop(0)
+        assert val.value == ParsedGeolocation("CRS84", {"longitude": "8.550", "latitude": "47.37"}, elevation=elevation)
+
     def test_geolocation_value_keeps_every_ordinate_it_is_given(self):
         # the pair is checked later, so that the message can say which attributes were found
         xml_val = etree.fromstring("""

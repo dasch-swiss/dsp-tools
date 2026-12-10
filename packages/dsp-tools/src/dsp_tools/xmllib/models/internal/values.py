@@ -12,6 +12,7 @@ from dsp_tools.xmllib.internal.exceptions import XmllibInputError
 from dsp_tools.xmllib.internal.input_converters import check_and_fix_is_non_empty_string
 from dsp_tools.xmllib.internal.input_converters import check_and_fix_value_order
 from dsp_tools.xmllib.internal.input_converters import check_and_get_corrected_comment
+from dsp_tools.xmllib.internal.input_converters import elevation_to_str_or_none
 from dsp_tools.xmllib.internal.input_converters import ordinate_to_str
 from dsp_tools.xmllib.internal.xmllib_warnings import MessageInfo
 from dsp_tools.xmllib.internal.xmllib_warnings_util import emit_xmllib_input_type_mismatch_warning
@@ -178,6 +179,7 @@ class GeolocationValue(Value):
     prop_name: str
     crs: CoordinateSystem
     ordinates: dict[str, str]
+    elevation: str | None = None
     permissions: Permissions = Permissions.PROJECT_SPECIFIC_PERMISSIONS
     comment: str | None = None
     order: int | None = None
@@ -195,18 +197,23 @@ class GeolocationValue(Value):
     ) -> GeolocationValue:
         ordinates, crs = value.to_tuple()
         fixed_ordinates = {name: ordinate_to_str(ordinate) for name, ordinate in ordinates.items()}
-        if problem := get_geolocation_problem(crs.value, fixed_ordinates):
+        fixed_elevation = elevation_to_str_or_none(value.elevation)
+        if problem := get_geolocation_problem(crs.value, fixed_ordinates, fixed_elevation):
             emit_xmllib_input_warning(
                 MessageInfo(message=problem, resource_id=resource_id, prop_name=prop_name, provenance=provenance)
             )
         fixed_comment = check_and_get_corrected_comment(comment, resource_id, prop_name, provenance=provenance)
         fixed_order = check_and_fix_value_order(order, prop_name, resource_id, provenance=provenance)
+        sort_key_parts = [crs.value, *fixed_ordinates.values()]
+        if fixed_elevation is not None:
+            sort_key_parts.append(fixed_elevation)
         return cls(
             # The value is only the key to sort the values of a property. It is not written to the XML.
-            value=" ".join([crs.value, *fixed_ordinates.values()]),
+            value=" ".join(sort_key_parts),
             prop_name=prop_name,
             crs=crs,
             ordinates=fixed_ordinates,
+            elevation=fixed_elevation,
             permissions=permissions,
             comment=fixed_comment,
             order=fixed_order,

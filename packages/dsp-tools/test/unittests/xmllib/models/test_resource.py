@@ -225,6 +225,47 @@ class TestAddValues:
         assert val.crs == expected_crs
         assert val.ordinates == expected_ordinates
 
+    @pytest.mark.parametrize(
+        "coordinates",
+        [
+            GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation="412.50"),
+            ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.50"),
+            ProjectedLV03.create_new(easting="600000", northing="200000", elevation="412.50"),
+        ],
+    )
+    def test_add_geolocation_with_elevation(self, coordinates: GeolocationCoordinates) -> None:
+        res = Resource.create_new("res_id", "restype", "label").add_geolocation(":prop", coordinates)
+        val = res.values[0]
+        assert isinstance(val, GeolocationValue)
+        assert val.elevation == "412.50"
+        assert "elevation" not in val.ordinates
+
+    @pytest.mark.parametrize("elevation", [None, "", pd.NA, float("nan")])
+    def test_add_geolocation_empty_elevation(self, elevation: Any) -> None:
+        with warnings.catch_warnings(record=True) as caught_warnings:
+            warnings.simplefilter("always")
+            res = Resource.create_new("res_id", "restype", "label").add_geolocation(
+                ":prop", GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation=elevation)
+            )
+        assert len(caught_warnings) == 0
+        val = res.values[0]
+        assert isinstance(val, GeolocationValue)
+        assert val.elevation is None
+
+    def test_add_geolocation_elevation_zero(self) -> None:
+        res = Resource.create_new("res_id", "restype", "label").add_geolocation(
+            ":prop", GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation=0)
+        )
+        val = res.values[0]
+        assert isinstance(val, GeolocationValue)
+        assert val.elevation == "0"
+
+    def test_add_geolocation_warns_when_elevation_out_of_range(self) -> None:
+        with pytest.warns(XmllibInputWarning, match=regex.escape("The elevation '9000.01' is outside the valid range")):
+            Resource.create_new("res_id", "restype", "label").add_geolocation(
+                ":prop", GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation="9000.01")
+            )
+
     def test_add_geolocation_warns_when_out_of_range(self) -> None:
         with pytest.warns(XmllibInputWarning, match=regex.escape("The latitude '91' is outside the valid range")):
             Resource.create_new("res_id", "restype", "label").add_geolocation(
@@ -342,6 +383,39 @@ class TestAddValues:
         )
         assert len(res.values) == 1
         assert isinstance(res.values[0], GeolocationValue)
+
+    @pytest.mark.parametrize("elevation", ["412.5", 0])
+    @pytest.mark.parametrize(
+        ("value_class", "kwargs"),
+        [
+            (GeographicCRS84, {"longitude": None, "latitude": ""}),
+            (ProjectedLV95, {"easting": pd.NA, "northing": None}),
+            (ProjectedLV03, {"easting": "", "northing": ""}),
+        ],
+    )
+    def test_add_geolocation_optional_elevation_without_coordinates(
+        self, value_class: Any, kwargs: dict[str, Any], elevation: Any
+    ) -> None:
+        res = Resource.create_new("res_id", "restype", "label")
+        value = value_class.create_new(**kwargs, elevation=elevation)
+        with pytest.raises(XmllibInputError, match=regex.escape("The elevation is given, but the")):
+            res.add_geolocation_optional(":prop", value)
+
+    @pytest.mark.parametrize("elevation", [None, "", pd.NA, float("nan")])
+    def test_add_geolocation_optional_empty_elevation_without_coordinates(self, elevation: Any) -> None:
+        value = ProjectedLV95.create_new(easting=None, northing=None, elevation=elevation)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            res = Resource.create_new("res_id", "restype", "label").add_geolocation_optional(":prop", value)
+        assert not res.values
+
+    def test_add_geolocation_optional_both_present_with_elevation(self) -> None:
+        res = Resource.create_new("res_id", "restype", "label").add_geolocation_optional(
+            ":prop", ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.5")
+        )
+        assert len(res.values) == 1
+        assert isinstance(res.values[0], GeolocationValue)
+        assert res.values[0].elevation == "412.5"
 
     def test_add_geoname(self) -> None:
         res = Resource.create_new("res_id", "restype", "label").add_geoname(":prop", "123456")

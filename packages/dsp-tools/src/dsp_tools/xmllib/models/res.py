@@ -688,6 +688,7 @@ class Resource:
         - `xmllib.ProjectedLV95` and `xmllib.ProjectedLV03`: `easting` and `northing`
 
         Pass the coordinates as strings to preserve their decimal precision: a float drops trailing zeroes.
+        Each of these classes takes an optional `elevation`.
 
         [See XML documentation for details](https://docs.dasch.swiss/DSP-TOOLS/data-file/xml-data-file/#geolocation)
 
@@ -720,6 +721,13 @@ class Resource:
             resource = resource.add_geolocation(
                 prop_name=":propName",
                 value=xmllib.ProjectedLV95.create_new(easting="2600000", northing="1200000"),
+            )
+            ```
+
+            ```python
+            resource = resource.add_geolocation(
+                prop_name=":propName",
+                value=xmllib.ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.50"),
             )
             ```
         """
@@ -802,9 +810,10 @@ class Resource:
     ) -> Resource:
         """
         If the coordinates are not empty, add the geographic location to the resource.
-        If the value is empty (`None`, `pd.NA`, `""`, ...), or both coordinates are empty,
+        If the value is empty (`None`, `pd.NA`, `""`, ...), or if both coordinates and the elevation are empty,
         return the resource unchanged.
         If only one of the two coordinates is empty, raise an error.
+        If both coordinates are empty, but the elevation is not, raise an error.
 
         [See XML documentation for details](https://docs.dasch.swiss/DSP-TOOLS/data-file/xml-data-file/#geolocation)
 
@@ -821,7 +830,8 @@ class Resource:
 
         Raises:
             XmllibInputError: if `value` is not empty and not `xmllib.GeographicCRS84`, `xmllib.ProjectedLV95`
-                or `xmllib.ProjectedLV03`, or if only one of the coordinates is empty
+                or `xmllib.ProjectedLV03`, if only one of the coordinates is empty,
+                or if both coordinates are empty but the elevation is not
 
         Examples:
             ```python

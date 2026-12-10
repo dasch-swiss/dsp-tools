@@ -59,3 +59,28 @@ def test_create_new_rejects_positional_coordinates(cls: type[GeolocationCoordina
 def test_constructor_rejects_positional_coordinates(cls: type[GeolocationCoordinates]) -> None:
     with pytest.raises(TypeError):
         cls("8.55", "47.37")  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize(
+    "coordinates",
+    [
+        GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation="412.50"),
+        ProjectedLV95.create_new(easting="2600000", northing="1200000", elevation="412.50"),
+        ProjectedLV03.create_new(easting="600000", northing="200000", elevation="412.50"),
+    ],
+)
+def test_create_new_accepts_elevation_and_to_tuple_ignores_it(coordinates: GeolocationCoordinates) -> None:
+    assert coordinates.elevation == "412.50"
+    assert "elevation" not in coordinates.to_tuple()[0]
+
+
+@pytest.mark.parametrize(
+    "coordinates",
+    [
+        GeographicCRS84.create_new(longitude="8.55", latitude="47.37"),
+        ProjectedLV95.create_new(easting="2600000", northing="1200000"),
+        ProjectedLV03.create_new(easting="600000", northing="200000"),
+    ],
+)
+def test_elevation_defaults_to_none(coordinates: GeolocationCoordinates) -> None:
+    assert coordinates.elevation is None

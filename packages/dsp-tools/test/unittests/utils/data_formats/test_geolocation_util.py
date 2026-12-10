@@ -60,6 +60,48 @@ class TestBounds:
         assert "is not a decimal number" in problem
 
 
+class TestElevation:
+    @pytest.mark.parametrize(
+        ("crs_code", "ordinates"),
+        [
+            ("CRS84", {"longitude": "8.55", "latitude": "47.37"}),
+            ("LV95", {"easting": "2600000", "northing": "1200000"}),
+            ("LV03", {"easting": "600000", "northing": "200000"}),
+        ],
+    )
+    def test_is_accepted_with_each_crs(self, crs_code: str, ordinates: dict[str, str]) -> None:
+        assert get_geolocation_problem(crs_code, ordinates, "412.5") is None
+
+    @pytest.mark.parametrize("elevation", ["-12000", "9000", "9000.000", "0", "-0", "+412.5", " 412.5 "])
+    def test_the_bounds_are_inclusive(self, elevation: str) -> None:
+        assert get_geolocation_problem("CRS84", {"longitude": "8.55", "latitude": "47.37"}, elevation) is None
+
+    @pytest.mark.parametrize("elevation", ["-12000.01", "9000.01"])
+    def test_just_outside_the_bounds_is_rejected(self, elevation: str) -> None:
+        problem = get_geolocation_problem("CRS84", {"longitude": "8.55", "latitude": "47.37"}, elevation)
+        assert problem is not None
+        assert f"The elevation '{elevation}'" in problem
+        assert "-12000" in problem
+        assert "9000" in problem
+        assert "metres" in problem
+
+    @pytest.mark.parametrize("elevation", ["1e5", "abc", "8,5", ""])
+    def test_a_non_decimal_elevation_is_rejected(self, elevation: str) -> None:
+        problem = get_geolocation_problem("CRS84", {"longitude": "8.55", "latitude": "47.37"}, elevation)
+        assert problem is not None
+        assert f"The elevation '{elevation}' is not a decimal number" in problem
+
+    def test_a_pair_problem_is_reported_alone(self) -> None:
+        problem = get_geolocation_problem("CRS84", {}, "abc")
+        assert problem is not None
+        assert "elevation" not in problem
+
+    def test_an_ordinate_problem_is_reported_alone(self) -> None:
+        problem = get_geolocation_problem("CRS84", {"longitude": "200", "latitude": "47.37"}, "abc")
+        assert problem is not None
+        assert "elevation" not in problem
+
+
 class TestPair:
     def test_a_geographic_pair_with_a_projected_crs(self) -> None:
         problem = get_geolocation_problem("LV95", {"longitude": "8.55", "latitude": "47.37"})
@@ -109,7 +151,7 @@ class TestXsdMatchesCrsTable:
         geolocation_type = self.xsd.find(f"{self.xs}complexType[@name='geolocation_type']")
         assert geolocation_type is not None
         attributes = {ele.attrib["name"] for ele in geolocation_type.iter(f"{self.xs}attribute")}
-        assert attributes - {"crs", "permissions", "comment", "order"} == set(ORDINATE_NAMES)
+        assert attributes - {"crs", "permissions", "comment", "order"} == set(ORDINATE_NAMES) | {"elevation"}
 
 
 class TestComposeLiteral:
@@ -133,6 +175,18 @@ class TestComposeLiteral:
 
     def test_puts_x_first(self) -> None:
         literal = compose_geolocation_literal("CRS84", {"latitude": "47.37", "longitude": "8.55"})
+        assert literal == f"<{CRS84.iri}> POINT(8.55 47.37)"
+
+    @pytest.mark.parametrize(
+        ("elevation", "expected"),
+        [("412.50", "412.50"), ("0", "0"), ("-0", "-0"), (" 9000 ", "9000")],
+    )
+    def test_appends_the_elevation_as_written(self, elevation: str, expected: str) -> None:
+        literal = compose_geolocation_literal("LV95", {"easting": "2600000", "northing": "1200000"}, elevation)
+        assert literal == f"<{LV95.iri}> POINT Z (2600000 1200000 {expected})"
+
+    def test_without_an_elevation_the_literal_is_a_plain_point(self) -> None:
+        literal = compose_geolocation_literal("CRS84", {"longitude": "8.55", "latitude": "47.37"}, None)
         assert literal == f"<{CRS84.iri}> POINT(8.55 47.37)"
 
     def test_puts_easting_first(self) -> None:

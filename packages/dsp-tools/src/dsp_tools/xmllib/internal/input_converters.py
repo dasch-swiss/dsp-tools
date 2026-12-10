@@ -304,3 +304,13 @@ def ordinate_to_str(value: Any) -> str:
     if isinstance(value, Decimal):
         return format(value, "f")
     return str(value).strip()
+
+
+def elevation_to_str_or_none(value: Any) -> str | None:
+    """
+    Convert the elevation of a geolocation to the string that is written to the XML.
+    An empty value (`None`, `""`, `pd.NA`, NaN) is no elevation.
+    """
+    if not is_nonempty_value_internal(value):
+        return None
+    return ordinate_to_str(value)

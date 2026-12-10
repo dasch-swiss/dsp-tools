@@ -1,4 +1,5 @@
 import warnings
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -150,6 +151,38 @@ class TestGeolocationValue:
             order=None,
         )
         assert val.ordinates == {"longitude": "0.00001", "latitude": "47.37"}
+
+    @pytest.mark.parametrize(
+        ("elevation", "expected", "expected_key"),
+        [
+            (" 412.50 ", "412.50", "CRS84 8.55 47.37 412.50"),
+            (0.00001, "0.00001", "CRS84 8.55 47.37 0.00001"),
+            (0, "0", "CRS84 8.55 47.37 0"),
+            (None, None, "CRS84 8.55 47.37"),
+        ],
+    )
+    def test_elevation_is_normalised(self, elevation: Any, expected: str | None, expected_key: str) -> None:
+        val = GeolocationValue.new(
+            GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation=elevation),
+            ":geolocationProp",
+            resource_id="res_id",
+            permissions=Permissions.PUBLIC,
+            comment=None,
+            order=None,
+        )
+        assert val.elevation == expected
+        assert val.value == expected_key
+
+    def test_warns_if_elevation_out_of_range(self) -> None:
+        with pytest.warns(XmllibInputWarning, match=regex.escape("The elevation '9000.01' is outside the valid range")):
+            GeolocationValue.new(
+                GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation="9000.01"),
+                ":geolocationProp",
+                resource_id="res_id",
+                permissions=Permissions.PUBLIC,
+                comment=None,
+                order=None,
+            )
 
     def test_warns_if_out_of_range(self) -> None:
         with pytest.warns(XmllibInputWarning, match=regex.escape("The latitude '91' is outside the valid range")):

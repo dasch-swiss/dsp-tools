@@ -365,6 +365,19 @@ class TestValues:
             PropertyObject(TriplePropertyType.GEOLOCATION_LATITUDE, "47.37", TripleObjectType.DECIMAL),
         ]
 
+    @pytest.mark.parametrize("elevation", ["-412.50", "0"])
+    def test_geolocation_with_elevation(self, elevation: str):
+        geolocation = ParsedGeolocation("CRS84", {"longitude": "8.550", "latitude": "47.37"}, elevation=elevation)
+        val = ParsedValue(HAS_PROP, geolocation, KnoraValueType.GEOLOCATION_VALUE, None, None, None, 0)
+        res = _get_one_value(val, LIST_LOOKUP)
+        assert res.user_facing_value == f'crs="CRS84" longitude="8.550" latitude="47.37" elevation="{elevation}"'
+        assert res.value_metadata == [
+            PropertyObject(TriplePropertyType.GEOLOCATION_CRS, "CRS84", TripleObjectType.STRING),
+            PropertyObject(TriplePropertyType.GEOLOCATION_LONGITUDE, "8.550", TripleObjectType.DECIMAL),
+            PropertyObject(TriplePropertyType.GEOLOCATION_LATITUDE, "47.37", TripleObjectType.DECIMAL),
+            PropertyObject(TriplePropertyType.GEOLOCATION_ELEVATION, elevation, TripleObjectType.DECIMAL),
+        ]
+
     def test_geolocation_projected_corr(self):
         geolocation = ParsedGeolocation("LV95", {"northing": "1200000", "easting": "2600000"})
         val = ParsedValue(HAS_PROP, geolocation, KnoraValueType.GEOLOCATION_VALUE, None, None, None, 0)

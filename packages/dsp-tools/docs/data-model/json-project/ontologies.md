@@ -412,7 +412,7 @@ and from *GeomValue*, which describes a region on an image.
 *gui_elements*:
 
 - `Geolocation`: The only GUI element for *GeolocationValue*. Fields for the two coordinates,
-  and a dropdown to select the coordinate reference system.
+  an optional elevation, and a dropdown to select the coordinate reference system.
 
 Example:
 

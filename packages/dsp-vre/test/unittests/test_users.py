@@ -20,7 +20,7 @@ from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
-from dsp_vre.models.texts import Descriptions
+from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions import groups
 from dsp_vre.permissions import memberships
@@ -86,30 +86,30 @@ def test_invalid_user() -> None:
 
 
 def test_group_factory() -> None:
-    expected = Group(name="editors", descriptions=Descriptions(en="Editors"))
-    assert groups.group(name="editors", descriptions=Descriptions(en="Editors")) == expected
+    expected = Group(name="editors", description=Description(en="Editors"))
+    assert groups.group(name="editors", description=Description(en="Editors")) == expected
 
 
 def test_group_wrong_types_raise() -> None:
-    with pytest.raises(TypeError, match=r"(?s)name expects.*descriptions expects"):
-        Group(name=1, descriptions="Editors")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match=r"(?s)name expects.*description expects"):
+        Group(name=1, description="Editors")  # type: ignore[arg-type]
 
 
 def test_group_as_context() -> None:
-    assert Group(name="editors", descriptions=Descriptions(en="Editors")).as_context() == GroupContext(group="editors")
+    assert Group(name="editors", description=Description(en="Editors")).as_context() == GroupContext(group="editors")
 
 
 def test_valid_group_has_no_problems() -> None:
-    assert Group(name="Senior editors", descriptions=Descriptions(en="Editors")).validate() == ()
+    assert Group(name="Senior editors", description=Description(en="Editors")).validate() == ()
 
 
 def test_invalid_group() -> None:
     context = GroupContext(group="a:b")
     expected = (
         ProblemDetails(detail=InvalidFormat(field="name", value="a:b"), context=context),
-        ProblemDetails(detail=MissingLanguage(field="descriptions"), context=context),
+        ProblemDetails(detail=MissingLanguage(field="description"), context=context),
     )
-    assert Group(name="a:b", descriptions=Descriptions()).validate() == expected
+    assert Group(name="a:b", description=Description()).validate() == expected
 
 
 def test_membership_factory_converts_sequences() -> None:
@@ -146,13 +146,13 @@ def test_membership_without_parent_has_no_context() -> None:
 
 
 def test_group_descriptions_are_required() -> None:
-    with pytest.raises(TypeError, match="descriptions"):
+    with pytest.raises(TypeError, match="description"):
         Group(name="editors")  # type: ignore[call-arg]
 
 
 def test_group_descriptions_without_text_are_a_problem() -> None:
-    assert Group(name="editors", descriptions=Descriptions()).validate() == (
-        ProblemDetails(detail=MissingLanguage(field="descriptions"), context=GroupContext(group="editors")),
+    assert Group(name="editors", description=Description()).validate() == (
+        ProblemDetails(detail=MissingLanguage(field="description"), context=GroupContext(group="editors")),
     )
 
 

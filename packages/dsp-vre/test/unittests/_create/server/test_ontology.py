@@ -68,8 +68,8 @@ class TestCreateOneOntology:
         mock_should_retry_request.return_value = True
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert isinstance(result, UploadProblem)
-        assert result.problem == UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED
-        assert result.problematic_object == second_response.text
+        assert result.problem == f"{UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED} {second_response.text}"
+        assert result.problematic_object == onto_1.name
         assert mock_client.post_new_ontology.call_count == 2
 
     @patch("dsp_vre._create.server.ontology.serialise_ontology_graph_for_request")
@@ -83,8 +83,8 @@ class TestCreateOneOntology:
         mock_should_retry_request.return_value = False
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert isinstance(result, UploadProblem)
-        assert result.problem == UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED
-        assert result.problematic_object == error_text
+        assert result.problem == f"{UploadProblemType.ONTOLOGY_COULD_NOT_BE_CREATED} {error_text}"
+        assert result.problematic_object == onto_1.name
         mock_client.post_new_ontology.assert_called_once()
 
 

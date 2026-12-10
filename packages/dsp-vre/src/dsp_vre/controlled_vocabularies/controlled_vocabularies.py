@@ -13,30 +13,30 @@ if TYPE_CHECKING:
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
-    from dsp_vre.models.texts import Comments
-    from dsp_vre.models.texts import Labels
+    from dsp_vre.models.texts import Comment
+    from dsp_vre.models.texts import Label
 
 
 def controlled_vocabulary(
     *,
     name: str,
-    labels: Labels,
-    comments: Comments,
+    label: Label,
+    comment: Comment,
     nodes: Sequence[ControlledVocabularyNode],
 ) -> ControlledVocabulary:
     """Build a controlled vocabulary."""
-    return ControlledVocabulary(name=name, labels=labels, comments=comments, nodes=to_tuple(nodes, "nodes"))
+    return ControlledVocabulary(name=name, label=label, comment=comment, nodes=to_tuple(nodes, "nodes"))
 
 
 def node(
     *,
     name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     nodes: Sequence[ControlledVocabularyNode] = (),
 ) -> ControlledVocabularyNode:
     """Build a node of a controlled vocabulary."""
-    return ControlledVocabularyNode(name=name, labels=labels, comments=comments, nodes=to_tuple(nodes, "nodes"))
+    return ControlledVocabularyNode(name=name, label=label, comment=comment, nodes=to_tuple(nodes, "nodes"))
 
 
 def add_controlled_vocabulary(

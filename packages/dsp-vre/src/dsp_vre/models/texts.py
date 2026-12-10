@@ -1,4 +1,4 @@
-"""Multilingual texts, a maximum of one text for each language."""
+"""Multilingual texts: each is one text in one or more languages, a maximum of one translation for each language."""
 
 from __future__ import annotations
 
@@ -26,7 +26,9 @@ class Language(Enum):
 
 
 @dataclass(frozen=True, kw_only=True)
-class Labels:
+class Label:
+    """One text in one or more languages."""
+
     en: str | None = None
     de: str | None = None
     fr: str | None = None
@@ -45,11 +47,13 @@ class Labels:
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
-        return _validate_texts(self, "labels", parent)
+        return _validate_texts(self, "label", parent)
 
 
 @dataclass(frozen=True, kw_only=True)
-class Comments:
+class Comment:
+    """One text in one or more languages."""
+
     en: str | None = None
     de: str | None = None
     fr: str | None = None
@@ -68,11 +72,13 @@ class Comments:
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
-        return _validate_texts(self, "comments", parent)
+        return _validate_texts(self, "comment", parent)
 
 
 @dataclass(frozen=True, kw_only=True)
-class Descriptions:
+class Description:
+    """One text in one or more languages."""
+
     en: str | None = None
     de: str | None = None
     fr: str | None = None
@@ -91,19 +97,17 @@ class Descriptions:
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
-        return _validate_texts(self, "descriptions", parent)
+        return _validate_texts(self, "description", parent)
 
 
-def validate_labels_and_comments(
-    labels: Labels, comments: Comments | None, context: Context
-) -> tuple[ProblemDetails, ...]:
-    """The problems of the labels and the optional comments of an item, with the item as context."""
-    comment_problems = () if comments is None else comments.validate(context)
-    return labels.validate(context) + comment_problems
+def validate_label_and_comment(label: Label, comment: Comment | None, context: Context) -> tuple[ProblemDetails, ...]:
+    """The problems of the label and the optional comment of an item, with the item as context."""
+    comment_problems = () if comment is None else comment.validate(context)
+    return label.validate(context) + comment_problems
 
 
 def _validate_texts(
-    texts: Labels | Comments | Descriptions, field: str, parent: Context | None
+    texts: Label | Comment | Description, field: str, parent: Context | None
 ) -> tuple[ProblemDetails, ...]:
     by_language = {
         Language.EN: texts.en,

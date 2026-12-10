@@ -13,7 +13,6 @@ from dsp_vre.data_model.models.classes import PartOf
 from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.classes import TextClass
 from dsp_vre.data_model.models.classes import VideoClass
-from dsp_vre.models.names import ClassName
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
@@ -22,18 +21,19 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.cardinality import Cardinality
     from dsp_vre.data_model.models.properties import IsPartOfProperty
     from dsp_vre.data_model.models.properties import SeqnumProperty
+    from dsp_vre.models.names import ClassName
     from dsp_vre.models.refs import ExternalIri
-    from dsp_vre.models.texts import Comments
-    from dsp_vre.models.texts import Labels
+    from dsp_vre.models.texts import Comment
+    from dsp_vre.models.texts import Label
     from dsp_vre.permissions.models.visibility import FileVisibility
 
 
-def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def audio(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -42,9 +42,9 @@ def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
 ) -> AudioClass:
     """Build a class with the super-class `AudioRepresentation`."""
     return AudioClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -53,12 +53,12 @@ def audio(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
     )
 
 
-def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def compressed_archive(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -67,9 +67,9 @@ def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one pa
 ) -> CompressedArchiveClass:
     """Build a class with the super-class `ArchiveRepresentation`."""
     return CompressedArchiveClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -78,12 +78,12 @@ def compressed_archive(  # noqa: PLR0913  # `data_model` and `name`, then one pa
     )
 
 
-def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def document(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -92,9 +92,9 @@ def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter fo
 ) -> DocumentClass:
     """Build a class with the super-class `DocumentRepresentation`."""
     return DocumentClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -104,11 +104,11 @@ def document(  # noqa: PLR0913  # `data_model` and `name`, then one parameter fo
 
 
 def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -118,9 +118,9 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
 ) -> ImageClass:
     """Build a class with the super-class `StillImageRepresentation`."""
     return ImageClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -131,11 +131,11 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
 
 
 def plain(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -143,9 +143,9 @@ def plain(
 ) -> PlainClass:
     """Build a class with the super-class `Resource`."""
     return PlainClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -153,12 +153,12 @@ def plain(
     )
 
 
-def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def text(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -167,9 +167,9 @@ def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
 ) -> TextClass:
     """Build a class with the super-class `TextRepresentation`."""
     return TextClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -178,12 +178,12 @@ def text(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for ea
     )
 
 
-def video(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for each other field
+def video(
+    name: ClassName,
+    /,
     *,
-    data_model: str,
-    name: str,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -192,9 +192,9 @@ def video(  # noqa: PLR0913  # `data_model` and `name`, then one parameter for e
 ) -> VideoClass:
     """Build a class with the super-class `MovingImageRepresentation`."""
     return VideoClass(
-        name=ClassName(data_model=data_model, name=name),
-        labels=labels,
-        comments=comments,
+        name=name,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),

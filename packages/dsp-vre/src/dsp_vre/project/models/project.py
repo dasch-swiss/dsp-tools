@@ -9,7 +9,7 @@ from dsp_vre.models._type_check import type_error
 from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.problem_types import InvalidShortcode
 from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Descriptions
+from dsp_vre.models.texts import Description
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -19,7 +19,7 @@ class Project:
     shortcode: str
     shortname: str
     longname: str
-    descriptions: Descriptions
+    description: Description
     keywords: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -27,7 +27,7 @@ class Project:
             type_error(self.shortcode, str, "shortcode"),
             type_error(self.shortname, str, "shortname"),
             type_error(self.longname, str, "longname"),
-            type_error(self.descriptions, Descriptions, "descriptions"),
+            type_error(self.description, Description, "description"),
             tuple_type_error(self.keywords, str, "keywords"),
         ]
         raise_type_errors(self, errors)
@@ -43,7 +43,7 @@ class Project:
             + _formats.format_problems(self.shortname, _formats.NCNAME, "shortname", context)
             + _formats.empty_problems(self.longname, "longname", context)
             + _formats.empty_item_problems(self.keywords, "keywords", context)
-            + self.descriptions.validate(context)
+            + self.description.validate(context)
         )
 
 

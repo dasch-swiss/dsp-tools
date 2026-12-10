@@ -3,7 +3,7 @@
 This document shows how the package `dsp-vre` splits from `dsp-tools` on a technical level,
 and how `dsp-vre` gets to PyPI.
 The document is a timeline in two steps.
-The public interface of `dsp-vre` is in the [ADR](../../packages/dsp-vre/docs/adr/0001-public-interface.md).
+The public interface of `dsp-vre` is in the [ADR](../../packages/dsp-vre/docs/developers/adr/0001-public-interface.md).
 
 ## Step One: uv Workspace in the `dsp-tools` Repository
 

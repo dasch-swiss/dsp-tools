@@ -10,9 +10,9 @@ from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
 from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.refs import ExternalIri
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Labels
-from dsp_vre.models.texts import validate_labels_and_comments
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Label
+from dsp_vre.models.texts import validate_label_and_comment
 from dsp_vre.permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
@@ -24,8 +24,8 @@ class BooleanProperty:
     """A property for a yes or no value."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -47,8 +47,8 @@ class ColorProperty:
     """A property for a color."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -70,8 +70,8 @@ class CommentProperty:
     """A property for a comment."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -93,8 +93,8 @@ class ControlledVocabularyProperty:
     """A property for a node of a controlled vocabulary."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -121,8 +121,8 @@ class DateProperty:
     """A property for a date."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -144,8 +144,8 @@ class DecimalProperty:
     """A property for a decimal number."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -167,8 +167,8 @@ class GeolocationProperty:
     """A property for a geolocation."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -190,8 +190,8 @@ class GeonameProperty:
     """A property for a place from GeoNames."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -213,8 +213,8 @@ class IntegerProperty:
     """A property for an integer."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -236,8 +236,8 @@ class LinkProperty:
     """A property for a link to a resource. `target_restriction=None` allows any resource."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -264,8 +264,8 @@ class LinkToClassWithFileProperty:
     """A property for a link to a resource with a file. `target_restriction=None` allows any resource with a file."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -292,8 +292,8 @@ class RegionPreviewProperty:
     """A property for the preview of a region."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -315,8 +315,8 @@ class TextFormattedProperty:
     """A property for a formatted text."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -338,8 +338,8 @@ class TextMultiLineProperty:
     """A property for a text with many lines."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -361,8 +361,8 @@ class TextOneLineProperty:
     """A property for a text in one line."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -384,8 +384,8 @@ class TimeProperty:
     """A property for a time stamp."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -407,8 +407,8 @@ class UriProperty:
     """A property for a URI."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -432,8 +432,8 @@ class IsPartOfProperty:
     It has no subject class and no project super properties: `PartOf` sets both."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -455,8 +455,8 @@ class SeqnumProperty:
     It has no subject class and no project super properties: `PartOf` sets both."""
 
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     external_mappings: tuple[ExternalIri, ...] = ()
     visibility: Visibility = Visibility.PUBLIC
 
@@ -496,8 +496,8 @@ def _shared_type_errors(prop: Property) -> list[str | None]:
     """The type errors of the fields that all properties have."""
     return [
         type_error(prop.name, PropertyName, "name"),
-        type_error(prop.labels, Labels, "labels"),
-        type_error(prop.comments, Comments | None, "comments"),
+        type_error(prop.label, Label, "label"),
+        type_error(prop.comment, Comment | None, "comment"),
         type_error(prop.subject_class, ClassName | None, "subject_class"),
         tuple_type_error(prop.project_super_properties, PropertyName, "project_super_properties"),
         tuple_type_error(prop.external_mappings, ExternalIri, "external_mappings"),
@@ -509,8 +509,8 @@ def _part_type_errors(prop: IsPartOfProperty | SeqnumProperty) -> list[str | Non
     """The type errors of the fields of the two properties of `PartOf`."""
     return [
         type_error(prop.name, PropertyName, "name"),
-        type_error(prop.labels, Labels, "labels"),
-        type_error(prop.comments, Comments | None, "comments"),
+        type_error(prop.label, Label, "label"),
+        type_error(prop.comment, Comment | None, "comment"),
         tuple_type_error(prop.external_mappings, ExternalIri, "external_mappings"),
         type_error(prop.visibility, Visibility, "visibility"),
     ]
@@ -521,7 +521,5 @@ def _validate_shared(prop: Property | IsPartOfProperty | SeqnumProperty) -> tupl
     context = prop.as_context()
     mapping_problems = tuple(problem for iri in prop.external_mappings for problem in iri.validate(context))
     return (
-        prop.name.validate(context)
-        + validate_labels_and_comments(prop.labels, prop.comments, context)
-        + mapping_problems
+        prop.name.validate(context) + validate_label_and_comment(prop.label, prop.comment, context) + mapping_problems
     )

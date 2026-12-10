@@ -99,7 +99,7 @@ Two Python modules are public API:
   subdirectory.
 - `packages/dsp-tools/src/dsp_tools/xmllib/`: the public library to create XML data files.
 - `packages/dsp-vre/`: the Python client library for the DSP-API of a DSP server. Its public interface is not
-  designed yet (`packages/dsp-vre/docs/adr/0001-public-interface.md`).
+  designed yet (`packages/dsp-vre/docs/developers/adr/0001-public-interface.md`).
   `dsp_vre.clients` re-exports the client names that dsp-tools uses. It never imports `dsp_tools`.
   See `packages/dsp-vre/CLAUDE.md`.
 - `packages/dsp-tools/src/dsp_tools/utils/`: shared, stateless helpers. `utils/CLAUDE.md` says which helper serves which

@@ -30,3 +30,5 @@ jobs:
         run: just markdownlint
       - name: build docs
         run: uv run mkdocs build --strict
+      - name: build docs of dsp-vre
+        run: just vre-docs-build

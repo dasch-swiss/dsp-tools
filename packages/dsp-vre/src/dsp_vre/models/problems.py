@@ -17,7 +17,7 @@ class ProblemDetails:
     One issue of one object. An object with several issues has several `ProblemDetails` objects.
 
     `detail` says what is wrong. `context` says where.
-    `context` is `None` if the object does not know its owner, for example `Labels`. `validate()` of the owner sets it.
+    `context` is `None` if the object does not know its owner, for example `Label`. `validate()` of the owner sets it.
     """
 
     detail: ProblemType

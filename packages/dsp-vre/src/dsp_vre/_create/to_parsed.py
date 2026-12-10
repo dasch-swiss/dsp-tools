@@ -68,9 +68,9 @@ from dsp_vre.data_model.models.properties import TimeProperty
 from dsp_vre.data_model.models.properties import UriProperty
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
 from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre.permissions.models.users import Group
 from dsp_vre.permissions.models.visibility import FileVisibility
@@ -159,9 +159,9 @@ def project_metadata(project: Project, legal: ProjectLegalSettings | None) -> Pa
         shortcode=project.shortcode,
         shortname=project.shortname,
         longname=project.longname,
-        descriptions=_texts(project.descriptions),
+        descriptions=_texts(project.description),
         keywords=list(project.keywords),
-        enabled_licenses=[license_iri(x) for x in legal.enabled_licenses],
+        enabled_licenses=[license_iri(x) for x in legal.enabled_media_licenses],
         data_license=None if legal.data_license is None else license_iri(legal.data_license),
         data_copyright_holder=legal.data_copyright_holder,
         default_data_authorship=list(legal.default_data_authorship),
@@ -172,14 +172,14 @@ def groups(items: Sequence[Group]) -> list[ParsedGroup]:
     return [
         ParsedGroup(
             name=x.name,
-            descriptions=[ParsedGroupDescription(lang=k, text=v) for k, v in _texts(x.descriptions).items()],
+            descriptions=[ParsedGroupDescription(lang=k, text=v) for k, v in _texts(x.description).items()],
         )
         for x in items
     ]
 
 
 def lists(items: Sequence[ControlledVocabulary]) -> list[ParsedList]:
-    return [ParsedList(list_info=_node_info(x.name, x.labels, x.comments), children=_nodes(x.nodes)) for x in items]
+    return [ParsedList(list_info=_node_info(x.name, x.label, x.comment), children=_nodes(x.nodes)) for x in items]
 
 
 def ontologies(
@@ -232,8 +232,8 @@ def parsed_class(cls: ResourceClass, iris: ProjectIris) -> ParsedClass:
     knora_supers = [] if project_supers else [f"{KNORA_API_PREFIX}{_KNORA_CLASSES[type(cls)]}"]
     return ParsedClass(
         name=iris.name(cls.name),
-        labels=_texts(cls.labels),
-        comments=_texts(cls.comments) or None,
+        labels=_texts(cls.label),
+        comments=_texts(cls.comment) or None,
         supers=knora_supers + project_supers + [x.iri for x in cls.external_mappings],
         onto_iri=iris.data_model(cls.name.data_model),
     )
@@ -282,8 +282,8 @@ def _parsed_part_property(
         knora_super, object_type, gui_element = "seqnum", KnoraObjectType.INT, GuiElement.SPINBOX
     return ParsedProperty(
         name=iris.name(prop.name),
-        labels=_texts(prop.labels),
-        comments=_texts(prop.comments) or None,
+        labels=_texts(prop.label),
+        comments=_texts(prop.comment) or None,
         supers=[f"{KNORA_API_PREFIX}{knora_super}", *(x.iri for x in prop.external_mappings)],
         object=object_type,
         subject=None,
@@ -299,8 +299,8 @@ def parsed_property(prop: Property, iris: ProjectIris) -> ParsedProperty:
     knora_supers = [] if project_supers else [f"{KNORA_API_PREFIX}{knora_super}"]
     return ParsedProperty(
         name=iris.name(prop.name),
-        labels=_texts(prop.labels),
-        comments=_texts(prop.comments) or None,
+        labels=_texts(prop.label),
+        comments=_texts(prop.comment) or None,
         supers=knora_supers + project_supers + [x.iri for x in prop.external_mappings],
         object=object_type,
         subject=None if prop.subject_class is None else iris.name(prop.subject_class),
@@ -381,14 +381,14 @@ def _link_target(target: ClassName | None, knora_class: str, iris: ProjectIris) 
 
 
 def _nodes(nodes: Sequence[ControlledVocabularyNode]) -> list[ParsedListNode]:
-    return [ParsedListNode(node_info=_node_info(x.name, x.labels, x.comments), children=_nodes(x.nodes)) for x in nodes]
+    return [ParsedListNode(node_info=_node_info(x.name, x.label, x.comment), children=_nodes(x.nodes)) for x in nodes]
 
 
-def _node_info(name: str, labels: Labels, comments: Comments | None) -> ParsedNodeInfo:
-    return ParsedNodeInfo(name=name, labels=_texts(labels), comments=_texts(comments) or None)
+def _node_info(name: str, label: Label, comment: Comment | None) -> ParsedNodeInfo:
+    return ParsedNodeInfo(name=name, labels=_texts(label), comments=_texts(comment) or None)
 
 
-def _texts(texts: Labels | Comments | Descriptions | None) -> dict[str, str]:
+def _texts(texts: Label | Comment | Description | None) -> dict[str, str]:
     """The texts by language code. A language without text is not in the result."""
     if texts is None:
         return {}

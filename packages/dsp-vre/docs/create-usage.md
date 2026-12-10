@@ -36,16 +36,15 @@ The parsing gives the same objects as in [Example: Set Up a Project](create-inte
 biblio = names("biblio")
 
 data_model = DataModel(name="biblio", label="Bibliography")
-title = properties.text_one_line(data_model="biblio", name="title", labels=Labels(en="Title"))
-note = properties.text_multi_line(data_model="biblio", name="note", labels=Labels(en="Note"))
+title = properties.text_one_line(biblio.prop("title"), label=Label(en="Title"))
+note = properties.text_multi_line(biblio.prop("note"), label=Label(en="Note"))
 book = classes.plain(
-    data_model="biblio",
-    name="Book",
-    labels=Labels(en="Book"),
+    biblio.cls("Book"),
+    label=Label(en="Book"),
     cardinalities=(cardinalities.one(biblio.prop("title")), cardinalities.zero_or_more(biblio.prop("note"))),
 )
 project = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
 )
 ```
 
@@ -219,7 +218,7 @@ A skipped item does not change on the server, also if the file has a different v
 
 ## Case 2: Invalid Input
 
-The class `Book` has no labels and refers to the property `author`, which does not exist.
+The class `Book` has no label and refers to the property `author`, which does not exist.
 The project shortcode is `85`.
 `set_up_project()` finds all problems in one call, before the first write. The console shows:
 
@@ -227,7 +226,7 @@ The project shortcode is `85`.
 validation               100%|██████████| 1/1
 Nothing was written to the server.
     - shortcode='85': The shortcode '85' is not valid.
-    - biblio:Book: The labels have no language.
+    - biblio:Book: The label has no language.
     - biblio:Book: The reference to 'biblio:author' does not resolve.
 ```
 

@@ -17,14 +17,14 @@ if TYPE_CHECKING:
 
 def settings(
     *,
-    enabled_licenses: Sequence[License] = (),
+    enabled_media_licenses: Sequence[License] = (),
     data_license: License | None = None,
     data_copyright_holder: str | None = None,
     default_data_authorship: Sequence[str] = (),
 ) -> ProjectLegalSettings:
     """Build the legal settings of a project."""
     return ProjectLegalSettings(
-        enabled_licenses=to_tuple(enabled_licenses, "enabled_licenses"),
+        enabled_media_licenses=to_tuple(enabled_media_licenses, "enabled_media_licenses"),
         data_license=data_license,
         data_copyright_holder=data_copyright_holder,
         default_data_authorship=to_tuple(default_data_authorship, "default_data_authorship"),

@@ -31,9 +31,9 @@ from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.refs import ExternalIri
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
 from dsp_vre.permissions import project_permissions
@@ -47,7 +47,7 @@ SERVER = "https://api.dasch.swiss"
 KNORA = "http://api.knora.org/ontology/knora-api/v2#"
 BIBLIO_IRI = "http://api.dasch.swiss/ontology/0854/biblio/v2"
 BIBLIO = names("biblio")
-LABELS = Labels(en="Label", de="Bezeichnung")
+LABEL = Label(en="Label", de="Bezeichnung")
 IRIS = to_parsed.ProjectIris(server=SERVER, shortcode="0854")
 
 
@@ -62,11 +62,11 @@ def test_project_metadata_with_legal_settings() -> None:
         shortcode="0854",
         shortname="daschland",
         longname="Daschland",
-        descriptions=Descriptions(en="A project"),
+        description=Description(en="A project"),
         keywords=["art"],
     )
     settings = legal.settings(
-        enabled_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
+        enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
         data_license=License.CC_BY_4_0,
         data_copyright_holder="University of Basel",
         default_data_authorship=["Hilma af Klint"],
@@ -86,7 +86,7 @@ def test_project_metadata_with_legal_settings() -> None:
 
 def test_project_metadata_without_legal_settings() -> None:
     project = projects.project(
-        shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+        shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
     )
     result = to_parsed.project_metadata(project, None)
     assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])
@@ -98,7 +98,7 @@ def test_each_license_has_an_iri(license_: License) -> None:
 
 
 def test_groups() -> None:
-    group = groups.group(name="editors", descriptions=Descriptions(en="Editors"))
+    group = groups.group(name="editors", description=Description(en="Editors"))
     assert to_parsed.groups([group]) == [
         ParsedGroup(name="editors", descriptions=[ParsedGroupDescription(lang="en", text="Editors")])
     ]
@@ -107,13 +107,13 @@ def test_groups() -> None:
 def test_controlled_vocabulary_with_nodes() -> None:
     vocabulary = controlled_vocabularies.controlled_vocabulary(
         name="colours",
-        labels=Labels(en="Colours"),
-        comments=Comments(en="All colours"),
+        label=Label(en="Colours"),
+        comment=Comment(en="All colours"),
         nodes=[
             controlled_vocabularies.node(
                 name="warm",
-                labels=Labels(en="Warm"),
-                nodes=[controlled_vocabularies.node(name="red", labels=Labels(en="Red"))],
+                label=Label(en="Warm"),
+                nodes=[controlled_vocabularies.node(name="red", label=Label(en="Red"))],
             )
         ],
     )
@@ -140,16 +140,15 @@ def test_controlled_vocabulary_with_nodes() -> None:
     ],
 )
 def test_each_kind_of_class_has_its_knora_super_class(factory: Callable[..., ResourceClass], knora_class: str) -> None:
-    cls = factory(data_model="biblio", name="Book", labels=LABELS)
+    cls = factory(BIBLIO.cls("Book"), label=LABEL)
     assert to_parsed.parsed_class(cls, IRIS).supers == [f"{KNORA}{knora_class}"]
 
 
 def test_class_with_project_super_classes_and_external_mappings() -> None:
     cls = classes.plain(
-        data_model="biblio",
-        name="Novel",
-        labels=LABELS,
-        comments=Comments(fr="Roman"),
+        BIBLIO.cls("Novel"),
+        label=LABEL,
+        comment=Comment(fr="Roman"),
         project_super_classes=[BIBLIO.cls("Book")],
         external_mappings=[ExternalIri(iri="http://www.cidoc-crm.org/cidoc-crm/E22")],
     )
@@ -164,9 +163,8 @@ def test_class_with_project_super_classes_and_external_mappings() -> None:
 
 def test_cardinalities_keep_the_order_as_gui_order() -> None:
     cls = classes.plain(
-        data_model="biblio",
-        name="Book",
-        labels=LABELS,
+        BIBLIO.cls("Book"),
+        label=LABEL,
         cardinalities=[cardinalities.one(BIBLIO.prop("title")), cardinalities.zero_or_more(BIBLIO.prop("note"))],
     )
     assert to_parsed.class_cardinalities(cls, IRIS) == ParsedClassCardinalities(
@@ -179,7 +177,7 @@ def test_cardinalities_keep_the_order_as_gui_order() -> None:
 
 
 def _prop(factory: Callable[..., Property], **kwargs: Any) -> Property:
-    return factory(data_model="biblio", name="p", labels=LABELS, **kwargs)
+    return factory(BIBLIO.prop("p"), label=LABEL, **kwargs)
 
 
 @pytest.mark.parametrize(
@@ -230,9 +228,8 @@ def test_each_kind_of_property(prop: Property, knora_super: str, object_type: st
 
 def test_controlled_vocabulary_property_with_subject_and_project_super() -> None:
     prop = properties.controlled_vocabulary(
-        data_model="biblio",
-        name="hasGenre",
-        labels=LABELS,
+        BIBLIO.prop("hasGenre"),
+        label=LABEL,
         controlled_vocabulary=ControlledVocabularyRef(name="genres"),
         subject_class=BIBLIO.cls("Book"),
         project_super_properties=[BIBLIO.prop("hasCategory")],
@@ -251,15 +248,13 @@ def test_controlled_vocabulary_property_with_subject_and_project_super() -> None
 
 
 def test_ontologies_group_the_items_by_data_model() -> None:
-    book = classes.plain(
-        data_model="biblio", name="Book", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
-    )
-    person = classes.plain(data_model="persons", name="Person", labels=LABELS)
-    title = properties.text_one_line(data_model="biblio", name="title", labels=LABELS)
+    book = classes.plain(BIBLIO.cls("Book"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
+    person = classes.plain(names("persons").cls("Person"), label=LABEL)
+    title = properties.text_one_line(BIBLIO.prop("title"), label=LABEL)
     result = to_parsed.ontologies(
         data_models=[
-            data_models.data_model(name="biblio", label="Bibliography", comment="Books"),
-            data_models.data_model(name="persons", label="Persons"),
+            data_models.data_model(BIBLIO, label="Bibliography", comment="Books"),
+            data_models.data_model(names("persons"), label="Persons"),
         ],
         classes=[book, person],
         properties=[title],
@@ -276,12 +271,10 @@ def test_ontologies_group_the_items_by_data_model() -> None:
 
 
 def test_permissions_of_a_public_project() -> None:
-    private_class = classes.plain(data_model="biblio", name="Diary", labels=LABELS, visibility=Visibility.PRIVATE)
-    photo = classes.image(data_model="biblio", name="Photo", labels=LABELS, file_visibility=FileVisibility.LIMITED_VIEW)
-    film = classes.video(data_model="biblio", name="Film", labels=LABELS, file_visibility=FileVisibility.LIMITED_VIEW)
-    private_prop = properties.text_one_line(
-        data_model="biblio", name="secret", labels=LABELS, visibility=Visibility.PRIVATE
-    )
+    private_class = classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
+    photo = classes.image(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
+    film = classes.video(BIBLIO.cls("Film"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
+    private_prop = properties.text_one_line(BIBLIO.prop("secret"), label=LABEL, visibility=Visibility.PRIVATE)
     result = to_parsed.permissions(None, [private_class, photo, film], [private_prop], IRIS)
     assert result.default_permissions == DefaultPermissions.PUBLIC
     assert result.overrule_private == [f"{BIBLIO_IRI}#Diary", f"{BIBLIO_IRI}#secret"]
@@ -299,13 +292,11 @@ def test_permissions_of_a_private_project_without_overrules() -> None:
 
 
 def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() -> None:
-    book = classes.plain(
-        data_model="biblio", name="Book", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
-    )
+    book = classes.plain(BIBLIO.cls("Book"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
     person = classes.plain(
-        data_model="persons", name="Person", labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
+        names("persons").cls("Person"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))]
     )
-    plain = classes.plain(data_model="biblio", name="Note", labels=LABELS)
+    plain = classes.plain(BIBLIO.cls("Note"), label=LABEL)
     result = to_parsed.cardinalities_by_data_model([book, person, plain], IRIS)
     assert [(o.name, [c.class_iri for c in o.cardinalities]) for o in result] == [
         ("biblio", [f"{BIBLIO_IRI}#Book"]),
@@ -316,14 +307,14 @@ def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() ->
 def test_permissions_of_private_classes_with_a_file() -> None:
     private = Visibility.PRIVATE
     items: list[ResourceClass] = [
-        classes.image(data_model="biblio", name="Photo", labels=LABELS, visibility=private),
-        classes.video(data_model="biblio", name="Film", labels=LABELS, visibility=private),
-        classes.audio(data_model="biblio", name="Song", labels=LABELS, visibility=private),
-        classes.document(data_model="biblio", name="Scan", labels=LABELS, visibility=private),
-        classes.text(data_model="biblio", name="Transcript", labels=LABELS, visibility=private),
-        classes.compressed_archive(data_model="biblio", name="Archive", labels=LABELS, visibility=private),
-        classes.plain(data_model="biblio", name="Diary", labels=LABELS, visibility=private),
-        classes.image(data_model="biblio", name="PublicPhoto", labels=LABELS),
+        classes.image(BIBLIO.cls("Photo"), label=LABEL, visibility=private),
+        classes.video(BIBLIO.cls("Film"), label=LABEL, visibility=private),
+        classes.audio(BIBLIO.cls("Song"), label=LABEL, visibility=private),
+        classes.document(BIBLIO.cls("Scan"), label=LABEL, visibility=private),
+        classes.text(BIBLIO.cls("Transcript"), label=LABEL, visibility=private),
+        classes.compressed_archive(BIBLIO.cls("Archive"), label=LABEL, visibility=private),
+        classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=private),
+        classes.image(BIBLIO.cls("PublicPhoto"), label=LABEL),
     ]
     result = to_parsed.permissions(None, items, [], IRIS)
     assert result.private_file_values == {
@@ -337,25 +328,23 @@ def test_permissions_of_private_classes_with_a_file() -> None:
 
 
 def test_a_private_project_needs_no_file_value_overrules() -> None:
-    photo = classes.image(data_model="biblio", name="Photo", labels=LABELS, visibility=Visibility.PRIVATE)
+    photo = classes.image(BIBLIO.cls("Photo"), label=LABEL, visibility=Visibility.PRIVATE)
     settings = project_permissions.settings(visibility=Visibility.PRIVATE)
     assert to_parsed.permissions(settings, [photo], [], IRIS).private_file_values == {}
 
 
 POSITION = properties.seqnum(
-    data_model="biblio",
-    name="position",
-    labels=LABELS,
+    BIBLIO.prop("position"),
+    label=LABEL,
     external_mappings=[ExternalIri(iri="http://schema.org/position")],
 )
-IS_PART_OF_BOOK = properties.is_part_of(data_model="biblio", name="isPartOfBook", labels=LABELS)
+IS_PART_OF_BOOK = properties.is_part_of(BIBLIO.prop("isPartOfBook"), label=LABEL)
 
 
 def _page(part_of: PartOf) -> ImageClass:
     return classes.image(
-        data_model="biblio",
-        name="Page",
-        labels=LABELS,
+        BIBLIO.cls("Page"),
+        label=LABEL,
         cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
         part_of=part_of,
     )
@@ -393,8 +382,6 @@ class TestPartOf:
         ]
 
     def test_a_class_with_only_part_of_has_cardinalities(self) -> None:
-        page = classes.image(
-            data_model="biblio", name="Page", labels=LABELS, part_of=classes.part_of(target=BIBLIO.cls("Book"))
-        )
+        page = classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=classes.part_of(target=BIBLIO.cls("Book")))
         result = to_parsed.cardinalities_by_data_model([page], IRIS)
         assert [c.class_iri for o in result for c in o.cardinalities] == [f"{BIBLIO_IRI}#Page"]

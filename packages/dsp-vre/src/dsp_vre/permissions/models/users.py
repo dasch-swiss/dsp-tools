@@ -15,7 +15,7 @@ from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Descriptions
+from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Language
 
 if TYPE_CHECKING:
@@ -64,12 +64,12 @@ class Group:
     """A custom group of the project. It has members only."""
 
     name: str
-    descriptions: Descriptions
+    description: Description
 
     def __post_init__(self) -> None:
         errors = [
             type_error(self.name, str, "name"),
-            type_error(self.descriptions, Descriptions, "descriptions"),
+            type_error(self.description, Description, "description"),
         ]
         raise_type_errors(self, errors)
 
@@ -79,7 +79,7 @@ class Group:
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         context = self.as_context()
-        return _formats.format_problems(self.name, _formats.GROUP_NAME, "name", context) + self.descriptions.validate(
+        return _formats.format_problems(self.name, _formats.GROUP_NAME, "name", context) + self.description.validate(
             context
         )
 

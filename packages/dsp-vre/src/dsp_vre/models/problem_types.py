@@ -144,7 +144,7 @@ class MissingLanguage:
     field: str
 
     def to_string(self) -> str:
-        return f"The {self.field} have no language."
+        return f"The {self.field} has no language."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)
@@ -156,7 +156,7 @@ class EmptyText:
     language: Language
 
     def to_string(self) -> str:
-        return f"The {self.field} are empty in the language {self.language.name}."
+        return f"The {self.field} is empty in the language {self.language.name}."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)
@@ -201,7 +201,7 @@ class DataLicenseNotEnabled:
     data_license: License
 
     def to_string(self) -> str:
-        return f"The data license {self.data_license.name} is not an enabled license."
+        return f"The data license {self.data_license.name} is not an enabled media license."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)

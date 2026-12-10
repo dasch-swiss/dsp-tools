@@ -80,7 +80,7 @@ overrides:
   - when: "docs/adr/**"
     reviewers: ['eng:review:dune-reviewer']
 
-  - when: "packages/dsp-vre/docs/adr/**"
+  - when: "packages/dsp-vre/docs/developers/adr/**"
     reviewers: ['eng:review:dune-reviewer']
 
   - when: "eng.yaml"

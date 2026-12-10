@@ -2,42 +2,42 @@
 
 from __future__ import annotations
 
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
 
 
-def labels(
+def label(
     *,
     en: str | None = None,
     de: str | None = None,
     fr: str | None = None,
     it: str | None = None,
     rm: str | None = None,
-) -> Labels:
-    """Build labels."""
-    return Labels(en=en, de=de, fr=fr, it=it, rm=rm)
+) -> Label:
+    """Build a label: one text in one or more languages."""
+    return Label(en=en, de=de, fr=fr, it=it, rm=rm)
 
 
-def comments(
+def comment(
     *,
     en: str | None = None,
     de: str | None = None,
     fr: str | None = None,
     it: str | None = None,
     rm: str | None = None,
-) -> Comments:
-    """Build comments."""
-    return Comments(en=en, de=de, fr=fr, it=it, rm=rm)
+) -> Comment:
+    """Build a comment: one text in one or more languages."""
+    return Comment(en=en, de=de, fr=fr, it=it, rm=rm)
 
 
-def descriptions(
+def description(
     *,
     en: str | None = None,
     de: str | None = None,
     fr: str | None = None,
     it: str | None = None,
     rm: str | None = None,
-) -> Descriptions:
-    """Build descriptions."""
-    return Descriptions(en=en, de=de, fr=fr, it=it, rm=rm)
+) -> Description:
+    """Build a description: one text in one or more languages."""
+    return Description(en=en, de=de, fr=fr, it=it, rm=rm)

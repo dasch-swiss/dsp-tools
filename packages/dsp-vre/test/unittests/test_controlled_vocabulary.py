@@ -10,43 +10,41 @@ from dsp_vre.models.problem_types import EmptyText
 from dsp_vre.models.problem_types import EmptyValue
 from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Label
 from dsp_vre.models.texts import Language
 
 CONTEXT = ControlledVocabularyContext(controlled_vocabulary="colours")
 
 
 def _node(name: str, *nodes: ControlledVocabularyNode) -> ControlledVocabularyNode:
-    return ControlledVocabularyNode(name=name, labels=Labels(en=name), nodes=nodes)
+    return ControlledVocabularyNode(name=name, label=Label(en=name), nodes=nodes)
 
 
 def _vocabulary(*nodes: ControlledVocabularyNode) -> ControlledVocabulary:
-    return ControlledVocabulary(
-        name="colours", labels=Labels(en="Colours"), comments=Comments(en="Colours"), nodes=nodes
-    )
+    return ControlledVocabulary(name="colours", label=Label(en="Colours"), comment=Comment(en="Colours"), nodes=nodes)
 
 
 def test_node_factory_converts_sequences() -> None:
-    result = controlled_vocabularies.node(name="warm", labels=Labels(en="Warm"), nodes=[_node("red")])
-    assert result == ControlledVocabularyNode(name="warm", labels=Labels(en="Warm"), nodes=(_node("red"),))
+    result = controlled_vocabularies.node(name="warm", label=Label(en="Warm"), nodes=[_node("red")])
+    assert result == ControlledVocabularyNode(name="warm", label=Label(en="Warm"), nodes=(_node("red"),))
 
 
 def test_vocabulary_factory_converts_sequences() -> None:
     result = controlled_vocabularies.controlled_vocabulary(
-        name="colours", labels=Labels(en="Colours"), comments=Comments(en="Colours"), nodes=[_node("red")]
+        name="colours", label=Label(en="Colours"), comment=Comment(en="Colours"), nodes=[_node("red")]
     )
     assert result == _vocabulary(_node("red"))
 
 
 def test_node_wrong_type_of_sub_node_raises() -> None:
     with pytest.raises(TypeError, match="nodes expects a tuple of ControlledVocabularyNode"):
-        ControlledVocabularyNode(name="warm", labels=Labels(en="Warm"), nodes=("red",))  # type: ignore[arg-type]
+        ControlledVocabularyNode(name="warm", label=Label(en="Warm"), nodes=("red",))  # type: ignore[arg-type]
 
 
 def test_vocabulary_wrong_type_raises() -> None:
-    with pytest.raises(TypeError, match=r"(?s)comments expects.*nodes expects"):
-        ControlledVocabulary(name="colours", labels=Labels(en="Colours"), comments=None, nodes=[])  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match=r"(?s)comment expects.*nodes expects"):
+        ControlledVocabulary(name="colours", label=Label(en="Colours"), comment=None, nodes=[])  # type: ignore[arg-type]
 
 
 def test_node_as_context() -> None:
@@ -63,34 +61,34 @@ def test_valid_tree_of_three_levels_has_no_problems() -> None:
 
 
 def test_node_problems_of_all_levels() -> None:
-    crimson = ControlledVocabularyNode(name="crimson", labels=Labels(), comments=Comments(fr=""))
+    crimson = ControlledVocabularyNode(name="crimson", label=Label(), comment=Comment(fr=""))
     node = _node("warm", _node("red", crimson))
     expected = (
-        ProblemDetails(detail=MissingLanguage(field="labels"), context=NodeContext(node="crimson")),
-        ProblemDetails(detail=EmptyText(field="comments", language=Language.FR), context=NodeContext(node="crimson")),
+        ProblemDetails(detail=MissingLanguage(field="label"), context=NodeContext(node="crimson")),
+        ProblemDetails(detail=EmptyText(field="comment", language=Language.FR), context=NodeContext(node="crimson")),
     )
     assert node.validate() == expected
 
 
 def test_node_with_empty_name() -> None:
-    node = ControlledVocabularyNode(name=" ", labels=Labels(en="Red"))
+    node = ControlledVocabularyNode(name=" ", label=Label(en="Red"))
     assert node.validate() == (ProblemDetails(detail=EmptyValue(field="name"), context=NodeContext(node=" ")),)
 
 
 def test_vocabulary_own_problems() -> None:
-    vocabulary = ControlledVocabulary(name="colours", labels=Labels(), comments=Comments(), nodes=())
+    vocabulary = ControlledVocabulary(name="colours", label=Label(), comment=Comment(), nodes=())
     expected = (
-        ProblemDetails(detail=MissingLanguage(field="labels"), context=CONTEXT),
-        ProblemDetails(detail=MissingLanguage(field="comments"), context=CONTEXT),
+        ProblemDetails(detail=MissingLanguage(field="label"), context=CONTEXT),
+        ProblemDetails(detail=MissingLanguage(field="comment"), context=CONTEXT),
     )
     assert vocabulary.validate() == expected
 
 
 def test_vocabulary_collects_node_problems() -> None:
-    red = ControlledVocabularyNode(name="red", labels=Labels())
+    red = ControlledVocabularyNode(name="red", label=Label())
     vocabulary = _vocabulary(_node("warm", red))
     assert vocabulary.validate() == (
-        ProblemDetails(detail=MissingLanguage(field="labels"), context=NodeContext(node="red")),
+        ProblemDetails(detail=MissingLanguage(field="label"), context=NodeContext(node="red")),
     )
 
 

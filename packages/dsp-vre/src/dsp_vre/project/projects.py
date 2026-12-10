@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
-    from dsp_vre.models.texts import Descriptions
+    from dsp_vre.models.texts import Description
 
 
 def project(
@@ -20,7 +20,7 @@ def project(
     shortcode: str,
     shortname: str,
     longname: str,
-    descriptions: Descriptions,
+    description: Description,
     keywords: Sequence[str] = (),
 ) -> Project:
     """Build a project."""
@@ -28,7 +28,7 @@ def project(
         shortcode=shortcode,
         shortname=shortname,
         longname=longname,
-        descriptions=descriptions,
+        description=description,
         keywords=to_tuple(keywords, "keywords"),
     )
 

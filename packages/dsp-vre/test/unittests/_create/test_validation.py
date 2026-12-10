@@ -14,8 +14,9 @@ from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problem_types import NotFound
 from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
+from dsp_vre.names import names
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import restricted_view
 from dsp_vre.project import legal
@@ -23,7 +24,7 @@ from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
 
 PROJECT = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
 )
 CONTEXT = ProjectContext(shortcode="0854")
 NEW_PROJECT = ProjectOnServer(project_iri=None, existing=ExistingItems())
@@ -59,9 +60,9 @@ def test_add_to_a_project_that_exists() -> None:
 def test_the_problems_of_the_project_and_its_legal_settings() -> None:
     run = RunInput(
         project=projects.project(
-            shortcode="xyz", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+            shortcode="xyz", shortname="daschland", longname="Daschland", description=Description(en="A project")
         ),
-        legal_settings=legal.settings(enabled_licenses=[License.CC_BY_4_0], data_license=License.BORIS),
+        legal_settings=legal.settings(enabled_media_licenses=[License.CC_BY_4_0], data_license=License.BORIS),
         project_input=ProjectInput(shortcode="xyz"),
     )
     assert validation_problems(run, NEW_PROJECT) == (
@@ -73,14 +74,14 @@ def test_the_problems_of_the_project_and_its_legal_settings() -> None:
 
 
 def test_the_problems_of_an_item_across_items_and_of_unsupported_features() -> None:
-    book = classes.plain(data_model="biblio", name="Book", labels=Labels())
+    book = classes.plain(names("biblio").cls("Book"), label=Label())
     project_input = ProjectInput(
         shortcode="0854",
         classes=(book,),
         permission_settings=project_permissions.settings(restricted_view=restricted_view.watermark()),
     )
     problems = validation_problems(_add(project_input), EXISTING_PROJECT)
-    assert ProblemDetails(detail=MissingLanguage(field="labels"), context=book.name) in problems
+    assert ProblemDetails(detail=MissingLanguage(field="label"), context=book.name) in problems
     assert (
         ProblemDetails(
             detail=NotSupportedYet(feature="a restricted view"), context=PermissionSettingsContext(shortcode="0854")

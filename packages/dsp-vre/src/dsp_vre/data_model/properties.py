@@ -33,16 +33,16 @@ if TYPE_CHECKING:
     from dsp_vre.models.names import PropertyName
     from dsp_vre.models.refs import ControlledVocabularyRef
     from dsp_vre.models.refs import ExternalIri
-    from dsp_vre.models.texts import Comments
-    from dsp_vre.models.texts import Labels
+    from dsp_vre.models.texts import Comment
+    from dsp_vre.models.texts import Label
 
 
 def boolean(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -51,8 +51,8 @@ def boolean(
     """Build a property for a yes or no value."""
     return BooleanProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -64,8 +64,8 @@ def color(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -74,8 +74,8 @@ def color(
     """Build a property for a color."""
     return ColorProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -87,8 +87,8 @@ def comment(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -97,8 +97,8 @@ def comment(
     """Build a property for a comment."""
     return CommentProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -110,8 +110,8 @@ def controlled_vocabulary(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -121,8 +121,8 @@ def controlled_vocabulary(
     """Build a property for a node of a controlled vocabulary."""
     return ControlledVocabularyProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -135,8 +135,8 @@ def date(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -145,8 +145,8 @@ def date(
     """Build a property for a date."""
     return DateProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -158,8 +158,8 @@ def decimal(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -168,8 +168,8 @@ def decimal(
     """Build a property for a decimal number."""
     return DecimalProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -181,8 +181,8 @@ def geolocation(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -191,8 +191,8 @@ def geolocation(
     """Build a property for a geolocation."""
     return GeolocationProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -204,8 +204,8 @@ def geoname(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -214,8 +214,8 @@ def geoname(
     """Build a property for a place from GeoNames."""
     return GeonameProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -227,8 +227,8 @@ def integer(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -237,8 +237,8 @@ def integer(
     """Build a property for an integer."""
     return IntegerProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -250,8 +250,8 @@ def link(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -261,8 +261,8 @@ def link(
     """Build a property for a link to a resource."""
     return LinkProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -275,8 +275,8 @@ def link_to_class_with_file(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -286,8 +286,8 @@ def link_to_class_with_file(
     """Build a property for a link to a resource with a file."""
     return LinkToClassWithFileProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -300,8 +300,8 @@ def region_preview(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -310,8 +310,8 @@ def region_preview(
     """Build a property for the preview of a region."""
     return RegionPreviewProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -323,8 +323,8 @@ def text_formatted(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -333,8 +333,8 @@ def text_formatted(
     """Build a property for a formatted text."""
     return TextFormattedProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -346,8 +346,8 @@ def text_multi_line(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -356,8 +356,8 @@ def text_multi_line(
     """Build a property for a text with many lines."""
     return TextMultiLineProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -369,8 +369,8 @@ def text_one_line(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -379,8 +379,8 @@ def text_one_line(
     """Build a property for a text in one line."""
     return TextOneLineProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -392,8 +392,8 @@ def time(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -402,8 +402,8 @@ def time(
     """Build a property for a time stamp."""
     return TimeProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -415,8 +415,8 @@ def uri(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     subject_class: ClassName | None = None,
     project_super_properties: Sequence[PropertyName] = (),
     external_mappings: Sequence[ExternalIri] = (),
@@ -425,8 +425,8 @@ def uri(
     """Build a property for a URI."""
     return UriProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         subject_class=subject_class,
         project_super_properties=to_tuple(project_super_properties, "project_super_properties"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
@@ -438,16 +438,16 @@ def is_part_of(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> IsPartOfProperty:
     """Build the link of an image to its compound object, for `classes.part_of`."""
     return IsPartOfProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         visibility=visibility,
     )
@@ -457,16 +457,16 @@ def seqnum(
     name: PropertyName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> SeqnumProperty:
     """Build the position of an image in its compound object, for `classes.part_of`."""
     return SeqnumProperty(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         visibility=visibility,
     )

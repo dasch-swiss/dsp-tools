@@ -15,9 +15,9 @@ It does not know the public dataclasses. Two modules connect the two sides:
 
 These conversions of `to_parsed` are the same in all domains:
 
-| Public value                         | Server value                                                                      |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| `Labels`, `Comments`, `Descriptions` | `{lang: text}` without the empty languages (`_texts`). Empty comments are `None`. |
+| Public value                      | Server value                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| `Label`, `Comment`, `Description` | `{lang: text}` without the empty languages (`_texts`). An empty comment is `None`. |
 
 The decisions about the interface are in [ADR 0001](../adr/0001-public-interface.md).
 The design of `create` is in `create-interface.md` and `create-usage.md`, in the `docs/` folder of this package on

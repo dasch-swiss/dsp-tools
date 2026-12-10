@@ -7,7 +7,7 @@ from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
@@ -17,7 +17,7 @@ from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
 BIBLIO = names("biblio")
-LABELS = Labels(en="Label")
+LABEL = Label(en="Label")
 
 
 def _problem(feature: str, context: Context) -> ProblemDetails:
@@ -29,8 +29,8 @@ def test_supported_input_has_no_problems() -> None:
         shortcode="0854",
         permission_settings=project_permissions.settings(visibility=Visibility.PRIVATE),
         classes=(
-            classes.image(BIBLIO.cls("Photo"), labels=LABELS, file_visibility=FileVisibility.LIMITED_VIEW),
-            classes.plain(BIBLIO.cls("Diary"), labels=LABELS, visibility=Visibility.PRIVATE),
+            classes.image(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW),
+            classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE),
         ),
         memberships=(memberships.membership(username="jdoe", role=ProjectRole.WRITE),),
     )
@@ -57,7 +57,7 @@ def test_restricted_view() -> None:
 def test_private_cardinality() -> None:
     cls = classes.plain(
         BIBLIO.cls("Book"),
-        labels=LABELS,
+        label=LABEL,
         cardinalities=[cardinalities.one(BIBLIO.prop("title"), visibility=Visibility.PRIVATE)],
     )
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == (
@@ -66,18 +66,18 @@ def test_private_cardinality() -> None:
 
 
 def test_private_file_visibility() -> None:
-    cls = classes.document(BIBLIO.cls("Scan"), labels=LABELS, file_visibility=FileVisibility.PRIVATE)
+    cls = classes.document(BIBLIO.cls("Scan"), label=LABEL, file_visibility=FileVisibility.PRIVATE)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == (
         _problem("the file visibility PRIVATE", BIBLIO.cls("Scan")),
     )
 
 
 def test_a_private_class_with_a_file_is_supported() -> None:
-    cls = classes.audio(BIBLIO.cls("Song"), labels=LABELS, visibility=Visibility.PRIVATE)
+    cls = classes.audio(BIBLIO.cls("Song"), label=LABEL, visibility=Visibility.PRIVATE)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()
 
 
 def test_part_of_is_supported() -> None:
     part_of = classes.part_of(target=BIBLIO.cls("Book"))
-    cls = classes.image(BIBLIO.cls("Page"), labels=LABELS, part_of=part_of)
+    cls = classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=part_of)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()

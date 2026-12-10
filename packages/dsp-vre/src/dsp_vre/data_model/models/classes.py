@@ -15,9 +15,9 @@ from dsp_vre.models.problem_types import FileVisibilityOnPrivateClass
 from dsp_vre.models.problem_types import LimitedViewNotAllowed
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ExternalIri
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Labels
-from dsp_vre.models.texts import validate_labels_and_comments
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Label
+from dsp_vre.models.texts import validate_label_and_comment
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -27,8 +27,8 @@ class AudioClass:
     """A class of the data model. On the server, a sub-class of `AudioRepresentation`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -57,8 +57,8 @@ class CompressedArchiveClass:
     """A class of the data model. On the server, a sub-class of `ArchiveRepresentation`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -87,8 +87,8 @@ class DocumentClass:
     """A class of the data model. On the server, a sub-class of `DocumentRepresentation`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -148,8 +148,8 @@ class ImageClass:
     """A class of the data model. On the server, a sub-class of `StillImageRepresentation`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -182,8 +182,8 @@ class PlainClass:
     """A class of the data model. On the server, a sub-class of `Resource`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -205,8 +205,8 @@ class TextClass:
     """A class of the data model. On the server, a sub-class of `TextRepresentation`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -235,8 +235,8 @@ class VideoClass:
     """A class of the data model. On the server, a sub-class of `MovingImageRepresentation`."""
 
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -269,8 +269,8 @@ def _shared_type_errors(cls: ResourceClass) -> list[str | None]:
     """The type errors of the fields that all classes have."""
     return [
         type_error(cls.name, ClassName, "name"),
-        type_error(cls.labels, Labels, "labels"),
-        type_error(cls.comments, Comments | None, "comments"),
+        type_error(cls.label, Label, "label"),
+        type_error(cls.comment, Comment | None, "comment"),
         tuple_type_error(cls.project_super_classes, ClassName, "project_super_classes"),
         tuple_type_error(cls.external_mappings, ExternalIri, "external_mappings"),
         tuple_type_error(cls.cardinalities, Cardinality, "cardinalities"),
@@ -286,7 +286,7 @@ def _validate_shared(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
     mapping_problems = tuple(problem for iri in cls.external_mappings for problem in iri.validate(context))
     return (
         cls.name.validate(context)
-        + validate_labels_and_comments(cls.labels, cls.comments, context)
+        + validate_label_and_comment(cls.label, cls.comment, context)
         + mapping_problems
         + _duplicate_cardinalities(cls.cardinalities, context)
     )

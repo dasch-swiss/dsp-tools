@@ -29,9 +29,9 @@ from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Connected
 from dsp_vre.models.session import Session
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
 from dsp_vre.permissions import memberships
@@ -55,7 +55,7 @@ PROJECT = projects.project(
     shortcode=SHORTCODE,
     shortname="vre-e2e",
     longname="The e2e project of dsp-vre",
-    descriptions=Descriptions(en="The server requires a description."),
+    description=Description(en="The server requires a description."),
 )
 LEGAL_SETTINGS = legal.settings(
     enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
@@ -65,12 +65,12 @@ LEGAL_SETTINGS = legal.settings(
 CLASSES_INPUT = [
     classes.plain(
         PERSONS.cls("Person"),
-        labels=Labels(en="Person"),
+        label=Label(en="Person"),
         cardinalities=[cardinalities.one(PERSONS.prop("name"))],
     ),
     classes.plain(
         BIBLIO.cls("Book"),
-        labels=Labels(en="Book"),
+        label=Label(en="Book"),
         cardinalities=[
             cardinalities.one(BIBLIO.prop("title")),
             cardinalities.zero_or_one(BIBLIO.prop("hasColour")),
@@ -79,22 +79,22 @@ CLASSES_INPUT = [
     ),
     classes.image(
         BIBLIO.cls("Page"),
-        labels=Labels(en="Page"),
+        label=Label(en="Page"),
         cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
         file_visibility=FileVisibility.LIMITED_VIEW,
         part_of=classes.part_of(target=BIBLIO.cls("Book")),
     ),
-    classes.image(BIBLIO.cls("Letter"), labels=Labels(en="Letter"), visibility=Visibility.PRIVATE),
+    classes.image(BIBLIO.cls("Letter"), label=Label(en="Letter"), visibility=Visibility.PRIVATE),
     classes.image(
         BIBLIO.cls("Plate"),
-        labels=Labels(en="Plate"),
+        label=Label(en="Plate"),
         part_of=classes.part_of(
             target=BIBLIO.cls("Book"),
-            is_part_of=properties.is_part_of(BIBLIO.prop("isPlateOf"), labels=Labels(en="Plate of")),
+            is_part_of=properties.is_part_of(BIBLIO.prop("isPlateOf"), label=Label(en="Plate of")),
             seqnum=properties.seqnum(
                 BIBLIO.prop("plateNumber"),
-                labels=Labels(en="Plate number"),
-                comments=Comments(en="The position of the plate in the book"),
+                label=Label(en="Plate number"),
+                comment=Comment(en="The position of the plate in the book"),
             ),
         ),
     ),
@@ -103,11 +103,11 @@ PARTS = {
     "controlled_vocabularies": [
         controlled_vocabularies.controlled_vocabulary(
             name="colours",
-            labels=Labels(en="Colours"),
-            comments=Comments(en="The colours"),
+            label=Label(en="Colours"),
+            comment=Comment(en="The colours"),
             nodes=[
-                controlled_vocabularies.node(name="red", labels=Labels(en="Red")),
-                controlled_vocabularies.node(name="blue", labels=Labels(en="Blue")),
+                controlled_vocabularies.node(name="red", label=Label(en="Red")),
+                controlled_vocabularies.node(name="blue", label=Label(en="Blue")),
             ],
         )
     ],
@@ -116,17 +116,17 @@ PARTS = {
         data_models.data_model(PERSONS, label="Persons"),
     ],
     "properties": [
-        properties.text_one_line(BIBLIO.prop("title"), labels=Labels(en="Title")),
+        properties.text_one_line(BIBLIO.prop("title"), label=Label(en="Title")),
         properties.controlled_vocabulary(
             BIBLIO.prop("hasColour"),
-            labels=Labels(en="Colour"),
+            label=Label(en="Colour"),
             controlled_vocabulary=ControlledVocabularyRef(name="colours"),
         ),
-        properties.link(BIBLIO.prop("hasAuthor"), labels=Labels(en="Author"), target_restriction=PERSONS.cls("Person")),
-        properties.text_one_line(PERSONS.prop("name"), labels=Labels(en="Name"), visibility=Visibility.PRIVATE),
+        properties.link(BIBLIO.prop("hasAuthor"), label=Label(en="Author"), target_restriction=PERSONS.cls("Person")),
+        properties.text_one_line(PERSONS.prop("name"), label=Label(en="Name"), visibility=Visibility.PRIVATE),
     ],
     "classes": CLASSES_INPUT,
-    "groups": [groups.group(name="editors", descriptions=Descriptions(en="The server requires a description."))],
+    "groups": [groups.group(name="editors", description=Description(en="The server requires a description."))],
     "users": [
         users.user(
             username="vre-e2e-user",
@@ -141,7 +141,7 @@ PARTS = {
 MEMBERSHIP = MembershipContext(shortcode=SHORTCODE, username="vre-e2e-user")
 NOVEL = classes.plain(
     BIBLIO.cls("Novel"),
-    labels=Labels(en="Novel"),
+    label=Label(en="Novel"),
     project_super_classes=[BIBLIO.cls("Book")],
     cardinalities=[cardinalities.one(BIBLIO.prop("title"))],
 )

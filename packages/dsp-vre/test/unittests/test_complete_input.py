@@ -31,9 +31,9 @@ from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ControlledVocabularyRef
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
 from dsp_vre.permissions import memberships
@@ -43,7 +43,7 @@ from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
-EDITORS = Descriptions(en="Editors")
+EDITORS = Description(en="Editors")
 
 
 def test_project_input_wrong_types_raise() -> None:
@@ -57,10 +57,10 @@ def test_existing_items_wrong_types_raise() -> None:
 
 
 BIBLIO = names("biblio")
-LABELS = Labels(en="Label")
+LABEL = Label(en="Label")
 DATA_MODEL = data_models.data_model(BIBLIO, label="Bibliography")
-TITLE = properties.text_one_line(BIBLIO.prop("title"), labels=LABELS)
-BOOK = classes.plain(BIBLIO.cls("Book"), labels=LABELS)
+TITLE = properties.text_one_line(BIBLIO.prop("title"), label=LABEL)
+BOOK = classes.plain(BIBLIO.cls("Book"), label=LABEL)
 
 
 def _unresolved(target: str, context: Context) -> ProblemDetails:
@@ -70,7 +70,7 @@ def _unresolved(target: str, context: Context) -> ProblemDetails:
 def test_valid_input_has_no_problems() -> None:
     page = classes.image(
         BIBLIO.cls("Page"),
-        labels=LABELS,
+        label=LABEL,
         project_super_classes=(BIBLIO.cls("Book"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
         part_of=classes.part_of(target=BIBLIO.cls("Book")),
@@ -82,7 +82,7 @@ def test_valid_input_has_no_problems() -> None:
 def test_class_references_resolve_on_the_server() -> None:
     page = classes.image(
         BIBLIO.cls("Page"),
-        labels=LABELS,
+        label=LABEL,
         project_super_classes=(BIBLIO.cls("Book"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
         part_of=classes.part_of(target=BIBLIO.cls("Book")),
@@ -98,7 +98,7 @@ def test_class_references_resolve_on_the_server() -> None:
 def test_class_references_do_not_resolve() -> None:
     page = classes.image(
         BIBLIO.cls("Page"),
-        labels=LABELS,
+        label=LABEL,
         project_super_classes=(BIBLIO.cls("Document"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
         part_of=classes.part_of(target=BIBLIO.cls("Book")),
@@ -116,23 +116,23 @@ def test_class_references_do_not_resolve() -> None:
 def _property_with_all_references() -> tuple[Property, ...]:
     link = properties.link(
         BIBLIO.prop("hasAuthor"),
-        labels=LABELS,
+        label=LABEL,
         subject_class=BIBLIO.cls("Book"),
         project_super_properties=(BIBLIO.prop("title"),),
         target_restriction=BIBLIO.cls("Person"),
     )
     genre = properties.controlled_vocabulary(
         BIBLIO.prop("hasGenre"),
-        labels=LABELS,
+        label=LABEL,
         controlled_vocabulary=ControlledVocabularyRef(name="genres"),
     )
     return link, genre
 
 
 def test_property_references_resolve_in_the_input() -> None:
-    person = classes.plain(BIBLIO.cls("Person"), labels=LABELS)
+    person = classes.plain(BIBLIO.cls("Person"), label=LABEL)
     genres = controlled_vocabularies.controlled_vocabulary(
-        name="genres", labels=LABELS, comments=Comments(en="Genres"), nodes=()
+        name="genres", label=LABEL, comment=Comment(en="Genres"), nodes=()
     )
     project_input = ProjectInput(
         shortcode="0854",
@@ -170,17 +170,17 @@ def test_property_references_do_not_resolve() -> None:
 
 
 def _page_part_of_photo() -> ImageClass:
-    return classes.image(BIBLIO.cls("Page"), labels=LABELS, part_of=classes.part_of(target=BIBLIO.cls("Photo")))
+    return classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=classes.part_of(target=BIBLIO.cls("Photo")))
 
 
 def _link_to_book() -> LinkToClassWithFileProperty:
     return properties.link_to_class_with_file(
-        BIBLIO.prop("hasScan"), labels=LABELS, target_restriction=BIBLIO.cls("Book")
+        BIBLIO.prop("hasScan"), label=LABEL, target_restriction=BIBLIO.cls("Book")
     )
 
 
 def test_part_of_target_with_file_in_the_input() -> None:
-    photo = classes.image(BIBLIO.cls("Photo"), labels=LABELS)
+    photo = classes.image(BIBLIO.cls("Photo"), label=LABEL)
     project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(photo, _page_part_of_photo()))
     result = check_complete_input(project_input, existing=ExistingItems())
     assert result == (ProblemDetails(detail=PartOfTargetNotPlain(target="biblio:Photo"), context=BIBLIO.cls("Page")),)
@@ -228,7 +228,7 @@ def test_unresolved_kind_targets_give_only_unresolved_reference() -> None:
 
 
 def _photo(file_visibility: FileVisibility | None) -> ImageClass:
-    return classes.image(BIBLIO.cls("Photo"), labels=LABELS, file_visibility=file_visibility)
+    return classes.image(BIBLIO.cls("Photo"), label=LABEL, file_visibility=file_visibility)
 
 
 def _input_with_photo(project_visibility: Visibility, file_visibility: FileVisibility | None) -> ProjectInput:
@@ -258,9 +258,9 @@ def test_public_file_visibility_in_public_project_is_valid() -> None:
 
 
 def _vocabulary(name: str, *node_names: str) -> ControlledVocabulary:
-    nodes = [controlled_vocabularies.node(name=node, labels=LABELS) for node in node_names]
+    nodes = [controlled_vocabularies.node(name=node, label=LABEL) for node in node_names]
     return controlled_vocabularies.controlled_vocabulary(
-        name=name, labels=LABELS, comments=Comments(en="Comment"), nodes=nodes
+        name=name, label=LABEL, comment=Comment(en="Comment"), nodes=nodes
     )
 
 
@@ -270,7 +270,7 @@ def _duplicate(name: str, context: Context) -> ProblemDetails:
 
 def test_duplicate_item_names() -> None:
     jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
-    editors = groups.group(name="editors", descriptions=EDITORS)
+    editors = groups.group(name="editors", description=EDITORS)
     genres = _vocabulary("genres")
     project_input = ProjectInput(
         shortcode="0854",
@@ -320,7 +320,7 @@ def test_membership_references_resolve_in_the_input() -> None:
     jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
     project_input = ProjectInput(
         shortcode="0854",
-        groups=(groups.group(name="editors", descriptions=EDITORS),),
+        groups=(groups.group(name="editors", description=EDITORS),),
         users=(jdoe,),
         memberships=(MEMBERSHIP,),
     )
@@ -345,9 +345,9 @@ def _circular(item: ClassName | PropertyName, super_name: ClassName | PropertyNa
 
 
 def test_circular_inheritance_of_classes() -> None:
-    a = classes.plain(BIBLIO.cls("A"), labels=LABELS, project_super_classes=[BIBLIO.cls("B")])
-    b = classes.plain(BIBLIO.cls("B"), labels=LABELS, project_super_classes=[BIBLIO.cls("A")])
-    c = classes.plain(BIBLIO.cls("C"), labels=LABELS, project_super_classes=[BIBLIO.cls("A")])
+    a = classes.plain(BIBLIO.cls("A"), label=LABEL, project_super_classes=[BIBLIO.cls("B")])
+    b = classes.plain(BIBLIO.cls("B"), label=LABEL, project_super_classes=[BIBLIO.cls("A")])
+    c = classes.plain(BIBLIO.cls("C"), label=LABEL, project_super_classes=[BIBLIO.cls("A")])
     project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(a, b, c))
     assert check_complete_input(project_input, existing=ExistingItems()) == (
         _circular(a.name, b.name),
@@ -356,14 +356,14 @@ def test_circular_inheritance_of_classes() -> None:
 
 
 def test_a_class_that_inherits_from_itself() -> None:
-    a = classes.plain(BIBLIO.cls("A"), labels=LABELS, project_super_classes=[BIBLIO.cls("A")])
+    a = classes.plain(BIBLIO.cls("A"), label=LABEL, project_super_classes=[BIBLIO.cls("A")])
     project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(a,))
     assert check_complete_input(project_input, existing=ExistingItems()) == (_circular(a.name, a.name),)
 
 
 def test_circular_inheritance_of_properties() -> None:
-    p = properties.text_one_line(BIBLIO.prop("p"), labels=LABELS, project_super_properties=[BIBLIO.prop("q")])
-    q = properties.text_one_line(BIBLIO.prop("q"), labels=LABELS, project_super_properties=[BIBLIO.prop("p")])
+    p = properties.text_one_line(BIBLIO.prop("p"), label=LABEL, project_super_properties=[BIBLIO.prop("q")])
+    q = properties.text_one_line(BIBLIO.prop("q"), label=LABEL, project_super_properties=[BIBLIO.prop("p")])
     project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), properties=(p, q))
     assert check_complete_input(project_input, existing=ExistingItems()) == (
         _circular(p.name, q.name),
@@ -372,19 +372,19 @@ def test_circular_inheritance_of_properties() -> None:
 
 
 def test_inheritance_from_a_class_on_the_server_is_not_circular() -> None:
-    a = classes.plain(BIBLIO.cls("A"), labels=LABELS, project_super_classes=[BIBLIO.cls("Base")])
+    a = classes.plain(BIBLIO.cls("A"), label=LABEL, project_super_classes=[BIBLIO.cls("Base")])
     existing = ExistingItems(data_models=frozenset({"biblio"}), plain_classes=frozenset({BIBLIO.cls("Base")}))
     project_input = ProjectInput(shortcode="0854", classes=(a,))
     assert check_complete_input(project_input, existing=existing) == ()
 
 
-POSITION = properties.seqnum(BIBLIO.prop("position"), labels=LABELS)
-IS_PART_OF_BOOK = properties.is_part_of(BIBLIO.prop("isPartOfBook"), labels=LABELS)
+POSITION = properties.seqnum(BIBLIO.prop("position"), label=LABEL)
+IS_PART_OF_BOOK = properties.is_part_of(BIBLIO.prop("isPartOfBook"), label=LABEL)
 
 
 def _page(name: str = "Page", **part_of_fields: object) -> ImageClass:
     part_of = classes.part_of(target=BIBLIO.cls("Book"), **part_of_fields)  # type: ignore[arg-type]
-    return classes.image(BIBLIO.cls(name), labels=LABELS, part_of=part_of)
+    return classes.image(BIBLIO.cls(name), label=LABEL, part_of=part_of)
 
 
 class TestPartOfProperties:
@@ -397,7 +397,7 @@ class TestPartOfProperties:
         assert check_complete_input(project_input, existing=ExistingItems()) == ()
 
     def test_a_part_property_with_the_name_of_an_input_property_is_a_duplicate(self) -> None:
-        title = properties.seqnum(BIBLIO.prop("title"), labels=LABELS)
+        title = properties.seqnum(BIBLIO.prop("title"), label=LABEL)
         project_input = ProjectInput(
             shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=title)), properties=(TITLE,)
         )
@@ -405,7 +405,7 @@ class TestPartOfProperties:
         assert result == (ProblemDetails(detail=DuplicateName(name="biblio:title"), context=BIBLIO.prop("title")),)
 
     def test_two_definitions_with_one_name_are_a_duplicate(self) -> None:
-        other = properties.seqnum(BIBLIO.prop("position"), labels=Labels(en="Other"))
+        other = properties.seqnum(BIBLIO.prop("position"), label=Label(en="Other"))
         pages = (_page("Page", seqnum=POSITION), _page("Plate", seqnum=other))
         project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, *pages))
         result = check_complete_input(project_input, existing=ExistingItems())
@@ -414,7 +414,7 @@ class TestPartOfProperties:
         )
 
     def test_the_data_model_of_a_part_property_must_resolve(self) -> None:
-        position = properties.seqnum(names("atlas").prop("position"), labels=LABELS)
+        position = properties.seqnum(names("atlas").prop("position"), label=LABEL)
         project_input = ProjectInput(
             shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=position))
         )
@@ -423,7 +423,7 @@ class TestPartOfProperties:
 
     def test_a_class_may_not_name_a_part_property_in_its_cardinalities(self) -> None:
         letter = classes.plain(
-            BIBLIO.cls("Letter"), labels=LABELS, cardinalities=(cardinalities.zero_or_one(POSITION.name),)
+            BIBLIO.cls("Letter"), label=LABEL, cardinalities=(cardinalities.zero_or_one(POSITION.name),)
         )
         project_input = ProjectInput(
             shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=POSITION), letter)
@@ -436,10 +436,10 @@ class TestPartOfProperties:
         )
 
     def test_one_is_part_of_property_has_one_target(self) -> None:
-        atlas = classes.plain(BIBLIO.cls("Atlas"), labels=LABELS)
+        atlas = classes.plain(BIBLIO.cls("Atlas"), label=LABEL)
         map_ = classes.image(
             BIBLIO.cls("Map"),
-            labels=LABELS,
+            label=LABEL,
             part_of=classes.part_of(target=atlas.name, is_part_of=IS_PART_OF_BOOK),
         )
         project_input = ProjectInput(

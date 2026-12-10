@@ -11,12 +11,12 @@ if TYPE_CHECKING:
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
-    from dsp_vre.models.texts import Descriptions
+    from dsp_vre.models.texts import Description
 
 
-def group(*, name: str, descriptions: Descriptions) -> Group:
+def group(*, name: str, description: Description) -> Group:
     """Build a custom group."""
-    return Group(name=name, descriptions=descriptions)
+    return Group(name=name, description=description)
 
 
 def add_group(session: Session, *, shortcode: str, groups: Group | Sequence[Group]) -> Result:

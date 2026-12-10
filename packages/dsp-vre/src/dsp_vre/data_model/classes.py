@@ -23,8 +23,8 @@ if TYPE_CHECKING:
     from dsp_vre.data_model.models.properties import SeqnumProperty
     from dsp_vre.models.names import ClassName
     from dsp_vre.models.refs import ExternalIri
-    from dsp_vre.models.texts import Comments
-    from dsp_vre.models.texts import Labels
+    from dsp_vre.models.texts import Comment
+    from dsp_vre.models.texts import Label
     from dsp_vre.permissions.models.visibility import FileVisibility
 
 
@@ -32,8 +32,8 @@ def audio(
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -43,8 +43,8 @@ def audio(
     """Build a class with the super-class `AudioRepresentation`."""
     return AudioClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -57,8 +57,8 @@ def compressed_archive(
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -68,8 +68,8 @@ def compressed_archive(
     """Build a class with the super-class `ArchiveRepresentation`."""
     return CompressedArchiveClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -82,8 +82,8 @@ def document(
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -93,8 +93,8 @@ def document(
     """Build a class with the super-class `DocumentRepresentation`."""
     return DocumentClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -107,8 +107,8 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -119,8 +119,8 @@ def image(  # noqa: PLR0913  # one parameter for each field of the dataclass
     """Build a class with the super-class `StillImageRepresentation`."""
     return ImageClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -134,8 +134,8 @@ def plain(
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -144,8 +144,8 @@ def plain(
     """Build a class with the super-class `Resource`."""
     return PlainClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -157,8 +157,8 @@ def text(
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -168,8 +168,8 @@ def text(
     """Build a class with the super-class `TextRepresentation`."""
     return TextClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),
@@ -182,8 +182,8 @@ def video(
     name: ClassName,
     /,
     *,
-    labels: Labels,
-    comments: Comments | None = None,
+    label: Label,
+    comment: Comment | None = None,
     project_super_classes: Sequence[ClassName] = (),
     external_mappings: Sequence[ExternalIri] = (),
     cardinalities: Sequence[Cardinality] = (),
@@ -193,8 +193,8 @@ def video(
     """Build a class with the super-class `MovingImageRepresentation`."""
     return VideoClass(
         name=name,
-        labels=labels,
-        comments=comments,
+        label=label,
+        comment=comment,
         project_super_classes=to_tuple(project_super_classes, "project_super_classes"),
         external_mappings=to_tuple(external_mappings, "external_mappings"),
         cardinalities=to_tuple(cardinalities, "cardinalities"),

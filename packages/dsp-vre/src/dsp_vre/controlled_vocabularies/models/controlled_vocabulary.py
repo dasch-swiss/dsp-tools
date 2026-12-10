@@ -11,9 +11,9 @@ from dsp_vre.models.contexts import ControlledVocabularyContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Labels
-from dsp_vre.models.texts import validate_labels_and_comments
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Label
+from dsp_vre.models.texts import validate_label_and_comment
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -21,15 +21,15 @@ class ControlledVocabularyNode:
     """A node of a controlled vocabulary. Its sub-nodes make a tree with many levels."""
 
     name: str
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     nodes: tuple[ControlledVocabularyNode, ...] = ()
 
     def __post_init__(self) -> None:
         errors = [
             type_error(self.name, str, "name"),
-            type_error(self.labels, Labels, "labels"),
-            type_error(self.comments, Comments | None, "comments"),
+            type_error(self.label, Label, "label"),
+            type_error(self.comment, Comment | None, "comment"),
             tuple_type_error(self.nodes, ControlledVocabularyNode, "nodes"),
         ]
         raise_type_errors(self, errors)
@@ -41,26 +41,26 @@ class ControlledVocabularyNode:
     def validate(self) -> tuple[ProblemDetails, ...]:
         """The problems of this node, then the problems of its sub-nodes."""
         context = self.as_context()
-        own_problems = _formats.empty_problems(self.name, "name", context) + validate_labels_and_comments(
-            self.labels, self.comments, context
+        own_problems = _formats.empty_problems(self.name, "name", context) + validate_label_and_comment(
+            self.label, self.comment, context
         )
         return own_problems + _validate_nodes(self.nodes)
 
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabulary:
-    """A tree of nodes. The JSON project file calls it a list. DSP-API requires its comments."""
+    """A tree of nodes. The JSON project file calls it a list. DSP-API requires its comment."""
 
     name: str
-    labels: Labels
-    comments: Comments
+    label: Label
+    comment: Comment
     nodes: tuple[ControlledVocabularyNode, ...]
 
     def __post_init__(self) -> None:
         errors = [
             type_error(self.name, str, "name"),
-            type_error(self.labels, Labels, "labels"),
-            type_error(self.comments, Comments, "comments"),
+            type_error(self.label, Label, "label"),
+            type_error(self.comment, Comment, "comment"),
             tuple_type_error(self.nodes, ControlledVocabularyNode, "nodes"),
         ]
         raise_type_errors(self, errors)
@@ -76,8 +76,8 @@ class ControlledVocabulary:
     def validate(self) -> tuple[ProblemDetails, ...]:
         """The problems of the vocabulary, of all nodes in the tree and of node names that occur more than once."""
         context = self.as_context()
-        own_problems = _formats.empty_problems(self.name, "name", context) + validate_labels_and_comments(
-            self.labels, self.comments, context
+        own_problems = _formats.empty_problems(self.name, "name", context) + validate_label_and_comment(
+            self.label, self.comment, context
         )
         return own_problems + _validate_nodes(self.nodes) + _duplicate_node_names(self.nodes, context)
 

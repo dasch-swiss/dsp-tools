@@ -16,15 +16,15 @@ from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.names import names
-from dsp_vre.texts import labels
+from dsp_vre.texts import label
 
 biblio = names("biblio")
 biblio.cls("Book")  # ClassName(data_model="biblio", name="Book")
 biblio.prop("title")  # PropertyName(data_model="biblio", name="title")
 
 data_models.data_model(biblio, label="Bibliography")
-properties.text_one_line(biblio.prop("title"), labels=labels(en="Title"))
-classes.plain(biblio.cls("Book"), labels=labels(en="Book"))
+properties.text_one_line(biblio.prop("title"), label=label(en="Title"))
+classes.plain(biblio.cls("Book"), label=label(en="Book"))
 ```
 
 A class or a property can refer to an item of another data model of the project.

@@ -66,9 +66,9 @@ FACTORIES = [
     ("names", "property_name", "models.names", "PropertyName"),
     ("refs", "controlled_vocabulary_ref", "models.refs", "ControlledVocabularyRef"),
     ("refs", "external_iri", "models.refs", "ExternalIri"),
-    ("texts", "labels", "models.texts", "Labels"),
-    ("texts", "comments", "models.texts", "Comments"),
-    ("texts", "descriptions", "models.texts", "Descriptions"),
+    ("texts", "label", "models.texts", "Label"),
+    ("texts", "comment", "models.texts", "Comment"),
+    ("texts", "description", "models.texts", "Description"),
     (
         "controlled_vocabularies.controlled_vocabularies",
         "controlled_vocabulary",

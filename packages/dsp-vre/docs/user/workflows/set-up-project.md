@@ -31,9 +31,9 @@ from dsp_vre.project import projects
 from dsp_vre.refs import controlled_vocabulary_ref
 from dsp_vre.session import connect
 from dsp_vre.set_up import set_up_project
-from dsp_vre.texts import comments
-from dsp_vre.texts import descriptions
-from dsp_vre.texts import labels
+from dsp_vre.texts import comment
+from dsp_vre.texts import description
+from dsp_vre.texts import label
 
 biblio = names("biblio")
 
@@ -49,32 +49,32 @@ result = set_up_project(
         shortcode="4123",
         shortname="biblio-demo",
         longname="A bibliography",
-        descriptions=descriptions(en="Books and their authors."),
+        description=description(en="Books and their authors."),
     ),
     controlled_vocabularies=[
         controlled_vocabularies.controlled_vocabulary(
             name="genres",
-            labels=labels(en="Genres"),
-            comments=comments(en="The literary genres."),
+            label=label(en="Genres"),
+            comment=comment(en="The literary genres."),
             nodes=[
-                controlled_vocabularies.node(name="novel", labels=labels(en="Novel")),
-                controlled_vocabularies.node(name="poetry", labels=labels(en="Poetry")),
+                controlled_vocabularies.node(name="novel", label=label(en="Novel")),
+                controlled_vocabularies.node(name="poetry", label=label(en="Poetry")),
             ],
         )
     ],
     data_models=[data_models.data_model(biblio, label="Bibliography")],
     properties=[
-        properties.text_one_line(biblio.prop("title"), labels=labels(en="Title")),
+        properties.text_one_line(biblio.prop("title"), label=label(en="Title")),
         properties.controlled_vocabulary(
             biblio.prop("hasGenre"),
-            labels=labels(en="Genre"),
+            label=label(en="Genre"),
             controlled_vocabulary=controlled_vocabulary_ref(name="genres"),
         ),
     ],
     classes=[
         classes.plain(
             biblio.cls("Book"),
-            labels=labels(en="Book"),
+            label=label(en="Book"),
             cardinalities=[
                 cardinalities.one(biblio.prop("title")),
                 cardinalities.zero_or_one(biblio.prop("hasGenre")),

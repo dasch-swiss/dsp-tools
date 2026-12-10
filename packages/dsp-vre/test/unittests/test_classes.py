@@ -17,8 +17,8 @@ from dsp_vre.models.problem_types import LimitedViewNotAllowed
 from dsp_vre.models.problem_types import MissingLanguage
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ExternalIri
-from dsp_vre.models.texts import Comments
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Comment
+from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
@@ -55,8 +55,8 @@ def test_factory_builds_name_and_converts_sequences(
 ) -> None:
     result = factory(
         names("biblio").cls("Letter"),
-        labels=Labels(en="Letter"),
-        comments=Comments(en="A letter."),
+        label=Label(en="Letter"),
+        comment=Comment(en="A letter."),
         project_super_classes=[BOOK],
         external_mappings=[CRM_DOCUMENT],
         cardinalities=[cardinalities.one(TITLE)],
@@ -65,8 +65,8 @@ def test_factory_builds_name_and_converts_sequences(
     )
     expected = dataclass(
         name=NAME,
-        labels=Labels(en="Letter"),
-        comments=Comments(en="A letter."),
+        label=Label(en="Letter"),
+        comment=Comment(en="A letter."),
         project_super_classes=(BOOK,),
         external_mappings=(CRM_DOCUMENT,),
         cardinalities=(cardinalities.one(TITLE),),
@@ -79,43 +79,43 @@ def test_factory_builds_name_and_converts_sequences(
 @pytest.mark.parametrize("factory", [factory for factory, _, _ in FACTORIES])
 def test_factory_string_for_sequence_raises(factory: Callable[..., ResourceClass]) -> None:
     with pytest.raises(TypeError, match="project_super_classes expects"):
-        factory(names("biblio").cls("Letter"), labels=Labels(en="Letter"), project_super_classes="Book")
+        factory(names("biblio").cls("Letter"), label=Label(en="Letter"), project_super_classes="Book")
 
 
 @pytest.mark.parametrize("factory", [factory for factory, _, _ in FACTORIES])
 def test_factory_string_for_name_raises(factory: Callable[..., ResourceClass]) -> None:
     with pytest.raises(TypeError, match="name expects ClassName"):
-        factory("Letter", labels=Labels(en="Letter"))
+        factory("Letter", label=Label(en="Letter"))
 
 
 @pytest.mark.parametrize("dataclass", DATACLASSES)
 def test_all_wrong_shared_fields_are_in_one_error(dataclass: type[ResourceClass]) -> None:
-    with pytest.raises(TypeError, match=r"(?s)labels expects.*cardinalities expects.*visibility expects"):
-        dataclass(name=NAME, labels="Letter", cardinalities=(TITLE,), visibility="PUBLIC")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match=r"(?s)label expects.*cardinalities expects.*visibility expects"):
+        dataclass(name=NAME, label="Letter", cardinalities=(TITLE,), visibility="PUBLIC")  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("dataclass", FILE_CLASSES)
 def test_wrong_type_for_file_visibility_raises(dataclass: type[ResourceClass]) -> None:
     with pytest.raises(TypeError, match="file_visibility expects"):
-        dataclass(name=NAME, labels=Labels(en="Letter"), file_visibility=Visibility.PRIVATE)  # type: ignore[call-arg, arg-type]
+        dataclass(name=NAME, label=Label(en="Letter"), file_visibility=Visibility.PRIVATE)  # type: ignore[call-arg, arg-type]
 
 
 def test_image_wrong_type_for_part_of_raises() -> None:
     with pytest.raises(TypeError, match="part_of expects"):
-        models.ImageClass(name=NAME, labels=Labels(en="Page"), part_of="Book")  # type: ignore[arg-type]
+        models.ImageClass(name=NAME, label=Label(en="Page"), part_of="Book")  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("dataclass", DATACLASSES)
 def test_as_context_is_the_name(dataclass: type[ResourceClass]) -> None:
-    assert dataclass(name=NAME, labels=Labels(en="Letter")).as_context() == NAME
+    assert dataclass(name=NAME, label=Label(en="Letter")).as_context() == NAME
 
 
 @pytest.mark.parametrize(("dataclass", "own_fields"), [(dataclass, own) for _, dataclass, own in FACTORIES])
 def test_valid_class_has_no_problems(dataclass: type[ResourceClass], own_fields: dict[str, Any]) -> None:
     cls = dataclass(
         name=NAME,
-        labels=Labels(en="Letter"),
-        comments=Comments(en="A letter."),
+        label=Label(en="Letter"),
+        comment=Comment(en="A letter."),
         project_super_classes=(BOOK,),
         external_mappings=(CRM_DOCUMENT,),
         cardinalities=(cardinalities.one(TITLE), cardinalities.one(NOTE)),
@@ -129,13 +129,13 @@ def test_problems_get_the_name_as_context(dataclass: type[ResourceClass]) -> Non
     name = ClassName(data_model="biblio", name="1Letter")
     cls = dataclass(
         name=name,
-        labels=Labels(),
+        label=Label(),
         external_mappings=(ExternalIri(iri="crm:E31"),),
         cardinalities=(cardinalities.one(TITLE),) * 3,
     )
     expected = (
         ProblemDetails(detail=InvalidFormat(field="name", value="1Letter"), context=name),
-        ProblemDetails(detail=MissingLanguage(field="labels"), context=name),
+        ProblemDetails(detail=MissingLanguage(field="label"), context=name),
         ProblemDetails(detail=InvalidFormat(field="iri", value="crm:E31"), context=name),
         ProblemDetails(detail=DuplicateCardinality(property_name=TITLE), context=name),
     )
@@ -144,20 +144,20 @@ def test_problems_get_the_name_as_context(dataclass: type[ResourceClass]) -> Non
 
 @pytest.mark.parametrize("dataclass", LIMITED_VIEW_CLASSES)
 def test_limited_view_is_allowed(dataclass: type[ResourceClass]) -> None:
-    cls = dataclass(name=NAME, labels=Labels(en="Letter"), file_visibility=FileVisibility.LIMITED_VIEW)  # type: ignore[call-arg]
+    cls = dataclass(name=NAME, label=Label(en="Letter"), file_visibility=FileVisibility.LIMITED_VIEW)  # type: ignore[call-arg]
     assert cls.validate() == ()
 
 
 @pytest.mark.parametrize("dataclass", NO_LIMITED_VIEW_CLASSES)
 def test_limited_view_is_not_allowed(dataclass: type[ResourceClass]) -> None:
-    cls = dataclass(name=NAME, labels=Labels(en="Letter"), file_visibility=FileVisibility.LIMITED_VIEW)  # type: ignore[call-arg]
+    cls = dataclass(name=NAME, label=Label(en="Letter"), file_visibility=FileVisibility.LIMITED_VIEW)  # type: ignore[call-arg]
     assert cls.validate() == (ProblemDetails(detail=LimitedViewNotAllowed(), context=NAME),)
 
 
 @pytest.mark.parametrize("dataclass", FILE_CLASSES)
 def test_file_visibility_on_private_class(dataclass: type[ResourceClass]) -> None:
     cls = dataclass(  # type: ignore[call-arg]
-        name=NAME, labels=Labels(en="Letter"), visibility=Visibility.PRIVATE, file_visibility=FileVisibility.PUBLIC
+        name=NAME, label=Label(en="Letter"), visibility=Visibility.PRIVATE, file_visibility=FileVisibility.PUBLIC
     )
     expected = (
         ProblemDetails(detail=FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC), context=NAME),
@@ -167,8 +167,8 @@ def test_file_visibility_on_private_class(dataclass: type[ResourceClass]) -> Non
 
 class TestPartOf:
     def test_factory_builds_the_dataclass(self) -> None:
-        seqnum = properties.seqnum(names("biblio").prop("pageNumber"), labels=Labels(en="Page number"))
-        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), labels=Labels(en="Book"))
+        seqnum = properties.seqnum(names("biblio").prop("pageNumber"), label=Label(en="Page number"))
+        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), label=Label(en="Book"))
         result = classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
         assert result == models.PartOf(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
 
@@ -182,11 +182,11 @@ class TestPartOf:
 
     def test_the_image_class_reports_the_problems_of_its_part_properties(self) -> None:
         bad_name = PropertyName(data_model="biblio", name="1position")
-        seqnum = properties.seqnum(names("biblio").prop("1position"), labels=Labels(en="Position"))
-        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), labels=Labels())
+        seqnum = properties.seqnum(names("biblio").prop("1position"), label=Label(en="Position"))
+        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), label=Label())
         page = classes.image(
             names("biblio").cls("Page"),
-            labels=Labels(en="Page"),
+            label=Label(en="Page"),
             part_of=classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
         )
         problems = page.validate()

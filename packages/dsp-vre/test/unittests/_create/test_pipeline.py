@@ -42,8 +42,8 @@ from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
-from dsp_vre.models.texts import Descriptions
-from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import Description
+from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import users
@@ -58,17 +58,17 @@ BIBLIO_IRI = "http://0.0.0.0:3333/ontology/0854/biblio/v2"
 PERSONS_IRI = "http://0.0.0.0:3333/ontology/0854/persons/v2"
 SESSION = Session(server=SERVER, authentication=Mock())
 PROJECT = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
 )
 BIBLIO = names("biblio")
-LABELS = Labels(en="Label")
+LABEL = Label(en="Label")
 
 BIBLIO_MODEL = data_models.data_model(BIBLIO, label="Bibliography")
-BOOK = classes.plain(BIBLIO.cls("Book"), labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
-TITLE = properties.text_one_line(BIBLIO.prop("title"), labels=LABELS)
-PERSON = classes.plain(names("persons").cls("Person"), labels=LABELS)
-NOVEL = classes.plain(BIBLIO.cls("Novel"), labels=LABELS, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
-SUBTITLE = properties.text_one_line(BIBLIO.prop("subtitle"), labels=LABELS)
+BOOK = classes.plain(BIBLIO.cls("Book"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
+TITLE = properties.text_one_line(BIBLIO.prop("title"), label=LABEL)
+PERSON = classes.plain(names("persons").cls("Person"), label=LABEL)
+NOVEL = classes.plain(BIBLIO.cls("Novel"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
+SUBTITLE = properties.text_one_line(BIBLIO.prop("subtitle"), label=LABEL)
 
 
 @dataclass(frozen=True)
@@ -136,7 +136,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
 
 
 def test_invalid_input_writes_nothing(server: Server) -> None:
-    result = set_up_project(SESSION, project=PROJECT, classes=[classes.plain(BIBLIO.cls("X"), labels=Labels())])
+    result = set_up_project(SESSION, project=PROJECT, classes=[classes.plain(BIBLIO.cls("X"), label=Label())])
     assert isinstance(result, Failure)
     server.create_project.assert_not_called()
 
@@ -326,10 +326,10 @@ def test_a_membership_finds_the_user_that_the_run_created(server: Server) -> Non
 
 
 def test_the_custom_properties_of_part_of_are_written_with_the_properties(server: Server) -> None:
-    position = properties.seqnum(BIBLIO.prop("position"), labels=LABELS)
+    position = properties.seqnum(BIBLIO.prop("position"), label=LABEL)
     page = classes.image(
         BIBLIO.cls("Page"),
-        labels=LABELS,
+        label=LABEL,
         part_of=classes.part_of(target=BIBLIO.cls("Book"), seqnum=position),
     )
     events: list[ProgressEvent] = []

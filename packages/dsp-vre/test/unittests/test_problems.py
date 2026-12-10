@@ -31,8 +31,12 @@ def test_property_name_to_string_is_the_prefixed_name() -> None:
 
 
 def test_detail_to_dict_has_the_type_and_the_values() -> None:
-    detail = EmptyText(field="labels", language=Language.DE)
-    assert detail.to_dict() == {"field": "labels", "language": "DE", "type": "EmptyText"}
+    detail = EmptyText(field="label", language=Language.DE)
+    assert detail.to_dict() == {"field": "label", "language": "DE", "type": "EmptyText"}
+
+
+def test_empty_text_message() -> None:
+    assert EmptyText(field="label", language=Language.DE).to_string() == "The label is empty in the language DE."
 
 
 def test_detail_to_dict_keeps_an_int() -> None:
@@ -46,8 +50,8 @@ def test_detail_to_dict_nests_a_name() -> None:
 
 
 def test_problem_to_string_without_context() -> None:
-    problem = ProblemDetails(detail=MissingLanguage(field="labels"))
-    assert problem.to_string() == "The labels have no language."
+    problem = ProblemDetails(detail=MissingLanguage(field="label"))
+    assert problem.to_string() == "The label has no language."
 
 
 def test_problem_to_string_with_context() -> None:
@@ -60,9 +64,9 @@ def test_problem_to_string_with_context() -> None:
 
 
 def test_problem_to_dict_without_context() -> None:
-    problem = ProblemDetails(detail=MissingLanguage(field="labels"))
+    problem = ProblemDetails(detail=MissingLanguage(field="label"))
     assert problem.to_dict() == {
-        "detail": {"type": "MissingLanguage", "field": "labels"},
+        "detail": {"type": "MissingLanguage", "field": "label"},
         "context": None,
     }
 

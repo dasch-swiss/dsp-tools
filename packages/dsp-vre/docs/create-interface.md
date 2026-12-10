@@ -32,7 +32,7 @@ The code follows these conventions:
 - References are typed objects, for example `ClassName`, not strings.
   Names and identifiers of one item stay strings, for example a username or a shortcode.
   A class and a property are the exception: their name is a `ClassName` or a `PropertyName` with the data model.
-- Multilingual texts have their own class, for example `Labels`.
+- Multilingual texts have their own class, for example `Label`.
 - Variants are a union of dataclasses with a type alias, one dataclass for each variant.
   Each variant has only the fields that it needs. There is no inheritance.
 - Enums are only for a small closed set without data, for example `CardinalityNumber`.
@@ -133,7 +133,7 @@ A context holds only the fields that identify its object. It has no parent and n
 The data model of a class or a property is part of its identity, not a parent.
 `as_context()` of an object returns its context.
 
-An object without a context of its own, for example `Labels` or `Cardinality`, gets the context of its owner:
+An object without a context of its own, for example `Label` or `Cardinality`, gets the context of its owner:
 `validate(parent)` uses the context of the owner unchanged. Without `parent`, the problems have no context.
 If a problem is about another object, the detail names it.
 For example, a duplicate cardinality has the class as context, and `DuplicateCardinality.property_name` names the property.
@@ -170,16 +170,16 @@ Each domain has its own operations, named by their intent:
 
 Each operation needs exactly one right (ADR principle 10).
 
-| Domain                  | Operation                            | Right         |
-|-------------------------|--------------------------------------|---------------|
-| Projects                | `create_project`                     | System admin  |
-| Projects                | `set_up_project`, `add_to_project`   | System admin  |
-| Projects                | `set_legal_settings`                 | Project admin |
-| Permissions             | `set_permission_settings`            | Project admin |
-| Permissions             | `add_user`, `add_membership`         | System admin  |
-| Permissions             | `add_group`                          | Project admin |
-| Data Model              | `add_data_model`                     | Project admin |
-| Controlled Vocabularies | `add_controlled_vocabulary`          | Project admin |
+| Domain                  | Operation                          | Right         |
+|-------------------------|------------------------------------|---------------|
+| Projects                | `create_project`                   | System admin  |
+| Projects                | `set_up_project`, `add_to_project` | System admin  |
+| Projects                | `set_legal_settings`               | Project admin |
+| Permissions             | `set_permission_settings`          | Project admin |
+| Permissions             | `add_user`, `add_membership`       | System admin  |
+| Permissions             | `add_group`                        | Project admin |
+| Data Model              | `add_data_model`                   | Project admin |
+| Controlled Vocabularies | `add_controlled_vocabulary`        | Project admin |
 
 `set_up_project`, `add_to_project`, `add_user` and `add_membership` read all users of the server,
 to find the users that exist. DSP-API gives this list only to a system admin.
@@ -324,16 +324,16 @@ Not in this document:
 
 ## Shared Types
 
-### Language, Labels and Comments
+### Language, Label and Comment
 
 `Language` is the closed set of languages that DSP supports.
 
-`Labels` holds a maximum of one label for each language.
-`Comments` and `Descriptions` have the same fields as `Labels`.
+`Label` holds a maximum of one label for each language.
+`Comment` and `Description` have the same fields as `Label`.
 `validate()` checks that there is a minimum of one language and no empty string.
 A string with only whitespace counts as empty.
 
-Comments are optional, as in `dsp-tools` today.
+A comment is optional, as in `dsp-tools` today.
 If `dsp-tools` wants stricter rules, it checks them before it calls `dsp-vre`.
 
 ```python
@@ -346,7 +346,7 @@ class Language(Enum):
 
 
 @dataclass(frozen=True, kw_only=True)
-class Labels:
+class Label:
     en: str | None = None
     de: str | None = None
     fr: str | None = None
@@ -354,15 +354,15 @@ class Labels:
     rm: str | None = None
 
 
-Labels(en="Book", de="Buch")
+Label(en="Book", de="Buch")
 ```
 
-| JSON project file              | Proposed field                   |
-|--------------------------------|----------------------------------|
-| `labels: {"en": "..."}`        | `Labels(en="...")`               |
-| `comments: {"en": "..."}`      | `Comments(en="...")`             |
-| `descriptions: {"en": "..."}`  | `Descriptions(en="...")`         |
-| Language code as a free string | Field of `Labels`, or `Language` |
+| JSON project file              | Proposed field                  |
+|--------------------------------|---------------------------------|
+| `labels: {"en": "..."}`        | `Label(en="...")`               |
+| `comments: {"en": "..."}`      | `Comment(en="...")`             |
+| `descriptions: {"en": "..."}`  | `Description(en="...")`         |
+| Language code as a free string | Field of `Label`, or `Language` |
 
 ### Names and References
 
@@ -413,8 +413,8 @@ Thus, the name of a data model is in one place, and a copy under a new name chan
 
 ```python
 data_models.data_model(biblio, label="Bibliography")
-properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title"))
-classes.plain(biblio.cls("Book"), labels=Labels(en="Book"))
+properties.text_one_line(biblio.prop("title"), label=Label(en="Title"))
+classes.plain(biblio.cls("Book"), label=Label(en="Book"))
 ```
 
 A vocabulary belongs to the project, thus `ControlledVocabularyRef` has no data model.
@@ -438,7 +438,7 @@ class Project:
     shortcode: str
     shortname: str
     longname: str
-    descriptions: Descriptions  # the server requires a description
+    description: Description  # the server requires a description
     keywords: tuple[str, ...] = ()
 ```
 
@@ -449,7 +449,7 @@ projects.project(
     shortcode="0854",
     shortname="daschland",
     longname="Daschland",
-    descriptions=Descriptions(en="A project", de="Ein Projekt"),
+    description=Description(en="A project", de="Ein Projekt"),
     keywords=["art", "history"],
 )
 ```
@@ -500,7 +500,7 @@ Thus, `set_legal_settings` adds it to the allowed copyright holders first.
 | JSON project file (`project`)                                      | Proposed field                                |
 |--------------------------------------------------------------------|-----------------------------------------------|
 | `shortcode`, `shortname`, `longname`, `keywords`                   | `Project`: same names                         |
-| `descriptions: {"en": "..."}`                                      | `Project.descriptions`                        |
+| `descriptions: {"en": "..."}`                                      | `Project.description`                         |
 | `default_permissions`                                              | `ProjectPermissionSettings.visibility`        |
 | `enabled_licenses`                                                 | `ProjectLegalSettings.enabled_media_licenses` |
 | `data_license`, `data_copyright_holder`, `default_data_authorship` | `ProjectLegalSettings`: same names            |
@@ -560,10 +560,10 @@ project_permissions.settings(restricted_view=restricted_view.watermark())
 - `RestrictedPercent.percent` is from 1 to 99.
 - `RestrictedSquare.max_pixels` is more than 0.
 
-| JSON project file (`project`)  | Proposed field                                   |
-|--------------------------------|--------------------------------------------------|
-| `default_permissions`          | `ProjectPermissionSettings.visibility`           |
-| Not available                  | `ProjectPermissionSettings.restricted_view`      |
+| JSON project file (`project`) | Proposed field                              |
+|-------------------------------|---------------------------------------------|
+| `default_permissions`         | `ProjectPermissionSettings.visibility`      |
+| Not available                 | `ProjectPermissionSettings.restricted_view` |
 
 ### User
 
@@ -593,7 +593,7 @@ Permission levels on groups are future work (ADR principle 9).
 @dataclass(frozen=True, kw_only=True)
 class Group:
     name: str
-    descriptions: Descriptions  # the server requires a description
+    description: Description  # the server requires a description
 ```
 
 ### Project Membership
@@ -654,7 +654,7 @@ also the permissions that `xmlupload`, DSP-APP or the API set.
 | `users[].projects: [":admin"]`    | `ProjectRole.ADMIN`                  |
 | `users[].projects: [":member"]`   | `ProjectRole.WRITE`                  |
 | `users[].projects: ["other:..."]` | Not supported in `dsp-vre`           |
-| `groups[].name`, `descriptions`   | `Group`: same names                  |
+| `groups[].name`, `descriptions`   | `Group.name`, `Group.description`    |
 | `users[].groups`                  | `ProjectMembership.groups`           |
 
 ## Data Model
@@ -667,7 +667,7 @@ An operation takes data models, classes and properties as separate sequences.
 A class can be in a data model of the input or in a data model on the server.
 The label is one string and the comment is optional.
 The JSON project file of dsp-tools requires the comment, but the server does not.
-They are not `Labels` and `Comments`, because the server supports only one language for a data model.
+They are not `Label` and `Comment`, because the server supports only one language for a data model.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -703,12 +703,12 @@ DSP-API accepts any resource as a part and as a target. `dsp-vre` is stricter.
 A part needs two properties: a link to the compound object (`isPartOf`) and its position in it (`seqnum`).
 For each of the two, `part_of` uses either the property of `knora-api` or a custom property:
 
-| Field of `PartOf` | Not given                 | Given                                                     |
-|-------------------|---------------------------|-----------------------------------------------------------|
-| `is_part_of`      | `knora-api:isPartOf`      | A sub-property of `isPartOf`. Its object is the `target`. |
-| `seqnum`          | `knora-api:seqnum`        | A sub-property of `seqnum`, for an integer.               |
+| Field of `PartOf` | Not given            | Given                                                     |
+|-------------------|----------------------|-----------------------------------------------------------|
+| `is_part_of`      | `knora-api:isPartOf` | A sub-property of `isPartOf`. Its object is the `target`. |
+| `seqnum`          | `knora-api:seqnum`   | A sub-property of `seqnum`, for an integer.               |
 
-A custom property has the fields of a normal property: name, labels, comments, external mappings and visibility.
+A custom property has the fields of a normal property: name, label, comment, external mappings and visibility.
 It has no subject class and no project super properties, because `part_of` sets both.
 Give it in `part_of` only, not in `properties`.
 Two parts can share one custom property: give the same object to both.
@@ -717,8 +717,8 @@ A shared `is_part_of` needs the same `target` in both parts.
 
 Note: the custom properties are required for parity with `dsp-tools`.
 Its JSON project file allows the properties of `knora-api` and project sub-properties of `isPartOf` and `seqnum`.
-A property of `knora-api` cannot have labels, comments or external mappings of the project.
-`dsp-vre` allows comments and mappings on each item of the data model.
+A property of `knora-api` cannot have a label, a comment or external mappings of the project.
+`dsp-vre` allows a comment and mappings on each item of the data model.
 Thus, a custom sub-property is the only way to give them to `isPartOf` and `seqnum`.
 
 `dsp-vre` adds the cardinalities of the two properties to the class.
@@ -729,8 +729,8 @@ Thus, no class names a custom property of `part_of` in its `cardinalities`.
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
     name: ClassName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     project_super_classes: tuple[ClassName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
     cardinalities: tuple[Cardinality, ...] = ()
@@ -765,22 +765,22 @@ type ResourceClass = (
 The factories build the classes:
 
 ```python
-classes.plain(biblio.cls("Book"), labels=Labels(en="Book"))
-classes.image(biblio.cls("Page"), labels=Labels(en="Page"), part_of=classes.part_of(target=biblio.cls("Book")))
+classes.plain(biblio.cls("Book"), label=Label(en="Book"))
+classes.image(biblio.cls("Page"), label=Label(en="Page"), part_of=classes.part_of(target=biblio.cls("Book")))
 classes.image(
     biblio.cls("Plate"),
-    labels=Labels(en="Plate"),
+    label=Label(en="Plate"),
     part_of=classes.part_of(
         target=biblio.cls("Book"),
-        is_part_of=properties.is_part_of(biblio.prop("isPlateOf"), labels=Labels(en="Plate of")),
+        is_part_of=properties.is_part_of(biblio.prop("isPlateOf"), label=Label(en="Plate of")),
         seqnum=properties.seqnum(
             biblio.prop("plateNumber"),
-            labels=Labels(en="Plate number"),
-            comments=Comments(en="The position of the plate in the book"),
+            label=Label(en="Plate number"),
+            comment=Comment(en="The position of the plate in the book"),
         ),
     ),
 )
-classes.image(biblio.cls("Photo"), labels=Labels(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
+classes.image(biblio.cls("Photo"), label=Label(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
 ```
 
 | Factory                      | Dataclass                | `knora-api` super-class     |
@@ -863,8 +863,8 @@ As with classes, `project_super_properties` gives inheritance and `external_mapp
 @dataclass(frozen=True, kw_only=True)
 class TextOneLineProperty:
     name: PropertyName
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     subject_class: ClassName | None = None
     project_super_properties: tuple[PropertyName, ...] = ()
     external_mappings: tuple[ExternalIri, ...] = ()
@@ -907,12 +907,12 @@ type Property = (
 The factories build the properties:
 
 ```python
-properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title", de="Titel"))
-properties.link(biblio.prop("hasAuthor"), target_restriction=biblio.cls("Person"), labels=Labels(en="Author"))
+properties.text_one_line(biblio.prop("title"), label=Label(en="Title", de="Titel"))
+properties.link(biblio.prop("hasAuthor"), target_restriction=biblio.cls("Person"), label=Label(en="Author"))
 properties.controlled_vocabulary(
     biblio.prop("hasGenre"),
     controlled_vocabulary=ControlledVocabularyRef(name="genres"),
-    labels=Labels(en="Genre"),
+    label=Label(en="Genre"),
 )
 ```
 
@@ -953,7 +953,7 @@ The JSON project file also allows `SimpleText`. This is a breaking change.
 |-----------------------------------------------------------------|------------------------------------------------------|
 | `ontologies[].name`, `label`, `comment`                         | `DataModel`: same names                              |
 | `ontologies[].resources`, `properties`                          | `classes`, `properties` of the operation             |
-| `resources[].labels`, `comments`                                | `labels`, `comments` of the class                    |
+| `resources[].labels`, `comments`                                | `label`, `comment` of the class                      |
 | `resources[].super` (project class)                             | `project_super_classes` of the class                 |
 | `resources[].super` (external class)                            | `external_mappings` of the class                     |
 | `resources[].super: Resource`                                   | `classes.plain`                                      |
@@ -961,7 +961,7 @@ The JSON project file also allows `SimpleText`. This is a breaking change.
 | `cardinalities[].propname`, `cardinality`                       | `cardinalities.<factory>(PropertyName)`              |
 | `cardinalities[].gui_order`                                     | Order of `cardinalities` of the class                |
 | `properties[].super: isPartOf`, `seqnum`                        | `ImageClass.part_of`                                 |
-| `properties[].labels`, `comments`                               | `labels`, `comments` of the property                 |
+| `properties[].labels`, `comments`                               | `label`, `comment` of the property                   |
 | `properties[].super` (project property)                         | `project_super_properties` of the property           |
 | `properties[].super` (external property)                        | `external_mappings` of the property                  |
 | `properties[].subject`                                          | `subject_class` of the property                      |
@@ -1044,52 +1044,52 @@ The user does not see this DOAP.
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabulary:
     name: str
-    labels: Labels
-    comments: Comments
+    label: Label
+    comment: Comment
     nodes: tuple[ControlledVocabularyNode, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyNode:
     name: str
-    labels: Labels
-    comments: Comments | None = None
+    label: Label
+    comment: Comment | None = None
     nodes: tuple[ControlledVocabularyNode, ...] = ()
 ```
 
-| JSON project file (`lists`)  | Proposed field                                |
-|------------------------------|-----------------------------------------------|
-| `lists[].name`               | `ControlledVocabulary.name`                   |
-| `lists[].labels`, `comments` | `ControlledVocabulary.labels`, `comments`     |
-| `lists[].nodes`              | `ControlledVocabulary.nodes`                  |
-| `nodes[].name`               | `ControlledVocabularyNode.name`               |
-| `nodes[].labels`, `comments` | `ControlledVocabularyNode.labels`, `comments` |
-| `nodes[].nodes`              | `ControlledVocabularyNode.nodes`              |
+| JSON project file (`lists`)  | Proposed field                              |
+|------------------------------|---------------------------------------------|
+| `lists[].name`               | `ControlledVocabulary.name`                 |
+| `lists[].labels`, `comments` | `ControlledVocabulary.label`, `comment`     |
+| `lists[].nodes`              | `ControlledVocabulary.nodes`                |
+| `nodes[].name`               | `ControlledVocabularyNode.name`             |
+| `nodes[].labels`, `comments` | `ControlledVocabularyNode.label`, `comment` |
+| `nodes[].nodes`              | `ControlledVocabularyNode.nodes`            |
 
 The `nodes` argument of `node()` builds the sub-nodes. The example has three levels:
 
 ```python
 colours = controlled_vocabularies.controlled_vocabulary(
     name="colours",
-    labels=Labels(en="Colours"),
-    comments=Comments(en="Colours of the objects"),
+    label=Label(en="Colours"),
+    comment=Comment(en="Colours of the objects"),
     nodes=(
         controlled_vocabularies.node(
             name="warm",
-            labels=Labels(en="Warm colours"),
+            label=Label(en="Warm colours"),
             nodes=(
                 controlled_vocabularies.node(
                     name="red",
-                    labels=Labels(en="Red"),
+                    label=Label(en="Red"),
                     nodes=(
-                        controlled_vocabularies.node(name="crimson", labels=Labels(en="Crimson")),
-                        controlled_vocabularies.node(name="scarlet", labels=Labels(en="Scarlet")),
+                        controlled_vocabularies.node(name="crimson", label=Label(en="Crimson")),
+                        controlled_vocabularies.node(name="scarlet", label=Label(en="Scarlet")),
                     ),
                 ),
-                controlled_vocabularies.node(name="orange", labels=Labels(en="Orange")),
+                controlled_vocabularies.node(name="orange", label=Label(en="Orange")),
             ),
         ),
-        controlled_vocabularies.node(name="cold", labels=Labels(en="Cold colours")),
+        controlled_vocabularies.node(name="cold", label=Label(en="Cold colours")),
     ),
 )
 ```
@@ -1135,12 +1135,12 @@ They are the exceptions to the parity rule in the ADR.
 The interface has these features, but `dsp-vre` cannot write them yet, because `dsp-tools create` does not have them.
 An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing is written.
 
-| Feature                                        | Context of the problem      |
-|------------------------------------------------|-----------------------------|
-| `ProjectRole.READ`                             | `MembershipContext`         |
-| `ProjectPermissionSettings.restricted_view`    | `PermissionSettingsContext` |
-| `Cardinality.visibility=PRIVATE`               | The name of the class       |
-| `file_visibility=FileVisibility.PRIVATE`       | The name of the class       |
+| Feature                                     | Context of the problem      |
+|---------------------------------------------|-----------------------------|
+| `ProjectRole.READ`                          | `MembershipContext`         |
+| `ProjectPermissionSettings.restricted_view` | `PermissionSettingsContext` |
+| `Cardinality.visibility=PRIVATE`            | The name of the class       |
+| `file_visibility=FileVisibility.PRIVATE`    | The name of the class       |
 
 ## Example: Set Up a Project
 
@@ -1154,14 +1154,14 @@ biblio = names("biblio")  # binds the data model name, for short names in refere
 data_model = DataModel(name="biblio", label="Bibliography")
 
 # Properties
-title = properties.text_one_line(biblio.prop("title"), labels=Labels(en="Title"))
-publication_date = properties.date(biblio.prop("publicationDate"), labels=Labels(en="Publication date"))
-note = properties.text_multi_line(biblio.prop("note"), labels=Labels(en="Note"))
+title = properties.text_one_line(biblio.prop("title"), label=Label(en="Title"))
+publication_date = properties.date(biblio.prop("publicationDate"), label=Label(en="Publication date"))
+note = properties.text_multi_line(biblio.prop("note"), label=Label(en="Note"))
 
 # Classes
 book = classes.plain(
     biblio.cls("Book"),
-    labels=Labels(en="Book"),
+    label=Label(en="Book"),
     cardinalities=(  # the order is the display order in the user interface
         cardinalities.one(biblio.prop("title")),
         cardinalities.zero_or_one(biblio.prop("publicationDate")),
@@ -1170,7 +1170,7 @@ book = classes.plain(
 )
 page = classes.image(
     biblio.cls("Page"),
-    labels=Labels(en="Page"),
+    label=Label(en="Page"),
     cardinalities=(
         cardinalities.zero_or_one(biblio.prop("title")),
         cardinalities.zero_or_more(biblio.prop("note")),
@@ -1181,7 +1181,7 @@ page = classes.image(
 
 # Project and its permissions
 project = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
+    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
 )
 # the project is public by default. The restricted view shows images at 10% of their size
 permission_settings = project_permissions.settings(restricted_view=restricted_view.percent(percent=10))
@@ -1212,22 +1212,22 @@ Thus, a reference to an item that is already on the server also resolves.
 
 ```python
 # classes.py: the factory builds the name, accepts any sequence and stores a tuple
-def plain(*, data_model: str, name: str, labels: Labels, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
+def plain(*, data_model: str, name: str, label: Label, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
     class_name = ClassName(data_model=data_model, name=name)
-    return PlainClass(name=class_name, labels=labels, cardinalities=to_tuple(cardinalities, "cardinalities"))
+    return PlainClass(name=class_name, label=label, cardinalities=to_tuple(cardinalities, "cardinalities"))
 
 
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
     name: ClassName
-    labels: Labels
+    label: Label
     cardinalities: tuple[Cardinality, ...] = ()
 
     def __post_init__(self) -> None:
         # a wrong Python type is a bug of the caller: raise at once, with all wrong fields in one TypeError
         errors = [
             type_error(self.name, ClassName, "name"),
-            type_error(self.labels, Labels, "labels"),
+            type_error(self.label, Label, "label"),
             tuple_type_error(self.cardinalities, Cardinality, "cardinalities"),
         ]
         raise_type_errors(self, errors)
@@ -1239,7 +1239,7 @@ class PlainClass:
         # the types are correct here. The name holds the data model, thus the context is complete
         context = self.as_context()
         duplicate_problems = _duplicate_cardinalities(self.cardinalities, context)
-        return self.name.validate(context) + self.labels.validate(context) + duplicate_problems
+        return self.name.validate(context) + self.label.validate(context) + duplicate_problems
 
 
 def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName) -> tuple[ProblemDetails, ...]:
@@ -1250,17 +1250,17 @@ def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName)
 
 
 # A wrong type raises when the object is built
-classes.plain("Book", labels=Labels(en="Book"))
+classes.plain("Book", label=Label(en="Book"))
 # TypeError: PlainClass has fields with a wrong type:
 # - name expects ClassName, got 'Book'
 
 # All domain problems are a flat tuple, one ProblemDetails for each issue
-book = classes.plain(biblio.cls("Book"), labels=Labels(), cardinalities=(cardinalities.one(biblio.prop("author")),))
+book = classes.plain(biblio.cls("Book"), label=Label(), cardinalities=(cardinalities.one(biblio.prop("author")),))
 # The check of the complete input: each property of a cardinality resolves
 project_input = ProjectInput(shortcode="0854", data_models=(data_model,), classes=(book,), properties=(title,))
 problems = book.validate() + check_complete_input(project_input, existing=ExistingItems())
 for problem in sort_problems(problems):
     print(problem.to_string())
-# biblio:Book: The labels have no language.
+# biblio:Book: The label has no language.
 # biblio:Book: The reference to 'biblio:author' does not resolve.
 ```

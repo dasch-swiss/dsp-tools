@@ -19,5 +19,6 @@ These conversions of `to_parsed` are the same in all domains:
 | ------------------------------------ | --------------------------------------------------------------------------------- |
 | `Labels`, `Comments`, `Descriptions` | `{lang: text}` without the empty languages (`_texts`). Empty comments are `None`. |
 
-The design records are in the `docs/` folder of this package on GitHub:
-`adr/0001-public-interface.md`, `create-interface.md` and `create-usage.md`.
+The decisions about the interface are in [ADR 0001](../adr/0001-public-interface.md).
+The design of `create` is in `create-interface.md` and `create-usage.md`, in the `docs/` folder of this package on
+GitHub.

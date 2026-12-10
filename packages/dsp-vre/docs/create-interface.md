@@ -9,7 +9,7 @@ date: 2026-11-11
 
 This document proposes the input dataclasses for the `create` operation in `dsp-vre`.
 For each dataclass, it gives the intent, the code and the related keys of the JSON project file.
-The principles come from the [ADR for the public interface](adr/0001-public-interface.md).
+The principles come from the [ADR for the public interface](developers/adr/0001-public-interface.md).
 The steps of `create` are in [dsp-vre-to-tools-map.md](../../../docs/dsp-tools-split/dsp-vre-to-tools-map.md).
 The sections follow the order of the domains in the ADR.
 

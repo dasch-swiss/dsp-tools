@@ -1,7 +1,7 @@
 # CLAUDE.md for dsp-vre
 
 `dsp-vre` is the Python client library for the DSP-API of a DSP server.
-The decisions about its interface are in `docs/adr/` of this package, the interface of `create` in
+The decisions about its interface are in `docs/developers/adr/` of this package, the interface of `create` in
 `docs/create-interface.md`.
 
 ## Rules

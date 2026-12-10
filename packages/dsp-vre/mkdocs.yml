@@ -1,3 +1,4 @@
+---
 site_name: dsp-vre
 repo_url: https://github.com/dasch-swiss/dsp-tools
 repo_name: dasch-swiss/dsp-tools
@@ -5,7 +6,6 @@ edit_uri: blob/main/packages/dsp-vre/docs/
 docs_dir: docs
 # The design records link to files outside `docs/`. They are read on GitHub.
 exclude_docs: |
-  adr/
   create-interface.md
   create-usage.md
 
@@ -41,6 +41,8 @@ nav:
       - Controlled vocabularies: developers/controlled-vocabularies.md
       - Workflows:
           - Set up a project: developers/workflows/set-up-project.md
+      - Decisions:
+          - ADR 0001 public interface: developers/adr/0001-public-interface.md
 
 theme:
   name: material

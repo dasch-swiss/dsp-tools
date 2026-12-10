@@ -685,7 +685,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `controlled_vocabularies`, `groups`, `users`, `memberships`, `project_permissions`, `restricted_view`,
   `rights`, `names`). `docs/create-interface.md` specifies it. It is not released yet.
   `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
-- **Local-context kit**: `CLAUDE.md`, `docs/create-interface.md`, `docs/adr/0001-public-interface.md`,
+- **Local-context kit**: `CLAUDE.md`, `docs/create-interface.md`, `docs/developers/adr/0001-public-interface.md`,
   `src/dsp_vre/set_up.py`, `src/dsp_vre/_create/pipeline.py`, `src/dsp_vre/_create/writes.py`,
   `src/dsp_vre/_create/to_parsed.py`
 - **Depends on**: `clients` (`_create/` uses the authentication, project, list, group, user, ontology and

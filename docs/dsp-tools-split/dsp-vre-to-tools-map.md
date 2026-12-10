@@ -1,7 +1,7 @@
 # Map: `dsp-vre` Domains in `dsp-tools`
 
 This document shows which `dsp-tools` command needs which `dsp-vre` domain.
-The domains and capabilities are in the [ADR for `dsp-vre`](../../packages/dsp-vre/docs/adr/0001-public-interface.md).
+The domains and capabilities are in the [ADR for `dsp-vre`](../../packages/dsp-vre/docs/developers/adr/0001-public-interface.md).
 The column "Client modules today" names the modules in `src/dsp_tools/clients/` that `dsp-vre` replaces.
 
 ## Commands with Server Interaction
@@ -69,4 +69,4 @@ Then `dsp-tools` stops, or it calls `add_to_project` with the same input. `dsp-t
 The call has one progress stream and one result.
 The result reports the created items, the skipped items that exist, and the failures (principles 6 and 7).
 The progress mechanism is an open decision in
-[Progress, Reporting and Continuation](../../packages/dsp-vre/docs/adr/0001-public-interface.md#progress-reporting-and-continuation).
+[Progress, Reporting and Continuation](../../packages/dsp-vre/docs/developers/adr/0001-public-interface.md#progress-reporting-and-continuation).

@@ -21,7 +21,6 @@ from dsp_tools.commands.validate_data.models.rdf_like_data import TripleProperty
 from dsp_tools.utils.data_formats.date_util import Era
 from dsp_tools.utils.data_formats.date_util import SingleDate
 from dsp_tools.utils.data_formats.date_util import parse_date_string
-from dsp_tools.utils.geolocation_constants import ELEVATION_NAME
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraValueType
 from dsp_tools.utils.xml_parsing.models.parsed_resource import ParsedFileValue
@@ -260,7 +259,7 @@ def _format_geolocation(geolocation: ParsedGeolocation) -> str:
     ordinates = " ".join(f'{name}="{value}"' for name, value in geolocation.ordinates.items())
     formatted = f'crs="{geolocation.crs}" {ordinates}'.strip()
     if geolocation.elevation is not None:
-        formatted += f' {ELEVATION_NAME}="{geolocation.elevation}"'
+        formatted += f' elevation="{geolocation.elevation}"'
     return formatted
 
 

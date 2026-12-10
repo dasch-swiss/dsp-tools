@@ -9,7 +9,6 @@ from dsp_tools.commands.validate_data.mappers import XML_TAG_TO_VALUE_TYPE_MAPPE
 from dsp_tools.error.exceptions import UnreachableCodeError
 from dsp_tools.utils.data_formats.iri_util import convert_api_url_for_correct_iri_namespace_construction
 from dsp_tools.utils.exceptions import MalformedPrefixedIriError
-from dsp_tools.utils.geolocation_constants import ELEVATION_NAME
 from dsp_tools.utils.geolocation_constants import ORDINATE_NAMES
 from dsp_tools.utils.rdf_constants import KNORA_API_PREFIX
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
@@ -231,7 +230,7 @@ def _parse_geolocation_value(values: etree._Element, prop_name: str) -> list[Par
             ParsedValue(
                 prop_name=prop_name,
                 value=ParsedGeolocation(
-                    crs=val.attrib["crs"], ordinates=ordinates, elevation=val.attrib.get(ELEVATION_NAME)
+                    crs=val.attrib["crs"], ordinates=ordinates, elevation=val.attrib.get("elevation")
                 ),
                 value_type=KnoraValueType.GEOLOCATION_VALUE,
                 permissions_id=val.attrib.get("permissions"),

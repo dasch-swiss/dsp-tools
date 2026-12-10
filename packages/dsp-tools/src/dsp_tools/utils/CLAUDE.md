@@ -142,7 +142,7 @@ of the package `dsp-vre`. They are not in these utilities.
 **`geolocation_constants.py`**
 
 - The supported coordinate reference systems (`CRS84`, `LV95`, `LV03`): codes, IRIs, ordinate names, bounds,
-  and the optional elevation's name and range (`ELEVATION_NAME`, `ELEVATION_MIN`, `ELEVATION_MAX`)
+  and the optional elevation's range (`ELEVATION_MIN`, `ELEVATION_MAX`)
 - Single source shared by xmllib, XML parsing and xmlupload
 - The geolocation shapes in `resources/validate_data/api-shapes.ttl` mirror this table. A unit test keeps them equal
 - Used in: everywhere a geolocation is created, parsed, checked or uploaded

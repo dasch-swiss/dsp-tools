@@ -80,7 +80,6 @@ ALL_CRS: tuple[Crs, ...] = (CRS84, LV95, LV03)
 CRS_BY_CODE: dict[str, Crs] = {crs.code: crs for crs in ALL_CRS}
 ORDINATE_NAMES: tuple[str, ...] = tuple(dict.fromkeys(name for crs in ALL_CRS for name in (crs.x_name, crs.y_name)))
 
-# The elevation range is inclusive and the same for every CRS. The name is also the XML attribute name.
-ELEVATION_NAME = "elevation"
+# The elevation range is inclusive and the same for every CRS.
 ELEVATION_MIN = Decimal("-12000")
 ELEVATION_MAX = Decimal("9000")

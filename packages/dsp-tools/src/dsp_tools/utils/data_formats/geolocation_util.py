@@ -13,7 +13,6 @@ from dsp_tools.utils.geolocation_constants import ALL_CRS
 from dsp_tools.utils.geolocation_constants import CRS_BY_CODE
 from dsp_tools.utils.geolocation_constants import ELEVATION_MAX
 from dsp_tools.utils.geolocation_constants import ELEVATION_MIN
-from dsp_tools.utils.geolocation_constants import ELEVATION_NAME
 from dsp_tools.utils.geolocation_constants import Crs
 
 # The same form the XML schema admits: a plain decimal, no exponent, no thousands separator.
@@ -79,10 +78,10 @@ def _get_ordinate_problem(crs: Crs, name: str, ordinate: str, minimum: Decimal, 
 
 def _get_elevation_problem(elevation: str) -> str | None:
     if not DECIMAL_ORDINATE_PATTERN.match(elevation.strip()):
-        return f"The {ELEVATION_NAME} '{elevation}' is not a decimal number, e.g. '412.5'."
+        return f"The elevation '{elevation}' is not a decimal number, e.g. '412.5'."
     if not ELEVATION_MIN <= Decimal(elevation.strip()) <= ELEVATION_MAX:
         return (
-            f"The {ELEVATION_NAME} '{elevation}' is outside the valid range: "
+            f"The elevation '{elevation}' is outside the valid range: "
             f"{ELEVATION_MIN} to {ELEVATION_MAX} metres inclusive."
         )
     return None

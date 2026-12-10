@@ -1,6 +1,21 @@
 # dsp-vre
 
-`dsp-vre` is a Python client library for the DSP-API of a DaSCH Service Platform (DSP) server.
+`dsp-vre` is a Python interface to do operations on the DSP-API of a DaSCH Service Platform (DSP) server.
+DaSCH tools, DaSCH services and researchers use it in their code.
+You do not need to know the endpoints, the JSON-LD format or the IRIs of the DSP-API.
+
+The interface has these properties:
+
+- **Domains**: the operations are grouped by domain, for example the project, the permissions or the data model.
+  A workflow combines the operations of several domains in one call.
+- **Python objects in and out**: you build the input with factory functions, which give frozen dataclasses.
+  The package reads and writes no files.
+- **Names instead of IRIs**: the items refer to each other by name. The server gives the IRIs, and the result
+  holds them.
+- **Results instead of exceptions**: each operation returns a result that holds what it created, what it skipped
+  and what failed. Invalid input and errors of the server do not raise an exception.
+
+The package is in an early stage. The interface can change in each release before 1.0.
 
 ## Contents
 

@@ -38,5 +38,9 @@ legal_settings = legal.settings(
 ### Dataclasses
 
 ::: dsp_vre.project.models.project
+    options:
+        heading_level: 4
 
 ::: dsp_vre.project.models.legal_settings
+    options:
+        heading_level: 4

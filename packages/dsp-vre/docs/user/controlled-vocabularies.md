@@ -20,3 +20,5 @@ A node can hold other nodes. The name of a node must be unique in the project.
 ### Dataclasses
 
 ::: dsp_vre.controlled_vocabularies.models.controlled_vocabulary
+    options:
+        heading_level: 4

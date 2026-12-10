@@ -83,13 +83,25 @@ The order in the list of the class is the order in the user interface.
 ### Dataclasses
 
 ::: dsp_vre.models.names
+    options:
+        heading_level: 4
 
 ::: dsp_vre.models.refs
+    options:
+        heading_level: 4
 
 ::: dsp_vre.data_model.models.data_model
+    options:
+        heading_level: 4
 
 ::: dsp_vre.data_model.models.classes
+    options:
+        heading_level: 4
 
 ::: dsp_vre.data_model.models.properties
+    options:
+        heading_level: 4
 
 ::: dsp_vre.data_model.models.cardinality
+    options:
+        heading_level: 4

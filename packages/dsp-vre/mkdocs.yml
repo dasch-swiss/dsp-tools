@@ -67,6 +67,7 @@ plugins:
           # configuration options are documented at https://mkdocstrings.github.io/python/usage/#configuration
           paths: [src]
           options:
+            heading_level: 3
             show_labels: false
             show_root_toc_entry: false
             show_docstring_raises: false

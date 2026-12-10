@@ -58,7 +58,13 @@ The run creates the default permissions of a new project from these values.
 ### Dataclasses
 
 ::: dsp_vre.permissions.models.users
+    options:
+        heading_level: 4
 
 ::: dsp_vre.permissions.models.visibility
+    options:
+        heading_level: 4
 
 ::: dsp_vre.permissions.models.project_permission_settings
+    options:
+        heading_level: 4

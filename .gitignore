@@ -45,6 +45,7 @@ venv.bak/
 
 # mkdocs documentation
 /site
+/packages/dsp-vre/site
 
 # IDE
 .mypy_cache/

@@ -1,0 +1,70 @@
+site_name: dsp-vre
+repo_url: https://github.com/dasch-swiss/dsp-tools
+repo_name: dasch-swiss/dsp-tools
+edit_uri: blob/main/packages/dsp-vre/docs/
+docs_dir: docs
+# The design records link to files outside `docs/`. They are read on GitHub.
+exclude_docs: |
+  adr/
+  create-interface.md
+  create-usage.md
+
+# Combined with the `--strict` flag of `just vre-docs-build`, each warning is a build error.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Overview: index.md
+  - User Guide:
+      - Connect: user/connect.md
+      - Set up a project: user/set-up-project.md
+      - Project: user/project.md
+      - Data model: user/data-model.md
+      - Controlled vocabularies: user/controlled-vocabularies.md
+      - Permissions: user/permissions.md
+      - Results and problems: user/results.md
+  - Developers:
+      - Create pipeline: developers/create-pipeline.md
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - search.suggest
+    - search.highlight
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          # configuration options are documented at https://mkdocstrings.github.io/python/usage/#configuration
+          paths: [src]
+          options:
+            show_labels: false
+            show_root_toc_entry: false
+            show_docstring_raises: false
+            show_signature_annotations: true
+            separate_signature: true
+            members_order: source
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        # Without this fence, superfences highlights the mermaid code and does not render it.
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

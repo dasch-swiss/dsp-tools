@@ -54,9 +54,9 @@ def replace_filepath_with_internal_filename(
     used_media_file_paths = []
     new_tree = deepcopy(xml_tree)
     for elem in new_tree.iter():
-        if not etree.QName(elem).localname.endswith("bitstream") or not elem.text:
+        if not _is_bitstream_with_file_path(elem):
             continue
-        img_path_str = elem.text.strip()
+        img_path_str = cast(str, elem.text).strip()
         if img_path_str not in orig_path_2_asset_id and img_path_str.startswith("/"):
             img_path_str = img_path_str[1:]
         if img_path_str in orig_path_2_asset_id:
@@ -67,3 +67,10 @@ def replace_filepath_with_internal_filename(
 
     unused_media_paths = [x for x in orig_path_2_asset_id if x not in used_media_file_paths]
     return new_tree, IngestInformation(unused_mediafiles=unused_media_paths, mediafiles_no_id=no_id_found)
+
+
+def _is_bitstream_with_file_path(elem: etree._Element) -> bool:
+    """A placeholder bitstream has a child element and no file path."""
+    if not etree.QName(elem).localname.endswith("bitstream") or len(elem) > 0:
+        return False
+    return bool(elem.text and elem.text.strip())

@@ -56,6 +56,8 @@ These commands do not use `dsp-vre`:
 `dsp-tools create` reads the JSON project file and converts it into `dsp-vre` dataclasses.
 It then checks that the current user can create a project (Permissions).
 After that, it calls `set_up_project` one time.
+If the project exists, `set_up_project` returns a `Failure`.
+Then `dsp-tools` stops, or it calls `add_to_project` with the same input. `dsp-tools` makes this decision.
 
 `set_up_project` does these steps in this order:
 

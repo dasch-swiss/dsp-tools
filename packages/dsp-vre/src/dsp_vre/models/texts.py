@@ -1,0 +1,122 @@
+"""Multilingual texts, a maximum of one text for each language."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from enum import auto
+from typing import TYPE_CHECKING
+
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import type_error
+from dsp_vre.models.problem_types import EmptyText
+from dsp_vre.models.problem_types import MissingLanguage
+from dsp_vre.models.problems import ProblemDetails
+
+if TYPE_CHECKING:
+    from dsp_vre.models.contexts import Context
+
+
+class Language(Enum):
+    EN = auto()
+    DE = auto()
+    FR = auto()
+    IT = auto()
+    RM = auto()
+
+
+@dataclass(frozen=True, kw_only=True)
+class Labels:
+    en: str | None = None
+    de: str | None = None
+    fr: str | None = None
+    it: str | None = None
+    rm: str | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            type_error(self.en, str | None, "en"),
+            type_error(self.de, str | None, "de"),
+            type_error(self.fr, str | None, "fr"),
+            type_error(self.it, str | None, "it"),
+            type_error(self.rm, str | None, "rm"),
+        ]
+        raise_type_errors(self, errors)
+
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
+        return _validate_texts(self, "labels", parent)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Comments:
+    en: str | None = None
+    de: str | None = None
+    fr: str | None = None
+    it: str | None = None
+    rm: str | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            type_error(self.en, str | None, "en"),
+            type_error(self.de, str | None, "de"),
+            type_error(self.fr, str | None, "fr"),
+            type_error(self.it, str | None, "it"),
+            type_error(self.rm, str | None, "rm"),
+        ]
+        raise_type_errors(self, errors)
+
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
+        return _validate_texts(self, "comments", parent)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Descriptions:
+    en: str | None = None
+    de: str | None = None
+    fr: str | None = None
+    it: str | None = None
+    rm: str | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            type_error(self.en, str | None, "en"),
+            type_error(self.de, str | None, "de"),
+            type_error(self.fr, str | None, "fr"),
+            type_error(self.it, str | None, "it"),
+            type_error(self.rm, str | None, "rm"),
+        ]
+        raise_type_errors(self, errors)
+
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+        """`parent` is the context of the owner. The problems get it unchanged."""
+        return _validate_texts(self, "descriptions", parent)
+
+
+def validate_labels_and_comments(
+    labels: Labels, comments: Comments | None, context: Context
+) -> tuple[ProblemDetails, ...]:
+    """The problems of the labels and the optional comments of an item, with the item as context."""
+    comment_problems = () if comments is None else comments.validate(context)
+    return labels.validate(context) + comment_problems
+
+
+def _validate_texts(
+    texts: Labels | Comments | Descriptions, field: str, parent: Context | None
+) -> tuple[ProblemDetails, ...]:
+    by_language = {
+        Language.EN: texts.en,
+        Language.DE: texts.de,
+        Language.FR: texts.fr,
+        Language.IT: texts.it,
+        Language.RM: texts.rm,
+    }
+    present = {language: text for language, text in by_language.items() if text is not None}
+    if not present:
+        return (ProblemDetails(detail=MissingLanguage(field=field), context=parent),)
+    return tuple(
+        ProblemDetails(detail=EmptyText(field=field, language=language), context=parent)
+        for language, text in present.items()
+        if not text.strip()
+    )

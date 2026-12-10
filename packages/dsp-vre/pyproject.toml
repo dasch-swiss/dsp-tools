@@ -74,6 +74,6 @@ extend = "../../pyproject.toml"
 
 
 [tool.vulture]
-paths = ["src/dsp_vre", ".vulture_whitelist.py"]
-exclude = ["test/"]
+# the tests are the callers of the public API, because nothing in the package calls it
+paths = ["src/dsp_vre", "test", ".vulture_whitelist.py"]
 sort_by_size = true  # sort unused classes and functions by size

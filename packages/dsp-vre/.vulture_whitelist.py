@@ -73,3 +73,64 @@ _.retrieve_mapping_generator
 _.set_resource_side_legal_info
 _.trigger_ingest_process
 _.upload_file
+
+# Test code: the attributes of a Mock, and the arguments that @patch injects.
+_.return_value
+_.side_effect
+_.log_req
+_.log_resp
+
+# Temporary: the operations of the create interface are stubs.
+# Remove this section when the operations and their tests exist.
+# Operations and their parameters
+_.add_controlled_vocabulary
+_.add_data_model
+_.add_group
+_.add_membership
+_.add_to_project
+_.add_user
+_.allowed_operations
+_.connect
+_.create_project
+_.set_legal_settings
+_.set_permission_settings
+_.dry_run
+_.legal_settings
+_.on_progress
+_.permission_settings
+# Fields of the results
+_.created
+_.skipped
+# ProgressStep members
+_.VALIDATION
+_.PROJECT
+_.SETTINGS
+_.CONTROLLED_VOCABULARIES
+_.GROUPS
+_.USERS
+_.MEMBERSHIPS
+_.DATA_MODELS
+_.PROPERTIES
+# Operation members
+_.CREATE_PROJECT
+_.SET_LEGAL_SETTINGS
+_.SET_PERMISSION_SETTINGS
+_.ADD_USER
+_.ADD_GROUP
+_.ADD_MEMBERSHIP
+_.ADD_DATA_MODEL
+_.ADD_CONTROLLED_VOCABULARY
+_.SET_UP_PROJECT
+# License members: the internal mapping to the server values will use them
+_.CC_BY_SA_4_0
+_.CC_BY_NC_4_0
+_.CC_BY_NC_SA_4_0
+_.CC_BY_ND_4_0
+_.CC_BY_NC_ND_4_0
+_.CC_PDM_1_0
+_.AI_GENERATED
+_.UNKNOWN
+_.PUBLIC_DOMAIN
+_.BORIS
+_.OPEN_LICENCE_2_0
+_.NOC_NC_1_0

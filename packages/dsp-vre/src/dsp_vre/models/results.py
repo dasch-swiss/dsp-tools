@@ -1,0 +1,96 @@
+"""The results of the operations."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from enum import auto
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from dsp_vre.models.contexts import Context
+    from dsp_vre.models.problems import ProblemDetails
+
+
+@dataclass(frozen=True, kw_only=True)
+class CreatedItem:
+    """An item that the run wrote to the server. `iri` is the IRI of the item on the server."""
+
+    context: Context
+    iri: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class SkippedItem:
+    """An item of the input that exists on the server. The run does not change it."""
+
+    context: Context
+
+
+class ProgressStep(Enum):
+    """
+    The steps of `set_up_project()`, in their order.
+
+    `VALIDATION` has one item: the complete input.
+    """
+
+    VALIDATION = auto()
+    PROJECT = auto()
+    SETTINGS = auto()
+    CONTROLLED_VOCABULARIES = auto()
+    GROUPS = auto()
+    USERS = auto()
+    MEMBERSHIPS = auto()
+    DATA_MODELS = auto()
+    PROPERTIES = auto()
+    CLASSES = auto()
+
+
+@dataclass(frozen=True, kw_only=True)
+class StepStarted:
+    """Sent before the first item of a step."""
+
+    step: ProgressStep
+    total: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class ItemDone:
+    """Sent after each item of a step."""
+
+    step: ProgressStep
+    done: int
+    total: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class StepFinished:
+    """Sent after the last item of a step. A caller can ignore it and use `done == total` of `ItemDone`."""
+
+    step: ProgressStep
+
+
+type ProgressEvent = StepStarted | ItemDone | StepFinished
+
+
+@dataclass(frozen=True, kw_only=True)
+class Success:
+    created: tuple[CreatedItem, ...] = ()
+    skipped: tuple[SkippedItem, ...] = ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class PartialSuccess:
+    created: tuple[CreatedItem, ...] = ()
+    skipped: tuple[SkippedItem, ...] = ()
+    failed: tuple[ProblemDetails, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class Failure:
+    """Nothing was written. Invalid input, bad credentials or a rejection by the server."""
+
+    problems: tuple[ProblemDetails, ...]
+
+
+type Result = Success | PartialSuccess | Failure

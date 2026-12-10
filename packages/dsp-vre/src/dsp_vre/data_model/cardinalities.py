@@ -1,0 +1,32 @@
+"""Factories for cardinalities. Each factory sets the cardinality number."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dsp_vre.data_model.models.cardinality import Cardinality
+from dsp_vre.data_model.models.cardinality import CardinalityNumber
+from dsp_vre.permissions.models.visibility import Visibility
+
+if TYPE_CHECKING:
+    from dsp_vre.models.names import PropertyName
+
+
+def zero_or_one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
+    """The class has zero or one value of the property."""
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ZERO_OR_ONE, visibility=visibility)
+
+
+def one(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
+    """The class has exactly one value of the property."""
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ONE, visibility=visibility)
+
+
+def zero_or_more(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
+    """The class has any number of values of the property."""
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ZERO_OR_MORE, visibility=visibility)
+
+
+def one_or_more(prop: PropertyName, *, visibility: Visibility = Visibility.PUBLIC) -> Cardinality:
+    """The class has one or more values of the property."""
+    return Cardinality(property_name=prop, cardinality=CardinalityNumber.ONE_OR_MORE, visibility=visibility)

@@ -1,0 +1,527 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dsp_vre.models._type_check import raise_type_errors
+from dsp_vre.models._type_check import tuple_type_error
+from dsp_vre.models._type_check import type_error
+from dsp_vre.models.names import ClassName
+from dsp_vre.models.names import PropertyName
+from dsp_vre.models.refs import ControlledVocabularyRef
+from dsp_vre.models.refs import ExternalIri
+from dsp_vre.models.texts import Comments
+from dsp_vre.models.texts import Labels
+from dsp_vre.models.texts import validate_labels_and_comments
+from dsp_vre.permissions.models.visibility import Visibility
+
+if TYPE_CHECKING:
+    from dsp_vre.models.problems import ProblemDetails
+
+
+@dataclass(frozen=True, kw_only=True)
+class BooleanProperty:
+    """A property for a yes or no value."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ColorProperty:
+    """A property for a color."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class CommentProperty:
+    """A property for a comment."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ControlledVocabularyProperty:
+    """A property for a node of a controlled vocabulary."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    controlled_vocabulary: ControlledVocabularyRef
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.controlled_vocabulary, ControlledVocabularyRef, "controlled_vocabulary"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class DateProperty:
+    """A property for a date."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class DecimalProperty:
+    """A property for a decimal number."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class GeolocationProperty:
+    """A property for a geolocation."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class GeonameProperty:
+    """A property for a place from GeoNames."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class IntegerProperty:
+    """A property for an integer."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class LinkProperty:
+    """A property for a link to a resource. `target_restriction=None` allows any resource."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    target_restriction: ClassName | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.target_restriction, ClassName | None, "target_restriction"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class LinkToClassWithFileProperty:
+    """A property for a link to a resource with a file. `target_restriction=None` allows any resource with a file."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+    target_restriction: ClassName | None = None
+
+    def __post_init__(self) -> None:
+        errors = [
+            *_shared_type_errors(self),
+            type_error(self.target_restriction, ClassName | None, "target_restriction"),
+        ]
+        raise_type_errors(self, errors)
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class RegionPreviewProperty:
+    """A property for the preview of a region."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextFormattedProperty:
+    """A property for a formatted text."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextMultiLineProperty:
+    """A property for a text with many lines."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextOneLineProperty:
+    """A property for a text in one line."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class TimeProperty:
+    """A property for a time stamp."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class UriProperty:
+    """A property for a URI."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    subject_class: ClassName | None = None
+    project_super_properties: tuple[PropertyName, ...] = ()
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _shared_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class IsPartOfProperty:
+    """The link of an image to its compound object, for `PartOf`. On the server, a sub-property of `isPartOf`.
+
+    It has no subject class and no project super properties: `PartOf` sets both."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _part_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SeqnumProperty:
+    """The position of an image in its compound object, for `PartOf`. On the server, a sub-property of `seqnum`.
+
+    It has no subject class and no project super properties: `PartOf` sets both."""
+
+    name: PropertyName
+    labels: Labels
+    comments: Comments | None = None
+    external_mappings: tuple[ExternalIri, ...] = ()
+    visibility: Visibility = Visibility.PUBLIC
+
+    def __post_init__(self) -> None:
+        raise_type_errors(self, _part_type_errors(self))
+
+    def as_context(self) -> PropertyName:
+        """The name is the context of this object."""
+        return self.name
+
+    def validate(self) -> tuple[ProblemDetails, ...]:
+        return _validate_shared(self)
+
+
+type Property = (
+    BooleanProperty
+    | ColorProperty
+    | CommentProperty
+    | ControlledVocabularyProperty
+    | DateProperty
+    | DecimalProperty
+    | GeolocationProperty
+    | GeonameProperty
+    | IntegerProperty
+    | LinkProperty
+    | LinkToClassWithFileProperty
+    | RegionPreviewProperty
+    | TextFormattedProperty
+    | TextMultiLineProperty
+    | TextOneLineProperty
+    | TimeProperty
+    | UriProperty
+)
+
+
+def _shared_type_errors(prop: Property) -> list[str | None]:
+    """The type errors of the fields that all properties have."""
+    return [
+        type_error(prop.name, PropertyName, "name"),
+        type_error(prop.labels, Labels, "labels"),
+        type_error(prop.comments, Comments | None, "comments"),
+        type_error(prop.subject_class, ClassName | None, "subject_class"),
+        tuple_type_error(prop.project_super_properties, PropertyName, "project_super_properties"),
+        tuple_type_error(prop.external_mappings, ExternalIri, "external_mappings"),
+        type_error(prop.visibility, Visibility, "visibility"),
+    ]
+
+
+def _part_type_errors(prop: IsPartOfProperty | SeqnumProperty) -> list[str | None]:
+    """The type errors of the fields of the two properties of `PartOf`."""
+    return [
+        type_error(prop.name, PropertyName, "name"),
+        type_error(prop.labels, Labels, "labels"),
+        type_error(prop.comments, Comments | None, "comments"),
+        tuple_type_error(prop.external_mappings, ExternalIri, "external_mappings"),
+        type_error(prop.visibility, Visibility, "visibility"),
+    ]
+
+
+def _validate_shared(prop: Property | IsPartOfProperty | SeqnumProperty) -> tuple[ProblemDetails, ...]:
+    """The problems of the own name, the texts and the external mappings, with the name as context."""
+    context = prop.as_context()
+    mapping_problems = tuple(problem for iri in prop.external_mappings for problem in iri.validate(context))
+    return (
+        prop.name.validate(context)
+        + validate_labels_and_comments(prop.labels, prop.comments, context)
+        + mapping_problems
+    )

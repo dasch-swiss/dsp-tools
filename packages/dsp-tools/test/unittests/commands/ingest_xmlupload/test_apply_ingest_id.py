@@ -80,6 +80,24 @@ class TestReplaceBitstreamPaths:
         assert res_bitstream.text == "fluffy_id"
         assert res_bitstream.tag == "bitstream"
 
+    def test_placeholder_is_ignored(self) -> None:
+        xml = """
+        <knora>
+            <resource label="label" restype=":Image2D" id="placeholder_res">
+                <bitstream>
+                    <placeholder-file type="StillImageRepresentation"/>
+                </bitstream>
+            </resource>
+        </knora>
+        """
+        root = etree.ElementTree(etree.fromstring(xml)).getroot()
+        res_root, ingest_info = replace_filepath_with_internal_filename(root, {})
+        assert not ingest_info.mediafiles_no_id
+        assert not ingest_info.unused_mediafiles
+        placeholder = res_root[0][0][0]
+        assert placeholder.tag == "placeholder-file"
+        assert placeholder.attrib["type"] == "StillImageRepresentation"
+
 
 if __name__ == "__main__":
     pytest.main([__file__])

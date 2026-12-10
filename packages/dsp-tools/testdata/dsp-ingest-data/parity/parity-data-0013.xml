@@ -60,4 +60,10 @@
         </bitstream>
     </resource>
 
+    <resource label="Image placeholder" restype=":ParityImage" id="image_placeholder">
+        <bitstream license="http://rdfh.ch/licenses/cc-by-4.0" copyright-holder="DaSCH" authorship-id="authorship_1">
+            <placeholder-file type="StillImageRepresentation"/>
+        </bitstream>
+    </resource>
+
 </knora>

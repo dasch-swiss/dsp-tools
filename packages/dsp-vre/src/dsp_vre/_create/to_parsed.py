@@ -161,7 +161,7 @@ def project_metadata(project: Project, legal: ProjectLegalSettings | None) -> Pa
         longname=project.longname,
         descriptions=_texts(project.descriptions),
         keywords=list(project.keywords),
-        enabled_licenses=[license_iri(x) for x in legal.enabled_licenses],
+        enabled_licenses=[license_iri(x) for x in legal.enabled_media_licenses],
         data_license=None if legal.data_license is None else license_iri(legal.data_license),
         data_copyright_holder=legal.data_copyright_holder,
         default_data_authorship=list(legal.default_data_authorship),

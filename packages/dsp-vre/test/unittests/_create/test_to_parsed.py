@@ -66,7 +66,7 @@ def test_project_metadata_with_legal_settings() -> None:
         keywords=["art"],
     )
     settings = legal.settings(
-        enabled_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
+        enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
         data_license=License.CC_BY_4_0,
         data_copyright_holder="University of Basel",
         default_data_authorship=["Hilma af Klint"],

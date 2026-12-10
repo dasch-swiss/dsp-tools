@@ -12,7 +12,7 @@ from dsp_vre.project import legal
 from dsp_vre.project.models.legal_settings import License
 
 legal_settings = legal.settings(
-    enabled_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
+    enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
     data_license=License.CC_BY_4_0,
     data_copyright_holder="DaSCH",
 )

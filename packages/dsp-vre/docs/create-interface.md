@@ -464,7 +464,7 @@ class License(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectLegalSettings:
-    enabled_licenses: tuple[License, ...] = ()
+    enabled_media_licenses: tuple[License, ...] = ()
     data_license: License | None = None
     data_copyright_holder: str | None = None
     default_data_authorship: tuple[str, ...] = ()
@@ -474,7 +474,7 @@ The factory builds the legal settings:
 
 ```python
 legal.settings(
-    enabled_licenses=[License.CC_BY_4_0, License.CC_BY_SA_4_0],
+    enabled_media_licenses=[License.CC_BY_4_0, License.CC_BY_SA_4_0],
     data_license=License.CC_BY_4_0,
     data_copyright_holder="University of Basel",
     default_data_authorship=["Hilma af Klint"],
@@ -482,19 +482,20 @@ legal.settings(
 ```
 
 The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
-`set_legal_settings` then enables the licenses in `enabled_licenses`.
-`validate()` reports `DataLicenseNotEnabled` if `data_license` is not in `enabled_licenses`.
-If `enabled_licenses` is empty, the server enables its recommended licenses. Thus, `validate()` does not check it.
+`set_legal_settings` then enables the licenses in `enabled_media_licenses`.
+`validate()` reports `DataLicenseNotEnabled` if `data_license` is not in `enabled_media_licenses`.
+If `enabled_media_licenses` is empty, the server enables its recommended licenses. Thus, `validate()` does not check it.
 The server accepts only a `data_copyright_holder` that is in the allowed copyright holders of the project.
 Thus, `set_legal_settings` adds it to the allowed copyright holders first.
 
-| JSON project file (`project`)                                                          | Proposed field                         |
-|----------------------------------------------------------------------------------------|----------------------------------------|
-| `shortcode`, `shortname`, `longname`, `keywords`                                       | `Project`: same names                  |
-| `descriptions: {"en": "..."}`                                                          | `Project.descriptions`                 |
-| `default_permissions`                                                                  | `ProjectPermissionSettings.visibility` |
-| `enabled_licenses`, `data_license`, `data_copyright_holder`, `default_data_authorship` | `ProjectLegalSettings`: same names     |
-| License as a free string                                                               | `License`                              |
+| JSON project file (`project`)                                      | Proposed field                                |
+|--------------------------------------------------------------------|-----------------------------------------------|
+| `shortcode`, `shortname`, `longname`, `keywords`                   | `Project`: same names                         |
+| `descriptions: {"en": "..."}`                                      | `Project.descriptions`                        |
+| `default_permissions`                                              | `ProjectPermissionSettings.visibility`        |
+| `enabled_licenses`                                                 | `ProjectLegalSettings.enabled_media_licenses` |
+| `data_license`, `data_copyright_holder`, `default_data_authorship` | `ProjectLegalSettings`: same names            |
+| License as a free string                                           | `License`                                     |
 
 ## Users and Permissions
 

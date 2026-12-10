@@ -58,7 +58,7 @@ PROJECT = projects.project(
     descriptions=Descriptions(en="The server requires a description."),
 )
 LEGAL_SETTINGS = legal.settings(
-    enabled_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
+    enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
     data_license=License.CC_BY_4_0,
     data_copyright_holder="DaSCH",
 )

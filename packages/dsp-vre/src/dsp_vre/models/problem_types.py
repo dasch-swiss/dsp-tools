@@ -201,7 +201,7 @@ class DataLicenseNotEnabled:
     data_license: License
 
     def to_string(self) -> str:
-        return f"The data license {self.data_license.name} is not an enabled license."
+        return f"The data license {self.data_license.name} is not an enabled media license."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)

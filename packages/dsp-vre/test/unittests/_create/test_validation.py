@@ -61,7 +61,7 @@ def test_the_problems_of_the_project_and_its_legal_settings() -> None:
         project=projects.project(
             shortcode="xyz", shortname="daschland", longname="Daschland", descriptions=Descriptions(en="A project")
         ),
-        legal_settings=legal.settings(enabled_licenses=[License.CC_BY_4_0], data_license=License.BORIS),
+        legal_settings=legal.settings(enabled_media_licenses=[License.CC_BY_4_0], data_license=License.BORIS),
         project_input=ProjectInput(shortcode="xyz"),
     )
     assert validation_problems(run, NEW_PROJECT) == (

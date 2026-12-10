@@ -40,14 +40,14 @@ class License(Enum):
 class ProjectLegalSettings:
     """The legal settings of a project. A project admin sets them."""
 
-    enabled_licenses: tuple[License, ...] = ()
+    enabled_media_licenses: tuple[License, ...] = ()
     data_license: License | None = None
     data_copyright_holder: str | None = None
     default_data_authorship: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         errors = [
-            tuple_type_error(self.enabled_licenses, License, "enabled_licenses"),
+            tuple_type_error(self.enabled_media_licenses, License, "enabled_media_licenses"),
             type_error(self.data_license, License | None, "data_license"),
             type_error(self.data_copyright_holder, str | None, "data_copyright_holder"),
             tuple_type_error(self.default_data_authorship, str, "default_data_authorship"),
@@ -58,16 +58,16 @@ class ProjectLegalSettings:
         """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
         context = None if parent is None else LegalSettingsContext(shortcode=parent.shortcode)
         return (
-            _data_license_problems(self.enabled_licenses, self.data_license, context)
+            _data_license_problems(self.enabled_media_licenses, self.data_license, context)
             + _formats.empty_problems(self.data_copyright_holder, "data_copyright_holder", context)
             + _formats.empty_item_problems(self.default_data_authorship, "default_data_authorship", context)
         )
 
 
 def _data_license_problems(
-    enabled_licenses: tuple[License, ...], data_license: License | None, context: LegalSettingsContext | None
+    enabled_media_licenses: tuple[License, ...], data_license: License | None, context: LegalSettingsContext | None
 ) -> tuple[ProblemDetails, ...]:
-    """Without `enabled_licenses`, the server enables its recommended licenses, thus it decides."""
-    if data_license is None or not enabled_licenses or data_license in enabled_licenses:
+    """Without `enabled_media_licenses`, the server enables its recommended licenses, thus it decides."""
+    if data_license is None or not enabled_media_licenses or data_license in enabled_media_licenses:
         return ()
     return (ProblemDetails(detail=DataLicenseNotEnabled(data_license=data_license), context=context),)

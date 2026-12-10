@@ -761,7 +761,7 @@ convert them with [`xmllib.dms_to_decimal_degrees()`](../xmllib-docs/value-conve
 To convert between `CRS84` and `LV95`, use
 [`xmllib.crs84_to_lv95()` and `xmllib.lv95_to_crs84()`](../xmllib-docs/value-converters.md).
 
-The `elevation` is in metres above mean sea level. The vertical datum is not recorded.
+The `elevation` is in metres above mean sea level.
 It ranges from -12000 to 9000 inclusive, for every `crs`.
 Like the coordinates, it is a decimal number written with a dot and without an exponent, and it is stored exactly as
 written.

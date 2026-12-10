@@ -29,7 +29,7 @@ class GeographicCRS84(GeolocationCoordinates):
     Attributes:
         longitude: between -180 and 180
         latitude: between -90 and 90
-        elevation: optional, in metres above mean sea level (the vertical datum is not recorded),
+        elevation: optional, in metres above mean sea level,
             between -12000 and 9000 inclusive. Pass it as a string to keep its precision.
             An empty value (`None`, `""`, `pd.NA`, NaN) means no elevation.
 
@@ -53,7 +53,7 @@ class GeographicCRS84(GeolocationCoordinates):
         Args:
             longitude: the longitude, between -180 and 180
             latitude: the latitude, between -90 and 90
-            elevation: optional, in metres above mean sea level (the vertical datum is not recorded),
+            elevation: optional, in metres above mean sea level,
                 between -12000 and 9000 inclusive. Pass it as a string to keep its precision.
                 An empty value (`None`, `""`, `pd.NA`, NaN) means no elevation.
 
@@ -74,7 +74,7 @@ class ProjectedLV95(GeolocationCoordinates):
     Attributes:
         easting: between 2484273.3 and 2837939.88
         northing: between 1073150.16 and 1299970.97
-        elevation: optional, in metres above mean sea level (the vertical datum is not recorded),
+        elevation: optional, in metres above mean sea level,
             between -12000 and 9000 inclusive. Pass it as a string to keep its precision.
             An empty value (`None`, `""`, `pd.NA`, NaN) means no elevation.
 
@@ -98,7 +98,7 @@ class ProjectedLV95(GeolocationCoordinates):
         Args:
             easting: the easting
             northing: the northing
-            elevation: optional, in metres above mean sea level (the vertical datum is not recorded),
+            elevation: optional, in metres above mean sea level,
                 between -12000 and 9000 inclusive. Pass it as a string to keep its precision.
                 An empty value (`None`, `""`, `pd.NA`, NaN) means no elevation.
 
@@ -119,7 +119,7 @@ class ProjectedLV03(GeolocationCoordinates):
     Attributes:
         easting: between 484273.3 and 837939.88
         northing: between 73150.16 and 299970.97
-        elevation: optional, in metres above mean sea level (the vertical datum is not recorded),
+        elevation: optional, in metres above mean sea level,
             between -12000 and 9000 inclusive. Pass it as a string to keep its precision.
             An empty value (`None`, `""`, `pd.NA`, NaN) means no elevation.
 
@@ -143,7 +143,7 @@ class ProjectedLV03(GeolocationCoordinates):
         Args:
             easting: the easting
             northing: the northing
-            elevation: optional, in metres above mean sea level (the vertical datum is not recorded),
+            elevation: optional, in metres above mean sea level,
                 between -12000 and 9000 inclusive. Pass it as a string to keep its precision.
                 An empty value (`None`, `""`, `pd.NA`, NaN) means no elevation.
 

@@ -147,8 +147,7 @@ def crs84_to_lv95(value: GeographicCRS84) -> ProjectedLV95:
     The conversion uses the approximate formulas of swisstopo.
     They are accurate to about 1 metre, and they apply to Switzerland only.
     `add_geolocation()` warns if a result is outside the range of `LV95`.
-    The elevation is copied unchanged and unchecked.
-    No vertical-datum conversion is applied (the vertical datum is not recorded).
+    Only the horizontal position is converted: the elevation is copied unchanged and unchecked.
 
     Args:
         value: the coordinates in `CRS84`
@@ -185,8 +184,7 @@ def lv95_to_crs84(value: ProjectedLV95) -> GeographicCRS84:
 
     The conversion uses the approximate formulas of swisstopo.
     They are accurate to about 1 metre, and they apply to Switzerland only.
-    The elevation is copied unchanged and unchecked.
-    No vertical-datum conversion is applied (the vertical datum is not recorded).
+    Only the horizontal position is converted: the elevation is copied unchanged and unchecked.
 
     Args:
         value: the coordinates in `LV95`

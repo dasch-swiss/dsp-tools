@@ -1,30 +1,22 @@
 # dsp-vre
 
 `dsp-vre` is a Python client library for the DSP-API of a DaSCH Service Platform (DSP) server.
-You describe a project, its data model and its users as frozen dataclasses.
-One call writes them to the server.
-The call returns a result object. It does not raise an exception for invalid input or for an error of the server.
 
-!!! warning "Early stage"
+## Contents
 
-    The interface can change in each release before 1.0.
-    Only some operations work. The pages mark the other operations as "Planned".
+| Page                                                       | Content                                                                     | Modules                                                     |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [Connect](user/connect.md)                                 | Log in, and the rights that each operation needs                            | `session`                                                   |
+| [Set up a project](user/set-up-project.md)                 | `set_up_project` and `add_to_project`: steps, skip rules, errors, `dry_run` | `set_up`                                                    |
+| [Project](user/project.md)                                 | The project and its legal settings                                          | `project.projects`, `project.legal`                         |
+| [Data model](user/data-model.md)                           | Names and references, data models, classes, properties, cardinalities       | `names`, `refs`, `data_model.*`                             |
+| [Controlled vocabularies](user/controlled-vocabularies.md) | Controlled vocabularies and their nodes                                     | `controlled_vocabularies.controlled_vocabularies`           |
+| [Permissions](user/permissions.md)                         | Users, groups, memberships, visibility, permission settings                 | `permissions.*`                                             |
+| [Results and problems](user/results.md)                    | `Result`, `ProblemDetails`, problem types, contexts, progress events        | `models.results`, `models.problems`, `models.problem_types` |
+| [Create pipeline](developers/create-pipeline.md)           | For developers: the conversions in `_create/`, as diagrams                  | `_create`                                                   |
 
-## Overview
-
-You use the library in three steps:
-
-1. Log in with [`connect`](user/connect.md). It gives a `Session`.
-2. Build the items with the factory functions of each module.
-   See [Project](user/project.md), [Data model](user/data-model.md),
-   [Controlled vocabularies](user/controlled-vocabularies.md) and [Permissions](user/permissions.md).
-3. Give all items to [`set_up_project` or `add_to_project`](user/set-up-project.md),
-   then use `match` on the [result](user/results.md).
-
-The items refer to each other by name, not by IRI.
-For example, a cardinality refers to a property with a `PropertyName`, and a property refers to a controlled
-vocabulary with a `ControlledVocabularyRef`.
-The server gives the IRIs. The result holds them.
+The design records are in the `docs/` folder of the package on GitHub:
+`adr/0001-public-interface.md`, `create-interface.md` and `create-usage.md`.
 
 ## Example
 

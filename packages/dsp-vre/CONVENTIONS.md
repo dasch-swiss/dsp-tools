@@ -1,0 +1,188 @@
+# Conventions of dsp-vre
+
+Agent reference card for the **work phase** of the package `dsp-vre`. Pair with `REVIEW.md` (review phase).
+The vocabulary is in `CONTEXT.md`. The decisions about the interface are in `docs/developers/adr/`.
+The HTTP clients follow `src/dsp_vre/clients/CLAUDE.md`.
+
+Paths are relative to `packages/dsp-vre/`.
+A path that starts with `packages/` or `.github/`, and the file `justfile`, are at the repository root.
+
+## Stack
+
+Python 3.12+, `uv` for environments and dependencies, `just` as task runner. Linting: `ruff` (format + check),
+`mypy` (strict), `markdownlint`, `vulture`. Tests: `pytest`. Line length: 120.
+Docs: mkdocs with mkdocstrings (`mkdocs.yml`).
+
+## Versioning
+
+The package is in a 0.x version. Each release can break the interface (`README.md`, `docs/index.md`).
+
+- Remove or rename a public name directly. Do not add a `DeprecationWarning`, an alias or a shim.
+- Do not write "deprecated", "formerly", "removed in" or "renamed from" in code, docstrings or docs.
+- `CHANGELOG.md` is the only record of a change. release-please writes it. Do not edit it.
+- The `!` in the PR title of a breaking change is optional.
+
+## Docs
+
+The docs are of three classes:
+
+1. The nav docs (`docs/user/`, `docs/developers/`, `docs/index.md`) show the code as it is.
+    - Do not write history: no "previously", "now", "was changed to".
+    - Show a planned feature only in a "Not Supported Yet" section or a "Planned" note.
+    - Update them in the same change as the public interface or the pipeline in `_create/`.
+    - The user docs follow the domains. The developer docs hold the diagrams of `_create/`.
+2. The ADRs (`docs/developers/adr/`) record decisions. Change or retire a record per the dune ADR lifecycle.
+3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
+   When the design is implemented, delete the design doc or fold it into the nav docs.
+
+A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script in `docs/examples/`.
+The page embeds the script with `{% include %}`. `just ruff-check` and `just mypy-vre` check the script.
+No test runs it.
+
+## Structure
+
+- `dsp_vre` never imports `dsp_tools` (ruff `TID251`, `test/unittests/test_no_dsp_tools_import.py`).
+- The package has no file formats: it does not parse or write JSON project files, XML data files or Excel files.
+  Input and output are Python objects.
+- A domain package has three kinds of modules. A module never mixes these kinds:
+    - The dataclasses and enums are in its `models/` package, for example `ClassName` in `models/names.py`.
+    - The factories are in the module above it, for example `class_name` in `names.py`.
+    - The operations are in its `operations.py`, for example `add_group` in `permissions/operations.py`.
+- `_create/` is private. Only the `operations.py` module of each domain imports it.
+- Each class of `_create/` is in `_create/models/`. The other modules of `_create/` hold functions.
+- The fixed IRIs and prefixes of the server (built-in groups, licenses, `knora-api`) are in `src/dsp_vre/_constants.py`.
+  Import them from there.
+- Each function or regex that builds or parses an IRI is in `src/dsp_vre/_create/_iris.py`.
+
+## Public Interface
+
+The public interface is:
+
+- The domain packages `project`, `permissions`, `data_model` and `controlled_vocabularies`.
+- The modules `names`, `refs`, `texts`, `problems`, `session` and `complete_input`.
+- The package `models/`.
+
+`clients/` is not public: only dsp-tools uses it. The rules of this section do not apply to `clients/` and
+`_create/`, which can hold mutable dataclasses and lists.
+
+### Dataclasses and factories
+
+- Each public dataclass is frozen. A collection field is a `tuple`, never a `list` or a `dict`.
+- The user builds input only with factories. The parameters of a factory are keyword-only and mirror the fields
+  of its dataclass, with the same defaults. Add each factory to `FACTORIES` in
+  `test/unittests/test_factory_signatures.py`.
+- Each input dataclass checks the types of its fields at runtime with `models/_type_check.py`.
+  A wrong type raises `TypeError` when the user builds the item.
+
+### Operations (ADR 0001)
+
+- An operation returns a `Result` for each runtime condition: invalid input, a rejection by the server, an
+  unreachable server, an existing item, a feature that is not supported yet. It does not raise
+  (principles 6, 11).
+- An operation converts each exception of a client into a `Failure` or a failed item. No client exception
+  leaves an operation (principle 11).
+- `create_*` fails if the container exists. `add_*` skips the items that exist, does not change them, and
+  reports them as `SkippedItem` (principle 7).
+- An operation writes one kind of item. Do not add an operation that combines several kinds (principle 7).
+- An `add_*` operation accepts one item or a sequence of items (principle 5).
+- The input refers to other items by name. The input has no IRI, route, JSON-LD or API version.
+  The result holds the IRIs (principles 2, 4).
+- A visibility does not refer to a group (principle 9).
+- A planned option of an operation that exists is accepted in the input. The operation returns a
+  `NotSupportedYet` problem (`_create/unsupported.py`). A planned operation has no stub in the code: the docs
+  list it under "Not Supported Yet".
+
+### Vocabulary
+
+Public names, docstrings, docs and messages use only the terms of `CONTEXT.md`.
+Do not use the terms of the DSP-API that it lists under _Avoid_, for example "ontology", "list" or
+"permission".
+
+### Docstrings
+
+mkdocstrings renders the docstrings of the public interface as user docs.
+
+- Each public module, factory, operation, dataclass and enum has a docstring.
+- A docstring uses only user terms. It does not name IRIs, routes, JSON-LD, DSP-API classes or dsp-tools
+  commands.
+- The docstring of an operation states the precondition (for example "The project must exist"), what counts as
+  an existing item, and that the operation skips existing items.
+- Each public module has a `:::` directive on the page of its domain in `docs/user/`.
+
+## Logging, Messages and Errors
+
+- Log only with the standard `logging` module. Do not use loguru (ruff `TID251`) or `print`.
+- The module loggers are children of the logger `dsp_vre`. The caller configures handlers, formats and files.
+- A notice for the user of a long operation (for example a retry) goes only through `notify(logger, msg)` in
+  `src/dsp_vre/clients/request_utils.py`, to the logger `dsp_vre.notices`.
+- Messages and exceptions do not name dsp-tools commands. dsp-tools adds such hints where it catches the exception.
+- Each exception subclasses `DspVreUserError` (the user can solve the problem) or `DspVreInternalError`
+  (the user cannot). Both subclass `DspVreBaseError`. Do not import the exceptions of dsp-tools.
+
+## Code
+
+- Put behaviour in stateless functions. Use classes only to bundle data, with `@dataclass`.
+- Annotate all code. mypy runs strict.
+- Use the `regex` package for regular expressions, never the standard-library `re`. This holds for tests too.
+- Use modern Python syntax.
+- Put an import that only type annotations need under `if TYPE_CHECKING:`.
+  Use the guarded names only in annotations: a runtime use raises `NameError`.
+- The name of an exception class ends in `Error` (ruff `N818`).
+- A name that only dsp-tools or a Protocol uses goes into `.vulture_whitelist.py`.
+
+### Naming
+
+Names are evergreen: never `new`, `improved` or `enhanced`. This holds in prose as much as in identifiers.
+Name what a thing is, not when it came.
+
+### Comments
+
+- A comment states what the reader must not break, never what the session discovered. Test: is it still true and
+  useful for someone who never saw the change that added it?
+- Keep: an invariant that a reader would otherwise break, a non-obvious third-party contract, the contract of the
+  public interface. One or two sentences each.
+- Move out: what a change fixed or what a test caught goes in the commit body or the PR. A rejected alternative
+  goes in a docs page or an ADR, with one line and a link in the source.
+- Delete: a restatement of the code below, history ("previously", "now uses", "was changed to"), a REQ id, a user
+  story or a plan-phase reference. A `TODO` without an issue id belongs in the tracker.
+- A "why" longer than about five lines belongs in a file. The comment becomes a pointer to it.
+- Write a claim about the outside world (DSP-API, a third-party library) with a date or a link:
+  `As of <month year>, …`. An undated "currently" cannot be checked.
+- Do not flip the tense to remove history: state why the code has to be this way, or delete the sentence.
+
+The rule binds every format: `.py`, `.toml`, CI yaml and the docs.
+
+## Tests
+
+- Work test-first: write a failing test, see it fail, make it pass, then refactor with the tests green.
+- Test every feature. "It runs" is not coverage.
+- Write bare assertions, with no custom message.
+- The unit tests are in `test/unittests/`. Run them with `just vre-unittests`.
+- An operation test compares the whole `Result` with `==`, never one field.
+- An operation unit test replaces each `*ClientLive` with `monkeypatch` in the module that uses it, for example
+  `operations.UserClientLive`. It does not mock `requests`.
+- Each problem type that an operation can return has a unit test that triggers it.
+- Each public operation runs at least one time against a server in an e2e test. The e2e tests are in
+  `packages/dsp-tools/test/e2e/commands/project/test_vre_set_up_project.py`, because the testcontainers set-up is
+  in dsp-tools.
+- Patch a name in the module that uses it, not in the module that defines it.
+
+## Commits
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/) with the scope `dsp-vre`, for example
+`feat(dsp-vre): add add_group`. The "Check PR Title" workflow checks the PR title.
+The repository squash-merges, so the PR title becomes the commit subject on `main`.
+A PR title whose type is not `chore`, `refactor`, `docs`, `test` or `fix` ends in a Linear ticket,
+for example `feat(dsp-vre): add add_group (DEV-1234)`.
+The branch name starts with `vre/`.
+
+Find the reviewers in the git history: the people who recently changed the files of the PR
+(`git log --format='%an' -- <path>`).
+
+## Before Committing
+
+- `just lint` is clean.
+- `just vre-unittests`, `just mypy-vre` and `just vulture-vre` pass.
+- `just vre-docs-build` passes, if the docs or a docstring of the public interface changed.
+- Update `CLAUDE.md`, `CONTEXT.md` or the docs when the structure, a term or the behaviour changes.
+  Update this card and `REVIEW.md` when a convention changes.

@@ -214,10 +214,9 @@ def post_resource(self, resource_json: dict[str, Any], resource_has_bitstream: b
 - **Authentication/Authorization (401/403)**: Raise `BadCredentialsError` with context-specific message
 - **Other API errors**: Raise `FatalNonOkApiResponseCodeError` with URL, status code, and response text
 - **Expected failures**: Use `log_and_warn_unexpected_non_ok_response()` when failure is non-fatal
-- **Exception classes**: All exceptions are in `exceptions.py` and subclass `DspVreUserError`
-  (the user can solve the problem) or `DspVreInternalError` (the user cannot).
-  Both subclass `DspVreBaseError`, which has a `message` attribute.
-  Do not import the exceptions of dsp-tools. dsp-tools catches these base classes in `cli/entry_point.py`.
+- **Exception classes**: All exceptions of the clients are in `exceptions.py`.
+  The base classes are in `CONVENTIONS.md` of the package, section "Logging, Messages and Errors".
+  dsp-tools catches the base classes in `cli/entry_point.py`.
 
 ### 401 vs 403: Authentication vs Authorization
 
@@ -296,14 +295,10 @@ from dsp_vre.clients.request_utils import (
 logger = logging.getLogger(__name__)
 ```
 
-Log only with the standard `logging` module, never with loguru or `print`.
-The module loggers are children of the logger `dsp_vre`. The caller configures handlers, formats and files.
-A message for the user of a long operation (for example a retry or a timeout) goes to the logger
-`dsp_vre.notices` at level INFO (`notices` in `request_utils.py`). dsp-tools prints this logger on the terminal.
-Write a notice only with `notify(logger, msg)` from `request_utils.py`.
-It writes the notice and one record on the module logger.
-Notices do not propagate: the caller attaches a handler to `dsp_vre.notices`.
-Messages and exceptions do not name dsp-tools commands. dsp-tools adds such hints where it catches the exception.
+The rules for logging, notices and messages are in `CONVENTIONS.md` of the package,
+section "Logging, Messages and Errors".
+`notify(logger, msg)` writes the notice to `dsp_vre.notices` at level INFO, and one record on the module logger.
+Notices do not propagate: the caller attaches a handler to `dsp_vre.notices`. dsp-tools prints it on the terminal.
 
 ## Constants
 

@@ -31,9 +31,10 @@ The split is complete when `dsp-vre` supports all features of `dsp-tools`.
 The exceptions are the features in the "Not Supported" table of each interface document.
 Each row of the table gives the reason.
 Each domain lists later capabilities under "Future work", for example the export of data.
-If the interface of a future capability is known, the package has a stub with the final signature.
-The stub cannot be called.
-If the interface is not known, the documentation names the capability, and there is no stub.
+A missing option of an operation that exists is accepted in the input,
+and the operation returns a `NotSupportedYet` problem.
+A missing operation has no stub: the docs list it under "Not Supported Yet".
+Reason: the code shows only what works, and the docs show the current state.
 
 ### Principles
 
@@ -84,7 +85,7 @@ If the interface is not known, the documentation names the capability, and there
 11. **Functional error model.**
     Runtime conditions are results, for example a rejection by the server,
     an unreachable server, a partial success or a feature that the server does not support.
-    Programming errors raise, for example a wrong type, invalid input or a call of a stub.
+    Programming errors raise, for example a wrong type or invalid input.
     The result is a union of dataclasses. Each variant holds only its own data.
 
 ### Package Name

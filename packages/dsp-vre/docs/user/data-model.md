@@ -70,11 +70,6 @@ The super-class sets the type of file that a resource of the class has:
 
 `project_super_classes` replaces the super-class of `knora-api` with classes of the project.
 
-An image class can be part of a compound object.
-Give it `part_of=classes.part_of(target=...)`.
-The target is a plain class. `add_data_model` adds the cardinalities of `isPartOf` and `seqnum` to the image class.
-Give `is_part_of` and `seqnum` to use custom properties instead of the properties of `knora-api`.
-
 ::: dsp_vre.data_model.classes
     options:
         heading_level: 4
@@ -86,6 +81,18 @@ Each factory in `properties` sets the type of value of the property.
 `controlled_vocabulary` takes the controlled vocabulary of its values.
 
 ::: dsp_vre.data_model.properties
+    options:
+        heading_level: 4
+
+### Compound Objects
+
+An image class can be part of a compound object, for example a page of a book.
+`compound_objects.part_of(target=...)` builds the setting. Give it to the image class as `part_of`.
+The target is a plain class. `add_data_model` adds the cardinalities of `isPartOf` and `seqnum` to the image class.
+`compound_objects.is_part_of` and `compound_objects.seqnum` build custom properties.
+Give them to `part_of` to use them instead of the properties of `knora-api`.
+
+::: dsp_vre.data_model.compound_objects
     options:
         heading_level: 4
 

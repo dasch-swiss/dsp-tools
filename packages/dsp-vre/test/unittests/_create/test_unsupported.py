@@ -1,6 +1,7 @@
 from dsp_vre._create.unsupported import unsupported_problems
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
+from dsp_vre.data_model import compound_objects
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.contexts import MembershipContext
@@ -78,6 +79,6 @@ def test_a_private_class_with_a_file_is_supported() -> None:
 
 
 def test_part_of_is_supported() -> None:
-    part_of = classes.part_of(target=BIBLIO.cls("Book"))
+    part_of = compound_objects.part_of(target=BIBLIO.cls("Book"))
     cls = classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=part_of)
     assert unsupported_problems(ProjectInput(shortcode="0854", classes=(cls,))) == ()

@@ -19,6 +19,7 @@ from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.controlled_vocabularies.operations import add_controlled_vocabulary
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
+from dsp_vre.data_model import compound_objects
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.data_model.models.classes import ResourceClass
@@ -133,16 +134,16 @@ CLASSES_INPUT: list[ResourceClass] = [
         label=Label(en="Page"),
         cardinalities=[cardinalities.zero_or_one(BIBLIO.prop("title"))],
         file_visibility=FileVisibility.LIMITED_VIEW,
-        part_of=classes.part_of(target=BIBLIO.cls("Book")),
+        part_of=compound_objects.part_of(target=BIBLIO.cls("Book")),
     ),
     classes.image(BIBLIO.cls("Letter"), label=Label(en="Letter"), visibility=Visibility.PRIVATE),
     classes.image(
         BIBLIO.cls("Plate"),
         label=Label(en="Plate"),
-        part_of=classes.part_of(
+        part_of=compound_objects.part_of(
             target=BIBLIO.cls("Book"),
-            is_part_of=properties.is_part_of(BIBLIO.prop("isPlateOf"), label=Label(en="Plate of")),
-            seqnum=properties.seqnum(
+            is_part_of=compound_objects.is_part_of(BIBLIO.prop("isPlateOf"), label=Label(en="Plate of")),
+            seqnum=compound_objects.seqnum(
                 BIBLIO.prop("plateNumber"),
                 label=Label(en="Plate number"),
                 comment=Comment(en="The position of the plate in the book"),

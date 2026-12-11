@@ -5,6 +5,7 @@ from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
+from dsp_vre.data_model import compound_objects
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.data_model.models.classes import ImageClass
@@ -76,7 +77,7 @@ def test_valid_input_has_no_problems() -> None:
         label=LABEL,
         project_super_classes=(BIBLIO.cls("Book"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
-        part_of=classes.part_of(target=BIBLIO.cls("Book")),
+        part_of=compound_objects.part_of(target=BIBLIO.cls("Book")),
     )
     project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, page), properties=(TITLE,))
     assert check_complete_input(project_input, existing=ExistingItems()) == ()
@@ -88,7 +89,7 @@ def test_class_references_resolve_on_the_server() -> None:
         label=LABEL,
         project_super_classes=(BIBLIO.cls("Book"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
-        part_of=classes.part_of(target=BIBLIO.cls("Book")),
+        part_of=compound_objects.part_of(target=BIBLIO.cls("Book")),
     )
     existing = ExistingItems(
         data_models=frozenset({"biblio"}),
@@ -104,7 +105,7 @@ def test_class_references_do_not_resolve() -> None:
         label=LABEL,
         project_super_classes=(BIBLIO.cls("Document"),),
         cardinalities=(cardinalities.one(BIBLIO.prop("title")),),
-        part_of=classes.part_of(target=BIBLIO.cls("Book")),
+        part_of=compound_objects.part_of(target=BIBLIO.cls("Book")),
     )
     result = check_complete_input(ProjectInput(shortcode="0854", classes=(page,)), existing=ExistingItems())
     context = BIBLIO.cls("Page")
@@ -173,7 +174,7 @@ def test_property_references_do_not_resolve() -> None:
 
 
 def _page_part_of_photo() -> ImageClass:
-    return classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=classes.part_of(target=BIBLIO.cls("Photo")))
+    return classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=compound_objects.part_of(target=BIBLIO.cls("Photo")))
 
 
 def _link_to_book() -> LinkToClassWithFileProperty:
@@ -435,12 +436,12 @@ def test_inheritance_from_a_class_on_the_server_is_not_circular() -> None:
     assert check_complete_input(project_input, existing=existing) == ()
 
 
-POSITION = properties.seqnum(BIBLIO.prop("position"), label=LABEL)
-IS_PART_OF_BOOK = properties.is_part_of(BIBLIO.prop("isPartOfBook"), label=LABEL)
+POSITION = compound_objects.seqnum(BIBLIO.prop("position"), label=LABEL)
+IS_PART_OF_BOOK = compound_objects.is_part_of(BIBLIO.prop("isPartOfBook"), label=LABEL)
 
 
 def _page(name: str = "Page", **part_of_fields: object) -> ImageClass:
-    part_of = classes.part_of(target=BIBLIO.cls("Book"), **part_of_fields)  # type: ignore[arg-type]
+    part_of = compound_objects.part_of(target=BIBLIO.cls("Book"), **part_of_fields)  # type: ignore[arg-type]
     return classes.image(BIBLIO.cls(name), label=LABEL, part_of=part_of)
 
 
@@ -454,7 +455,7 @@ class TestPartOfProperties:
         assert check_complete_input(project_input, existing=ExistingItems()) == ()
 
     def test_a_part_property_with_the_name_of_an_input_property_is_a_duplicate(self) -> None:
-        title = properties.seqnum(BIBLIO.prop("title"), label=LABEL)
+        title = compound_objects.seqnum(BIBLIO.prop("title"), label=LABEL)
         project_input = ProjectInput(
             shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=title)), properties=(TITLE,)
         )
@@ -462,7 +463,7 @@ class TestPartOfProperties:
         assert result == (ProblemDetails(detail=DuplicateName(name="biblio:title"), context=BIBLIO.prop("title")),)
 
     def test_two_definitions_with_one_name_are_a_duplicate(self) -> None:
-        other = properties.seqnum(BIBLIO.prop("position"), label=Label(en="Other"))
+        other = compound_objects.seqnum(BIBLIO.prop("position"), label=Label(en="Other"))
         pages = (_page("Page", seqnum=POSITION), _page("Plate", seqnum=other))
         project_input = ProjectInput(shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, *pages))
         result = check_complete_input(project_input, existing=ExistingItems())
@@ -471,7 +472,7 @@ class TestPartOfProperties:
         )
 
     def test_the_data_model_of_a_part_property_must_resolve(self) -> None:
-        position = properties.seqnum(names("atlas").prop("position"), label=LABEL)
+        position = compound_objects.seqnum(names("atlas").prop("position"), label=LABEL)
         project_input = ProjectInput(
             shortcode="0854", data_models=(DATA_MODEL,), classes=(BOOK, _page(seqnum=position))
         )
@@ -497,7 +498,7 @@ class TestPartOfProperties:
         map_ = classes.image(
             BIBLIO.cls("Map"),
             label=LABEL,
-            part_of=classes.part_of(target=atlas.name, is_part_of=IS_PART_OF_BOOK),
+            part_of=compound_objects.part_of(target=atlas.name, is_part_of=IS_PART_OF_BOOK),
         )
         project_input = ProjectInput(
             shortcode="0854",

@@ -33,7 +33,7 @@ stateDiagram-v2
   The validation uses them to resolve references, and the write step uses them to skip the items that exist.
 - `input_problems` (`_create/validation.py`) joins `validate()` of each item, `check_complete_input` and
   `unsupported_problems`.
-- `WriteContext` (`_create/writes.py`) holds what each write step needs: the session, the project IRI, the input,
+- `WriteContext` (`_create/models/steps.py`) holds what each write step needs: the session, the project IRI, the input,
   the existing items and the receiver of the progress events.
 
 ## The Steps of Each Operation

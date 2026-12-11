@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict
-from dataclasses import dataclass
 from typing import Any
 
-from dsp_vre._create._iris import make_dsp_ontology_prefix
 from dsp_vre._create._rdf import KNORA_API_HAS_ARCHIVE_FILE_VALUE
 from dsp_vre._create._rdf import KNORA_API_HAS_AUDIO_FILE_VALUE
 from dsp_vre._create._rdf import KNORA_API_HAS_DOCUMENT_FILE_VALUE
@@ -32,6 +30,7 @@ from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
 from dsp_vre._create.models.parsed_project import ParsedPermissions
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
+from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._part_of import custom_properties
 from dsp_vre._part_of import is_part_of_targets
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
@@ -67,7 +66,6 @@ from dsp_vre.data_model.models.properties import TextOneLineProperty
 from dsp_vre.data_model.models.properties import TimeProperty
 from dsp_vre.data_model.models.properties import UriProperty
 from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
 from dsp_vre.models.texts import Comment
 from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Label
@@ -131,23 +129,6 @@ _CARDINALITIES = {
     CardinalityNumber.ZERO_OR_MORE: Cardinality.C_0_N,
     CardinalityNumber.ONE_OR_MORE: Cardinality.C_1_N,
 }
-
-
-@dataclass(frozen=True, kw_only=True)
-class ProjectIris:
-    """Builds the IRIs of the data models of one project on one server."""
-
-    server: str
-    shortcode: str
-
-    def data_model(self, data_model: str) -> str:
-        return self._prefix(data_model).rstrip("#")
-
-    def name(self, name: ClassName | PropertyName) -> str:
-        return f"{self._prefix(name.data_model)}{name.name}"
-
-    def _prefix(self, data_model: str) -> str:
-        return make_dsp_ontology_prefix(self.server, self.shortcode, data_model)
 
 
 def license_iri(license_: License) -> str:

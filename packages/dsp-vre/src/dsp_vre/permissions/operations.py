@@ -9,11 +9,12 @@ from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
 from dsp_vre._create.existing import read_groups
 from dsp_vre._create.existing import read_project_iri
 from dsp_vre._create.models.parsed_project import DefaultPermissions
-from dsp_vre._create.progress import StepTracker
+from dsp_vre._create.models.steps import StepResult
+from dsp_vre._create.models.steps import StepTracker
+from dsp_vre._create.models.steps import WriteContext
 from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.server.default_permissions import replace_group_doaps
 from dsp_vre._create.to_parsed import restricted_view_payload
-from dsp_vre._create.to_result import StepResult
 from dsp_vre._create.to_result import rejection
 from dsp_vre._create.to_result import to_result
 from dsp_vre._create.unsupported import unsupported_problems
@@ -102,7 +103,7 @@ def add_group(
         return Failure(problems=(server_problem(error, session.server),))
     if problems := input_problems(project_input, existing):
         return Failure(problems=problems)
-    ctx = writes.WriteContext(
+    ctx = WriteContext(
         session=session,
         project_iri=iri,
         project_input=project_input,

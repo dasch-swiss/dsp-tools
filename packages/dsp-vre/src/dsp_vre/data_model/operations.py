@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 from dsp_vre._create import writes
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_project_iri
+from dsp_vre._create.models.steps import StepResult
+from dsp_vre._create.models.steps import WriteContext
 from dsp_vre._create.progress import ignore_event
-from dsp_vre._create.to_result import StepResult
 from dsp_vre._create.to_result import to_result
 from dsp_vre._create.validation import input_problems
 from dsp_vre._sequences import to_tuple
@@ -67,7 +68,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
         return Failure(problems=problems)
     if dry_run:
         return Success()
-    ctx = writes.WriteContext(
+    ctx = WriteContext(
         session=session,
         project_iri=iri,
         project_input=project_input,

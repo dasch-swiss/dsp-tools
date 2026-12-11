@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from collections.abc import Iterator
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from dsp_vre._create import to_parsed
 from dsp_vre._create.exceptions import UnableToCreateProjectError
@@ -15,8 +14,11 @@ from dsp_vre._create.models.server_project_info import CreatedIriCollection
 from dsp_vre._create.models.server_project_info import GroupNameToIriLookup
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
 from dsp_vre._create.models.server_project_info import ProjectExists
-from dsp_vre._create.models.server_project_info import ProjectIriLookup
-from dsp_vre._create.progress import StepTracker
+from dsp_vre._create.models.steps import DataModelOutcome
+from dsp_vre._create.models.steps import StepResult
+from dsp_vre._create.models.steps import StepTracker
+from dsp_vre._create.models.steps import WriteContext
+from dsp_vre._create.models.steps import WrittenProperty
 from dsp_vre._create.server.cardinalities import add_all_cardinalities
 from dsp_vre._create.server.classes import create_all_classes
 from dsp_vre._create.server.default_permissions import create_overrules
@@ -27,8 +29,6 @@ from dsp_vre._create.server.lists import get_existing_lists_on_server
 from dsp_vre._create.server.ontology import create_new_ontologies
 from dsp_vre._create.server.project import create_project
 from dsp_vre._create.server.properties import create_all_properties
-from dsp_vre._create.to_parsed import ProjectIris
-from dsp_vre._create.to_result import StepResult
 from dsp_vre._create.to_result import created_items
 from dsp_vre._create.to_result import listed
 from dsp_vre._create.to_result import rejection
@@ -39,10 +39,7 @@ from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.data_model.models.properties import IsPartOfProperty
-from dsp_vre.data_model.models.properties import Property
 from dsp_vre.data_model.models.properties import SeqnumProperty
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
@@ -55,48 +52,6 @@ from dsp_vre.models.results import ProgressStep
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.session import Session
 from dsp_vre.project.models.project import Project
-
-# the properties of the input and the custom properties of `part_of`
-type WrittenProperty = Property | IsPartOfProperty | SeqnumProperty
-
-
-@dataclass(frozen=True, kw_only=True)
-class WriteContext:
-    """What each step of one operation needs. `existing` are the items of the project before the operation."""
-
-    session: Session
-    project_iri: str
-    project_input: ProjectInput
-    existing: ExistingItems
-    send: Callable[[ProgressEvent], None]
-
-    @property
-    def iris(self) -> ProjectIris:
-        return ProjectIris(server=self.session.server, shortcode=self.project_input.shortcode)
-
-    def exists(self, item: ResourceClass | WrittenProperty) -> bool:
-        existing = self.existing
-        return item.name in existing.plain_classes | existing.classes_with_file | existing.properties
-
-    def tracker(self, step: ProgressStep, total: int) -> StepTracker:
-        tracker = StepTracker(send=self.send, step=step, total=total)
-        tracker.start()
-        return tracker
-
-
-@dataclass(frozen=True, kw_only=True)
-class DataModelOutcome:
-    """
-    The data models after their step. `writable` are the data models that exist on the server now:
-    the ones that existed and the ones that the operation created. The items of a rejected data model are not written.
-    """
-
-    result: StepResult
-    onto_lookup: ProjectIriLookup
-    writable: frozenset[str]
-
-    def accepts(self, item: ResourceClass | WrittenProperty) -> bool:
-        return item.name.data_model in self.writable
 
 
 def new_project(

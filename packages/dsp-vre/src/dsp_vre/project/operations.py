@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
 
 from dsp_vre._create import writes
 from dsp_vre._create.existing import read_project_iri
-from dsp_vre._create.progress import StepTracker
+from dsp_vre._create.models.legal import LegalWrites
+from dsp_vre._create.models.steps import StepTracker
 from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.to_parsed import license_iri
 from dsp_vre._server_errors import SERVER_ERRORS
@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from dsp_vre.models.results import ProgressEvent
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
-    from dsp_vre.project.models.legal_settings import License
 
 
 def create_project(
@@ -62,21 +61,6 @@ _SERVER_KEYS = {
 }
 
 
-@dataclass(frozen=True, kw_only=True)
-class _LegalWrites:
-    """
-    What `set_legal_settings()` writes. `resource_info` is the complete resource-side legal info to send:
-    the values on the server and the new values. `None`: no new value.
-    `copyright_holder` is a new data copyright holder. The server must allow it first.
-    """
-
-    licenses: tuple[tuple[License, bool], ...]
-    fields: tuple[LegalSetting, ...]
-    resource_info: dict[str, Any] | None
-    copyright_holder: str | None
-    skipped: tuple[SkippedItem, ...]
-
-
 def set_legal_settings(
     session: Session,
     *,
@@ -104,7 +88,7 @@ def set_legal_settings(
     tracker = StepTracker(
         send=on_progress or ignore_event,
         step=ProgressStep.LEGAL_SETTINGS,
-        total=len(planned.licenses) + len(planned.fields),
+        total=len(settings.enabled_media_licenses) + len(_given_values(settings)),
     )
     tracker.start()
     try:
@@ -116,19 +100,17 @@ def set_legal_settings(
 
 def _legal_writes(
     shortcode: str, settings: ProjectLegalSettings, on_server: dict[str, Any], enabled: frozenset[str]
-) -> _LegalWrites:
-    licenses = tuple((x, license_iri(x) in enabled) for x in settings.enabled_media_licenses)
-    given = {setting: value for setting, value in _given_values(settings).items() if value}
+) -> LegalWrites:
+    given = _given_values(settings)
     new = {_SERVER_KEYS[setting]: value for setting, value in given.items() if not on_server[_SERVER_KEYS[setting]]}
     skipped_licenses = (
         LegalSettingsContext(shortcode=shortcode, setting=LegalSetting.ENABLED_MEDIA_LICENSE, media_license=x)
-        for x, is_enabled in licenses
-        if is_enabled
+        for x in settings.enabled_media_licenses
+        if license_iri(x) in enabled
     )
     skipped_fields = (LegalSettingsContext(shortcode=shortcode, setting=x) for x in given if _SERVER_KEYS[x] not in new)
-    return _LegalWrites(
-        licenses=licenses,
-        fields=tuple(given),
+    return LegalWrites(
+        licenses_to_enable=tuple(x for x in settings.enabled_media_licenses if license_iri(x) not in enabled),
         resource_info=on_server | new if new else None,
         copyright_holder=settings.data_copyright_holder
         if _SERVER_KEYS[LegalSetting.DATA_COPYRIGHT_HOLDER] in new
@@ -137,24 +119,27 @@ def _legal_writes(
     )
 
 
-def _given_values(settings: ProjectLegalSettings) -> dict[LegalSetting, str | list[str] | None]:
-    """The values of the input, in the format of the server."""
+def _given_values(settings: ProjectLegalSettings) -> dict[LegalSetting, str | list[str]]:
+    """The settings that the input gives, in the format of the server."""
     data_license = settings.data_license
-    return {
+    values = {
         LegalSetting.DATA_LICENSE: None if data_license is None else license_iri(data_license),
         LegalSetting.DATA_COPYRIGHT_HOLDER: settings.data_copyright_holder,
         LegalSetting.DEFAULT_DATA_AUTHORSHIP: list(settings.default_data_authorship),
     }
+    return {setting: value for setting, value in values.items() if value}
 
 
-def _write(planned: _LegalWrites, client: LegalInfoClientLive, tracker: StepTracker) -> None:
-    for media_license, is_enabled in planned.licenses:
-        if not is_enabled:
-            client.enable_license(license_iri(media_license))
+def _write(planned: LegalWrites, client: LegalInfoClientLive, tracker: StepTracker) -> None:
+    """A skipped item is done at once. The settings are done after the request that writes them all."""
+    for _ in planned.skipped:
+        tracker.item_done()
+    for media_license in planned.licenses_to_enable:
+        client.enable_license(license_iri(media_license))
         tracker.item_done()
     if planned.copyright_holder:
         client.post_copyright_holders([planned.copyright_holder])
     if planned.resource_info:
         client.set_resource_side_legal_info(planned.resource_info)
-    for _ in planned.fields:
+    while tracker.done < tracker.total:
         tracker.item_done()

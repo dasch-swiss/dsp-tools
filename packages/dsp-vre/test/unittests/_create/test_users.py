@@ -1,9 +1,9 @@
 from dataclasses import replace
 from unittest.mock import Mock
 
+from dsp_vre._create.models.memberships import MembershipTargets
 from dsp_vre._create.models.server_project_info import ServerUser
-from dsp_vre._create.to_result import StepResult
-from dsp_vre._create.users import MembershipTargets
+from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.users import read_membership_targets
 from dsp_vre._create.users import read_server_users
 from dsp_vre._create.users import write_memberships

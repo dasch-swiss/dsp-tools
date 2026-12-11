@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from collections.abc import Mapping
 from collections.abc import Sequence
-from dataclasses import dataclass
-from dataclasses import field
 from typing import Any
 
 from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
+from dsp_vre._create.models.memberships import MembershipParts
+from dsp_vre._create.models.memberships import MembershipTargets
 from dsp_vre._create.models.server_project_info import ServerUser
-from dsp_vre._create.to_result import StepResult
+from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.to_result import rejection
 from dsp_vre._user_match import is_user_mismatch
 from dsp_vre.clients.group_user_clients import GroupClient
@@ -27,34 +26,6 @@ from dsp_vre.permissions.models.users import ProjectMembership
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.users import UserAccount
-
-
-@dataclass(frozen=True, kw_only=True)
-class MembershipTargets:
-    """
-    The project, the users and the groups on the server that the memberships refer to, by their names.
-    `member_groups` are the IRIs of the groups of each member in the project, the group `ProjectAdmin` included.
-    """
-
-    project_iri: str
-    shortcode: str
-    users: Mapping[str, ServerUser]
-    group_iris: Mapping[str, str]
-    member_usernames: frozenset[str]
-    member_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
-
-
-@dataclass(frozen=True, kw_only=True)
-class _MembershipParts:
-    """The parts of a membership to add to the server."""
-
-    member: bool
-    admin: bool
-    group_iris: tuple[str, ...]
-
-    def is_empty(self) -> bool:
-        return not (self.member or self.admin or self.group_iris)
-
 
 _PROJECT_ADMIN_IRI = f"{KNORA_ADMIN_PREFIX}ProjectAdmin"
 
@@ -158,10 +129,10 @@ def write_memberships(
     return StepResult(created=tuple(created), updated=tuple(updated), skipped=tuple(skipped), failed=tuple(failed))
 
 
-def _missing_parts(item: ProjectMembership, targets: MembershipTargets) -> _MembershipParts:
+def _missing_parts(item: ProjectMembership, targets: MembershipTargets) -> MembershipParts:
     is_member = item.user.username in targets.member_usernames
     current = targets.member_groups.get(item.user.username, frozenset()) if is_member else frozenset()
-    return _MembershipParts(
+    return MembershipParts(
         member=not is_member,
         admin=item.role == ProjectRole.ADMIN and _PROJECT_ADMIN_IRI not in current,
         group_iris=tuple(iri for iri in (targets.group_iris[x] for x in item.groups) if iri not in current),
@@ -187,7 +158,7 @@ def _unresolved(
 
 
 def _add_parts(
-    parts: _MembershipParts, user_iri: str, client: UserClient, targets: MembershipTargets, context: MembershipContext
+    parts: MembershipParts, user_iri: str, client: UserClient, targets: MembershipTargets, context: MembershipContext
 ) -> list[ProblemDetails]:
     """One problem for each request that the server refuses."""
     reasons = []

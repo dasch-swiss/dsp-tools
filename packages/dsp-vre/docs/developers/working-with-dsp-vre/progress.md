@@ -1,6 +1,6 @@
 # Progress
 
-Each step makes a `StepTracker` (`_create/progress.py`) with the number of its items.
+Each step makes a `StepTracker` (`_create/models/steps.py`) with the number of its items.
 The step gives `tracker.item_done` to the server code as the `on_item_done` callback.
 An item that exists or that the step skips counts as done at once.
 

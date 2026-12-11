@@ -17,6 +17,7 @@ from dsp_vre._create.models.parsed_project import ParsedGroupDescription
 from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
+from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
@@ -46,7 +47,7 @@ KNORA = "http://api.knora.org/ontology/knora-api/v2#"
 BIBLIO_IRI = "http://api.dasch.swiss/ontology/0854/biblio/v2"
 BIBLIO = names("biblio")
 LABEL = Label(en="Label", de="Bezeichnung")
-IRIS = to_parsed.ProjectIris(server=SERVER, shortcode="0854")
+IRIS = ProjectIris(server=SERVER, shortcode="0854")
 
 
 def test_iris_of_a_class_and_a_property() -> None:

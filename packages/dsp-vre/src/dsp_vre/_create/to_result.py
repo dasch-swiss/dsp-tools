@@ -5,28 +5,16 @@ from __future__ import annotations
 from collections.abc import Iterable
 from collections.abc import Mapping
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import CreateProblem
+from dsp_vre._create.models.steps import StepResult
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.problem_types import RejectedByServer
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
-from dsp_vre.models.results import UpdatedItem
-
-
-@dataclass(frozen=True, kw_only=True)
-class StepResult:
-    """The outcome of one step of the writes."""
-
-    created: tuple[CreatedItem, ...] = ()
-    updated: tuple[UpdatedItem, ...] = ()
-    skipped: tuple[SkippedItem, ...] = ()
-    failed: tuple[ProblemDetails, ...] = ()
 
 
 def to_result(steps: Sequence[StepResult]) -> Success | PartialSuccess:

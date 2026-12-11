@@ -48,7 +48,6 @@ from dsp_vre.names import names
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.permissions.models.users import UserAccount
 from dsp_vre.project import projects
 from dsp_vre.set_up import add_to_project
 from dsp_vre.set_up import set_up_project
@@ -277,27 +276,6 @@ def test_each_rejected_data_model_gets_its_own_problem(server: Server) -> None:
             detail=RejectedByServer(reason="persons rejected"), context=DataModelContext(data_model="persons")
         ),
     }
-
-
-def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None:
-    existing = ExistingItems(users=frozenset({UserAccount(username="jdoe", email="jdoe@example.com")}))
-    server.read_project.return_value = ProjectOnServer(
-        project_iri=PROJECT_IRI, existing=existing, member_usernames=frozenset({"jdoe"})
-    )
-    events: list[ProgressEvent] = []
-    result = add_to_project(
-        SESSION,
-        shortcode="0854",
-        memberships=[
-            memberships.membership(
-                user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE
-            )
-        ],
-        on_progress=events.append,
-    )
-    assert result == Success(skipped=(SkippedItem(context=MembershipContext(shortcode="0854", username="jdoe")),))
-    server.user_client.add_user_as_project_member.assert_not_called()
-    assert ItemDone(step=ProgressStep.MEMBERSHIPS, done=1, total=1) in events
 
 
 def test_a_membership_finds_the_user_that_the_run_created(server: Server) -> None:

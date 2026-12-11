@@ -1,8 +1,10 @@
+from dataclasses import replace
 from unittest.mock import Mock
 
 from dsp_vre._create.models.server_project_info import ServerUser
 from dsp_vre._create.to_result import StepResult
 from dsp_vre._create.users import MembershipTargets
+from dsp_vre._create.users import read_membership_targets
 from dsp_vre._create.users import read_server_users
 from dsp_vre._create.users import write_memberships
 from dsp_vre._create.users import write_users
@@ -14,8 +16,10 @@ from dsp_vre.models.problem_types import UserMismatch
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import SkippedItem
+from dsp_vre.models.results import UpdatedItem
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions.memberships import membership
+from dsp_vre.permissions.models.users import ProjectMembership
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.users import user
 from dsp_vre.permissions.users import user_account
@@ -23,6 +27,8 @@ from dsp_vre.permissions.users import user_account
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 EDITORS_IRI = "http://rdfh.ch/groups/0854/editors"
+READERS_IRI = "http://rdfh.ch/groups/0854/readers"
+PROJECT_ADMIN_IRI = "http://www.knora.org/ontology/knora-admin#ProjectAdmin"
 JDOE_MEMBERSHIP = MembershipContext(shortcode="0854", username="jdoe")
 TARGETS = MembershipTargets(
     project_iri=PROJECT_IRI,
@@ -38,6 +44,28 @@ JDOE = user(
 
 def _client(new_iri: str | None = JDOE_IRI) -> Mock:
     return Mock(post_new_user=Mock(return_value=new_iri))
+
+
+def test_read_membership_targets() -> None:
+    jdoe = {
+        "id": JDOE_IRI,
+        "username": "jdoe",
+        "email": "jdoe@example.com",
+        "projects": [{"id": PROJECT_IRI}],
+        "permissions": {"groupsPerProject": {PROJECT_IRI: [PROJECT_ADMIN_IRI], "other": ["x"]}},
+    }
+    user_client = Mock(get_all_users=Mock(return_value=[jdoe]))
+    groups = [{"id": EDITORS_IRI, "name": "editors", "project": {"id": PROJECT_IRI}}]
+    groups.append({"id": "http://rdfh.ch/groups/other", "name": "others", "project": {"id": "other"}})
+    group_client = Mock(get_all_groups=Mock(return_value=groups))
+    assert read_membership_targets(user_client, group_client, PROJECT_IRI, "0854") == MembershipTargets(
+        project_iri=PROJECT_IRI,
+        shortcode="0854",
+        users={"jdoe": ServerUser(iri=JDOE_IRI, username="jdoe", email="jdoe@example.com")},
+        group_iris={"editors": EDITORS_IRI},
+        member_usernames=frozenset({"jdoe"}),
+        member_groups={"jdoe": frozenset({PROJECT_ADMIN_IRI})},
+    )
 
 
 def test_read_server_users() -> None:
@@ -91,6 +119,20 @@ class TestWriteUsers:
         )
 
 
+def _jdoe_membership(role: ProjectRole, groups: list[str]) -> ProjectMembership:
+    return membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=role, groups=groups)
+
+
+def _member_targets(groups: frozenset[str], group_iris: dict[str, str] | None = None) -> MembershipTargets:
+    """jdoe is a member of the project, in `groups`."""
+    return replace(
+        TARGETS,
+        group_iris=group_iris or TARGETS.group_iris,
+        member_usernames=frozenset({"jdoe"}),
+        member_groups={"jdoe": groups},
+    )
+
+
 def _membership_client(*, member: bool = True, admin: bool = True, groups: bool = True) -> Mock:
     return Mock(
         add_user_as_project_member=Mock(return_value=member),
@@ -127,23 +169,39 @@ class TestWriteMemberships:
         client.add_user_as_project_admin.assert_called_once_with(JDOE_IRI, PROJECT_IRI)
         client.add_user_to_custom_groups.assert_called_once_with(JDOE_IRI, [EDITORS_IRI])
 
-    def test_a_member_of_the_project_is_skipped(self) -> None:
+    def test_a_member_with_all_parts_is_skipped(self) -> None:
         client = _membership_client()
-        targets = MembershipTargets(
-            project_iri=PROJECT_IRI,
-            shortcode="0854",
-            users=TARGETS.users,
-            group_iris={},
-            member_usernames=frozenset({"jdoe"}),
-        )
-        result = write_memberships(
-            [membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE)],
-            client,
-            targets,
-            Mock(),
-        )
+        targets = _member_targets(frozenset({EDITORS_IRI}))
+        items = [_jdoe_membership(ProjectRole.WRITE, ["editors"])]
+        result = write_memberships(items, client, targets, Mock())
         assert result == StepResult(skipped=(SkippedItem(context=JDOE_MEMBERSHIP),))
         client.add_user_as_project_member.assert_not_called()
+        client.add_user_to_custom_groups.assert_not_called()
+
+    def test_a_member_gets_the_missing_admin_role_and_groups(self) -> None:
+        client = _membership_client()
+        targets = _member_targets(frozenset(), group_iris={"editors": EDITORS_IRI, "readers": READERS_IRI})
+        targets = replace(targets, member_groups={"jdoe": frozenset({READERS_IRI})})
+        items = [_jdoe_membership(ProjectRole.ADMIN, ["editors", "readers"])]
+        result = write_memberships(items, client, targets, Mock())
+        assert result == StepResult(updated=(UpdatedItem(context=JDOE_MEMBERSHIP, iri=JDOE_IRI),))
+        client.add_user_as_project_member.assert_not_called()
+        client.add_user_as_project_admin.assert_called_once_with(JDOE_IRI, PROJECT_IRI)
+        client.add_user_to_custom_groups.assert_called_once_with(JDOE_IRI, [EDITORS_IRI])
+
+    def test_the_admin_role_of_a_member_stays(self) -> None:
+        client = _membership_client()
+        targets = _member_targets(frozenset({PROJECT_ADMIN_IRI}))
+        result = write_memberships([_jdoe_membership(ProjectRole.WRITE, [])], client, targets, Mock())
+        assert result == StepResult(skipped=(SkippedItem(context=JDOE_MEMBERSHIP),))
+        client.add_user_as_project_admin.assert_not_called()
+
+    def test_a_refused_update_is_a_problem(self) -> None:
+        client = _membership_client(admin=False)
+        targets = _member_targets(frozenset())
+        result = write_memberships([_jdoe_membership(ProjectRole.ADMIN, [])], client, targets, Mock())
+        rejected = RejectedByServer(reason="The project admin membership could not be added.")
+        assert result == StepResult(failed=(ProblemDetails(detail=rejected, context=JDOE_MEMBERSHIP),))
 
     def test_a_user_that_is_not_on_the_server_does_not_resolve(self) -> None:
         client = _membership_client()

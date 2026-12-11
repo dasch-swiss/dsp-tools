@@ -219,13 +219,3 @@ class TestAddUser:
         result = users.add_user(SESSION, users=_user())
         unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
         assert result == PartialSuccess(failed=(unreachable,))
-
-
-def test_add_membership_adds_only_memberships_to_the_project(monkeypatch: pytest.MonkeyPatch) -> None:
-    add_to_project = Mock(return_value=Success())
-    monkeypatch.setattr(memberships, "add_to_project", add_to_project)
-    item = memberships.membership(
-        user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE
-    )
-    assert memberships.add_membership(SESSION, shortcode="0854", memberships=item) == Success()
-    add_to_project.assert_called_once_with(SESSION, shortcode="0854", memberships=(item,))

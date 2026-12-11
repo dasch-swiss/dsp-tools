@@ -29,8 +29,8 @@ The docs are of three classes:
 1. The nav docs (`docs/user/`, `docs/developers/`, `docs/index.md`) show the code as it is.
     - Do not write history: no "previously", "now", "was changed to".
     - Show a planned feature only in a "Not Supported Yet" section or a "Planned" note.
-    - Update them in the same change as the public interface or the pipeline in `_create/`.
-    - The user docs follow the domains. The developer docs hold the diagrams of `_create/`.
+    - Update them in the same change as the public interface or a private package.
+    - The user docs follow the domains. The developer docs hold the diagrams of the private packages.
 2. The ADRs (`docs/developers/adr/`) record decisions. Change or retire a record per the dune ADR lifecycle.
 3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
    When the design is implemented, delete the design doc or fold it into the nav docs.
@@ -48,11 +48,13 @@ No test runs it.
     - The dataclasses and enums are in its `models/` package, for example `ClassName` in `models/names.py`.
     - The factories are in the module above it, for example `class_name` in `names.py`.
     - The operations are in its `operations.py`, for example `add_group` in `permissions/operations.py`.
-- `_create/` is private. Only the `operations.py` module of each domain imports it.
-- Each class of `_create/` is in `_create/models/`. The other modules of `_create/` hold functions.
+- A private package `_<name>/` implements operations, for example `_create/` writes the items to the server.
+  Only the `operations.py` modules import a private package.
+- Each class of a private package is in its `models/` package, for example `_create/models/`.
+  The other modules of a private package hold functions.
 - The fixed IRIs and prefixes of the server (built-in groups, licenses, `knora-api`) are in `src/dsp_vre/_constants.py`.
   Import them from there.
-- Each function or regex that builds or parses an IRI is in `src/dsp_vre/_create/_iris.py`.
+- Each function or regex that builds or parses an IRI is in `src/dsp_vre/_iris.py`, for all private packages.
 
 ## Public Interface
 
@@ -63,7 +65,7 @@ The public interface is:
 - The package `models/`.
 
 `clients/` is not public: only dsp-tools uses it. The rules of this section do not apply to `clients/` and
-`_create/`, which can hold mutable dataclasses and lists.
+the private packages, which can hold mutable dataclasses and lists.
 
 ### Dataclasses and factories
 

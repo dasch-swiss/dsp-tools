@@ -18,16 +18,17 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] No `DeprecationWarning`, alias or shim for a removed or renamed name ("Versioning")
 - [ ] No "deprecated", "formerly", "removed in" or "renamed from" in code, docstrings or docs ("Versioning")
 - [ ] The nav docs show the code as it is, with no history ("Docs")
-- [ ] A change of the public interface or of `_create/` updates the nav docs in the same PR ("Docs")
+- [ ] A change of the public interface or of a private package updates the nav docs in the same PR ("Docs")
 - [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
 
 ### Structure
 
 - [ ] No import of `dsp_tools`, and no file format ("Structure")
 - [ ] A module holds only dataclasses, only factories or only operations ("Structure")
-- [ ] Only an `operations.py` imports `_create` ("Structure")
+- [ ] Only an `operations.py` imports a private package (`_<name>/`, for example `_create/`) ("Structure")
+- [ ] Each class of a private package is in its `models/` package ("Structure")
 - [ ] A fixed IRI is in `_constants.py`. A function or regex that builds or parses an IRI is in
-      `_create/_iris.py` ("Structure")
+      `_iris.py` ("Structure")
 
 ### Public interface
 
@@ -75,4 +76,4 @@ Paths are relative to `packages/dsp-vre/`.
 
 - Formatting-only diffs (`just lint` enforces them)
 - `CHANGELOG.md` and version-bump commits (release-please writes them)
-- The internal models of `_create/` and `clients/` for the rules of "Public interface"
+- The internal models of the private packages and of `clients/` for the rules of "Public interface"

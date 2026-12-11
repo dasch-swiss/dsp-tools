@@ -23,15 +23,23 @@ from dsp_vre.clients.request_utils import should_retry_request
 logger = logging.getLogger(__name__)
 
 
-def replace_group_doaps(perm_client: PermissionsClient, default_permissions: DefaultPermissions) -> bool:
-    """
-    Deletes the DOAPs of the groups, then writes the DOAP of `ProjectMember`.
-    The overrules of classes and properties stay.
-    """
+def read_group_doaps(perm_client: PermissionsClient) -> list[str] | None:
+    """The IRIs of the DOAPs of `ProjectAdmin` and `ProjectMember`, or None if the server refuses the read."""
     doaps = perm_client.get_project_doaps()
+    if isinstance(doaps, ResponseCodeAndText) and should_retry_request(doaps):
+        logger.warning("Server error encountered during get_project_doaps, retrying after 10 seconds...")
+        time.sleep(10)
+        doaps = perm_client.get_project_doaps()
     if isinstance(doaps, ResponseCodeAndText):
-        return False
-    for iri in (x["iri"] for x in doaps if x.get("forGroup")):
+        return None
+    return [x["iri"] for x in doaps if x.get("forGroup") in {PROJECT_ADMIN, PROJECT_MEMBER}]
+
+
+def replace_group_doaps(
+    perm_client: PermissionsClient, doap_iris: list[str], default_permissions: DefaultPermissions
+) -> bool:
+    """Deletes the DOAPs `doap_iris`, then writes the DOAP of `ProjectMember`."""
+    for iri in doap_iris:
         if not _execute_with_retry_on_server_error(partial(perm_client.delete_doap, iri), f"delete_doap({iri})"):
             return False
     return _create_new_doap(perm_client, default_permissions)

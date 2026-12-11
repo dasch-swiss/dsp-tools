@@ -15,6 +15,7 @@ from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.models.steps import StepTracker
 from dsp_vre._create.models.steps import WriteContext
 from dsp_vre._create.progress import ignore_event
+from dsp_vre._create.server.default_permissions import read_group_doaps
 from dsp_vre._create.server.default_permissions import replace_group_doaps
 from dsp_vre._create.to_parsed import restricted_view_payload
 from dsp_vre._create.to_result import rejection
@@ -179,11 +180,13 @@ def set_permission_settings(
     if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
         return project_iri
     project_client = ProjectClientLive(session.server, session.authentication)
+    perm_client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
+    if isinstance(doap_iris := _read_group_doaps(perm_client, session.server, context), Failure):
+        return doap_iris
     tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.PERMISSIONS, total=1)
     tracker.start()
-    perm_client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
     try:
-        if not replace_group_doaps(perm_client, _default_permissions(settings)):
+        if not replace_group_doaps(perm_client, doap_iris, _default_permissions(settings)):
             return PartialSuccess(failed=(rejection("The default permissions could not be replaced.", context),))
         if settings.restricted_view is not None:
             project_client.set_restricted_view(shortcode, restricted_view_payload(settings.restricted_view))
@@ -191,6 +194,18 @@ def set_permission_settings(
         return PartialSuccess(failed=(server_problem(error, session.server),))
     tracker.item_done()
     return Success(created=(CreatedItem(context=context, iri=project_iri),))
+
+
+def _read_group_doaps(
+    perm_client: PermissionsClientLive, server: str, context: PermissionSettingsContext
+) -> list[str] | Failure:
+    try:
+        doap_iris = read_group_doaps(perm_client)
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, server),))
+    if doap_iris is None:
+        return Failure(problems=(rejection("The default permissions could not be read.", context),))
+    return doap_iris
 
 
 def _default_permissions(settings: ProjectPermissionSettings) -> DefaultPermissions:

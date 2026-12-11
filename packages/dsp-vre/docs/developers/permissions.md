@@ -64,8 +64,9 @@ stateDiagram-v2
 ```
 
 `add_data_model` calls `create_overrules` for its new private items and files.
-`set_permission_settings` calls `replace_group_doaps`: it deletes the DOAPs of the groups `ProjectAdmin` and
-`ProjectMember`, and writes one DOAP for `ProjectMember`. The DOAPs of classes and properties stay.
+`set_permission_settings` calls `read_group_doaps`, then `replace_group_doaps`.
+They delete the DOAPs of the groups `ProjectAdmin` and `ProjectMember`, and write one DOAP for `ProjectMember`.
+The DOAPs of classes and properties stay.
 
 | Public value                   | Server value                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- |

@@ -38,16 +38,16 @@ stateDiagram-v2
 
 ## The Steps of Each Operation
 
-| Operation                   | Steps in `_create/writes.py` or its own code                                   |
-| --------------------------- | ------------------------------------------------------------------------------ |
-| `create_project`            | `new_project`                                                                  |
-| `set_legal_settings`        | Its own code in `project/legal.py`                                             |
-| `set_permission_settings`   | `replace_group_doaps` (`_create/server/default_permissions.py`)                |
-| `add_controlled_vocabulary` | `controlled_vocabularies`                                                      |
-| `add_group`                 | `groups`                                                                       |
-| `add_user`                  | `write_users` (`_create/users.py`)                                             |
-| `add_membership`            | `read_membership_targets`, `write_memberships` (`_create/users.py`)            |
-| `add_data_model`            | `data_model_items`: data models, classes, properties, cardinalities, overrules |
+| Operation                   | Steps in `_create/writes.py` or its own code                                        |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `create_project`            | `new_project`                                                                       |
+| `set_legal_settings`        | Its own code in `project/legal.py`                                                  |
+| `set_permission_settings`   | `read_group_doaps`, `replace_group_doaps` (`_create/server/default_permissions.py`) |
+| `add_controlled_vocabulary` | `controlled_vocabularies`                                                           |
+| `add_group`                 | `groups`                                                                            |
+| `add_user`                  | `write_users` (`_create/users.py`)                                                  |
+| `add_membership`            | `read_membership_targets`, `write_memberships` (`_create/users.py`)                 |
+| `add_data_model`            | `data_model_items`: data models, classes, properties, cardinalities, overrules      |
 
 The domain pages show the conversions of each step:
 [Project](../project.md), [Permissions](../permissions.md), [Data model](../data-model.md) and

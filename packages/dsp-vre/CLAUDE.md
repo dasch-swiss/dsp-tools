@@ -12,6 +12,9 @@ The decisions about its interface are in `docs/developers/adr/` of this package,
   for example `ClassName` in `models/names.py` and `class_name` in `names.py`. A module never mixes both.
 - The user docs (`docs/user/`) and the diagrams of the developer docs (`docs/developers/`) describe the code as it
   is. Both follow the domains. Update them in the same change as the public interface or the pipeline in `_create/`.
+- A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script in `docs/examples/`.
+  The page embeds the script with `{% include %}`. `just ruff-check` and `just mypy-vre` check the script.
+  No test runs it.
 - The package has no file formats: no parsing or writing of JSON project files, XML data files or Excel files.
   Input and output are Python objects.
 

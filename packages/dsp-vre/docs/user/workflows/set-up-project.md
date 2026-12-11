@@ -10,100 +10,39 @@ The domain pages describe the items:
 [Project](../project.md), [Permissions](../permissions.md), [Data model](../data-model.md) and
 [Controlled vocabularies](../controlled-vocabularies.md).
 
+## Dependencies of the Items
+
+An item can refer to other items. An arrow goes from an item to an item that refers to it.
+The input or the server must hold each item that an item refers to.
+
+```mermaid
+flowchart LR
+    project[Project]
+    group[Group]
+    user[User]
+    membership[Membership]
+    cv[Controlled vocabulary]
+    datamodel[Data model]
+    property[Property]
+    resourceclass[Class]
+    project --> group
+    project --> membership
+    user --> membership
+    group --> membership
+    project --> cv
+    project --> datamodel
+    datamodel --> property
+    cv --> property
+    datamodel --> resourceclass
+    property -- cardinality --> resourceclass
+```
+
 ## Example
 
-The example creates a project with one controlled vocabulary, one data model with one class, and one user.
+The example creates a project with one item of each kind in the diagram.
 
 ```python
-from dsp_vre.controlled_vocabularies import controlled_vocabularies
-from dsp_vre.data_model import cardinalities
-from dsp_vre.data_model import classes
-from dsp_vre.data_model import data_models
-from dsp_vre.data_model import properties
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import Success
-from dsp_vre.names import names
-from dsp_vre.permissions import memberships
-from dsp_vre.permissions import users
-from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.project import projects
-from dsp_vre.refs import controlled_vocabulary_ref
-from dsp_vre.session import connect
-from dsp_vre.set_up import set_up_project
-from dsp_vre.texts import comment
-from dsp_vre.texts import description
-from dsp_vre.texts import label
-
-biblio = names("biblio")
-
-match connect(server="http://0.0.0.0:3333", email="root@example.com", password="test"):
-    case Failure(problems=problems):
-        raise SystemExit("\n".join(p.to_string() for p in problems))
-    case connected:
-        session = connected.session
-
-result = set_up_project(
-    session,
-    project=projects.project(
-        shortcode="4123",
-        shortname="biblio-demo",
-        longname="A bibliography",
-        description=description(en="Books and their authors."),
-    ),
-    controlled_vocabularies=[
-        controlled_vocabularies.controlled_vocabulary(
-            name="genres",
-            label=label(en="Genres"),
-            comment=comment(en="The literary genres."),
-            nodes=[
-                controlled_vocabularies.node(name="novel", label=label(en="Novel")),
-                controlled_vocabularies.node(name="poetry", label=label(en="Poetry")),
-            ],
-        )
-    ],
-    data_models=[data_models.data_model(biblio, label="Bibliography")],
-    properties=[
-        properties.text_one_line(biblio.prop("title"), label=label(en="Title")),
-        properties.controlled_vocabulary(
-            biblio.prop("hasGenre"),
-            label=label(en="Genre"),
-            controlled_vocabulary=controlled_vocabulary_ref(name="genres"),
-        ),
-    ],
-    classes=[
-        classes.plain(
-            biblio.cls("Book"),
-            label=label(en="Book"),
-            cardinalities=[
-                cardinalities.one(biblio.prop("title")),
-                cardinalities.zero_or_one(biblio.prop("hasGenre")),
-            ],
-        )
-    ],
-    users=[
-        users.user(
-            username="editor",
-            email="editor@example.com",
-            given_name="Ed",
-            family_name="Itor",
-            password="a-long-password",
-        )
-    ],
-    memberships=[
-        memberships.membership(
-            user=users.user_account(username="editor", email="editor@example.com"), role=ProjectRole.WRITE
-        )
-    ],
-)
-
-match result:
-    case Success(created=created, skipped=skipped):
-        print(f"Created {len(created)} items, skipped {len(skipped)}.")
-    case PartialSuccess(failed=failed):
-        print("\n".join(p.to_string() for p in failed))
-    case Failure(problems=problems):
-        print("\n".join(p.to_string() for p in problems))
+{% include "../../examples/set_up_project.py" %}
 ```
 
 The `match` statements cover all cases: `connect` returns `Connected | Failure`, and `set_up_project` returns

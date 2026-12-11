@@ -5,9 +5,11 @@ repo_name: dasch-swiss/dsp-tools
 edit_uri: blob/main/packages/dsp-vre/docs/
 docs_dir: docs
 # The design records link to files outside `docs/`. They are read on GitHub.
+# The pages embed the example scripts with `include`. The site does not ship them as files.
 exclude_docs: |
   create-interface.md
   create-usage.md
+  examples/
 
 # Combined with the `--strict` flag of `just vre-docs-build`, each warning is a build error.
 validation:
@@ -61,6 +63,7 @@ theme:
 
 plugins:
   - search
+  - include-markdown
   - mkdocstrings:
       handlers:
         python:

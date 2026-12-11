@@ -5,5 +5,5 @@ For each package that a change touches, apply the `REVIEW.md` of that package:
 
 - `packages/dsp-tools/**`: `packages/dsp-tools/REVIEW.md`.
 
-A change outside the packages (for example `.github/`, `justfile`, `scripts/`, `docs/adr/`) follows
+A change outside the packages (`.github/`, `justfile`, `scripts/`, `docs/adr/`, `.claude/`) follows
 `packages/dsp-tools/REVIEW.md`, section "Build & history".

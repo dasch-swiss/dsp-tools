@@ -83,9 +83,9 @@ Reason: the code shows only what works, and the docs show the current state.
     A helper function returns an enum of the operations that the current user can do.
     As a result, a client can check the rights before it starts an operation.
 11. **Functional error model.**
-    Runtime conditions are results, for example a rejection by the server,
+    Runtime conditions are results, for example invalid input, a rejection by the server,
     an unreachable server, a partial success or a feature that the server does not support.
-    Programming errors raise, for example a wrong type or invalid input.
+    Programming errors raise, for example a wrong type of a field: the factory raises a `TypeError`.
     The result is a union of dataclasses. Each variant holds only its own data.
 
 ### Package Name

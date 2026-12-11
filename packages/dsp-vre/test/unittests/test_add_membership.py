@@ -7,6 +7,7 @@ from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problem_types import NotFound
 from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problem_types import UnresolvedReference
@@ -96,3 +97,10 @@ def test_add_membership_sends_the_progress_of_its_step() -> None:
     events: list[ProgressEvent] = []
     operations.add_membership(SESSION, shortcode="0854", memberships=[JDOE, JROE], on_progress=events.append)
     assert events[0] == StepStarted(step=ProgressStep.MEMBERSHIPS, total=2)
+
+
+@pytest.mark.usefixtures("user_client")
+def test_two_memberships_of_one_user_are_a_failure() -> None:
+    result = operations.add_membership(SESSION, shortcode="0854", memberships=[JDOE, JDOE])
+    context = MembershipContext(shortcode="0854", username="jdoe")
+    assert result == Failure(problems=(ProblemDetails(detail=DuplicateName(name="jdoe"), context=context),))

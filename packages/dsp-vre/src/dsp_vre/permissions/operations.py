@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from dsp_vre._constants import PROJECT_ADMIN
@@ -35,8 +36,10 @@ from dsp_vre.clients.group_user_clients_live import UserClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.complete_input import ProjectInput
+from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.problem_types import DuplicateName
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import Failure
@@ -158,7 +161,21 @@ def _input_problems(shortcode: str, items: tuple[ProjectMembership, ...]) -> tup
     """The problems of each membership. The references to the server are checked for each membership in the writes."""
     context = ProjectContext(shortcode=shortcode)
     own = tuple(problem for item in items for problem in item.validate(context))
-    return own + unsupported_problems(ProjectInput(shortcode=shortcode, memberships=items))
+    duplicates = _duplicate_users(shortcode, items)
+    return own + duplicates + unsupported_problems(ProjectInput(shortcode=shortcode, memberships=items))
+
+
+def _duplicate_users(shortcode: str, items: tuple[ProjectMembership, ...]) -> tuple[ProblemDetails, ...]:
+    """
+    The users with more than one membership.
+    The writes compare each membership with the server before the first write.
+    """
+    counts = Counter(item.user.username for item in items)
+    return tuple(
+        ProblemDetails(detail=DuplicateName(name=name), context=MembershipContext(shortcode=shortcode, username=name))
+        for name, count in counts.items()
+        if count > 1
+    )
 
 
 def set_permission_settings(

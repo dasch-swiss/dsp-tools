@@ -24,3 +24,9 @@ class LegalInfoClientMockBase(LegalInfoClient):
 
     def enable_unknown_license(self) -> None:
         pass
+
+    def enable_license(self, license_iri: str) -> None:
+        pass
+
+    def get_resource_side_legal_info(self) -> dict[str, Any]:
+        return {}

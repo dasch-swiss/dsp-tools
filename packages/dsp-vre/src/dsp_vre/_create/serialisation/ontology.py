@@ -8,9 +8,9 @@ from rdflib import Graph
 from rdflib import Literal
 from rdflib import URIRef
 
-from dsp_vre._create._rdf import KNORA_API
-from dsp_vre._create._rdf import KNORA_API_PREFIX
-from dsp_vre._create._rdf import SALSAH_GUI
+from dsp_vre._constants import KNORA_API
+from dsp_vre._constants import KNORA_API_PREFIX
+from dsp_vre._constants import SALSAH_GUI
 from dsp_vre._create._rdf import serialise_json
 from dsp_vre._create.models.parsed_ontology import ParsedClass
 from dsp_vre._create.models.parsed_ontology import ParsedOntology

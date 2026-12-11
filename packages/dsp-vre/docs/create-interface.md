@@ -7,7 +7,7 @@ date: 2026-11-11
 
 ## Summary
 
-This document proposes the input dataclasses for the `create` operation in `dsp-vre`.
+This document proposes the input dataclasses and the operations that create a project in `dsp-vre`.
 For each dataclass, it gives the intent, the code and the related keys of the JSON project file.
 The principles come from the [ADR for the public interface](developers/adr/0001-public-interface.md).
 The steps of `create` are in [dsp-vre-to-tools-map.md](../../../docs/dsp-tools-split/dsp-vre-to-tools-map.md).
@@ -59,7 +59,8 @@ The checks have three steps:
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
 2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
-3. Each action checks the complete input. For this, it gets the items of the project from the server.
+3. `add_group`, `add_controlled_vocabulary` and `add_data_model` check the complete input.
+   For this, they get the items of the project from the server.
    This check finds the references that do not resolve and the other problems across items.
 
 `__post_init__` lists all fields with a wrong type in one `TypeError`. A `bool` is not an `int`.
@@ -69,7 +70,7 @@ It does not check the references to other items, for example `project_super_clas
 The check on the complete input reports a reference that does not resolve.
 
 `check_complete_input(project_input, existing=...)` in `complete_input.py` is the check on the complete input.
-`ProjectInput` holds the input of the action. `ExistingItems` holds the items of the project on the server.
+`ProjectInput` holds the input of the operation. `ExistingItems` holds the items of the project on the server.
 `dsp-vre` builds both dataclasses itself.
 A reference resolves to an item of the input or to an item in `ExistingItems`.
 The check also reports these problems across items:
@@ -80,18 +81,17 @@ The check also reports these problems across items:
 - A feature that the interface has, but that `dsp-vre` cannot write yet, as `NotSupportedYet`.
   See [Not Supported Yet](#not-supported-yet).
 
-If there are problems, the action returns `Failure` with all problems and writes nothing.
-`set_up_project(..., dry_run=True)` runs all checks and writes nothing.
+If there are problems, the operation returns `Failure` with all problems and writes nothing.
+`add_data_model(..., dry_run=True)` runs all checks and writes nothing.
 Runtime conditions are also a result, not an exception (ADR principle 11):
 
 - `connect()` returns a `Failure` for bad credentials or an unreachable server.
 - An error of the server before the first write is a `Failure`, and nothing is written.
-  For example, a user who is not a system admin cannot read the users of the server, and each run reads them.
 - If the server rejects an item during the writes, the result has a `RejectedByServer` problem for the item.
 - Any other error of the server during the writes stops the run. The result is a `PartialSuccess`
   with the items of the complete steps and one problem: `ServerUnreachable` for a lost connection,
   `RejectedByServer` with the message of the server for each other error.
-  `add_to_project()` with the same input adds the missing items.
+  The same operation with the same input adds the missing items.
 
 One `ProblemDetails` holds one issue of one object. An object with several issues has several `ProblemDetails` objects:
 
@@ -170,19 +170,18 @@ Each domain has its own operations, named by their intent:
 
 Each operation needs exactly one right (ADR principle 10).
 
-| Domain                  | Operation                          | Right         |
-|-------------------------|------------------------------------|---------------|
-| Projects                | `create_project`                   | System admin  |
-| Projects                | `set_up_project`, `add_to_project` | System admin  |
-| Projects                | `set_legal_settings`               | Project admin |
-| Permissions             | `set_permission_settings`          | Project admin |
-| Permissions             | `add_user`, `add_membership`       | System admin  |
-| Permissions             | `add_group`                        | Project admin |
-| Data Model              | `add_data_model`                   | Project admin |
-| Controlled Vocabularies | `add_controlled_vocabulary`        | Project admin |
+| Domain                  | Operation                    | Right         |
+|-------------------------|------------------------------|---------------|
+| Projects                | `create_project`             | System admin  |
+| Projects                | `set_legal_settings`         | Project admin |
+| Permissions             | `set_permission_settings`    | Project admin |
+| Permissions             | `add_user`, `add_membership` | System admin  |
+| Permissions             | `add_group`                  | Project admin |
+| Data Model              | `add_data_model`             | Project admin |
+| Controlled Vocabularies | `add_controlled_vocabulary`  | Project admin |
 
-`set_up_project`, `add_to_project`, `add_user` and `add_membership` read all users of the server,
-to find the users that exist. DSP-API gives this list only to a system admin.
+`add_user` and `add_membership` read all users of the server, to find the users that exist.
+DSP-API gives the usernames and emails of other users only to a system admin.
 
 Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
 
@@ -194,49 +193,45 @@ match connect(server="https://api.dasch.swiss", email="...", password="..."):
         ...
 ```
 
-Two aggregate operations write many items in one call.
-`set_up_project` sets up a new project:
+Each operation writes one kind of item. The caller calls them in the order of the set-up,
+because an item can refer only to items on the server. See [Set up a project](user/workflows/set-up-project.md).
 
 ```python
-result = set_up_project(
+create_project(session, project=projects.project(shortcode="0854", shortname="daschland", ...))
+set_legal_settings(session, shortcode="0854", settings=legal.settings(...))
+set_permission_settings(session, shortcode="0854", settings=project_permissions.settings(...))
+add_controlled_vocabulary(session, shortcode="0854", controlled_vocabularies=(controlled_vocabulary_1,))
+add_group(session, shortcode="0854", groups=(...))
+add_user(session, users=(...))  # a user exists without a project
+add_membership(session, shortcode="0854", memberships=(...))
+add_data_model(
     session,
-    project=projects.project(shortcode="0854", shortname="daschland", ...),
-    legal_settings=legal.settings(...),
-    permission_settings=project_permissions.settings(...),
-    controlled_vocabularies=(controlled_vocabulary_1,),
+    shortcode="0854",
     data_models=(data_model_1, data_model_2),
     classes=(...),
     properties=(...),
-    groups=(...),
-    users=(...),
-    memberships=(...),
     dry_run=False,  # True: run all checks, write nothing
-    on_progress=None,  # optional callback that gets a ProgressEvent
 )
 ```
 
-`add_to_project` adds items to a project that exists.
-It takes the shortcode instead of the project. All other parameters are the same and optional:
+A parameter for items takes one item or a sequence of items.
+Each operation also takes `on_progress`, an optional callback that gets a `ProgressEvent`.
 
-```python
-result = add_to_project(session, shortcode="0854", classes=(...), properties=(...))
-```
+The operations have these rules for the project:
 
-The two operations have these rules for an existing project:
-
-- `set_up_project` expects that the project does not exist.
+- `create_project` expects that the project does not exist.
   If it exists, the result is a `Failure` with `AlreadyExists` on the project, and nothing is written.
-- `add_to_project` expects that the project exists.
+- The other operations, except `add_user`, expect that the project exists.
   If it does not exist, the result is a `Failure` with `NotFound` on the project, and nothing is written.
-- `dsp-vre` does not decide between the two. The caller selects the operation, for example after a `Failure`.
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
-The steps are a `ProgressStep` enum, in the order of the writes:
-`VALIDATION`, `PROJECT`, `CONTROLLED_VOCABULARIES`, `GROUPS`, `USERS`, `MEMBERSHIPS`,
-`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` (one item for each class with cardinalities)
-and `PERMISSIONS` (one item).
-`PROJECT` includes the legal settings.
-`VALIDATION` has one item: the complete input. An item that exists counts as done.
+The steps are a `ProgressStep` enum, in the order of the set-up:
+`PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license), `CONTROLLED_VOCABULARIES`, `GROUPS`,
+`USERS`, `MEMBERSHIPS`, `DATA_MODELS`, `CLASSES`, `PROPERTIES`,
+`CARDINALITIES` (one item for each class with cardinalities) and `PERMISSIONS` (one item).
+Each operation sends the steps of its own items.
+`add_data_model` sends `PERMISSIONS` for the overrules of its new private items.
+An item that exists counts as done.
 A step with no items in the input sends no events.
 
 ```python
@@ -247,33 +242,22 @@ ItemDone(step: ProgressStep, done: int, total: int)  # after each item
 StepFinished(step: ProgressStep)  # after the last item. A caller can ignore it and use done == total
 ```
 
-A progress event does not name the item. The result names the created and skipped items.
-[create-usage.md](create-usage.md) shows how `dsp-tools create` uses the events.
+A progress event does not name the item. The result names the created, updated and skipped items.
 
-The aggregate has these advantages:
-
-- `dsp-vre` knows the order of the steps, not `dsp-tools`.
-- `dsp-vre` checks the references across domains before the first write.
-- The call has one progress stream and one result.
-
-An operation for one kind of item fails if the item exists.
-The exceptions are `add_user` and `add_membership`.
-They skip a user or a membership that exists, as `add_to_project` does.
-`add_to_project` adds items only. It skips each item of the input that exists on the server, and does not change it:
+An operation adds items only. It skips each item of the input that exists on the server, and does not change it:
 
 - A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
 - A class or a property that exists is skipped. A class that exists gets no cardinalities.
-- A controlled vocabulary that exists is skipped with all its nodes.
+- A controlled vocabulary that exists is skipped with all its nodes. The nodes are not compared.
 - A group that exists is skipped.
 - A user exists if a user on the server has its username or its email. It is skipped.
-- A membership of a user that is a member of the project is skipped, with its role and its groups.
-  The membership step reads the user IRIs from the server.
-  Thus a membership can name a user that is not in the input. Its user must be on the server.
-- The legal settings and the permission settings of the input are skipped.
-  The overrules of the new private items and files are added (see [Permissions](#permissions)).
+- A membership names a user on the server. That user must have both the username and the email.
+  A member of the project gets the missing admin role and groups, and the result lists the membership as updated.
+  No role or group is removed. A membership with no missing part is skipped.
+- A legal setting that the server has is skipped, and the server keeps its value. An enabled license is skipped.
 
-To change an item that exists is an update. The update operations are separate and are not in this document.
-`set_up_project` skips only the users that exist on the server, because a user exists without a project.
+`set_permission_settings` is the exception: it replaces the default permissions of `ProjectAdmin` and `ProjectMember`.
+To change any other item that exists is an update. The update operations are separate and are not in this document.
 The result reports the skipped items (ADR principle 7).
 
 Each operation returns a `Result`:
@@ -281,12 +265,17 @@ Each operation returns a `Result`:
 ```python
 type Result = Success | PartialSuccess | Failure
 
-Success(created: tuple[CreatedItem, ...] = (), skipped: tuple[SkippedItem, ...] = ())
-PartialSuccess(created: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
+Success(
+    created: tuple[CreatedItem, ...] = (),
+    updated: tuple[UpdatedItem, ...] = (),
+    skipped: tuple[SkippedItem, ...] = (),
+)
+PartialSuccess(created: ..., updated: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
 Failure(problems: tuple[ProblemDetails, ...])
 ```
 
-`CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`:
+`CreatedItem`, `UpdatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
+An `UpdatedItem` is an item on the server that the operation added parts to. It also has the `iri`:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -311,9 +300,9 @@ If the server rejects a data model, the run writes no classes, properties and ca
 The problem of the data model is the only problem for them.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
-`add_to_project()` with the same input continues an interrupted run, because it adds the items that are missing.
+The same operation with the same input continues an interrupted run, because it adds the items that are missing.
 Only the cardinalities of a class are not completed: if the run stopped after it created a class and before it added
-the cardinalities of the class, `add_to_project()` skips the class. An update operation adds the missing cardinalities.
+the cardinalities of the class, `add_data_model()` skips the class. An update operation adds the missing cardinalities.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
 
 The names of the operations are working names.
@@ -601,7 +590,6 @@ class Group:
 `ProjectMembership` connects a user to the project.
 `validate()` reports a group that occurs more than once as `DuplicateName`.
 The check on the complete input reports a user or a group that does not resolve.
-`add_membership` is `add_to_project` with only memberships.
 It sets the project role of the user and the custom groups of the user.
 A user has one project role in a project.
 It is separate from `User`, because a user can exist before the project and be a member of many projects.
@@ -1111,14 +1099,11 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. Only `set_up_project` has `dry_run`. `add_data_model` also checks against the server. Does it need `dry_run`?
-2. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
+1. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
    They are not a `Result`. Thus, the user handles two result shapes.
-3. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-4. The factory `classes.image` has 9 parameters.
-   `set_up_project` and `add_to_project` have 13.
-   The ruff limit is 8, thus they need a `noqa`.
-5. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+2. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+3. The factory `classes.image` has 9 parameters. The ruff limit is 8, thus it needs a `noqa`.
+4. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 
@@ -1141,12 +1126,11 @@ They are the exceptions to the parity rule in the ADR.
 The interface has these features, but `dsp-vre` cannot write them yet, because `dsp-tools create` does not have them.
 An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing is written.
 
-| Feature                                     | Context of the problem      |
-|---------------------------------------------|-----------------------------|
-| `ProjectRole.READ`                          | `MembershipContext`         |
-| `ProjectPermissionSettings.restricted_view` | `PermissionSettingsContext` |
-| `Cardinality.visibility=PRIVATE`            | The name of the class       |
-| `file_visibility=FileVisibility.PRIVATE`    | The name of the class       |
+| Feature                                  | Context of the problem |
+|------------------------------------------|------------------------|
+| `ProjectRole.READ`                       | `MembershipContext`    |
+| `Cardinality.visibility=PRIVATE`         | The name of the class  |
+| `file_visibility=FileVisibility.PRIVATE` | The name of the class  |
 
 ## Example: Set Up a Project
 
@@ -1192,19 +1176,17 @@ project = projects.project(
 # the project is public by default. The restricted view shows images at 10% of their size
 permission_settings = project_permissions.settings(restricted_view=restricted_view.percent(percent=10))
 
-# Set up everything in one call
-result = set_up_project(
+# One operation after the other. A script checks each result before the next operation
+create_project(session, project=project)
+set_permission_settings(session, shortcode="0854", settings=permission_settings)
+result = add_data_model(
     session,
-    project=project,
-    permission_settings=permission_settings,
-    data_models=(data_model,),
+    shortcode="0854",
+    data_models=data_model,
     classes=(book, page),
     properties=(title, publication_date, note),
 )
 ```
-
-The example shows the target interface. Until `dsp-vre` writes `restricted_view`,
-the result is a `Failure` with a `NotSupportedYet` problem (see [Not Supported Yet](#not-supported-yet)).
 
 ## Example: Validate a Plain Class
 

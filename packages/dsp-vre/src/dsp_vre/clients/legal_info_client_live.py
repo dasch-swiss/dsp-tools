@@ -2,6 +2,7 @@ import logging
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
+from urllib.parse import quote_plus
 
 import requests
 from requests import RequestException
@@ -87,6 +88,46 @@ class LegalInfoClientLive(LegalInfoClient):
                 "your permissions are insufficient for this action."
             )
         raise FatalNonOkApiResponseCodeError(url, response.status_code, response.text)
+
+    def enable_license(self, license_iri: str) -> None:
+        url = (
+            f"{self.server}/admin/projects/shortcode/{self.project_shortcode}/"
+            f"legal-info/licenses/{quote_plus(license_iri)}/enable"
+        )
+        headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
+        params = RequestParameters("PUT", url, TIMEOUT_60, headers=headers)
+        log_request(params)
+        try:
+            response = requests.put(url=params.url, headers=params.headers, timeout=params.timeout)
+        except RequestException as err:
+            log_and_raise_request_exception(err)
+        log_response(response, status_code=response.status_code)
+        if response.ok:
+            return
+        if response.status_code == HTTPStatus.FORBIDDEN:
+            raise BadCredentialsError(
+                "Only a SystemAdmin or ProjectAdmin can enable a license. "
+                "Your permissions are insufficient for this action."
+            )
+        raise FatalNonOkApiResponseCodeError(url, response.status_code, response.text)
+
+    def get_resource_side_legal_info(self) -> dict[str, Any]:
+        url = f"{self.server}/admin/projects/shortcode/{self.project_shortcode}"
+        params = RequestParameters("GET", url, TIMEOUT_60)
+        log_request(params)
+        try:
+            response = requests.get(url=params.url, timeout=params.timeout)
+        except RequestException as err:
+            log_and_raise_request_exception(err)
+        log_response(response, status_code=response.status_code)
+        if not response.ok:
+            raise FatalNonOkApiResponseCodeError(url, response.status_code, response.text)
+        project = response.json()["project"]
+        return {
+            "dataLicense": project.get("dataLicense"),
+            "dataCopyrightHolder": project.get("dataCopyrightHolder"),
+            "defaultDataAuthorship": project.get("defaultDataAuthorship", []),
+        }
 
     def get_licenses_of_a_project(self, enabled_only: bool = True) -> list[dict[str, Any]]:
         logger.debug("GET enabled licenses of the project.")

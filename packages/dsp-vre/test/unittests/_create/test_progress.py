@@ -1,4 +1,4 @@
-from dsp_vre._create.progress import StepTracker
+from dsp_vre._create.models.steps import StepTracker
 from dsp_vre.models.results import ItemDone
 from dsp_vre.models.results import ProgressEvent
 from dsp_vre.models.results import ProgressStep

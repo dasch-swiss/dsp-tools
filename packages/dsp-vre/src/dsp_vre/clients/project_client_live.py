@@ -98,3 +98,24 @@ class ProjectClientLive(ProjectClient):
                 "Please contact support@dasch.swiss if you require a new project."
             )
         return ResponseCodeAndText(response.status_code, response.text)
+
+    def set_restricted_view(self, shortcode: str, payload: dict[str, Any]) -> None:
+        url = f"{self.server}/admin/projects/shortcode/{shortcode}/RestrictedViewSettings"
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.auth.get_token()}"}
+        params = RequestParameters("POST", url, TIMEOUT_30, headers=headers, data=payload)
+        log_request(params)
+        try:
+            response = requests.post(
+                params.url, timeout=params.timeout, headers=params.headers, data=params.data_serialized
+            )
+        except RequestException as err:
+            log_and_raise_request_exception(err)
+        log_response(response, status_code=response.status_code)
+        if response.ok:
+            return
+        if response.status_code == HTTPStatus.FORBIDDEN:
+            raise BadCredentialsError(
+                "Only a SystemAdmin or ProjectAdmin can set the restricted view, "
+                "your permissions are insufficient for this action."
+            )
+        raise FatalNonOkApiResponseCodeError(url, response.status_code, response.text)

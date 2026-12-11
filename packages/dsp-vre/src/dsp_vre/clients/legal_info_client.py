@@ -21,3 +21,9 @@ class LegalInfoClient(Protocol):
 
     def set_resource_side_legal_info(self, legal_info: dict[str, Any]) -> None:
         """Set the project-wide resource-side legal info (data license, copyright holder, authorship)."""
+
+    def enable_license(self, license_iri: str) -> None:
+        """Enable a license for the project."""
+
+    def get_resource_side_legal_info(self) -> dict[str, Any]:
+        """The data license, the data copyright holder and the default data authorship of the project."""

@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 
+from dsp_vre.data_model import compound_objects
 from dsp_vre.data_model import properties
 from dsp_vre.data_model.models import properties as models
 from dsp_vre.data_model.models.properties import Property
@@ -159,8 +160,8 @@ def test_controlled_vocabulary_wrong_type_raises() -> None:
 
 # the two properties of `PartOf`: they have no subject class and no project super properties
 PART_FACTORIES: list[tuple[Callable[..., Any], type]] = [
-    (properties.is_part_of, models.IsPartOfProperty),
-    (properties.seqnum, models.SeqnumProperty),
+    (compound_objects.is_part_of, models.IsPartOfProperty),
+    (compound_objects.seqnum, models.SeqnumProperty),
 ]
 
 

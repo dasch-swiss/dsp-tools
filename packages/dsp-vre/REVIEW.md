@@ -1,0 +1,79 @@
+# Code Review Checklist of dsp-vre
+
+Agent reference card for the **review phase** of the package `dsp-vre`. Pair with `CONVENTIONS.md` (work phase).
+Flag each item that a change violates. Each item names the section of `CONVENTIONS.md` that holds the rule.
+Paths are relative to `packages/dsp-vre/`.
+
+## Always Check
+
+### Build and history
+
+- [ ] `just lint`, `just vre-unittests`, `just mypy-vre` and `just vulture-vre` pass ("Before Committing")
+- [ ] The PR title follows Conventional Commits with the scope `dsp-vre` ("Commits")
+- [ ] `CLAUDE.md`, `CONTEXT.md`, this card or `CONVENTIONS.md` changed if the structure, a term or a convention
+      changed ("Before Committing")
+
+### Versioning and docs
+
+- [ ] No `DeprecationWarning`, alias or shim for a removed or renamed name ("Versioning")
+- [ ] No "deprecated", "formerly", "removed in" or "renamed from" in code, docstrings or docs ("Versioning")
+- [ ] The nav docs show the code as it is, with no history ("Docs")
+- [ ] A change of the public interface or of a private package updates the nav docs in the same PR ("Docs")
+- [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
+
+### Structure
+
+- [ ] No import of `dsp_tools`, and no file format ("Structure")
+- [ ] A module holds only dataclasses, only factories or only operations ("Structure")
+- [ ] Only an `operations.py` imports a private package (`_<name>/`, for example `_create/`) ("Structure")
+- [ ] Each class of a private package is in its `models/` package ("Structure")
+- [ ] A fixed IRI is in `_constants.py`. A function or regex that builds or parses an IRI is in
+      `_iris.py` ("Structure")
+
+### Public interface
+
+- [ ] A public dataclass is frozen, its collections are `tuple`, and it checks its types with
+      `models/_type_check.py` ("Dataclasses and factories")
+- [ ] A new factory has keyword-only parameters that mirror its dataclass, and it is in `FACTORIES` of
+      `test/unittests/test_factory_signatures.py` ("Dataclasses and factories")
+- [ ] An operation returns a `Result` for each runtime condition, and no client exception leaves it
+      ("Operations")
+- [ ] `add_*` skips existing items and reports them. An operation writes one kind of item ("Operations")
+- [ ] The input has no IRI, route or JSON-LD. Items refer to each other by name ("Operations")
+- [ ] A planned option returns `NotSupportedYet`. A planned operation has no stub ("Operations")
+- [ ] Public names, docstrings, docs and messages use only the terms of `CONTEXT.md` ("Vocabulary")
+- [ ] Each public name has a docstring in user terms. An operation docstring states the precondition and the
+      skip rule ("Docstrings")
+- [ ] A new public module has a `:::` directive in `docs/user/` ("Docstrings")
+
+### Logging, messages and errors
+
+- [ ] Logging only with `logging`. A notice only with `notify()` ("Logging, Messages and Errors")
+- [ ] No message names a dsp-tools command ("Logging, Messages and Errors")
+- [ ] A new exception subclasses `DspVreUserError` or `DspVreInternalError` and ends in `Error`
+      ("Logging, Messages and Errors")
+
+### Code
+
+- [ ] Behaviour is in stateless functions. Classes only bundle data ("Code")
+- [ ] `regex`, not `re`. Full type annotations ("Code")
+- [ ] Names are evergreen, in prose and in identifiers ("Naming")
+- [ ] Added and changed comments follow "Comments", in every format
+
+### Tests
+
+- [ ] Each new behaviour has a test. Assertions are bare ("Tests")
+- [ ] An operation test compares the whole `Result` and replaces `*ClientLive` in the module that uses it
+      ("Tests")
+- [ ] Each problem type that a new or changed operation returns has a unit test ("Tests")
+- [ ] A new public operation runs in the e2e test ("Tests")
+
+### Clients
+
+- [ ] A change in `src/dsp_vre/clients/` follows `src/dsp_vre/clients/CLAUDE.md`
+
+## Skip
+
+- Formatting-only diffs (`just lint` enforces them)
+- `CHANGELOG.md` and version-bump commits (release-please writes them)
+- The internal models of the private packages and of `clients/` for the rules of "Public interface"

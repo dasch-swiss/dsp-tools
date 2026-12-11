@@ -435,6 +435,6 @@ When adding a new command, verify:
 ## Related Documentation
 
 - Root `CLAUDE.md` - Project overview and commands
-- The root `CONVENTIONS.md` - Coding, testing and commit conventions
+- `CONVENTIONS.md` of the package - Coding, testing and commit conventions
 - `src/dsp_tools/commands/` - Contains the actual implementation of CLI commands
 - `pyproject.toml` - Entry point configuration (`[project.scripts]` section)

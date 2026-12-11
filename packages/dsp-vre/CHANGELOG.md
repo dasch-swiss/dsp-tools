@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.4.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.3.0...dsp-vre-v0.4.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dsp-vre:** add a membership only for a user with the same username and email (DEV-8544) ([#2545](https://github.com/dasch-swiss/dsp-tools/issues/2545))
+* **dsp-vre:** write a project, users and memberships to the server (DEV-7975) ([#2534](https://github.com/dasch-swiss/dsp-tools/issues/2534))
+
+### Enhancements
+
+* **dsp-vre:** add a membership only for a user with the same username and email (DEV-8544) ([#2545](https://github.com/dasch-swiss/dsp-tools/issues/2545)) ([3deb9f4](https://github.com/dasch-swiss/dsp-tools/commit/3deb9f4cdef312480efb511a6a39e8d89f22a1f2))
+* **dsp-vre:** add the create interface and implement its dataclasses (DEV-7975) ([#2525](https://github.com/dasch-swiss/dsp-tools/issues/2525)) ([35c4726](https://github.com/dasch-swiss/dsp-tools/commit/35c4726c4b9fde2f853f1fc8bff0a43053a0dd2e))
+* **dsp-vre:** write a project, users and memberships to the server (DEV-7975) ([#2534](https://github.com/dasch-swiss/dsp-tools/issues/2534)) ([c03cfec](https://github.com/dasch-swiss/dsp-tools/commit/c03cfec27eff6565540f39e2ae88e7afe5424eb1))
+
+
+### Maintenance
+
+* **dsp-vre:** copy the server code of dsp-tools create (DEV-7975) ([#2532](https://github.com/dasch-swiss/dsp-tools/issues/2532)) ([b9bcb54](https://github.com/dasch-swiss/dsp-tools/commit/b9bcb54ed522c88af59112f73e5a6997d06970f0))
+* **dsp-vre:** report progress from the copied create code (DEV-7975) ([#2533](https://github.com/dasch-swiss/dsp-tools/issues/2533)) ([f206b31](https://github.com/dasch-swiss/dsp-tools/commit/f206b312fc2f50bba2db233b88aea7b17526c846))
+
+
+### Documentation
+
+* **dsp-vre:** add user guide and create pipeline diagrams (DEV-7975) ([#2542](https://github.com/dasch-swiss/dsp-tools/issues/2542)) ([8abf522](https://github.com/dasch-swiss/dsp-tools/commit/8abf5229cdd6c99b7203d88d5bf69f0324ee5f4e))
+* **dsp-vre:** check the workflow example with ruff and mypy ([#2546](https://github.com/dasch-swiss/dsp-tools/issues/2546)) ([6ff1ca1](https://github.com/dasch-swiss/dsp-tools/commit/6ff1ca1d2b2b97404674a086a91e458be9ac6429))
+
 ## [0.3.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.2.0...dsp-vre-v0.3.0) (2026-12-09)
 
 

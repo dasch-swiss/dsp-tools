@@ -1,42 +1,40 @@
 # Set Up a Project
 
 Each operation of the set-up writes one kind of item. The user guide gives their order.
-Most operations share `write_to_project` (`_create/operation.py`).
+Each operation has its own code, in the module of its domain. Each one reads only what it needs from the server.
 
 ```mermaid
 ---
 title: One operation on a project that exists
 ---
 stateDiagram-v2
-    state "add_group<br/>add_controlled_vocabulary<br/>add_data_model" as entry
-    state "ProjectInput" as input
-    state "read_project_on_server" as read
+    state "project_iri" as iri
+    state "read_groups<br/>read_controlled_vocabularies<br/>read_data_models" as read
     state "input_problems" as validate
     state "Failure" as failure
     state "empty Success" as dry
-    state "write: one StepResult for each step" as write
+    state "write step" as write
     state "to_result" as toresult
     state "Success or PartialSuccess" as result
-    [*] --> entry
-    entry --> input: public dataclasses
-    input --> read
-    read --> failure: error of the server, or no project
-    read --> validate: ProjectOnServer
+    [*] --> iri
+    iri --> failure: no project, or error of the server
+    iri --> read
+    read --> failure: error of the server
+    read --> validate: ExistingItems
     validate --> failure: problems
     validate --> dry: dry_run
     validate --> write: no problems, WriteContext
-    write --> toresult: complete steps, and the error of the server
+    write --> toresult: StepResult, or the error of the server
     toresult --> result
 ```
 
-- `ProjectInput` (`models/complete_input.py`) holds the items of one operation. The other kinds stay empty.
-- `ProjectOnServer` (`_create/models/server_project_info.py`) holds the project IRI, the `ExistingItems` and the
-  members of the project.
-  The validation uses it to resolve references, and the writes use it to skip the items that exist.
+- `project_iri` and the reads are in `_create/existing.py`. The other operations also use `project_iri`.
+- `ExistingItems` holds only the items that the operation reads.
+  The validation uses them to resolve references, and the write step uses them to skip the items that exist.
 - `input_problems` (`_create/validation.py`) joins `validate()` of each item, `check_complete_input` and
   `unsupported_problems`.
-- `WriteContext` (`_create/writes.py`) holds what each step needs: the session, the project IRI, the input,
-  the existing items, `ProjectIris` and the receiver of the progress events.
+- `WriteContext` (`_create/writes.py`) holds what each write step needs: the session, the project IRI, the input,
+  the existing items and the receiver of the progress events.
 
 ## The Steps of Each Operation
 

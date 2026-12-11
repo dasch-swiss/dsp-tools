@@ -5,12 +5,21 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dsp_vre._create import writes
-from dsp_vre._create.operation import write_to_project
+from dsp_vre._create.existing import project_iri
+from dsp_vre._create.existing import read_data_models
+from dsp_vre._create.progress import ignore_event
+from dsp_vre._create.to_result import StepResult
+from dsp_vre._create.to_result import to_result
+from dsp_vre._create.validation import input_problems
 from dsp_vre._sequences import to_tuple
+from dsp_vre._server_errors import SERVER_ERRORS
+from dsp_vre._server_errors import server_problem
 from dsp_vre.data_model.models.data_model import DataModel
 from dsp_vre.models._type_check import type_error
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.names import DataModelNames
+from dsp_vre.models.results import Failure
+from dsp_vre.models.results import Success
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -62,4 +71,28 @@ def add_data_model(  # one parameter for each kind of item, and the options
         classes=to_tuple(classes, "classes"),
         properties=to_tuple(properties, "properties"),
     )
-    return write_to_project(session, project_input, writes.data_model_items, on_progress, dry_run=dry_run)
+    iri = project_iri(session, shortcode)
+    if isinstance(iri, Failure):
+        return iri
+    try:
+        existing = read_data_models(session, shortcode)
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, session.server),))
+    if problems := input_problems(project_input, existing):
+        return Failure(problems=problems)
+    if dry_run:
+        return Success()
+    ctx = writes.WriteContext(
+        session=session,
+        project_iri=iri,
+        project_input=project_input,
+        existing=existing,
+        send=on_progress or ignore_event,
+    )
+    done: list[StepResult] = []
+    try:
+        for step in writes.data_model_items(ctx):
+            done.append(step)
+    except SERVER_ERRORS as error:
+        done.append(StepResult(failed=(server_problem(error, session.server),)))
+    return to_result(done)

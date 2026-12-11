@@ -3,11 +3,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from dsp_vre._create import operation
 from dsp_vre._create import writes
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.server_project_info import GroupNameToIriLookup
-from dsp_vre._create.models.server_project_info import ProjectOnServer
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.contexts import GroupContext
@@ -26,6 +24,7 @@ from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
 from dsp_vre.models.texts import Description
+from dsp_vre.permissions import groups as groups_module
 from dsp_vre.permissions.groups import add_group
 from dsp_vre.permissions.groups import group
 
@@ -46,8 +45,9 @@ def _create_groups(
 
 @pytest.fixture
 def read_project(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    mock = Mock(return_value=ProjectOnServer(project_iri=PROJECT_IRI, existing=ExistingItems()))
-    monkeypatch.setattr(operation, "read_project_on_server", mock)
+    mock = Mock(return_value=ExistingItems())
+    monkeypatch.setattr(groups_module, "project_iri", Mock(return_value=PROJECT_IRI))
+    monkeypatch.setattr(groups_module, "read_groups", mock)
     monkeypatch.setattr(writes, "GroupClientLive", Mock())
     monkeypatch.setattr(writes, "get_existing_group_to_iri_lookup", Mock(return_value=GroupNameToIriLookup({}, "")))
     monkeypatch.setattr(writes, "create_groups", Mock(side_effect=_create_groups))
@@ -62,8 +62,7 @@ def test_add_group_creates_one_group() -> None:
 
 
 def test_add_group_skips_a_group_that_exists(read_project: Mock) -> None:
-    existing = ExistingItems(groups=frozenset({"editors"}))
-    read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
+    read_project.return_value = ExistingItems(groups=frozenset({"editors"}))
     result = add_group(SESSION, shortcode="0854", groups=[EDITORS, READERS])
     assert result == Success(
         created=(CreatedItem(context=GroupContext(group="readers"), iri="http://rdfh.ch/groups/readers"),),
@@ -71,11 +70,11 @@ def test_add_group_skips_a_group_that_exists(read_project: Mock) -> None:
     )
 
 
-def test_add_group_to_a_project_that_does_not_exist_is_a_failure(read_project: Mock) -> None:
-    read_project.return_value = ProjectOnServer(project_iri=None, existing=ExistingItems())
-    assert add_group(SESSION, shortcode="0854", groups=EDITORS) == Failure(
-        problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),)
-    )
+@pytest.mark.usefixtures("read_project")
+def test_add_group_to_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    not_found = Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
+    monkeypatch.setattr(groups_module, "project_iri", Mock(return_value=not_found))
+    assert add_group(SESSION, shortcode="0854", groups=EDITORS) == not_found
 
 
 @pytest.mark.usefixtures("read_project")

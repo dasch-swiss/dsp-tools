@@ -3,7 +3,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from dsp_vre._create import operation
 from dsp_vre._create import writes
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import UploadProblem
@@ -12,7 +11,6 @@ from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
-from dsp_vre._create.models.server_project_info import ProjectOnServer
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
@@ -75,14 +73,15 @@ def _created_properties(
 @pytest.fixture
 def server(monkeypatch: pytest.MonkeyPatch) -> Server:
     mocks = Server(
-        read_project=Mock(return_value=ProjectOnServer(project_iri=PROJECT_IRI, existing=ExistingItems())),
+        read_project=Mock(return_value=ExistingItems()),
         create_new_ontologies=Mock(return_value=(ProjectIriLookup(PROJECT_IRI, {"biblio": BIBLIO_IRI}), None)),
         create_all_classes=Mock(side_effect=_created_classes),
         create_all_properties=Mock(side_effect=_created_properties),
         add_all_cardinalities=Mock(return_value=None),
         create_overrules=Mock(return_value=True),
     )
-    monkeypatch.setattr(operation, "read_project_on_server", mocks.read_project)
+    monkeypatch.setattr(data_models, "project_iri", Mock(return_value=PROJECT_IRI))
+    monkeypatch.setattr(data_models, "read_data_models", mocks.read_project)
     for name in ["create_new_ontologies", "create_all_classes", "create_all_properties", "add_all_cardinalities"]:
         monkeypatch.setattr(writes, name, getattr(mocks, name))
     monkeypatch.setattr(writes, "create_overrules", mocks.create_overrules)
@@ -112,7 +111,7 @@ def test_add_data_model_adds_new_items_to_a_data_model_that_exists(server: Serve
         plain_classes=frozenset({BIBLIO.cls("Book")}),
         properties=frozenset({BIBLIO.prop("title")}),
     )
-    server.read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
+    server.read_project.return_value = existing
     events: list[ProgressEvent] = []
     result = data_models.add_data_model(
         SESSION,
@@ -139,7 +138,7 @@ def test_add_data_model_adds_new_items_to_a_data_model_that_exists(server: Serve
 
 def test_a_class_can_go_into_a_data_model_on_the_server(server: Server) -> None:
     existing = ExistingItems(data_models=frozenset({"biblio"}), properties=frozenset({BIBLIO.prop("title")}))
-    server.read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
+    server.read_project.return_value = existing
     result = data_models.add_data_model(SESSION, shortcode="0854", classes=[NOVEL])
     assert result == Success(created=(CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),))
 

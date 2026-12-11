@@ -6,20 +6,17 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
 
+from dsp_vre._create.existing import project_iri as read_project_iri
 from dsp_vre._create.progress import StepTracker
 from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.to_parsed import license_iri
 from dsp_vre._sequences import to_tuple
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
-from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.legal_info_client_live import LegalInfoClientLive
-from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.contexts import LegalSetting
 from dsp_vre.models.contexts import LegalSettingsContext
 from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import Failure
 from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import ProgressStep
@@ -90,13 +87,12 @@ def set_legal_settings(
     """
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
         return Failure(problems=problems)
+    if isinstance(iri := read_project_iri(session, shortcode), Failure):
+        return iri
     client = LegalInfoClientLive(session.server, shortcode, session.authentication)
     try:
-        ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)
         on_server = client.get_resource_side_legal_info()
         enabled = frozenset(x["id"] for x in client.get_licenses_of_a_project(enabled_only=True))
-    except ProjectNotFoundError:
-        return Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode=shortcode)),))
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
     planned = _legal_writes(shortcode, settings, on_server, enabled)

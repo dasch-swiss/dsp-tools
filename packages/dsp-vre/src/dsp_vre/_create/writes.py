@@ -1,4 +1,4 @@
-"""The writes of a run, one function for each step, in the order of `ProgressStep`."""
+"""The write steps of the operations on a project that exists, one function for each step."""
 
 from __future__ import annotations
 
@@ -33,13 +33,8 @@ from dsp_vre._create.to_result import created_items
 from dsp_vre._create.to_result import listed
 from dsp_vre._create.to_result import rejection
 from dsp_vre._create.to_result import rejections
-from dsp_vre._create.users import MembershipTargets
-from dsp_vre._create.users import read_server_users
-from dsp_vre._create.users import write_memberships
-from dsp_vre._create.users import write_users
 from dsp_vre._part_of import custom_properties
 from dsp_vre.clients.group_user_clients_live import GroupClientLive
-from dsp_vre.clients.group_user_clients_live import UserClientLive
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.data_model.models.classes import ResourceClass
@@ -67,15 +62,17 @@ type WrittenProperty = Property | IsPartOfProperty | SeqnumProperty
 
 @dataclass(frozen=True, kw_only=True)
 class WriteContext:
-    """What each step of one operation needs."""
+    """What each step of one operation needs. `existing` are the items of the project before the operation."""
 
     session: Session
     project_iri: str
     project_input: ProjectInput
     existing: ExistingItems
-    member_usernames: frozenset[str]
-    iris: ProjectIris
     send: Callable[[ProgressEvent], None]
+
+    @property
+    def iris(self) -> ProjectIris:
+        return ProjectIris(server=self.session.server, shortcode=self.project_input.shortcode)
 
     def exists(self, item: ResourceClass | WrittenProperty) -> bool:
         existing = self.existing
@@ -91,7 +88,7 @@ class WriteContext:
 class DataModelOutcome:
     """
     The data models after their step. `writable` are the data models that exist on the server now:
-    the ones that existed and the ones that the run created. The items of a rejected data model are not written.
+    the ones that existed and the ones that the operation created. The items of a rejected data model are not written.
     """
 
     result: StepResult
@@ -155,32 +152,6 @@ def groups(ctx: WriteContext) -> tuple[StepResult, GroupNameToIriLookup]:
     return result, lookup
 
 
-def users(ctx: WriteContext) -> StepResult:
-    items = ctx.project_input.users
-    if not items:
-        return StepResult()
-    tracker = ctx.tracker(ProgressStep.USERS, len(items))
-    client = _user_client(ctx)
-    return write_users(items, client, on_server=read_server_users(client), on_done=tracker.item_done)
-
-
-def memberships(ctx: WriteContext, group_lookup: GroupNameToIriLookup) -> StepResult:
-    """Reads the users from the server, thus a membership can name a user that is not in the input."""
-    items = ctx.project_input.memberships
-    if not items:
-        return StepResult()
-    tracker = ctx.tracker(ProgressStep.MEMBERSHIPS, len(items))
-    client = _user_client(ctx)
-    targets = MembershipTargets(
-        project_iri=ctx.project_iri,
-        shortcode=ctx.project_input.shortcode,
-        users={x.username: x for x in read_server_users(client)},
-        group_iris=group_lookup.name2iri,
-        member_usernames=ctx.member_usernames,
-    )
-    return write_memberships(items, client, targets, tracker.item_done)
-
-
 def data_models(ctx: WriteContext) -> DataModelOutcome:
     models = ctx.project_input.data_models
     tracker = ctx.tracker(ProgressStep.DATA_MODELS, len(models))
@@ -232,7 +203,7 @@ def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult, Cr
 def properties(
     ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection, list_lookup: ListNameToIriLookup
 ) -> StepResult:
-    items = _properties_of_the_run(ctx)
+    items = _properties_to_write(ctx)
     tracker = ctx.tracker(ProgressStep.PROPERTIES, len(items))
     to_write = _new_items(items, ctx, models, tracker)
     problems = None
@@ -256,7 +227,7 @@ def properties(
     )
 
 
-def _properties_of_the_run(ctx: WriteContext) -> list[WrittenProperty]:
+def _properties_to_write(ctx: WriteContext) -> list[WrittenProperty]:
     """The properties of the input, then the custom properties of `part_of`."""
     return [*ctx.project_input.properties, *custom_properties(ctx.project_input.classes)]
 
@@ -338,15 +309,11 @@ def _skipped(items: Sequence[ResourceClass | WrittenProperty], ctx: WriteContext
 
 
 def _written_items(ctx: WriteContext, models: DataModelOutcome) -> tuple[list[ResourceClass], list[WrittenProperty]]:
-    """The new items of the run, for their default permissions."""
+    """The new items of the operation, for their default permissions."""
     return (
         [x for x in ctx.project_input.classes if models.accepts(x) and not ctx.exists(x)],
-        [x for x in _properties_of_the_run(ctx) if models.accepts(x) and not ctx.exists(x)],
+        [x for x in _properties_to_write(ctx) if models.accepts(x) and not ctx.exists(x)],
     )
-
-
-def _user_client(ctx: WriteContext) -> UserClientLive:
-    return UserClientLive(ctx.session.server, ctx.session.authentication)
 
 
 def _ontology_client(ctx: WriteContext) -> OntologyCreateClientLive:

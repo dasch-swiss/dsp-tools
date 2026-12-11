@@ -2,6 +2,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre._create import existing
 from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
@@ -31,6 +32,7 @@ CREATED = CreatedItem(context=PermissionSettingsContext(shortcode="0854"), iri=P
 def project_client(monkeypatch: pytest.MonkeyPatch) -> Mock:
     mock = Mock(get_project_iri=Mock(return_value=PROJECT_IRI))
     monkeypatch.setattr(project_permissions, "ProjectClientLive", Mock(return_value=mock))
+    monkeypatch.setattr(existing, "ProjectClientLive", Mock(return_value=mock))
     monkeypatch.setattr(project_permissions, "PermissionsClientLive", Mock())
     return mock
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._create.existing import project_iri as read_project_iri
 from dsp_vre._create.progress import StepTracker
 from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.to_result import to_result
@@ -13,13 +14,10 @@ from dsp_vre._create.users import write_memberships
 from dsp_vre._sequences import to_tuple
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
-from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.group_user_clients_live import UserClientLive
-from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import NotFound
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import Failure
 from dsp_vre.models.results import PartialSuccess
@@ -59,13 +57,12 @@ def add_membership(
     items = (memberships,) if isinstance(memberships, ProjectMembership) else to_tuple(memberships, "memberships")
     if problems := _input_problems(shortcode, items):
         return Failure(problems=problems)
+    if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
+        return project_iri
     user_client = UserClientLive(session.server, session.authentication)
     try:
-        project_iri = ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)
         group_client = GroupClientLive(session.server, session.authentication)
         targets = read_membership_targets(user_client, group_client, project_iri, shortcode)
-    except ProjectNotFoundError:
-        return Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode=shortcode)),))
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
     tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.MEMBERSHIPS, total=len(items))

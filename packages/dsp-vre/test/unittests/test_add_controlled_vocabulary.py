@@ -2,11 +2,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from dsp_vre._create import operation
 from dsp_vre._create import writes
 from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
-from dsp_vre._create.models.server_project_info import ProjectOnServer
+from dsp_vre.controlled_vocabularies import controlled_vocabularies as vocabularies_module
 from dsp_vre.controlled_vocabularies.controlled_vocabularies import add_controlled_vocabulary
 from dsp_vre.controlled_vocabularies.controlled_vocabularies import controlled_vocabulary
 from dsp_vre.controlled_vocabularies.controlled_vocabularies import node
@@ -45,8 +44,9 @@ def _create_lists(parsed: list[ParsedList], *_: object) -> tuple[ListNameToIriLo
 
 @pytest.fixture
 def read_project(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    mock = Mock(return_value=ProjectOnServer(project_iri=PROJECT_IRI, existing=ExistingItems()))
-    monkeypatch.setattr(operation, "read_project_on_server", mock)
+    mock = Mock(return_value=ExistingItems())
+    monkeypatch.setattr(vocabularies_module, "project_iri", Mock(return_value=PROJECT_IRI))
+    monkeypatch.setattr(vocabularies_module, "read_controlled_vocabularies", mock)
     monkeypatch.setattr(writes, "create_lists", Mock(side_effect=_create_lists))
     return mock
 
@@ -63,8 +63,9 @@ def test_add_controlled_vocabulary_creates_one_vocabulary() -> None:
 
 
 def test_add_controlled_vocabulary_skips_a_vocabulary_that_exists(read_project: Mock) -> None:
-    existing = ExistingItems(controlled_vocabularies=frozenset({"colors"}), node_names=frozenset({"colors-node"}))
-    read_project.return_value = ProjectOnServer(project_iri=PROJECT_IRI, existing=existing)
+    read_project.return_value = ExistingItems(
+        controlled_vocabularies=frozenset({"colors"}), node_names=frozenset({"colors-node"})
+    )
     result = add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, SHAPES])
     assert result == Success(
         created=(

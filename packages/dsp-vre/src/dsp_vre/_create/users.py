@@ -10,7 +10,6 @@ from dataclasses import field
 from typing import Any
 
 from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
-from dsp_vre._create.existing import member_usernames
 from dsp_vre._create.models.server_project_info import ServerUser
 from dsp_vre._create.to_result import StepResult
 from dsp_vre._create.to_result import rejection
@@ -58,6 +57,12 @@ class _MembershipParts:
 
 
 _PROJECT_ADMIN_IRI = f"{KNORA_ADMIN_PREFIX}ProjectAdmin"
+
+
+def member_usernames(all_users: list[dict[str, Any]], project_iri: str) -> frozenset[str]:
+    return frozenset(
+        user["username"] for user in all_users if project_iri in {project["id"] for project in user.get("projects", [])}
+    )
 
 
 def read_membership_targets(

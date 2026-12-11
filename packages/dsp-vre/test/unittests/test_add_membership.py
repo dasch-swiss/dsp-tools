@@ -2,6 +2,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre._create import existing
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.models.contexts import MembershipContext
@@ -36,7 +37,7 @@ def user_client(monkeypatch: pytest.MonkeyPatch) -> Mock:
     monkeypatch.setattr(memberships, "UserClientLive", Mock(return_value=mock))
     monkeypatch.setattr(memberships, "GroupClientLive", Mock(return_value=Mock(get_all_groups=Mock(return_value=[]))))
     project_client = Mock(get_project_iri=Mock(return_value=PROJECT_IRI))
-    monkeypatch.setattr(memberships, "ProjectClientLive", Mock(return_value=project_client))
+    monkeypatch.setattr(existing, "ProjectClientLive", Mock(return_value=project_client))
     return mock
 
 
@@ -74,7 +75,7 @@ def test_an_unsupported_role_writes_nothing(user_client: Mock) -> None:
 @pytest.mark.usefixtures("user_client")
 def test_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     project_client = Mock(get_project_iri=Mock(side_effect=ProjectNotFoundError("no")))
-    monkeypatch.setattr(memberships, "ProjectClientLive", Mock(return_value=project_client))
+    monkeypatch.setattr(existing, "ProjectClientLive", Mock(return_value=project_client))
     result = memberships.add_membership(SESSION, shortcode="0854", memberships=JDOE)
     assert result == Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
 

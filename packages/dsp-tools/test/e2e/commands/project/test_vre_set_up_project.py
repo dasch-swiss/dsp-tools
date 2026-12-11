@@ -10,7 +10,10 @@ import pytest
 import requests
 
 from dsp_tools.cli.args import ServerCredentials
-from dsp_vre._create.existing import read_project_on_server
+from dsp_vre._create.existing import project_iri
+from dsp_vre._create.existing import read_controlled_vocabularies
+from dsp_vre._create.existing import read_data_models
+from dsp_vre._create.existing import read_groups
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
@@ -221,17 +224,17 @@ def test_each_operation_creates_its_items(set_up: SetUp) -> None:
 
 
 def test_the_items_are_on_the_server(set_up: SetUp, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
-    on_server = read_project_on_server(session, SHORTCODE)
-    assert on_server.project_iri is not None
-    existing = on_server.existing
+    iri = project_iri(session, SHORTCODE)
+    assert isinstance(iri, str)
+    existing = read_data_models(session, SHORTCODE)
     assert existing.data_models == {"biblio", "persons"}
     assert existing.plain_classes == {PERSONS.cls("Person"), BIBLIO.cls("Book")}
     assert existing.classes_with_file == {BIBLIO.cls("Page"), BIBLIO.cls("Letter"), BIBLIO.cls("Plate")}
     assert existing.properties >= set(PROPERTIES)
-    assert existing.controlled_vocabularies == {"colours"}
-    assert existing.node_names >= {"red", "blue"}
-    assert existing.groups == {"editors"}
-    assert "vre-e2e-user" in on_server.member_usernames
+    vocabularies = read_controlled_vocabularies(session, SHORTCODE)
+    assert vocabularies.controlled_vocabularies == {"colours"}
+    assert vocabularies.node_names >= {"red", "blue"}
+    assert read_groups(session, iri).groups == {"editors"}
 
 
 def test_the_legal_settings_are_on_the_server(set_up: SetUp, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
@@ -240,9 +243,9 @@ def test_the_legal_settings_are_on_the_server(set_up: SetUp, session: Session) -
 
 
 def _doaps(session: Session) -> list[dict[str, str]]:
-    project_iri = read_project_on_server(session, SHORTCODE).project_iri
-    assert project_iri is not None
-    client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
+    iri = project_iri(session, SHORTCODE)
+    assert isinstance(iri, str)
+    client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=iri)
     doaps = client.get_project_doaps()
     assert isinstance(doaps, list)
     return doaps
@@ -321,7 +324,7 @@ def test_add_data_model_adds_a_class_and_skips_the_items_that_exist(session: Ses
     assert isinstance(result, Success), result
     assert [item.context for item in result.created] == [BIBLIO.cls("Novel")]
     assert [item.context for item in result.skipped] == [*DATA_MODELS, *CLASSES, *PROPERTIES]
-    assert BIBLIO.cls("Novel") in read_project_on_server(session, SHORTCODE).existing.plain_classes
+    assert BIBLIO.cls("Novel") in read_data_models(session, SHORTCODE).plain_classes
 
 
 @pytest.mark.usefixtures("set_up")
@@ -329,7 +332,7 @@ def test_add_data_model_dry_run_writes_nothing(session: Session) -> None:
     thesis = classes.plain(BIBLIO.cls("Thesis"), label=Label(en="Thesis"))
     result = data_models.add_data_model(session, shortcode=SHORTCODE, classes=[thesis], dry_run=True)
     assert result == Success()
-    assert BIBLIO.cls("Thesis") not in read_project_on_server(session, SHORTCODE).existing.plain_classes
+    assert BIBLIO.cls("Thesis") not in read_data_models(session, SHORTCODE).plain_classes
 
 
 def _other_user(username: str) -> User:

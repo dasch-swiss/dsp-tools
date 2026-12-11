@@ -3,6 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre._create import existing
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.models.contexts import LegalSetting
@@ -38,7 +39,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Mock:
         get_licenses_of_a_project=Mock(return_value=[]),
     )
     monkeypatch.setattr(legal, "LegalInfoClientLive", Mock(return_value=mock))
-    monkeypatch.setattr(legal, "ProjectClientLive", Mock())
+    monkeypatch.setattr(existing, "ProjectClientLive", Mock())
     return mock
 
 
@@ -115,7 +116,7 @@ def test_an_enabled_license_is_skipped(client: Mock) -> None:
 
 def test_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPatch, client: Mock) -> None:
     project_client = Mock(get_project_iri=Mock(side_effect=ProjectNotFoundError("no")))
-    monkeypatch.setattr(legal, "ProjectClientLive", Mock(return_value=project_client))
+    monkeypatch.setattr(existing, "ProjectClientLive", Mock(return_value=project_client))
     result = legal.set_legal_settings(SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D"))
     assert result == Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
     client.set_resource_side_legal_info.assert_not_called()

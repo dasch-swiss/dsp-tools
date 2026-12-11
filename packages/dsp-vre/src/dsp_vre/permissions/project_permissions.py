@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._create.existing import project_iri as read_project_iri
 from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre._create.progress import StepTracker
 from dsp_vre._create.progress import ignore_event
@@ -12,13 +13,10 @@ from dsp_vre._create.to_parsed import restricted_view_payload
 from dsp_vre._create.to_result import rejection
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
-from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import Failure
 from dsp_vre.models.results import PartialSuccess
@@ -61,13 +59,9 @@ def set_permission_settings(
     context = PermissionSettingsContext(shortcode=shortcode)
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
         return Failure(problems=problems)
+    if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
+        return project_iri
     project_client = ProjectClientLive(session.server, session.authentication)
-    try:
-        project_iri = project_client.get_project_iri(shortcode)
-    except ProjectNotFoundError:
-        return Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode=shortcode)),))
-    except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
     tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.PERMISSIONS, total=1)
     tracker.start()
     perm_client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)

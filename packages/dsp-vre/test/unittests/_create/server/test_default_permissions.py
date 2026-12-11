@@ -82,6 +82,7 @@ class TestReadGroupDoaps:
         assert read_group_doaps(client) == ["admin", "member"]
 
     def test_retries_a_server_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # in CI, this variable suppresses the retrying mechanism
         monkeypatch.setattr("dsp_vre._create.server.default_permissions.time.sleep", Mock())
         client = _client()
         member = {"iri": "member", "forGroup": PROJECT_MEMBER}

@@ -44,7 +44,7 @@ returns only the final report. It does **not** see the invoking conversation's h
 ## Sources of truth
 
 The **subsystem list** — which subsystems exist and how they connect — is the single source of truth in the
-repo's **`CONVENTIONS.md`**, section *"dsp-tools subsystem inventory"*. This skill drives the *analysis*
+**`packages/dsp-tools/CONVENTIONS.md`**, section *"dsp-tools subsystem inventory"*. This skill drives the *analysis*
 against that inventory so the walk-through happens for sure. When a subsystem is added, moved, or renamed,
 fix it **there**, not here.
 

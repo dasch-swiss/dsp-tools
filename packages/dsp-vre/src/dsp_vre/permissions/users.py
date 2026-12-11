@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.users import UserAccount
-
-if TYPE_CHECKING:
-    pass
 
 
 def user_account(*, username: str, email: str) -> UserAccount:

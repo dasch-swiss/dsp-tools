@@ -54,7 +54,7 @@ The super-class sets the type of file that a resource of the class has:
 
 An image class can be part of a compound object.
 Give it `part_of=classes.part_of(target=...)`.
-The target is a plain class. The run adds the cardinalities of `isPartOf` and `seqnum` to the image class.
+The target is a plain class. `add_data_model` adds the cardinalities of `isPartOf` and `seqnum` to the image class.
 Give `is_part_of` and `seqnum` to use custom properties instead of the properties of `knora-api`.
 
 ## Properties
@@ -68,11 +68,6 @@ Each factory in `properties` sets the type of value of the property.
 Each factory in `cardinalities` sets the number of values: `zero_or_one`, `one`, `zero_or_more`, `one_or_more`.
 The order in the list of the class is the order in the user interface.
 
-!!! note "Planned"
-
-    `data_models.add_data_model` adds data models, classes and properties to a project. It is not implemented yet.
-    Use [`add_to_project`](workflows/set-up-project.md).
-
 ## Reference
 
 ::: dsp_vre.names
@@ -80,8 +75,6 @@ The order in the list of the class is the order in the user interface.
 ::: dsp_vre.refs
 
 ::: dsp_vre.data_model.data_models
-    options:
-        filters: ["!^_", "!^add_data_model$"]
 
 ::: dsp_vre.data_model.classes
 

@@ -27,6 +27,6 @@ Run the commands from the repository root:
 - Docs: `just vre-docs-build` (strict, as in CI) and `just vre-docs-serve`. The config is `mkdocs.yml` of this package.
 - Dead code: `just vulture-vre`. A name that only dsp-tools or a Protocol uses goes into `.vulture_whitelist.py`.
 - Paths in this package are relative to `packages/dsp-vre/`. The tests run with this folder as the working directory.
-- E2E test of `set_up_project` and `add_to_project`: `packages/dsp-tools/test/e2e/commands/project/test_vre_set_up_project.py`,
+- E2E test of the set-up of a project with the operations: `packages/dsp-tools/test/e2e/commands/project/test_vre_set_up_project.py`,
   because the testcontainers set-up is in dsp-tools. Open decision: the e2e set-up of `dsp-vre`
   (its own testcontainers set-up, or a shared one).

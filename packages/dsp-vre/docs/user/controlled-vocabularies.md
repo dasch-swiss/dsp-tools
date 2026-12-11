@@ -6,16 +6,9 @@ See the [example](workflows/set-up-project.md#example).
 
 A node can hold other nodes. The name of a node must be unique in the project.
 
-!!! note "Planned"
-
-    `controlled_vocabularies.add_controlled_vocabulary` adds controlled vocabularies to a project.
-    It is not implemented yet. Use [`add_to_project`](workflows/set-up-project.md).
-
 ## Reference
 
 ::: dsp_vre.controlled_vocabularies.controlled_vocabularies
-    options:
-        filters: ["!^_", "!^add_controlled_vocabulary$"]
 
 ### Dataclasses
 

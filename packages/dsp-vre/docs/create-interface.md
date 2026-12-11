@@ -5,6 +5,11 @@ date: 2026-11-11
 
 # Interface of `create` in `dsp-vre`
 
+!!! warning "Replaced"
+
+    `set_up_project` and `add_to_project` do not exist. Each operation writes one kind of item,
+    and the caller calls them in order. See [Set up a project](user/workflows/set-up-project.md).
+
 ## Summary
 
 This document proposes the input dataclasses for the `create` operation in `dsp-vre`.

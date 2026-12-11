@@ -1,11 +1,13 @@
 # Project
 
 A project holds all other items.
-Build it with `projects.project`, and give it to `set_up_project`. See the [example](workflows/set-up-project.md#example).
+Build it with `projects.project`, and give it to `projects.create_project`.
+Only a system admin can create a project. See the [example](workflows/set-up-project.md#example).
 
-The legal settings are optional. Build them with `legal.settings`, and give them to `set_up_project` as
-`legal_settings`. Without them, the project gets the default legal settings.
-`add_to_project` does not change the legal settings: it reports them as skipped.
+The legal settings are optional. Build them with `legal.settings`, and give them to `legal.set_legal_settings`.
+Without them, the project keeps the default legal settings of the server.
+A setting that the server has is skipped, and an enabled license is skipped.
+The result lists each one in `skipped`.
 
 ```python
 from dsp_vre.project import legal
@@ -18,22 +20,11 @@ legal_settings = legal.settings(
 )
 ```
 
-!!! note "Planned"
-
-    These operations are not implemented yet:
-
-    - `projects.create_project`: creates only the project.
-    - `legal.set_legal_settings`: sets the legal settings of a project that exists.
-
 ## Reference
 
 ::: dsp_vre.project.projects
-    options:
-        filters: ["!^_", "!^create_project$"]
 
 ::: dsp_vre.project.legal
-    options:
-        filters: ["!^_", "!^set_legal_settings$"]
 
 ### Dataclasses
 

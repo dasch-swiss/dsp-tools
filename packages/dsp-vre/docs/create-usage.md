@@ -1,5 +1,10 @@
 # How `dsp-tools create` Uses `dsp-vre`
 
+!!! warning "Replaced"
+
+    `set_up_project` and `add_to_project` do not exist. Each operation writes one kind of item,
+    and the caller calls them in order. See [Set up a project](user/workflows/set-up-project.md).
+
 This document shows how `dsp-tools create` calls the create interface of `dsp-vre`.
 The interface is in [create-interface.md](create-interface.md).
 The interface has no implementation yet, thus the code here is a sketch in Markdown, not code that runs.

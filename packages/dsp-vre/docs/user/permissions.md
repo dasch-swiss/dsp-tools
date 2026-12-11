@@ -15,7 +15,7 @@ See the [example](workflows/set-up-project.md#example).
   The validation finds this before anything is written to the server.
 
 `add_user` creates users without a project. It validates each user alone.
-`add_membership` is `add_to_project` with only memberships.
+`add_membership` makes users members of a project. A member gets the missing admin role and groups.
 
 ## Visibility
 
@@ -26,35 +26,22 @@ The default visibility is `Visibility.PUBLIC`. These items have a visibility:
 - The file of a class with a file, in `file_visibility`.
   `FileVisibility.LIMITED_VIEW` shows the file with a restriction, for example a smaller image.
 
-The run creates the default permissions of a new project from these values.
-`add_to_project` adds only the permissions of its new private items.
+`project_permissions.set_permission_settings` replaces the default permissions of the groups of the project.
+It keeps the default permissions of the private classes and properties.
+It also sets `restricted_view`, if the settings have one.
+`add_data_model` adds the default permissions of its new private items and of their files.
 
-!!! note "Not supported yet"
-
-    `restricted_view` in the permission settings gives a `Failure` with `NotSupportedYet`.
-    See [Not Supported Yet](workflows/set-up-project.md#not-supported-yet).
-
-!!! note "Planned"
-
-    These operations are not implemented yet:
-
-    - `groups.add_group`
-    - `project_permissions.set_permission_settings`
-    - `rights.allowed_operations`
+`rights.allowed_operations` returns the operations that the user of the session can do in a project.
 
 ## Reference
 
 ::: dsp_vre.permissions.users
 
 ::: dsp_vre.permissions.groups
-    options:
-        filters: ["!^_", "!^add_group$"]
 
 ::: dsp_vre.permissions.memberships
 
 ::: dsp_vre.permissions.project_permissions
-    options:
-        filters: ["!^_", "!^set_permission_settings$"]
 
 ::: dsp_vre.permissions.restricted_view
 

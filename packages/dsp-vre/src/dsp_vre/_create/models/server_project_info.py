@@ -4,9 +4,8 @@ from dataclasses import field
 from rdflib import Literal
 from rdflib import URIRef
 
-from dsp_vre._create._rdf import KNORA_API_PREFIX
+from dsp_vre._constants import KNORA_API_PREFIX
 from dsp_vre._create.exceptions import UnableToCreateProjectError
-from dsp_vre.models.complete_input import ExistingItems
 
 
 @dataclass
@@ -99,18 +98,6 @@ class ProjectCreated:
 
 @dataclass(frozen=True)
 class ProjectExists:
-    """The project was on the server before the run. The caller decides whether the run continues."""
+    """The project was on the server before `create_project`."""
 
     iri: str
-
-
-@dataclass(frozen=True)
-class ProjectOnServer:
-    """
-    The project on the server before the run. `project_iri` is `None` if the project does not exist.
-    `member_usernames` are the users that are members of the project.
-    """
-
-    project_iri: str | None
-    existing: ExistingItems
-    member_usernames: frozenset[str] = frozenset()

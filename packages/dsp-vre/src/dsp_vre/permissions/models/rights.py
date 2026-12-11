@@ -13,4 +13,3 @@ class Operation(Enum):
     ADD_MEMBERSHIP = auto()
     ADD_DATA_MODEL = auto()
     ADD_CONTROLLED_VOCABULARY = auto()
-    SET_UP_PROJECT = auto()

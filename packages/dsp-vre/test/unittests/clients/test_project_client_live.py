@@ -5,6 +5,8 @@ from unittest.mock import patch
 
 import pytest
 import requests
+from requests_mock import ANY as requests_mock_any
+from requests_mock import Mocker
 
 from dsp_vre.clients import AuthenticationClient
 from dsp_vre.clients.exceptions import BadCredentialsError
@@ -177,3 +179,21 @@ class TestPostNewProject:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+class TestSetRestrictedView:
+    def test_posts_the_payload(self, project_client: ProjectClientLive, requests_mock: Mocker) -> None:
+        url = "http://0.0.0.0:3333/admin/projects/shortcode/0854/RestrictedViewSettings"
+        requests_mock.post(url, status_code=200, json={})
+        project_client.set_restricted_view("0854", {"watermark": True})
+        assert requests_mock.request_history[0].json() == {"watermark": True}
+
+    def test_lacking_permissions(self, project_client: ProjectClientLive, requests_mock: Mocker) -> None:
+        requests_mock.post(requests_mock_any, status_code=HTTPStatus.FORBIDDEN)
+        with pytest.raises(BadCredentialsError):
+            project_client.set_restricted_view("0854", {"watermark": True})
+
+    def test_other_error(self, project_client: ProjectClientLive, requests_mock: Mocker) -> None:
+        requests_mock.post(requests_mock_any, status_code=HTTPStatus.BAD_REQUEST, text="no")
+        with pytest.raises(FatalNonOkApiResponseCodeError):
+            project_client.set_restricted_view("0854", {"size": "pct:0"})

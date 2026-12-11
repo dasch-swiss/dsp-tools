@@ -1,4 +1,3 @@
-import inspect
 from dataclasses import fields
 
 from dsp_vre.models.contexts import ProjectContext
@@ -12,8 +11,6 @@ from dsp_vre.models.results import StepFinished
 from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.results import UpdatedItem
-from dsp_vre.set_up import add_to_project
-from dsp_vre.set_up import set_up_project
 
 
 def test_skipped_item_is_identified_by_its_context() -> None:
@@ -50,19 +47,8 @@ def test_a_step_finishes_without_counts() -> None:
     assert StepFinished(step=ProgressStep.CLASSES).step == ProgressStep.CLASSES
 
 
-def test_set_up_project_has_no_option_for_an_existing_project() -> None:
-    assert "fail_if_project_exists" not in inspect.signature(set_up_project).parameters
-
-
-def test_add_to_project_takes_the_shortcode_instead_of_the_project() -> None:
-    set_up_parameters = set(inspect.signature(set_up_project).parameters)
-    add_parameters = set(inspect.signature(add_to_project).parameters)
-    assert add_parameters == set_up_parameters - {"project"} | {"shortcode"}
-
-
 def test_the_steps_are_in_the_order_of_the_writes() -> None:
     assert [step.name for step in ProgressStep] == [
-        "VALIDATION",
         "PROJECT",
         "LEGAL_SETTINGS",
         "CONTROLLED_VOCABULARIES",

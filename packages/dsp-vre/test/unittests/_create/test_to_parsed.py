@@ -11,15 +11,12 @@ from dsp_vre._create.models.parsed_ontology import ParsedClass
 from dsp_vre._create.models.parsed_ontology import ParsedClassCardinalities
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import DefaultPermissions
-from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.parsed_project import ParsedGroupDescription
 from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
-from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
@@ -36,12 +33,10 @@ from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
-from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import restricted_view
 from dsp_vre.permissions.models.project_permission_settings import RestrictedView
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
-from dsp_vre.project import legal
 from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
 
@@ -59,38 +54,11 @@ def test_iris_of_a_class_and_a_property() -> None:
     assert IRIS.name(BIBLIO.prop("title")) == f"{BIBLIO_IRI}#title"
 
 
-def test_project_metadata_with_legal_settings() -> None:
-    project = projects.project(
-        shortcode="0854",
-        shortname="daschland",
-        longname="Daschland",
-        description=Description(en="A project"),
-        keywords=["art"],
-    )
-    settings = legal.settings(
-        enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
-        data_license=License.CC_BY_4_0,
-        data_copyright_holder="University of Basel",
-        default_data_authorship=["Hilma af Klint"],
-    )
-    assert to_parsed.project_metadata(project, settings) == ParsedProjectMetadata(
-        shortcode="0854",
-        shortname="daschland",
-        longname="Daschland",
-        descriptions={"en": "A project"},
-        keywords=["art"],
-        enabled_licenses=["http://rdfh.ch/licenses/cc-by-4.0", "http://rdfh.ch/licenses/cc-0-1.0"],
-        data_license="http://rdfh.ch/licenses/cc-by-4.0",
-        data_copyright_holder="University of Basel",
-        default_data_authorship=["Hilma af Klint"],
-    )
-
-
 def test_project_metadata_without_legal_settings() -> None:
     project = projects.project(
         shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
     )
-    result = to_parsed.project_metadata(project, None)
+    result = to_parsed.project_metadata(project)
     assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])
 
 
@@ -272,25 +240,16 @@ def test_ontologies_group_the_items_by_data_model() -> None:
     assert [c.name for c in result[1].classes] == ["http://api.dasch.swiss/ontology/0854/persons/v2#Person"]
 
 
-def test_permissions_of_a_public_project() -> None:
+def test_overrules_of_private_items_and_limited_views() -> None:
     private_class = classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
     photo = classes.image(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
     film = classes.video(BIBLIO.cls("Film"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
     private_prop = properties.text_one_line(BIBLIO.prop("secret"), label=LABEL, visibility=Visibility.PRIVATE)
-    result = to_parsed.permissions(None, [private_class, photo, film], [private_prop], IRIS)
-    assert result.default_permissions == DefaultPermissions.PUBLIC
+    result = to_parsed.overrules([private_class, photo, film], [private_prop], IRIS)
     assert result.overrule_private == [f"{BIBLIO_IRI}#Diary", f"{BIBLIO_IRI}#secret"]
     assert result.overrule_limited_view == LimitedViewClasses(
         still_image={f"{BIBLIO_IRI}#Photo"}, moving_image={f"{BIBLIO_IRI}#Film"}, audio=set()
     )
-
-
-def test_permissions_of_a_private_project_without_overrules() -> None:
-    settings = project_permissions.settings(visibility=Visibility.PRIVATE)
-    result = to_parsed.permissions(settings, [], [], IRIS)
-    assert result.default_permissions == DefaultPermissions.PRIVATE
-    assert result.overrule_private is None
-    assert result.overrule_limited_view == GlobalLimitedViewPermission.NONE
 
 
 def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() -> None:
@@ -306,7 +265,7 @@ def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() ->
     ]
 
 
-def test_permissions_of_private_classes_with_a_file() -> None:
+def test_overrules_of_private_classes_with_a_file() -> None:
     private = Visibility.PRIVATE
     items: list[ResourceClass] = [
         classes.image(BIBLIO.cls("Photo"), label=LABEL, visibility=private),
@@ -318,7 +277,7 @@ def test_permissions_of_private_classes_with_a_file() -> None:
         classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=private),
         classes.image(BIBLIO.cls("PublicPhoto"), label=LABEL),
     ]
-    result = to_parsed.permissions(None, items, [], IRIS)
+    result = to_parsed.overrules(items, [], IRIS)
     assert result.private_file_values == {
         f"{BIBLIO_IRI}#Photo": f"{KNORA}hasStillImageFileValue",
         f"{BIBLIO_IRI}#Film": f"{KNORA}hasMovingImageFileValue",
@@ -327,12 +286,6 @@ def test_permissions_of_private_classes_with_a_file() -> None:
         f"{BIBLIO_IRI}#Transcript": f"{KNORA}hasTextFileValue",
         f"{BIBLIO_IRI}#Archive": f"{KNORA}hasArchiveFileValue",
     }
-
-
-def test_a_private_project_needs_no_file_value_overrules() -> None:
-    photo = classes.image(BIBLIO.cls("Photo"), label=LABEL, visibility=Visibility.PRIVATE)
-    settings = project_permissions.settings(visibility=Visibility.PRIVATE)
-    assert to_parsed.permissions(settings, [photo], [], IRIS).private_file_values == {}
 
 
 POSITION = properties.seqnum(

@@ -16,9 +16,7 @@ from test.unittests._create.constants import PROJECT_IRI
 def _permissions(
     private: list[str] | None, limited_view: LimitedViewClasses | GlobalLimitedViewPermission
 ) -> ParsedPermissions:
-    return ParsedPermissions(
-        default_permissions=DefaultPermissions.PUBLIC, overrule_private=private, overrule_limited_view=limited_view
-    )
+    return ParsedPermissions(overrule_private=private, overrule_limited_view=limited_view)
 
 
 def _client() -> Mock:
@@ -55,7 +53,6 @@ class TestPrivateClassWithAFile:
         client = _client()
         created = CreatedIriCollection(created_classes={str(ONTO.Photo)})
         permissions = ParsedPermissions(
-            default_permissions=DefaultPermissions.PUBLIC,
             overrule_private=[str(ONTO.Photo)],
             overrule_limited_view=GlobalLimitedViewPermission.NONE,
             private_file_values={str(ONTO.Photo): KNORA_API_HAS_STILL_IMAGE_FILE_VALUE},

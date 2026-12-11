@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from dsp_vre.models.problems import ProblemDetails
 
-# the kinds of contexts in the order of the steps of `set_up_project()`
+# the kinds of contexts in the order of the steps of the set-up of a project
 _CONTEXT_ORDER: tuple[type, ...] = (
     ServerContext,
     ProjectContext,

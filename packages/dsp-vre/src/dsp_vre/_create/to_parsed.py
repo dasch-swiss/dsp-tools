@@ -23,7 +23,6 @@ from dsp_vre._create.models.parsed_ontology import ParsedClassCardinalities
 from dsp_vre._create.models.parsed_ontology import ParsedOntology
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
@@ -72,7 +71,6 @@ from dsp_vre.models.names import PropertyName
 from dsp_vre.models.texts import Comment
 from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Label
-from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre.permissions.models.project_permission_settings import RestrictedPercent
 from dsp_vre.permissions.models.project_permission_settings import RestrictedSquare
 from dsp_vre.permissions.models.project_permission_settings import RestrictedView
@@ -80,7 +78,6 @@ from dsp_vre.permissions.models.users import Group
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 from dsp_vre.project.models.legal_settings import License
-from dsp_vre.project.models.legal_settings import ProjectLegalSettings
 from dsp_vre.project.models.project import Project
 
 _LICENSE_SLUGS = {
@@ -157,18 +154,18 @@ def license_iri(license_: License) -> str:
     return f"http://rdfh.ch/licenses/{_LICENSE_SLUGS[license_]}"
 
 
-def project_metadata(project: Project, legal: ProjectLegalSettings | None) -> ParsedProjectMetadata:
-    legal = legal or ProjectLegalSettings()
+def project_metadata(project: Project) -> ParsedProjectMetadata:
+    """Without legal settings: the server enables its recommended licenses."""
     return ParsedProjectMetadata(
         shortcode=project.shortcode,
         shortname=project.shortname,
         longname=project.longname,
         descriptions=_texts(project.description),
         keywords=list(project.keywords),
-        enabled_licenses=[license_iri(x) for x in legal.enabled_media_licenses],
-        data_license=None if legal.data_license is None else license_iri(legal.data_license),
-        data_copyright_holder=legal.data_copyright_holder,
-        default_data_authorship=list(legal.default_data_authorship),
+        enabled_licenses=[],
+        data_license=None,
+        data_copyright_holder=None,
+        default_data_authorship=[],
     )
 
 
@@ -314,19 +311,20 @@ def parsed_property(prop: Property, iris: ProjectIris) -> ParsedProperty:
     )
 
 
-def permissions(
-    settings: ProjectPermissionSettings | None,
+def overrules(
     classes: Sequence[ResourceClass],
     properties: Sequence[Property | IsPartOfProperty | SeqnumProperty],
     iris: ProjectIris,
 ) -> ParsedPermissions:
-    is_private = settings is not None and settings.visibility == Visibility.PRIVATE
+    """
+    The overrules of the private items and of the files with a limited view.
+    A private class with a file gets an overrule of its file value. In a private project, it changes nothing.
+    """
     private_items = [x for x in [*classes, *properties] if x.visibility == Visibility.PRIVATE]
     return ParsedPermissions(
-        default_permissions=DefaultPermissions.PRIVATE if is_private else DefaultPermissions.PUBLIC,
         overrule_private=[iris.name(x.name) for x in private_items] or None,
         overrule_limited_view=_limited_view(classes, iris),
-        private_file_values={} if is_private else _private_file_values(classes, iris),
+        private_file_values=_private_file_values(classes, iris),
     )
 
 

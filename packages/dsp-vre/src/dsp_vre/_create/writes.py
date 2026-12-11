@@ -19,7 +19,6 @@ from dsp_vre._create.models.server_project_info import ProjectIriLookup
 from dsp_vre._create.progress import StepTracker
 from dsp_vre._create.server.cardinalities import add_all_cardinalities
 from dsp_vre._create.server.classes import create_all_classes
-from dsp_vre._create.server.default_permissions import create_default_permissions
 from dsp_vre._create.server.default_permissions import create_overrules
 from dsp_vre._create.server.group_users import create_groups
 from dsp_vre._create.server.group_users import get_existing_group_to_iri_lookup
@@ -49,7 +48,6 @@ from dsp_vre.data_model.models.properties import Property
 from dsp_vre.data_model.models.properties import SeqnumProperty
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
-from dsp_vre.models.contexts import LegalSettingsContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
@@ -61,7 +59,6 @@ from dsp_vre.models.results import ProgressEvent
 from dsp_vre.models.results import ProgressStep
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.session import Session
-from dsp_vre.project.models.legal_settings import ProjectLegalSettings
 from dsp_vre.project.models.project import Project
 
 # the properties of the input and the custom properties of `part_of`
@@ -70,7 +67,7 @@ type WrittenProperty = Property | IsPartOfProperty | SeqnumProperty
 
 @dataclass(frozen=True, kw_only=True)
 class WriteContext:
-    """What each step of one run needs."""
+    """What each step of one operation needs."""
 
     session: Session
     project_iri: str
@@ -106,38 +103,20 @@ class DataModelOutcome:
 
 
 def new_project(
-    project: Project,
-    legal_settings: ProjectLegalSettings | None,
-    session: Session,
-    send: Callable[[ProgressEvent], None],
+    project: Project, session: Session, send: Callable[[ProgressEvent], None]
 ) -> tuple[str, StepResult] | Failure:
-    """The project and its legal settings. A rejection is a `Failure`, because nothing is written."""
+    """The project. A rejection is a `Failure`, because nothing is written."""
     tracker = StepTracker(send=send, step=ProgressStep.PROJECT, total=1)
     tracker.start()
     context = ProjectContext(shortcode=project.shortcode)
     try:
-        outcome = create_project(to_parsed.project_metadata(project, legal_settings), session.authentication)
+        outcome = create_project(to_parsed.project_metadata(project), session.authentication)
     except UnableToCreateProjectError as error:
         return Failure(problems=(rejection(str(error), context),))
     if isinstance(outcome, ProjectExists):
         return Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=context),))
     tracker.item_done()
-    created = [CreatedItem(context=context, iri=outcome.iri)]
-    if legal_settings is not None:
-        created.append(CreatedItem(context=LegalSettingsContext(shortcode=project.shortcode), iri=outcome.iri))
-    return outcome.iri, StepResult(created=tuple(created))
-
-
-def skipped_legal_settings(
-    legal_settings: ProjectLegalSettings | None, shortcode: str, send: Callable[[ProgressEvent], None]
-) -> StepResult:
-    """`add_to_project()` does not change the legal settings of a project that exists."""
-    if legal_settings is None:
-        return StepResult()
-    tracker = StepTracker(send=send, step=ProgressStep.PROJECT, total=1)
-    tracker.start()
-    tracker.item_done()
-    return StepResult(skipped=(SkippedItem(context=LegalSettingsContext(shortcode=shortcode)),))
+    return outcome.iri, StepResult(created=(CreatedItem(context=context, iri=outcome.iri),))
 
 
 def controlled_vocabularies(ctx: WriteContext) -> tuple[StepResult, ListNameToIriLookup]:
@@ -308,41 +287,22 @@ def cardinalities(ctx: WriteContext, models: DataModelOutcome, created_iris: Cre
     return StepResult(failed=rejections(listed(problems), contexts))
 
 
-def default_permissions(ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection) -> StepResult:
-    """The default permissions of a new project, and the overrules of its private items and files."""
-    tracker = ctx.tracker(ProgressStep.PERMISSIONS, 1)
-    permissions = to_parsed.permissions(
-        ctx.project_input.permission_settings, *_written_items(ctx, models), iris=ctx.iris
-    )
-    is_written = create_default_permissions(_permissions_client(ctx), permissions, created_iris)
-    tracker.item_done()
-    context = PermissionSettingsContext(shortcode=ctx.project_input.shortcode)
-    if is_written:
-        return StepResult(created=(CreatedItem(context=context, iri=ctx.project_iri),))
-    return StepResult(failed=(rejection("The default permissions could not be created.", context),))
-
-
 def overrules(ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection) -> StepResult:
-    """
-    `add_to_project()` does not change the permission settings of a project that exists.
-    It adds the overrules of the new private items and files.
-    """
-    permissions = to_parsed.permissions(None, *_written_items(ctx, models), iris=ctx.iris)
+    """The overrules of the new private items and files. A step with no overrules sends no events."""
+    permissions = to_parsed.overrules(*_written_items(ctx, models), iris=ctx.iris)
     has_overrules = (
         permissions.overrule_private is not None
         or permissions.overrule_limited_view != GlobalLimitedViewPermission.NONE
     )
-    settings = ctx.project_input.permission_settings
-    tracker = ctx.tracker(ProgressStep.PERMISSIONS, 1 if settings or has_overrules else 0)
+    if not has_overrules:
+        return StepResult()
+    tracker = ctx.tracker(ProgressStep.PERMISSIONS, 1)
+    is_written = create_overrules(_permissions_client(ctx), permissions, created_iris)
+    tracker.item_done()
+    if is_written:
+        return StepResult()
     context = PermissionSettingsContext(shortcode=ctx.project_input.shortcode)
-    skipped = () if settings is None else (SkippedItem(context=context),)
-    is_written = not has_overrules or create_overrules(_permissions_client(ctx), permissions, created_iris)
-    if tracker.total:
-        tracker.item_done()
-    failed = (
-        () if is_written else (rejection("The default permissions of the new items could not be created.", context),)
-    )
-    return StepResult(skipped=skipped, failed=failed)
+    return StepResult(failed=(rejection("The default permissions of the new items could not be created.", context),))
 
 
 def data_model_items(ctx: WriteContext) -> Iterator[StepResult]:

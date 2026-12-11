@@ -20,26 +20,6 @@ from dsp_vre.clients.request_utils import should_retry_request
 logger = logging.getLogger(__name__)
 
 
-def create_default_permissions(
-    perm_client: PermissionsClient,
-    validated_permissions: ParsedPermissions,
-    created_iris: CreatedIriCollection,
-) -> bool:
-    logger.info("Processing default permissions:")
-    if not _delete_existing_doaps(perm_client):
-        logger.warning("Cannot delete the existing default permissions")
-        return False
-    if validated_permissions.hide_data_on_test:
-        return _create_hidden_doap(perm_client)
-    if not _create_new_doap(perm_client, validated_permissions.default_permissions):
-        logger.warning("Cannot create default permissions")
-        return False
-    if not create_overrules(perm_client, validated_permissions, created_iris):
-        return False
-    logger.info("Default permissions have been set")
-    return True
-
-
 def replace_group_doaps(perm_client: PermissionsClient, default_permissions: DefaultPermissions) -> bool:
     """
     Deletes the DOAPs of the groups, then writes the DOAP of `ProjectMember`.
@@ -66,40 +46,6 @@ def create_overrules(
     ):
         if not _create_overrules(validated_permissions, perm_client, created_iris):
             logger.warning("Cannot create default permissions overrules")
-            return False
-    return True
-
-
-def _create_hidden_doap(perm_client: PermissionsClient) -> bool:
-    if not _create_new_doap(perm_client, DefaultPermissions.PRIVATE):
-        logger.warning("Cannot create default permissions")
-        return False
-    msg = "Default permissions have been set to private, because 'hide_data_on_test' is true"
-    logger.info(msg)
-    return True
-
-
-def _delete_existing_doaps(perm_client: PermissionsClient) -> bool:
-    doaps = perm_client.get_project_doaps()
-    if isinstance(doaps, ResponseCodeAndText):
-        if should_retry_request(doaps):
-            logger.info("Server error while requesting existing DOAPs, retrying after 10 seconds...")
-            time.sleep(10)
-            doaps = perm_client.get_project_doaps()
-            if isinstance(doaps, ResponseCodeAndText):
-                return False
-        else:
-            return False
-    # Handle empty list case (no DOAPs to delete)
-    if not doaps:
-        return True
-    # Delete each DOAP
-    existing_doap_iris: list[str] = [x["iri"] for x in doaps]
-    for iri in existing_doap_iris:
-        # partial used here to avoid using an unbound loop variable (ruff: B023)
-        result = _execute_with_retry_on_server_error(partial(perm_client.delete_doap, iri), f"delete_doap({iri})")
-        # don't continue with the others, it's better to stop DOAP handling immediately, to avoid a mess
-        if not result:
             return False
     return True
 

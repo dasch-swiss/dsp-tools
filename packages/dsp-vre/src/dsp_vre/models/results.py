@@ -37,12 +37,9 @@ class SkippedItem:
 
 class ProgressStep(Enum):
     """
-    The steps of `set_up_project()`, in their order.
-
-    `VALIDATION` has one item: the complete input.
+    The steps of the operations, in the order of a set-up of a project.
     """
 
-    VALIDATION = auto()
     PROJECT = auto()
     LEGAL_SETTINGS = auto()
     CONTROLLED_VOCABULARIES = auto()

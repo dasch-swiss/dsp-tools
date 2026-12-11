@@ -52,7 +52,7 @@ def create_project(
     if problems := project.validate():
         return Failure(problems=problems)
     try:
-        created = writes.new_project(project, None, session, on_progress or ignore_event)
+        created = writes.new_project(project, session, on_progress or ignore_event)
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
     if isinstance(created, Failure):

@@ -16,8 +16,13 @@ from dsp_vre.models.problem_types import ServerUnreachable
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import Failure
+from dsp_vre.models.results import ItemDone
 from dsp_vre.models.results import PartialSuccess
+from dsp_vre.models.results import ProgressEvent
+from dsp_vre.models.results import ProgressStep
 from dsp_vre.models.results import SkippedItem
+from dsp_vre.models.results import StepFinished
+from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
 from dsp_vre.models.texts import Description
@@ -219,3 +224,13 @@ class TestAddUser:
         result = users.add_user(SESSION, users=_user())
         unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
         assert result == PartialSuccess(failed=(unreachable,))
+
+    @pytest.mark.usefixtures("client")
+    def test_sends_the_progress_of_its_step(self) -> None:
+        events: list[ProgressEvent] = []
+        users.add_user(SESSION, users=_user(), on_progress=events.append)
+        assert events == [
+            StepStarted(step=ProgressStep.USERS, total=1),
+            ItemDone(step=ProgressStep.USERS, done=1, total=1),
+            StepFinished(step=ProgressStep.USERS),
+        ]

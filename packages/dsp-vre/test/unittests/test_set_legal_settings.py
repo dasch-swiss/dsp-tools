@@ -21,6 +21,7 @@ from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
 from dsp_vre.project import legal
+from dsp_vre.project import operations
 from dsp_vre.project.models.legal_settings import License
 
 SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
@@ -38,7 +39,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Mock:
         get_resource_side_legal_info=Mock(return_value=EMPTY_ON_SERVER),
         get_licenses_of_a_project=Mock(return_value=[]),
     )
-    monkeypatch.setattr(legal, "LegalInfoClientLive", Mock(return_value=mock))
+    monkeypatch.setattr(operations, "LegalInfoClientLive", Mock(return_value=mock))
     monkeypatch.setattr(existing, "ProjectClientLive", Mock())
     return mock
 
@@ -50,7 +51,7 @@ def test_set_legal_settings_writes_all_fields(client: Mock) -> None:
         data_copyright_holder="DaSCH",
         default_data_authorship=["A"],
     )
-    assert legal.set_legal_settings(SESSION, shortcode="0854", settings=settings) == Success()
+    assert operations.set_legal_settings(SESSION, shortcode="0854", settings=settings) == Success()
     client.enable_license.assert_called_once_with(CC_BY)
     client.post_copyright_holders.assert_called_once_with(["DaSCH"])
     client.set_resource_side_legal_info.assert_called_once_with(
@@ -66,7 +67,7 @@ def test_a_field_on_the_server_is_skipped_and_kept(client: Mock) -> None:
     }
     client.get_resource_side_legal_info.return_value = on_server
     settings = legal.settings(data_license=License.CC_BY_4_0, data_copyright_holder="DaSCH")
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=settings)
+    result = operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
     assert result == Success(skipped=(SkippedItem(context=_context(LegalSetting.DATA_LICENSE)),))
     client.set_resource_side_legal_info.assert_called_once_with(
         {"dataLicense": "http://other", "dataCopyrightHolder": "DaSCH", "defaultDataAuthorship": []}
@@ -77,7 +78,7 @@ def test_a_copyright_holder_on_the_server_is_not_added_again(client: Mock) -> No
     on_server: dict[str, Any] = {"dataLicense": None, "dataCopyrightHolder": "Other", "defaultDataAuthorship": []}
     client.get_resource_side_legal_info.return_value = on_server
     settings = legal.settings(data_copyright_holder="DaSCH", default_data_authorship=["A"])
-    legal.set_legal_settings(SESSION, shortcode="0854", settings=settings)
+    operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
     client.post_copyright_holders.assert_not_called()
     client.set_resource_side_legal_info.assert_called_once_with(on_server | {"defaultDataAuthorship": ["A"]})
 
@@ -92,7 +93,7 @@ def test_all_fields_on_the_server_write_nothing(client: Mock) -> None:
     settings = legal.settings(
         data_license=License.CC_BY_4_0, data_copyright_holder="DaSCH", default_data_authorship=["A"]
     )
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=settings)
+    result = operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
     assert result == Success(
         skipped=(
             SkippedItem(context=_context(LegalSetting.DATA_LICENSE)),
@@ -107,7 +108,7 @@ def test_all_fields_on_the_server_write_nothing(client: Mock) -> None:
 def test_an_enabled_license_is_skipped(client: Mock) -> None:
     client.get_licenses_of_a_project.return_value = [{"id": CC_BY}]
     settings = legal.settings(enabled_media_licenses=[License.CC_BY_4_0, License.BORIS])
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=settings)
+    result = operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
     assert result == Success(
         skipped=(SkippedItem(context=_context(LegalSetting.ENABLED_MEDIA_LICENSE, License.CC_BY_4_0)),)
     )
@@ -117,26 +118,32 @@ def test_an_enabled_license_is_skipped(client: Mock) -> None:
 def test_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPatch, client: Mock) -> None:
     project_client = Mock(get_project_iri=Mock(side_effect=ProjectNotFoundError("no")))
     monkeypatch.setattr(existing, "ProjectClientLive", Mock(return_value=project_client))
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D"))
+    result = operations.set_legal_settings(
+        SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D")
+    )
     assert result == Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
     client.set_resource_side_legal_info.assert_not_called()
 
 
 def test_invalid_settings_write_nothing(client: Mock) -> None:
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder=""))
+    result = operations.set_legal_settings(SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder=""))
     assert isinstance(result, Failure)
     client.get_resource_side_legal_info.assert_not_called()
 
 
 def test_a_server_error_before_the_writes_is_a_failure(client: Mock) -> None:
     client.get_resource_side_legal_info.side_effect = DspApiRequestError("down")
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D"))
+    result = operations.set_legal_settings(
+        SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D")
+    )
     assert isinstance(result, Failure)
 
 
 def test_a_server_error_during_the_writes_is_a_partial_success(client: Mock) -> None:
     client.set_resource_side_legal_info.side_effect = DspApiRequestError("down")
-    result = legal.set_legal_settings(SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D"))
+    result = operations.set_legal_settings(
+        SESSION, shortcode="0854", settings=legal.settings(data_copyright_holder="D")
+    )
     assert isinstance(result, PartialSuccess)
 
 
@@ -144,6 +151,6 @@ def test_a_server_error_during_the_writes_is_a_partial_success(client: Mock) -> 
 def test_one_item_for_each_license_and_each_field() -> None:
     events: list[ProgressEvent] = []
     settings = legal.settings(enabled_media_licenses=[License.CC_BY_4_0], data_copyright_holder="D")
-    legal.set_legal_settings(SESSION, shortcode="0854", settings=settings, on_progress=events.append)
+    operations.set_legal_settings(SESSION, shortcode="0854", settings=settings, on_progress=events.append)
     assert events[0] == StepStarted(step=ProgressStep.LEGAL_SETTINGS, total=2)
     assert ItemDone(step=ProgressStep.LEGAL_SETTINGS, done=2, total=2) in events

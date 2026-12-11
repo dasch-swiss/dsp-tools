@@ -21,7 +21,7 @@ from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
 from dsp_vre.models.texts import Description
-from dsp_vre.project.projects import create_project
+from dsp_vre.project.operations import create_project
 from dsp_vre.project.projects import project
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"

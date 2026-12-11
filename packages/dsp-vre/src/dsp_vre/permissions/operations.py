@@ -1,0 +1,239 @@
+"""The server operations of the permissions: users, groups, memberships and settings."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dsp_vre._create import writes
+from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
+from dsp_vre._create.existing import read_groups
+from dsp_vre._create.existing import read_project_iri
+from dsp_vre._create.models.parsed_project import DefaultPermissions
+from dsp_vre._create.progress import StepTracker
+from dsp_vre._create.progress import ignore_event
+from dsp_vre._create.server.default_permissions import replace_group_doaps
+from dsp_vre._create.to_parsed import restricted_view_payload
+from dsp_vre._create.to_result import StepResult
+from dsp_vre._create.to_result import rejection
+from dsp_vre._create.to_result import to_result
+from dsp_vre._create.unsupported import unsupported_problems
+from dsp_vre._create.users import read_membership_targets
+from dsp_vre._create.users import read_server_users
+from dsp_vre._create.users import write_memberships
+from dsp_vre._create.users import write_users
+from dsp_vre._create.validation import input_problems
+from dsp_vre._sequences import to_tuple
+from dsp_vre._server_errors import SERVER_ERRORS
+from dsp_vre._server_errors import server_problem
+from dsp_vre.clients.exceptions import ProjectNotFoundError
+from dsp_vre.clients.group_user_clients_live import GroupClientLive
+from dsp_vre.clients.group_user_clients_live import UserClientLive
+from dsp_vre.clients.permissions_client_live import PermissionsClientLive
+from dsp_vre.clients.project_client_live import ProjectClientLive
+from dsp_vre.models.complete_input import ProjectInput
+from dsp_vre.models.contexts import PermissionSettingsContext
+from dsp_vre.models.contexts import ProjectContext
+from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.results import CreatedItem
+from dsp_vre.models.results import Failure
+from dsp_vre.models.results import PartialSuccess
+from dsp_vre.models.results import ProgressStep
+from dsp_vre.models.results import Success
+from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
+from dsp_vre.permissions.models.rights import Operation
+from dsp_vre.permissions.models.users import Group
+from dsp_vre.permissions.models.users import ProjectMembership
+from dsp_vre.permissions.models.users import User
+from dsp_vre.permissions.models.visibility import Visibility
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from collections.abc import Sequence
+
+    from dsp_vre.models.results import ProgressEvent
+    from dsp_vre.models.results import Result
+    from dsp_vre.models.session import Session
+
+
+def add_user(
+    session: Session, *, users: User | Sequence[User], on_progress: Callable[[ProgressEvent], None] | None = None
+) -> Result:
+    """
+    Create one or more users on the server. Validates the users first.
+    An error of the server before the first write is a `Failure`, during the writes a `PartialSuccess`.
+    A user whose username or email is on the server exists: the result reports it as skipped.
+    """
+    items = (users,) if isinstance(users, User) else to_tuple(users, "users")
+    if problems := tuple(problem for item in items for problem in item.validate()):
+        return Failure(problems=problems)
+    client = UserClientLive(session.server, session.authentication)
+    try:
+        on_server = read_server_users(client)
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, session.server),))
+    tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.USERS, total=len(items))
+    tracker.start()
+    try:
+        step = write_users(items, client, on_server=on_server, on_done=tracker.item_done)
+    except SERVER_ERRORS as error:
+        return PartialSuccess(failed=(server_problem(error, session.server),))
+    return to_result([step])
+
+
+def add_group(
+    session: Session,
+    *,
+    shortcode: str,
+    groups: Group | Sequence[Group],
+    on_progress: Callable[[ProgressEvent], None] | None = None,
+) -> Result:
+    """
+    Create one or more custom groups in the project. The project must exist.
+    A group whose name is in the project exists: the result reports it as skipped.
+    """
+    items = (groups,) if isinstance(groups, Group) else to_tuple(groups, "groups")
+    project_input = ProjectInput(shortcode=shortcode, groups=items)
+    iri = read_project_iri(session, shortcode)
+    if isinstance(iri, Failure):
+        return iri
+    try:
+        existing = read_groups(session, iri)
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, session.server),))
+    if problems := input_problems(project_input, existing):
+        return Failure(problems=problems)
+    ctx = writes.WriteContext(
+        session=session,
+        project_iri=iri,
+        project_input=project_input,
+        existing=existing,
+        send=on_progress or ignore_event,
+    )
+    try:
+        step, _ = writes.groups(ctx)
+    except SERVER_ERRORS as error:
+        step = StepResult(failed=(server_problem(error, session.server),))
+    return to_result([step])
+
+
+def add_membership(
+    session: Session,
+    *,
+    shortcode: str,
+    memberships: ProjectMembership | Sequence[ProjectMembership],
+    on_progress: Callable[[ProgressEvent], None] | None = None,
+) -> Result:
+    """
+    Make one or more users members of the project, with their role and groups. The project must exist.
+    A user on the server must have both the username and the email.
+    A user or a group that is not on the server is a problem of its membership. The other memberships are written.
+    A member of the project gets the missing admin role and groups: the result reports it as updated.
+    No role or group is removed. A membership with no missing part is skipped.
+    """
+    items = (memberships,) if isinstance(memberships, ProjectMembership) else to_tuple(memberships, "memberships")
+    if problems := _input_problems(shortcode, items):
+        return Failure(problems=problems)
+    if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
+        return project_iri
+    user_client = UserClientLive(session.server, session.authentication)
+    try:
+        group_client = GroupClientLive(session.server, session.authentication)
+        targets = read_membership_targets(user_client, group_client, project_iri, shortcode)
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, session.server),))
+    tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.MEMBERSHIPS, total=len(items))
+    tracker.start()
+    try:
+        step = write_memberships(items, user_client, targets, tracker.item_done)
+    except SERVER_ERRORS as error:
+        return PartialSuccess(failed=(server_problem(error, session.server),))
+    return to_result([step])
+
+
+def _input_problems(shortcode: str, items: tuple[ProjectMembership, ...]) -> tuple[ProblemDetails, ...]:
+    """The problems of each membership. The references to the server are checked for each membership in the writes."""
+    context = ProjectContext(shortcode=shortcode)
+    own = tuple(problem for item in items for problem in item.validate(context))
+    return own + unsupported_problems(ProjectInput(shortcode=shortcode, memberships=items))
+
+
+def set_permission_settings(
+    session: Session,
+    *,
+    shortcode: str,
+    settings: ProjectPermissionSettings,
+    on_progress: Callable[[ProgressEvent], None] | None = None,
+) -> Result:
+    """
+    Set the project-wide permissions. The project must exist.
+    Replaces the default permissions of the groups `ProjectAdmin` and `ProjectMember`.
+    The default permissions of classes and properties stay.
+    Sets the restricted view if `settings` has one, else the server keeps its own.
+    """
+    context = PermissionSettingsContext(shortcode=shortcode)
+    if problems := settings.validate(ProjectContext(shortcode=shortcode)):
+        return Failure(problems=problems)
+    if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
+        return project_iri
+    project_client = ProjectClientLive(session.server, session.authentication)
+    tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.PERMISSIONS, total=1)
+    tracker.start()
+    perm_client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
+    try:
+        if not replace_group_doaps(perm_client, _default_permissions(settings)):
+            return PartialSuccess(failed=(rejection("The default permissions could not be replaced.", context),))
+        if settings.restricted_view is not None:
+            project_client.set_restricted_view(shortcode, restricted_view_payload(settings.restricted_view))
+    except SERVER_ERRORS as error:
+        return PartialSuccess(failed=(server_problem(error, session.server),))
+    tracker.item_done()
+    return Success(created=(CreatedItem(context=context, iri=project_iri),))
+
+
+def _default_permissions(settings: ProjectPermissionSettings) -> DefaultPermissions:
+    return DefaultPermissions.PRIVATE if settings.visibility == Visibility.PRIVATE else DefaultPermissions.PUBLIC
+
+
+# The sets follow the rights of the server. Known mismatch: `add_user` and `add_membership` read all users,
+# which only a system admin can do. Thus they fail for a project admin and for each other user.
+# each user can create a user that is not a system admin
+_FOR_EACH_USER = frozenset({Operation.ADD_USER})
+
+
+_FOR_A_PROJECT_ADMIN = frozenset(Operation) - {Operation.CREATE_PROJECT}
+
+
+_SYSTEM_PROJECT = f"{KNORA_ADMIN_PREFIX}SystemProject"
+
+
+_SYSTEM_ADMIN = f"{KNORA_ADMIN_PREFIX}SystemAdmin"
+
+
+_PROJECT_ADMIN = f"{KNORA_ADMIN_PREFIX}ProjectAdmin"
+
+
+def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure:
+    """
+    Return the operations that the current user can do in the project.
+    A system admin can do all operations, a project admin all except `CREATE_PROJECT`, each user `ADD_USER`.
+    If the project does not exist, only the operations that need no project: `CREATE_PROJECT` and `ADD_USER`.
+    """
+    auth = session.authentication
+    try:
+        user = UserClientLive(session.server, auth).get_user_by_email(auth.email)
+        project_iri = _project_iri(session, shortcode)
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, session.server),))
+    groups = user.get("permissions", {}).get("groupsPerProject", {})
+    if _SYSTEM_ADMIN in groups.get(_SYSTEM_PROJECT, []):
+        return frozenset(Operation) if project_iri else frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})
+    if project_iri and _PROJECT_ADMIN in groups.get(project_iri, []):
+        return _FOR_A_PROJECT_ADMIN
+    return _FOR_EACH_USER
+
+
+def _project_iri(session: Session, shortcode: str) -> str | None:
+    try:
+        return ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)
+    except ProjectNotFoundError:
+        return None

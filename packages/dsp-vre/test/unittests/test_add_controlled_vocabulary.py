@@ -5,8 +5,7 @@ import pytest
 from dsp_vre._create import writes
 from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
-from dsp_vre.controlled_vocabularies import controlled_vocabularies as vocabularies_module
-from dsp_vre.controlled_vocabularies.controlled_vocabularies import add_controlled_vocabulary
+from dsp_vre.controlled_vocabularies import operations
 from dsp_vre.controlled_vocabularies.controlled_vocabularies import controlled_vocabulary
 from dsp_vre.controlled_vocabularies.controlled_vocabularies import node
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
@@ -45,15 +44,15 @@ def _create_lists(parsed: list[ParsedList], *_: object) -> tuple[ListNameToIriLo
 @pytest.fixture
 def read_project(monkeypatch: pytest.MonkeyPatch) -> Mock:
     mock = Mock(return_value=ExistingItems())
-    monkeypatch.setattr(vocabularies_module, "project_iri", Mock(return_value=PROJECT_IRI))
-    monkeypatch.setattr(vocabularies_module, "read_controlled_vocabularies", mock)
+    monkeypatch.setattr(operations, "read_project_iri", Mock(return_value=PROJECT_IRI))
+    monkeypatch.setattr(operations, "read_controlled_vocabularies", mock)
     monkeypatch.setattr(writes, "create_lists", Mock(side_effect=_create_lists))
     return mock
 
 
 @pytest.mark.usefixtures("read_project")
 def test_add_controlled_vocabulary_creates_one_vocabulary() -> None:
-    assert add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=COLORS) == Success(
+    assert operations.add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=COLORS) == Success(
         created=(
             CreatedItem(
                 context=ControlledVocabularyContext(controlled_vocabulary="colors"), iri="http://rdfh.ch/lists/colors"
@@ -66,7 +65,7 @@ def test_add_controlled_vocabulary_skips_a_vocabulary_that_exists(read_project: 
     read_project.return_value = ExistingItems(
         controlled_vocabularies=frozenset({"colors"}), node_names=frozenset({"colors-node"})
     )
-    result = add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, SHAPES])
+    result = operations.add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, SHAPES])
     assert result == Success(
         created=(
             CreatedItem(
@@ -79,6 +78,6 @@ def test_add_controlled_vocabulary_skips_a_vocabulary_that_exists(read_project: 
 
 @pytest.mark.usefixtures("read_project")
 def test_add_controlled_vocabulary_with_invalid_input_writes_nothing() -> None:
-    result = add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, COLORS])
+    result = operations.add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, COLORS])
     assert isinstance(result, Failure)
     writes.create_lists.assert_not_called()  # type: ignore[attr-defined]

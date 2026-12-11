@@ -4,10 +4,10 @@ from unittest.mock import patch
 from dsp_vre._create.existing import group_names
 from dsp_vre._create.existing import list_and_node_names
 from dsp_vre._create.existing import parse_ontologies
-from dsp_vre._create.existing import project_iri
 from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_groups
+from dsp_vre._create.existing import read_project_iri
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
@@ -94,13 +94,13 @@ def _session() -> Session:
 @patch("dsp_vre._create.existing.ProjectClientLive")
 def test_project_iri(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.return_value = PROJECT_IRI
-    assert project_iri(_session(), "0854") == PROJECT_IRI
+    assert read_project_iri(_session(), "0854") == PROJECT_IRI
 
 
 @patch("dsp_vre._create.existing.ProjectClientLive")
 def test_project_iri_of_a_project_that_does_not_exist_is_a_failure(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.side_effect = ProjectNotFoundError("0854")
-    assert project_iri(_session(), "0854") == Failure(
+    assert read_project_iri(_session(), "0854") == Failure(
         problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),)
     )
 
@@ -108,7 +108,7 @@ def test_project_iri_of_a_project_that_does_not_exist_is_a_failure(mock_project:
 @patch("dsp_vre._create.existing.ProjectClientLive")
 def test_project_iri_with_a_server_error_is_a_failure(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.side_effect = DspApiRequestError("down")
-    assert isinstance(project_iri(_session(), "0854"), Failure)
+    assert isinstance(read_project_iri(_session(), "0854"), Failure)
 
 
 @patch("dsp_vre._create.existing.GroupClientLive")

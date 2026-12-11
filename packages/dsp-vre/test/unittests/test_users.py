@@ -29,6 +29,7 @@ from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions import groups
 from dsp_vre.permissions import memberships
+from dsp_vre.permissions import operations
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import Group
 from dsp_vre.permissions.models.users import ProjectMembership
@@ -192,43 +193,43 @@ class TestAddUser:
     @pytest.fixture
     def client(self, monkeypatch: pytest.MonkeyPatch) -> Mock:
         client = Mock(get_all_users=Mock(return_value=[]), post_new_user=Mock(return_value=JDOE_IRI))
-        monkeypatch.setattr(users, "UserClientLive", Mock(return_value=client))
+        monkeypatch.setattr(operations, "UserClientLive", Mock(return_value=client))
         return client
 
     def test_creates_one_user(self, client: Mock) -> None:
-        result = users.add_user(SESSION, users=_user())
+        result = operations.add_user(SESSION, users=_user())
         assert result == Success(created=(CreatedItem(context=UserContext(username="jdoe"), iri=JDOE_IRI),))
         client.post_new_user.assert_called_once()
 
     def test_skips_a_user_that_exists(self, client: Mock) -> None:
         client.get_all_users.return_value = [{"id": JDOE_IRI, "username": "other", "email": "jdoe@example.org"}]
-        result = users.add_user(SESSION, users=[_user()])
+        result = operations.add_user(SESSION, users=[_user()])
         assert result == Success(skipped=(SkippedItem(context=UserContext(username="jdoe")),))
         client.post_new_user.assert_not_called()
 
     def test_invalid_input_writes_nothing(self, client: Mock) -> None:
         invalid = User(username="j", email="jdoe@example.org", given_name="J", family_name="Doe", password="pw")
-        result = users.add_user(SESSION, users=[invalid])
+        result = operations.add_user(SESSION, users=[invalid])
         assert isinstance(result, Failure)
         client.get_all_users.assert_not_called()
         client.post_new_user.assert_not_called()
 
     def test_an_error_before_the_write_is_a_failure(self, client: Mock) -> None:
         client.get_all_users.side_effect = DspApiRequestError("lost")
-        result = users.add_user(SESSION, users=_user())
+        result = operations.add_user(SESSION, users=_user())
         unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
         assert result == Failure(problems=(unreachable,))
 
     def test_an_error_during_the_write_is_a_partial_success(self, client: Mock) -> None:
         client.post_new_user.side_effect = DspApiRequestError("lost")
-        result = users.add_user(SESSION, users=_user())
+        result = operations.add_user(SESSION, users=_user())
         unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
         assert result == PartialSuccess(failed=(unreachable,))
 
     @pytest.mark.usefixtures("client")
     def test_sends_the_progress_of_its_step(self) -> None:
         events: list[ProgressEvent] = []
-        users.add_user(SESSION, users=_user(), on_progress=events.append)
+        operations.add_user(SESSION, users=_user(), on_progress=events.append)
         assert events == [
             StepStarted(step=ProgressStep.USERS, total=1),
             ItemDone(step=ProgressStep.USERS, done=1, total=1),

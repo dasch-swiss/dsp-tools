@@ -15,6 +15,7 @@ from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
+from dsp_vre.data_model import operations
 from dsp_vre.data_model import properties
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.contexts import DataModelContext
@@ -80,8 +81,8 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
         add_all_cardinalities=Mock(return_value=None),
         create_overrules=Mock(return_value=True),
     )
-    monkeypatch.setattr(data_models, "project_iri", Mock(return_value=PROJECT_IRI))
-    monkeypatch.setattr(data_models, "read_data_models", mocks.read_project)
+    monkeypatch.setattr(operations, "read_project_iri", Mock(return_value=PROJECT_IRI))
+    monkeypatch.setattr(operations, "read_data_models", mocks.read_project)
     for name in ["create_new_ontologies", "create_all_classes", "create_all_properties", "add_all_cardinalities"]:
         monkeypatch.setattr(writes, name, getattr(mocks, name))
     monkeypatch.setattr(writes, "create_overrules", mocks.create_overrules)
@@ -92,7 +93,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Server:
 
 
 def test_add_data_model_creates_the_items_in_their_order(server: Server) -> None:
-    result = data_models.add_data_model(
+    result = operations.add_data_model(
         SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[BOOK], properties=[TITLE]
     )
     assert result == Success(
@@ -113,7 +114,7 @@ def test_add_data_model_adds_new_items_to_a_data_model_that_exists(server: Serve
     )
     server.read_project.return_value = existing
     events: list[ProgressEvent] = []
-    result = data_models.add_data_model(
+    result = operations.add_data_model(
         SESSION,
         shortcode="0854",
         data_models=[BIBLIO_MODEL],
@@ -139,13 +140,13 @@ def test_add_data_model_adds_new_items_to_a_data_model_that_exists(server: Serve
 def test_a_class_can_go_into_a_data_model_on_the_server(server: Server) -> None:
     existing = ExistingItems(data_models=frozenset({"biblio"}), properties=frozenset({BIBLIO.prop("title")}))
     server.read_project.return_value = existing
-    result = data_models.add_data_model(SESSION, shortcode="0854", classes=[NOVEL])
+    result = operations.add_data_model(SESSION, shortcode="0854", classes=[NOVEL])
     assert result == Success(created=(CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),))
 
 
 def test_a_private_class_gets_its_overrules(server: Server) -> None:
     diary = classes.audio(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
-    result = data_models.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[diary])
+    result = operations.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[diary])
     assert isinstance(result, Success)
     permissions = server.create_overrules.call_args.args[1]
     assert permissions.overrule_private == [f"{BIBLIO_IRI}#Diary"]
@@ -155,7 +156,7 @@ def test_a_private_class_gets_its_overrules(server: Server) -> None:
 def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
     problems = CollectedProblems("header", [UploadProblem("biblio", "bad request")])
     server.create_new_ontologies.return_value = (ProjectIriLookup(PROJECT_IRI), problems)
-    result = data_models.add_data_model(
+    result = operations.add_data_model(
         SESSION, shortcode="0854", data_models=[BIBLIO_MODEL], classes=[BOOK], properties=[TITLE]
     )
     assert isinstance(result, PartialSuccess)
@@ -166,20 +167,20 @@ def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
 
 
 def test_dry_run_validates_and_writes_nothing(server: Server) -> None:
-    result = data_models.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, dry_run=True)
+    result = operations.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, dry_run=True)
     assert result == Success()
     server.create_new_ontologies.assert_not_called()
 
 
 def test_dry_run_reports_the_problems(server: Server) -> None:
-    result = data_models.add_data_model(SESSION, shortcode="0854", classes=[NOVEL], dry_run=True)
+    result = operations.add_data_model(SESSION, shortcode="0854", classes=[NOVEL], dry_run=True)
     assert isinstance(result, Failure)
     server.create_new_ontologies.assert_not_called()
 
 
 def test_an_error_during_the_writes_keeps_the_complete_steps(server: Server) -> None:
     server.create_all_classes.side_effect = DspApiRequestError("lost")
-    result = data_models.add_data_model(
+    result = operations.add_data_model(
         SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[BOOK], properties=[TITLE]
     )
     assert isinstance(result, PartialSuccess)
@@ -189,7 +190,7 @@ def test_an_error_during_the_writes_keeps_the_complete_steps(server: Server) -> 
 @pytest.mark.usefixtures("server")
 def test_add_data_model_sends_its_steps() -> None:
     events: list[ProgressEvent] = []
-    data_models.add_data_model(
+    operations.add_data_model(
         SESSION,
         shortcode="0854",
         data_models=BIBLIO_MODEL,

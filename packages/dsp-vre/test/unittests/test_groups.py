@@ -24,9 +24,9 @@ from dsp_vre.models.results import StepStarted
 from dsp_vre.models.results import Success
 from dsp_vre.models.session import Session
 from dsp_vre.models.texts import Description
-from dsp_vre.permissions import groups as groups_module
-from dsp_vre.permissions.groups import add_group
+from dsp_vre.permissions import operations
 from dsp_vre.permissions.groups import group
+from dsp_vre.permissions.operations import add_group
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
@@ -46,8 +46,8 @@ def _create_groups(
 @pytest.fixture
 def read_project(monkeypatch: pytest.MonkeyPatch) -> Mock:
     mock = Mock(return_value=ExistingItems())
-    monkeypatch.setattr(groups_module, "project_iri", Mock(return_value=PROJECT_IRI))
-    monkeypatch.setattr(groups_module, "read_groups", mock)
+    monkeypatch.setattr(operations, "read_project_iri", Mock(return_value=PROJECT_IRI))
+    monkeypatch.setattr(operations, "read_groups", mock)
     monkeypatch.setattr(writes, "GroupClientLive", Mock())
     monkeypatch.setattr(writes, "get_existing_group_to_iri_lookup", Mock(return_value=GroupNameToIriLookup({}, "")))
     monkeypatch.setattr(writes, "create_groups", Mock(side_effect=_create_groups))
@@ -73,7 +73,7 @@ def test_add_group_skips_a_group_that_exists(read_project: Mock) -> None:
 @pytest.mark.usefixtures("read_project")
 def test_add_group_to_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     not_found = Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
-    monkeypatch.setattr(groups_module, "project_iri", Mock(return_value=not_found))
+    monkeypatch.setattr(operations, "read_project_iri", Mock(return_value=not_found))
     assert add_group(SESSION, shortcode="0854", groups=EDITORS) == not_found
 
 

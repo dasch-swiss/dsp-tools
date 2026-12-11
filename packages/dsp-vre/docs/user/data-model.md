@@ -129,7 +129,7 @@ The order in the list of the class is the order in the user interface.
 `add_data_model` writes data models, classes and properties to a project.
 See [Set up a project](workflows/set-up-project.md).
 
-::: dsp_vre.data_model.data_models.add_data_model
+::: dsp_vre.data_model.operations.add_data_model
     options:
         heading_level: 3
         show_root_heading: true

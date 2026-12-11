@@ -40,7 +40,7 @@ _DSP_NAME = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2#(.+)$")
 _DATA_MODEL = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2$")
 
 
-def project_iri(session: Session, shortcode: str) -> str | Failure:
+def read_project_iri(session: Session, shortcode: str) -> str | Failure:
     """A project that does not exist and a server error are a `Failure`."""
     try:
         return ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)

@@ -10,18 +10,20 @@ import pytest
 import requests
 
 from dsp_tools.cli.args import ServerCredentials
-from dsp_vre._create.existing import project_iri
 from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_groups
+from dsp_vre._create.existing import read_project_iri
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
+from dsp_vre.controlled_vocabularies.operations import add_controlled_vocabulary
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.data_model.models.properties import Property
+from dsp_vre.data_model.operations import add_data_model
 from dsp_vre.models.contexts import ControlledVocabularyContext
 from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.contexts import GroupContext
@@ -48,16 +50,22 @@ from dsp_vre.permissions import groups
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import restricted_view
-from dsp_vre.permissions import rights
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.rights import Operation
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre.permissions.operations import add_group
+from dsp_vre.permissions.operations import add_membership
+from dsp_vre.permissions.operations import add_user
+from dsp_vre.permissions.operations import allowed_operations
+from dsp_vre.permissions.operations import set_permission_settings
 from dsp_vre.project import legal
 from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
+from dsp_vre.project.operations import create_project
+from dsp_vre.project.operations import set_legal_settings
 from dsp_vre.session import connect
 
 SHORTCODE = "4126"
@@ -185,18 +193,14 @@ def session(creds: ServerCredentials) -> Session:
 @pytest.fixture(scope="module")
 def set_up(session: Session) -> SetUp:
     return SetUp(
-        project=projects.create_project(session, project=PROJECT),
-        legal_settings=legal.set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS),
-        permission_settings=project_permissions.set_permission_settings(
-            session, shortcode=SHORTCODE, settings=PERMISSION_SETTINGS
-        ),
-        controlled_vocabulary=controlled_vocabularies.add_controlled_vocabulary(
-            session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
-        ),
-        group=groups.add_group(session, shortcode=SHORTCODE, groups=EDITORS),
-        user=users.add_user(session, users=USER),
-        membership=memberships.add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP),
-        data_model=data_models.add_data_model(
+        project=create_project(session, project=PROJECT),
+        legal_settings=set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS),
+        permission_settings=set_permission_settings(session, shortcode=SHORTCODE, settings=PERMISSION_SETTINGS),
+        controlled_vocabulary=add_controlled_vocabulary(session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS),
+        group=add_group(session, shortcode=SHORTCODE, groups=EDITORS),
+        user=add_user(session, users=USER),
+        membership=add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP),
+        data_model=add_data_model(
             session,
             shortcode=SHORTCODE,
             data_models=DATA_MODELS_INPUT,
@@ -224,7 +228,7 @@ def test_each_operation_creates_its_items(set_up: SetUp) -> None:
 
 
 def test_the_items_are_on_the_server(set_up: SetUp, session: Session) -> None:  # noqa: ARG001  # the fixture writes the items
-    iri = project_iri(session, SHORTCODE)
+    iri = read_project_iri(session, SHORTCODE)
     assert isinstance(iri, str)
     existing = read_data_models(session, SHORTCODE)
     assert existing.data_models == {"biblio", "persons"}
@@ -243,7 +247,7 @@ def test_the_legal_settings_are_on_the_server(set_up: SetUp, session: Session) -
 
 
 def _doaps(session: Session) -> list[dict[str, str]]:
-    iri = project_iri(session, SHORTCODE)
+    iri = read_project_iri(session, SHORTCODE)
     assert isinstance(iri, str)
     client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=iri)
     doaps = client.get_project_doaps()
@@ -275,7 +279,7 @@ def test_part_of_adds_the_cardinalities_of_its_properties(set_up: SetUp, session
 
 @pytest.mark.usefixtures("set_up")
 def test_the_project_cannot_be_created_again(session: Session) -> None:
-    assert projects.create_project(session, project=PROJECT) == Failure(
+    assert create_project(session, project=PROJECT) == Failure(
         problems=(ProblemDetails(detail=AlreadyExists(), context=ProjectContext(shortcode=SHORTCODE)),)
     )
 
@@ -286,7 +290,7 @@ def _legal(setting: LegalSetting, media_license: License | None = None) -> Skipp
 
 @pytest.mark.usefixtures("set_up")
 def test_the_legal_settings_on_the_server_are_skipped(session: Session) -> None:
-    result = legal.set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS)
+    result = set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS)
     assert result == Success(
         skipped=(
             _legal(LegalSetting.ENABLED_MEDIA_LICENSE, License.CC_BY_4_0),
@@ -299,22 +303,20 @@ def test_the_legal_settings_on_the_server_are_skipped(session: Session) -> None:
 
 @pytest.mark.usefixtures("set_up")
 def test_the_items_on_the_server_are_skipped(session: Session) -> None:
-    vocabulary = controlled_vocabularies.add_controlled_vocabulary(
-        session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
-    )
+    vocabulary = add_controlled_vocabulary(session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS)
     colours = ControlledVocabularyContext(controlled_vocabulary="colours")
     assert vocabulary == Success(skipped=(SkippedItem(context=colours),))
-    group = groups.add_group(session, shortcode=SHORTCODE, groups=EDITORS)
+    group = add_group(session, shortcode=SHORTCODE, groups=EDITORS)
     assert group == Success(skipped=(SkippedItem(context=GroupContext(group="editors")),))
-    user = users.add_user(session, users=USER)
+    user = add_user(session, users=USER)
     assert user == Success(skipped=(SkippedItem(context=UserContext(username="vre-e2e-user")),))
-    membership = memberships.add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP)
+    membership = add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP)
     assert membership == Success(skipped=(SkippedItem(context=MEMBERSHIP_CONTEXT),))
 
 
 @pytest.mark.usefixtures("set_up")
 def test_add_data_model_adds_a_class_and_skips_the_items_that_exist(session: Session) -> None:
-    result = data_models.add_data_model(
+    result = add_data_model(
         session,
         shortcode=SHORTCODE,
         data_models=DATA_MODELS_INPUT,
@@ -330,7 +332,7 @@ def test_add_data_model_adds_a_class_and_skips_the_items_that_exist(session: Ses
 @pytest.mark.usefixtures("set_up")
 def test_add_data_model_dry_run_writes_nothing(session: Session) -> None:
     thesis = classes.plain(BIBLIO.cls("Thesis"), label=Label(en="Thesis"))
-    result = data_models.add_data_model(session, shortcode=SHORTCODE, classes=[thesis], dry_run=True)
+    result = add_data_model(session, shortcode=SHORTCODE, classes=[thesis], dry_run=True)
     assert result == Success()
     assert BIBLIO.cls("Thesis") not in read_data_models(session, SHORTCODE).plain_classes
 
@@ -347,12 +349,12 @@ def _other_user(username: str) -> User:
 
 @pytest.mark.usefixtures("set_up")
 def test_add_membership_of_a_user_that_is_not_in_the_set_up(session: Session) -> None:
-    created = users.add_user(session, users=_other_user("vre-e2e-other"))
+    created = add_user(session, users=_other_user("vre-e2e-other"))
     assert _created(created) == [UserContext(username="vre-e2e-other")]
     # the email is on the server, thus the user exists
-    same_email = users.add_user(session, users=_other_user("vre-e2e-other-2"))
+    same_email = add_user(session, users=_other_user("vre-e2e-other-2"))
     assert same_email == Success(skipped=(SkippedItem(context=UserContext(username="vre-e2e-other-2")),))
-    result = memberships.add_membership(
+    result = add_membership(
         session,
         shortcode=SHORTCODE,
         memberships=memberships.membership(
@@ -366,17 +368,17 @@ def test_add_membership_of_a_user_that_is_not_in_the_set_up(session: Session) ->
 @pytest.mark.usefixtures("set_up")
 def test_a_member_gets_the_missing_admin_role_and_group(session: Session) -> None:
     admin = memberships.membership(user=USER_ACCOUNT, role=ProjectRole.ADMIN, groups=["editors"])
-    result = memberships.add_membership(session, shortcode=SHORTCODE, memberships=admin)
+    result = add_membership(session, shortcode=SHORTCODE, memberships=admin)
     assert isinstance(result, Success), result
     assert [item.context for item in result.updated] == [MEMBERSHIP_CONTEXT]
-    again = memberships.add_membership(session, shortcode=SHORTCODE, memberships=admin)
+    again = add_membership(session, shortcode=SHORTCODE, memberships=admin)
     assert again == Success(skipped=(SkippedItem(context=MEMBERSHIP_CONTEXT),))
 
 
 @pytest.mark.usefixtures("set_up")
 def test_private_permission_settings_keep_the_overrules(session: Session) -> None:
     settings = project_permissions.settings(visibility=Visibility.PRIVATE)
-    result = project_permissions.set_permission_settings(session, shortcode=SHORTCODE, settings=settings)
+    result = set_permission_settings(session, shortcode=SHORTCODE, settings=settings)
     assert _created(result) == [PermissionSettingsContext(shortcode=SHORTCODE)]
     doaps = _doaps(session)
     group_doaps = [x for x in doaps if x.get("forGroup")]
@@ -386,4 +388,4 @@ def test_private_permission_settings_keep_the_overrules(session: Session) -> Non
 
 @pytest.mark.usefixtures("set_up")
 def test_the_system_admin_can_do_all_operations(session: Session) -> None:
-    assert rights.allowed_operations(session, shortcode=SHORTCODE) == frozenset(Operation)
+    assert allowed_operations(session, shortcode=SHORTCODE) == frozenset(Operation)

@@ -6,7 +6,7 @@ from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.models.results import Failure
 from dsp_vre.models.session import Session
-from dsp_vre.permissions import rights
+from dsp_vre.permissions import operations
 from dsp_vre.permissions.models.rights import Operation
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
@@ -18,14 +18,14 @@ PROJECT_OPERATIONS = frozenset(Operation) - {Operation.CREATE_PROJECT}
 @pytest.fixture
 def user_client(monkeypatch: pytest.MonkeyPatch) -> Mock:
     mock = Mock(get_user_by_email=Mock(return_value={"permissions": {"groupsPerProject": {}}}))
-    monkeypatch.setattr(rights, "UserClientLive", Mock(return_value=mock))
+    monkeypatch.setattr(operations, "UserClientLive", Mock(return_value=mock))
     return mock
 
 
 @pytest.fixture
 def project_client(monkeypatch: pytest.MonkeyPatch) -> Mock:
     mock = Mock(get_project_iri=Mock(return_value=PROJECT_IRI))
-    monkeypatch.setattr(rights, "ProjectClientLive", Mock(return_value=mock))
+    monkeypatch.setattr(operations, "ProjectClientLive", Mock(return_value=mock))
     return mock
 
 
@@ -36,7 +36,7 @@ def _groups(groups_per_project: dict[str, list[str]]) -> dict[str, object]:
 @pytest.mark.usefixtures("project_client")
 def test_a_system_admin_can_do_everything(user_client: Mock) -> None:
     user_client.get_user_by_email.return_value = _groups({f"{ADMIN}SystemProject": [f"{ADMIN}SystemAdmin"]})
-    assert rights.allowed_operations(SESSION, shortcode="0854") == frozenset(Operation)
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset(Operation)
     user_client.get_user_by_email.assert_called_once_with("jdoe@example.com")
 
 
@@ -45,25 +45,25 @@ def test_a_project_admin_cannot_create_a_project(user_client: Mock) -> None:
     user_client.get_user_by_email.return_value = _groups(
         {PROJECT_IRI: [f"{ADMIN}ProjectMember", f"{ADMIN}ProjectAdmin"]}
     )
-    assert rights.allowed_operations(SESSION, shortcode="0854") == PROJECT_OPERATIONS
+    assert operations.allowed_operations(SESSION, shortcode="0854") == PROJECT_OPERATIONS
 
 
 @pytest.mark.usefixtures("project_client")
 def test_the_admin_of_another_project_can_only_add_users(user_client: Mock) -> None:
     user_client.get_user_by_email.return_value = _groups({"other": [f"{ADMIN}ProjectAdmin"]})
-    assert rights.allowed_operations(SESSION, shortcode="0854") == frozenset({Operation.ADD_USER})
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset({Operation.ADD_USER})
 
 
 @pytest.mark.usefixtures("user_client")
 def test_without_the_project_only_the_project_independent_operations(project_client: Mock) -> None:
     project_client.get_project_iri.side_effect = ProjectNotFoundError("no")
-    assert rights.allowed_operations(SESSION, shortcode="0854") == frozenset({Operation.ADD_USER})
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset({Operation.ADD_USER})
 
 
 @pytest.mark.usefixtures("project_client")
 def test_a_server_error_is_a_failure(user_client: Mock) -> None:
     user_client.get_user_by_email.side_effect = DspApiRequestError("down")
-    assert isinstance(rights.allowed_operations(SESSION, shortcode="0854"), Failure)
+    assert isinstance(operations.allowed_operations(SESSION, shortcode="0854"), Failure)
 
 
 def test_set_up_project_is_no_operation() -> None:

@@ -1,8 +1,10 @@
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
+from dsp_vre.controlled_vocabularies.operations import add_controlled_vocabulary
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
+from dsp_vre.data_model.operations import add_data_model
 from dsp_vre.models.results import Failure
 from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import Result
@@ -14,9 +16,15 @@ from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre.permissions.operations import add_group
+from dsp_vre.permissions.operations import add_membership
+from dsp_vre.permissions.operations import add_user
+from dsp_vre.permissions.operations import set_permission_settings
 from dsp_vre.project import legal
 from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
+from dsp_vre.project.operations import create_project
+from dsp_vre.project.operations import set_legal_settings
 from dsp_vre.refs import controlled_vocabulary_ref
 from dsp_vre.session import connect
 from dsp_vre.texts import comment
@@ -50,13 +58,13 @@ project = projects.project(
     longname="A bibliography",
     description=description(en="Books and their genres."),
 )
-check(projects.create_project(session, project=project))
+check(create_project(session, project=project))
 
 # 2. The settings of the project.
 legal_settings = legal.settings(enabled_media_licenses=[License.CC_BY_4_0], data_copyright_holder="DaSCH")
-check(legal.set_legal_settings(session, shortcode=shortcode, settings=legal_settings))
+check(set_legal_settings(session, shortcode=shortcode, settings=legal_settings))
 permission_settings = project_permissions.settings(visibility=Visibility.PUBLIC)
-check(project_permissions.set_permission_settings(session, shortcode=shortcode, settings=permission_settings))
+check(set_permission_settings(session, shortcode=shortcode, settings=permission_settings))
 
 # 3. The controlled vocabularies, before the properties that refer to them.
 genres = controlled_vocabularies.controlled_vocabulary(
@@ -65,23 +73,23 @@ genres = controlled_vocabularies.controlled_vocabulary(
     comment=comment(en="The literary genres."),
     nodes=[controlled_vocabularies.node(name="novel", label=label(en="Novel"))],
 )
-check(controlled_vocabularies.add_controlled_vocabulary(session, shortcode=shortcode, controlled_vocabularies=genres))
+check(add_controlled_vocabulary(session, shortcode=shortcode, controlled_vocabularies=genres))
 
 # 4. The groups and the users, before the memberships that refer to them.
 editors = groups.group(name="editors", description=description(en="The editors of the books."))
-check(groups.add_group(session, shortcode=shortcode, groups=editors))
+check(add_group(session, shortcode=shortcode, groups=editors))
 editor = users.user(
     username="editor", email="editor@example.com", given_name="Ed", family_name="Itor", password="a-long-password"
 )
-check(users.add_user(session, users=editor))
+check(add_user(session, users=editor))
 membership = memberships.membership(
     user=users.user_account(username="editor", email="editor@example.com"), role=ProjectRole.WRITE, groups=["editors"]
 )
-check(memberships.add_membership(session, shortcode=shortcode, memberships=membership))
+check(add_membership(session, shortcode=shortcode, memberships=membership))
 
 # 5. The data model with its properties and classes.
 check(
-    data_models.add_data_model(
+    add_data_model(
         session,
         shortcode=shortcode,
         data_models=data_models.data_model(biblio, label="Bibliography"),

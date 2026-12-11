@@ -4,13 +4,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._create import writes
+from dsp_vre._create.operation import write_to_project
 from dsp_vre._sequences import to_tuple
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
 from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
+from dsp_vre.models.complete_input import ProjectInput
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from collections.abc import Sequence
 
+    from dsp_vre.models.results import ProgressEvent
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
     from dsp_vre.models.texts import Comment
@@ -40,7 +45,20 @@ def node(
 
 
 def add_controlled_vocabulary(
-    session: Session, *, shortcode: str, controlled_vocabularies: ControlledVocabulary | Sequence[ControlledVocabulary]
+    session: Session,
+    *,
+    shortcode: str,
+    controlled_vocabularies: ControlledVocabulary | Sequence[ControlledVocabulary],
+    on_progress: Callable[[ProgressEvent], None] | None = None,
 ) -> Result:
-    """Add one or more controlled vocabularies to the project."""
-    raise NotImplementedError
+    """
+    Add one or more controlled vocabularies to the project. The project must exist.
+    A vocabulary whose name is in the project exists: the result reports it as skipped. Its nodes are not compared.
+    """
+    items = (
+        (controlled_vocabularies,)
+        if isinstance(controlled_vocabularies, ControlledVocabulary)
+        else to_tuple(controlled_vocabularies, "controlled_vocabularies")
+    )
+    project_input = ProjectInput(shortcode=shortcode, controlled_vocabularies=items)
+    return write_to_project(session, project_input, lambda ctx: writes.controlled_vocabularies(ctx)[0], on_progress)

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from dsp_vre._create.models.server_project_info import ProjectOnServer
 from dsp_vre._create.unsupported import unsupported_problems
 from dsp_vre.complete_input import check_complete_input
+from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.problem_types import AlreadyExists
@@ -26,11 +27,18 @@ class RunInput:
 
 
 def validation_problems(run: RunInput, on_server: ProjectOnServer) -> tuple[ProblemDetails, ...]:
-    project_input = run.project_input
     return (
         _existence_problems(run, on_server)
-        + _item_problems(run)
-        + check_complete_input(project_input, existing=on_server.existing)
+        + _settings_problems(run)
+        + input_problems(run.project_input, on_server.existing)
+    )
+
+
+def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
+    """The problems of each item, the problems across the items, and the unsupported features."""
+    return (
+        _item_problems(project_input)
+        + check_complete_input(project_input, existing=existing)
         + unsupported_problems(project_input)
     )
 
@@ -44,13 +52,17 @@ def _existence_problems(run: RunInput, on_server: ProjectOnServer) -> tuple[Prob
     return ()
 
 
-def _item_problems(run: RunInput) -> tuple[ProblemDetails, ...]:
-    project_input = run.project_input
+def _settings_problems(run: RunInput) -> tuple[ProblemDetails, ...]:
+    context = ProjectContext(shortcode=run.project_input.shortcode)
+    project_problems = () if run.project is None else run.project.validate()
+    legal_problems = () if run.legal_settings is None else run.legal_settings.validate(context)
+    return project_problems + legal_problems
+
+
+def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
     context = ProjectContext(shortcode=project_input.shortcode)
-    settings = (
-        () if run.legal_settings is None else run.legal_settings.validate(context),
-        () if project_input.permission_settings is None else project_input.permission_settings.validate(context),
-    )
+    settings = project_input.permission_settings
+    settings_problems = () if settings is None else settings.validate(context)
     items = (
         *project_input.controlled_vocabularies,
         *project_input.data_models,
@@ -59,10 +71,8 @@ def _item_problems(run: RunInput) -> tuple[ProblemDetails, ...]:
         *project_input.groups,
         *project_input.users,
     )
-    project_problems = () if run.project is None else run.project.validate()
     return (
-        project_problems
-        + tuple(problem for problems in settings for problem in problems)
+        settings_problems
         + tuple(problem for item in items for problem in item.validate())
         + tuple(problem for membership in project_input.memberships for problem in membership.validate(context))
     )

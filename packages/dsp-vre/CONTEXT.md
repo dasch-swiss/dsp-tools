@@ -101,5 +101,6 @@ An item of the input that exists on the server, so that an `add_*` operation doe
 
 - "Data model" means one ontology here, but the dsp-tools glossary uses "ontology" for that and "data model"
   only for the full set — resolved: each context keeps its own term (root `CONTEXT.md`, Relationships).
-- "Permission" names both the **Project role** and the **Visibility** in DSP-API — resolved: dsp-vre has no
-  term "permission" in its interface. Use **Project role** for who can work, **Visibility** for who can see.
+- "Permission" names both the **Project role** and the **Visibility** in DSP-API — resolved: use
+  **Project role** for who can work and **Visibility** for who can see. "Permissions" names only the domain
+  `permissions` and the permission settings of a project (`ProjectPermissionSettings`), never one of the two.

@@ -16,20 +16,10 @@ The rights depend on the operation:
 | `add_controlled_vocabulary`, `add_data_model`                               | Project admin |
 
 `add_user` and `add_membership` read all users of the server, to find the users that exist.
-Only a system admin can read them.
+The server gives the usernames and emails of other users only to a system admin.
 
 `allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.operations` returns the operations that the
-user can do in a project.
-
-!!! warning "Known mismatch"
-
-    `allowed_operations` follows the rights of the server, not the read of all users:
-
-    - It returns `ADD_USER` for each user.
-    - It returns `ADD_MEMBERSHIP` for a project admin.
-
-    But `add_user` and `add_membership` need a system admin.
-    For any other user, they return a `Failure` because the read of all users fails.
+user can do in a project, as in the table.
 
 ## Reference
 

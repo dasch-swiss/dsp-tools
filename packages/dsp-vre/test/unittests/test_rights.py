@@ -12,7 +12,7 @@ from dsp_vre.permissions.models.rights import Operation
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 ADMIN = "http://www.knora.org/ontology/knora-admin#"
 SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock(email="jdoe@example.com"))
-PROJECT_OPERATIONS = frozenset(Operation) - {Operation.CREATE_PROJECT}
+PROJECT_OPERATIONS = frozenset(Operation) - {Operation.CREATE_PROJECT, Operation.ADD_USER, Operation.ADD_MEMBERSHIP}
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def test_a_system_admin_can_do_everything(user_client: Mock) -> None:
 
 
 @pytest.mark.usefixtures("project_client")
-def test_a_project_admin_cannot_create_a_project(user_client: Mock) -> None:
+def test_a_project_admin_cannot_create_a_project_or_add_users(user_client: Mock) -> None:
     user_client.get_user_by_email.return_value = _groups(
         {PROJECT_IRI: [f"{ADMIN}ProjectMember", f"{ADMIN}ProjectAdmin"]}
     )
@@ -49,15 +49,24 @@ def test_a_project_admin_cannot_create_a_project(user_client: Mock) -> None:
 
 
 @pytest.mark.usefixtures("project_client")
-def test_the_admin_of_another_project_can_only_add_users(user_client: Mock) -> None:
+def test_the_admin_of_another_project_can_do_nothing(user_client: Mock) -> None:
     user_client.get_user_by_email.return_value = _groups({"other": [f"{ADMIN}ProjectAdmin"]})
-    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset({Operation.ADD_USER})
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset()
 
 
 @pytest.mark.usefixtures("user_client")
-def test_without_the_project_only_the_project_independent_operations(project_client: Mock) -> None:
+def test_without_the_project_a_user_can_do_nothing(project_client: Mock) -> None:
     project_client.get_project_iri.side_effect = ProjectNotFoundError("no")
-    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset({Operation.ADD_USER})
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset()
+
+
+def test_without_the_project_a_system_admin_can_create_it_and_add_users(
+    user_client: Mock, project_client: Mock
+) -> None:
+    user_client.get_user_by_email.return_value = _groups({f"{ADMIN}SystemProject": [f"{ADMIN}SystemAdmin"]})
+    project_client.get_project_iri.side_effect = ProjectNotFoundError("no")
+    expected = frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})
+    assert operations.allowed_operations(SESSION, shortcode="0854") == expected
 
 
 @pytest.mark.usefixtures("project_client")

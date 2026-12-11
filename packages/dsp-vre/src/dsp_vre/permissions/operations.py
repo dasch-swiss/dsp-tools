@@ -197,18 +197,19 @@ def _default_permissions(settings: ProjectPermissionSettings) -> DefaultPermissi
     return DefaultPermissions.PRIVATE if settings.visibility == Visibility.PRIVATE else DefaultPermissions.PUBLIC
 
 
-# The sets follow the rights of the server. Known mismatch: `add_user` and `add_membership` read all users,
-# which only a system admin can do. Thus they fail for a project admin and for each other user.
-# each user can create a user that is not a system admin
-_FOR_EACH_USER = frozenset({Operation.ADD_USER})
-_FOR_A_PROJECT_ADMIN = frozenset(Operation) - {Operation.CREATE_PROJECT}
+# `add_user` and `add_membership` read all users to find the users that exist.
+# The server gives the usernames and emails of other users only to a system admin.
+_FOR_A_SYSTEM_ADMIN_ONLY = frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER, Operation.ADD_MEMBERSHIP})
+_FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
 
 
 def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure:
     """
     Return the operations that the current user can do in the project.
-    A system admin can do all operations, a project admin all except `CREATE_PROJECT`, each user `ADD_USER`.
-    If the project does not exist, only the operations that need no project: `CREATE_PROJECT` and `ADD_USER`.
+    A system admin can do all operations.
+    A project admin can do all except `CREATE_PROJECT`, `ADD_USER` and `ADD_MEMBERSHIP`. Other users can do none.
+    If the project does not exist, a system admin can do the operations that need no project:
+    `CREATE_PROJECT` and `ADD_USER`.
     """
     auth = session.authentication
     try:
@@ -221,7 +222,7 @@ def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operati
         return frozenset(Operation) if project_iri else frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})
     if project_iri and PROJECT_ADMIN in groups.get(project_iri, []):
         return _FOR_A_PROJECT_ADMIN
-    return _FOR_EACH_USER
+    return frozenset()
 
 
 def _project_iri(session: Session, shortcode: str) -> str | None:

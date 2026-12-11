@@ -1,3 +1,5 @@
+"""Cardinalities: the number of values of a property that a resource of a class has."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

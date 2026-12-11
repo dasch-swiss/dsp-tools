@@ -1,3 +1,5 @@
+"""The operations that a user can do in a project."""
+
 from enum import Enum
 from enum import auto
 

@@ -1,3 +1,5 @@
+"""User accounts, custom groups, project roles and memberships."""
+
 from __future__ import annotations
 
 from collections import Counter

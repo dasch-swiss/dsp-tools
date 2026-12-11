@@ -6,7 +6,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 from typing import Any
 
-import regex
 from rdflib import OWL
 from rdflib import RDF
 from rdflib import RDFS
@@ -14,6 +13,8 @@ from rdflib import Graph
 from rdflib import URIRef
 
 from dsp_vre._constants import KNORA_API_PREFIX
+from dsp_vre._create._iris import data_model_of_ontology
+from dsp_vre._create._iris import split_project_iri
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
 from dsp_vre.clients.exceptions import ProjectNotFoundError
@@ -35,9 +36,6 @@ if TYPE_CHECKING:
 
     from dsp_vre.clients.list_client import ListInfo
     from dsp_vre.models.session import Session
-
-_DSP_NAME = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2#(.+)$")
-_DATA_MODEL = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2$")
 
 
 def read_project_iri(session: Session, shortcode: str) -> str | Failure:
@@ -83,11 +81,11 @@ def parse_ontologies(ontologies: Iterable[str]) -> ExistingItems:
     graph = Graph()
     for ontology in ontologies:
         graph.parse(data=ontology, format="ttl")
-    data_models = frozenset(_data_model(str(iri)) for iri in graph.subjects(RDF.type, OWL.Ontology))
+    data_models = frozenset(data_model_of_ontology(str(iri)) for iri in graph.subjects(RDF.type, OWL.Ontology))
     supers = {
         cls: [s for s in graph.objects(cls, RDFS.subClassOf) if isinstance(s, URIRef)]
         for cls in graph.subjects(RDF.type, OWL.Class)
-        if isinstance(cls, URIRef) and _DSP_NAME.search(str(cls))
+        if isinstance(cls, URIRef) and split_project_iri(str(cls))
     }
     with_file = {cls for cls in supers if _has_file(cls, supers)}
     property_iris = {*graph.subjects(RDF.type, OWL.ObjectProperty), *graph.subjects(RDF.type, OWL.DatatypeProperty)}
@@ -115,11 +113,6 @@ def _has_file(cls: URIRef, supers: dict[URIRef, list[URIRef]]) -> bool:
     return False
 
 
-def _data_model(ontology_iri: str) -> str:
-    found = _DATA_MODEL.search(ontology_iri)
-    return found.group(1) if found else ""
-
-
 def _class_names(iris: Iterable[URIRef]) -> frozenset[ClassName]:
     return frozenset(ClassName(data_model=d, name=n) for d, n in _split(iris))
 
@@ -130,7 +123,7 @@ def _property_names(iris: Iterable[URIRef]) -> frozenset[PropertyName]:
 
 def _split(iris: Iterable[URIRef]) -> list[tuple[str, str]]:
     """The data model and the name of each IRI of a project ontology. Other IRIs are left out."""
-    return [(found.group(1), found.group(2)) for iri in iris if (found := _DSP_NAME.search(str(iri)))]
+    return [split for iri in iris if (split := split_project_iri(str(iri)))]
 
 
 def list_and_node_names(lists: Iterable[ListInfo]) -> tuple[frozenset[str], frozenset[str]]:

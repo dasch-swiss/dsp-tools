@@ -64,6 +64,7 @@ def test_the_steps_are_in_the_order_of_the_writes() -> None:
     assert [step.name for step in ProgressStep] == [
         "VALIDATION",
         "PROJECT",
+        "LEGAL_SETTINGS",
         "CONTROLLED_VOCABULARIES",
         "GROUPS",
         "USERS",

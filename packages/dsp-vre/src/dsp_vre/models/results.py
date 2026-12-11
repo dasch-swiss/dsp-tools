@@ -44,6 +44,7 @@ class ProgressStep(Enum):
 
     VALIDATION = auto()
     PROJECT = auto()
+    LEGAL_SETTINGS = auto()
     CONTROLLED_VOCABULARIES = auto()
     GROUPS = auto()
     USERS = auto()

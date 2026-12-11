@@ -1,5 +1,28 @@
 # Changelog
 
+## [22.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v21.0.0...v22.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dsp-vre:** add a membership only for a user with the same username and email (DEV-8544) ([#2545](https://github.com/dasch-swiss/dsp-tools/issues/2545))
+* **dsp-vre:** write a project, users and memberships to the server (DEV-7975) ([#2534](https://github.com/dasch-swiss/dsp-tools/issues/2534))
+
+### Enhancements
+
+* **dsp-vre:** add a membership only for a user with the same username and email (DEV-8544) ([#2545](https://github.com/dasch-swiss/dsp-tools/issues/2545)) ([3deb9f4](https://github.com/dasch-swiss/dsp-tools/commit/3deb9f4cdef312480efb511a6a39e8d89f22a1f2))
+* **dsp-vre:** write a project, users and memberships to the server (DEV-7975) ([#2534](https://github.com/dasch-swiss/dsp-tools/issues/2534)) ([c03cfec](https://github.com/dasch-swiss/dsp-tools/commit/c03cfec27eff6565540f39e2ae88e7afe5424eb1))
+
+
+### Bug Fixes
+
+* **ingest-xmlupload:** ignore placeholder bitstreams when the file paths are replaced (DEV-8058) ([#2541](https://github.com/dasch-swiss/dsp-tools/issues/2541)) ([43ac2a0](https://github.com/dasch-swiss/dsp-tools/commit/43ac2a08673132f81133bdee1d03b1540cf6a42f))
+
+
+### Documentation
+
+* **dsp-vre:** add user guide and create pipeline diagrams (DEV-7975) ([#2542](https://github.com/dasch-swiss/dsp-tools/issues/2542)) ([8abf522](https://github.com/dasch-swiss/dsp-tools/commit/8abf5229cdd6c99b7203d88d5bf69f0324ee5f4e))
+
 ## [21.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v20.0.0...v21.0.0) (2026-12-09)
 
 

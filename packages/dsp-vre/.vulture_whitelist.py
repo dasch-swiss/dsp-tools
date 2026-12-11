@@ -131,7 +131,7 @@ _.BORIS
 _.OPEN_LICENCE_2_0
 _.NOC_NC_1_0
 
-# Internal create code: the entry points and the server values that set_up_project uses.
+# Internal create code: the entry points and the server values that the operations modules (`*/operations.py`) use.
 _.make_dsp_ontology_prefix
 _.create_lists
 _.create_new_ontologies

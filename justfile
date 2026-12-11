@@ -47,7 +47,7 @@ yamlfmt-check:
 # Run the ruff linter to detect bad Python coding habits
 [no-exit-message]
 ruff-check *FLAGS:
-    uv run ruff check . --ignore=D101,D102,PLR2004 {{FLAGS}}
+    uv run ruff check . --ignore=PLR2004 {{FLAGS}}
 
 
 # Check the formatting of the Python files

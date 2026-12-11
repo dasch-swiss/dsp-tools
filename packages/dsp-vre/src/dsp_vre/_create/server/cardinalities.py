@@ -6,7 +6,6 @@ import regex
 from rdflib import Literal
 from rdflib import URIRef
 
-from dsp_vre._create._iris import from_dsp_iri_to_prefixed_iri
 from dsp_vre._create.exceptions import UnreachableCodeError
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import CreateProblem
@@ -19,6 +18,7 @@ from dsp_vre._create.models.server_project_info import CreatedIriCollection
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
 from dsp_vre._create.serialisation.ontology import serialise_cardinality_graph_for_request
 from dsp_vre._create.server.progress import ignore_progress
+from dsp_vre._iris import from_dsp_iri_to_prefixed_iri
 from dsp_vre.clients import OntologyCreateClient
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import log_and_warn_unexpected_non_ok_response

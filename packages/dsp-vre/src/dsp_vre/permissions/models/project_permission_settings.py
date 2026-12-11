@@ -1,3 +1,5 @@
+"""The permission settings of a project: its visibility and the restricted view of its images."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

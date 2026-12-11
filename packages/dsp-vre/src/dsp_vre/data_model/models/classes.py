@@ -1,3 +1,5 @@
+"""The classes of a data model, one for each kind of file."""
+
 from __future__ import annotations
 
 from collections import Counter

@@ -60,14 +60,32 @@ disable_error_code = ["no-untyped-def", "method-assign"]
 extend = "../../pyproject.toml"
 
 
+[tool.ruff.lint]
+# The docstring of a public module is user docs: mkdocstrings renders it.
+extend-select = [
+    "D100",   # pydocstyle: undocumented-public-module
+    "D101",   # pydocstyle: undocumented-public-class
+    "DOC102", # pydoclint: docstring contains more arguments than function signature
+    "DOC501", # pydoclint: docstring-missing-exception
+]
+
+
 [tool.ruff.lint.extend-per-file-ignores]
+# dsp-tools uses the clients. They are not in the user docs.
+"src/dsp_vre/clients/*" = [
+    "D100",    # pydocstyle: undocumented-public-module
+    "D101",    # pydocstyle: undocumented-public-class
+]
 "test/*" = [
+    "D100",    # pydocstyle: undocumented-public-module
+    "D101",    # pydocstyle: undocumented-public-class
     "S101",    # flake8-bandit: use of assert
     "PLC2701", # import of private function
     "D103",    # pydocstyle: undocumented-public-function
 ]
 # The examples are scripts that the docs embed, not a package.
 "docs/examples/*" = [
+    "D100",    # pydocstyle: undocumented-public-module
     "INP001",  # flake8-no-pep420: implicit namespace package
 ]
 

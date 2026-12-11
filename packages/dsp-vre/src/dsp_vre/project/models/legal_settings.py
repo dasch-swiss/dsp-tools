@@ -1,3 +1,5 @@
+"""The legal settings of a project: its licenses, data license and copyright holder."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

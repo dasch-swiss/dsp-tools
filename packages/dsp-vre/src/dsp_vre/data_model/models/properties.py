@@ -1,3 +1,5 @@
+"""The properties of a data model, one for each type of value."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

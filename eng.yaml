@@ -23,6 +23,22 @@ overrides:
       test: just vre-unittests
       test_targeted: just vre-pytest {files}
 
+  # Repository tooling outside the packages follows the dsp-tools card, as the root REVIEW.md says.
+  - when: ".github/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: "justfile"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: "scripts/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: "docs/adr/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: ".claude/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
   - when: "packages/dsp-tools/src/dsp_tools/cli/**"
     conventions: [packages/dsp-tools/src/dsp_tools/cli/CLAUDE.md]
 

@@ -20,4 +20,6 @@ class Session:
 
 @dataclass(frozen=True, kw_only=True)
 class Connected:
+    """The result of a successful login. `session` goes to each operation."""
+
     session: Session

@@ -99,6 +99,8 @@ class Group:
 
 
 class ProjectRole(Enum):
+    """The level of work that a member can do in a project."""
+
     READ = auto()
     WRITE = auto()
     ADMIN = auto()

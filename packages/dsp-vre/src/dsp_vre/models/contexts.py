@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 
 
 class Context(Protocol):
+    """Where a problem is: the item of the input or the server."""
+
     def to_dict(self) -> dict[str, Any]:
         """All fields. An enum becomes its name."""
         ...
@@ -32,6 +34,8 @@ class Context(Protocol):
 
 @dataclass(frozen=True, kw_only=True)
 class ServerContext:
+    """The server as a whole, for example when it cannot be reached."""
+
     server: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -43,6 +47,8 @@ class ServerContext:
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectContext:
+    """A project."""
+
     shortcode: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -78,6 +84,8 @@ class LegalSettingsContext:
 
 @dataclass(frozen=True, kw_only=True)
 class PermissionSettingsContext:
+    """The permission settings of a project."""
+
     shortcode: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -89,6 +97,8 @@ class PermissionSettingsContext:
 
 @dataclass(frozen=True, kw_only=True)
 class UserContext:
+    """A user account."""
+
     username: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -100,6 +110,8 @@ class UserContext:
 
 @dataclass(frozen=True, kw_only=True)
 class GroupContext:
+    """A custom group."""
+
     group: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -125,6 +137,8 @@ class MembershipContext:
 
 @dataclass(frozen=True, kw_only=True)
 class DataModelContext:
+    """A data model."""
+
     data_model: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -136,6 +150,8 @@ class DataModelContext:
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyContext:
+    """A controlled vocabulary."""
+
     controlled_vocabulary: str
 
     def to_dict(self) -> dict[str, Any]:

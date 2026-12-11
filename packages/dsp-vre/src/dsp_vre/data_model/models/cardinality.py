@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
 
 class CardinalityNumber(Enum):
+    """The number of values of a property that a resource of a class has."""
+
     ZERO_OR_ONE = auto()
     ONE = auto()
     ZERO_OR_MORE = auto()

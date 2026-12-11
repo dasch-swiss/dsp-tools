@@ -96,7 +96,7 @@ The public interface is:
 
 Public names, docstrings, docs and messages use only the terms of `CONTEXT.md`.
 Do not use the terms of the DSP-API that it lists under _Avoid_, for example "ontology", "list" or
-"permission".
+"permission level".
 
 ### Docstrings
 

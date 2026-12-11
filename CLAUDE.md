@@ -44,7 +44,7 @@ Two Python modules are public API:
   Before feature work, walk that inventory with the `change-blast-radius` skill,
   so that no subsystem is silently missed.
   `packages/dsp-tools/REVIEW.md` holds the code-review checklist (review phase).
-- `REVIEW.md`: routes a review to the `REVIEW.md` of each package that the change touches.
+- `CONVENTIONS.md` and `REVIEW.md` at the root hold no rules. They route to the cards of each package.
 - `ARCH-MAP.md`: components, public interfaces and the dependency direction. Load it for boundary questions.
 - `CONTEXT.md`: the domain vocabulary.
 - `docs/adr/`: architectural decision records for the whole repository.

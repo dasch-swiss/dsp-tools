@@ -66,6 +66,10 @@ extend = "../../pyproject.toml"
     "PLC2701", # import of private function
     "D103",    # pydocstyle: undocumented-public-function
 ]
+# The examples are scripts that the docs embed, not a package.
+"docs/examples/*" = [
+    "INP001",  # flake8-no-pep420: implicit namespace package
+]
 
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]

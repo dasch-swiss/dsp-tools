@@ -16,6 +16,7 @@ from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
+from dsp_vre.models.results import UpdatedItem
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -23,17 +24,19 @@ class StepResult:
     """The outcome of one step of the writes."""
 
     created: tuple[CreatedItem, ...] = ()
+    updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
     failed: tuple[ProblemDetails, ...] = ()
 
 
 def to_result(steps: Sequence[StepResult]) -> Success | PartialSuccess:
     created = tuple(item for step in steps for item in step.created)
+    updated = tuple(item for step in steps for item in step.updated)
     skipped = tuple(item for step in steps for item in step.skipped)
     failed = tuple(problem for step in steps for problem in step.failed)
     if failed:
-        return PartialSuccess(created=created, skipped=skipped, failed=failed)
-    return Success(created=created, skipped=skipped)
+        return PartialSuccess(created=created, updated=updated, skipped=skipped, failed=failed)
+    return Success(created=created, updated=updated, skipped=skipped)
 
 
 def listed(problems: CollectedProblems | None) -> list[CreateProblem]:

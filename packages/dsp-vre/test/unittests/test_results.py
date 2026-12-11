@@ -5,10 +5,13 @@ from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import ItemDone
+from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import ProgressStep
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import StepFinished
 from dsp_vre.models.results import StepStarted
+from dsp_vre.models.results import Success
+from dsp_vre.models.results import UpdatedItem
 from dsp_vre.set_up import add_to_project
 from dsp_vre.set_up import set_up_project
 
@@ -26,6 +29,12 @@ def test_created_item_has_the_iri() -> None:
 def test_items_have_no_part() -> None:
     assert [f.name for f in fields(SkippedItem)] == ["context"]
     assert [f.name for f in fields(CreatedItem)] == ["context", "iri"]
+    assert [f.name for f in fields(UpdatedItem)] == ["context", "iri"]
+
+
+def test_success_and_partial_success_list_the_updated_items() -> None:
+    assert "updated" in {f.name for f in fields(Success)}
+    assert "updated" in {f.name for f in fields(PartialSuccess)}
 
 
 def test_a_step_starts_with_its_total() -> None:

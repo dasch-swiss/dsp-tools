@@ -48,7 +48,13 @@ result = set_up_project(
             password="a-long-password",
         )
     ],
-    memberships=[memberships.membership(username="editor", role=ProjectRole.WRITE, groups=["editors"])],
+    memberships=[
+        memberships.membership(
+            user=users.user_account(username="editor", email="editor@example.com"),
+            role=ProjectRole.WRITE,
+            groups=["editors"],
+        )
+    ],
     controlled_vocabularies=[
         controlled_vocabularies.controlled_vocabulary(
             name="genres",

@@ -25,6 +25,7 @@ from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
+from dsp_vre.permissions.models.users import UserAccount
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -37,21 +38,21 @@ _DATA_MODEL = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2$")
 
 
 def read_project_on_server(session: Session, shortcode: str) -> ProjectOnServer:
-    """The project IRI and the items of the project. The usernames are all users on the server."""
+    """The project IRI and the items of the project. The users are all users on the server."""
     auth = session.authentication
     all_users = UserClientLive(session.server, auth).get_all_users()
-    usernames = frozenset(user["username"] for user in all_users)
+    accounts = frozenset(UserAccount(username=user["username"], email=user["email"]) for user in all_users)
     try:
         project_iri = ProjectClientLive(session.server, auth).get_project_iri(shortcode)
     except ProjectNotFoundError:
-        return ProjectOnServer(project_iri=None, existing=ExistingItems(usernames=usernames))
+        return ProjectOnServer(project_iri=None, existing=ExistingItems(users=accounts))
     lists, nodes = list_and_node_names(ListGetClientLive(session.server, shortcode).get_all_lists_and_nodes())
     items = replace(
         parse_ontologies(_read_ontologies(session.server, shortcode)),
         controlled_vocabularies=lists,
         node_names=nodes,
         groups=group_names(GroupClientLive(session.server, auth).get_all_groups(), project_iri),
-        usernames=usernames,
+        users=accounts,
     )
     return ProjectOnServer(
         project_iri=project_iri, existing=items, member_usernames=member_usernames(all_users, project_iri)

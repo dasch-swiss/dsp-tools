@@ -50,6 +50,7 @@ FACTORIES = [
     ("data_model.properties", "controlled_vocabulary", "data_model.models.properties", "ControlledVocabularyProperty"),
     ("permissions.groups", "group", "permissions.models.users", "Group"),
     ("permissions.memberships", "membership", "permissions.models.users", "ProjectMembership"),
+    ("permissions.users", "user_account", "permissions.models.users", "UserAccount"),
     (
         "permissions.project_permissions",
         "settings",

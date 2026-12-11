@@ -10,6 +10,7 @@ from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import UserContext
 from dsp_vre.models.problem_types import RejectedByServer
 from dsp_vre.models.problem_types import UnresolvedReference
+from dsp_vre.models.problem_types import UserMismatch
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import SkippedItem
@@ -17,6 +18,7 @@ from dsp_vre.models.texts import Language
 from dsp_vre.permissions.memberships import membership
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.users import user
+from dsp_vre.permissions.users import user_account
 
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
@@ -25,7 +27,7 @@ JDOE_MEMBERSHIP = MembershipContext(shortcode="0854", username="jdoe")
 TARGETS = MembershipTargets(
     project_iri=PROJECT_IRI,
     shortcode="0854",
-    user_iris={"jdoe": JDOE_IRI},
+    users={"jdoe": ServerUser(iri=JDOE_IRI, username="jdoe", email="jdoe@example.com")},
     group_iris={"editors": EDITORS_IRI},
     member_usernames=frozenset(),
 )
@@ -101,7 +103,12 @@ class TestWriteMemberships:
     def test_a_membership_takes_the_user_iri_from_the_server(self) -> None:
         client = _membership_client()
         done = Mock()
-        result = write_memberships([membership(username="jdoe", role=ProjectRole.WRITE)], client, TARGETS, on_done=done)
+        result = write_memberships(
+            [membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE)],
+            client,
+            TARGETS,
+            on_done=done,
+        )
         assert result == StepResult(created=(CreatedItem(context=JDOE_MEMBERSHIP, iri=JDOE_IRI),))
         client.add_user_as_project_member.assert_called_once_with(JDOE_IRI, PROJECT_IRI)
         client.add_user_as_project_admin.assert_not_called()
@@ -110,7 +117,11 @@ class TestWriteMemberships:
 
     def test_an_admin_with_groups(self) -> None:
         client = _membership_client()
-        items = [membership(username="jdoe", role=ProjectRole.ADMIN, groups=["editors"])]
+        items = [
+            membership(
+                user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.ADMIN, groups=["editors"]
+            )
+        ]
         result = write_memberships(items, client, TARGETS, on_done=Mock())
         assert result == StepResult(created=(CreatedItem(context=JDOE_MEMBERSHIP, iri=JDOE_IRI),))
         client.add_user_as_project_admin.assert_called_once_with(JDOE_IRI, PROJECT_IRI)
@@ -121,26 +132,59 @@ class TestWriteMemberships:
         targets = MembershipTargets(
             project_iri=PROJECT_IRI,
             shortcode="0854",
-            user_iris={"jdoe": JDOE_IRI},
+            users=TARGETS.users,
             group_iris={},
             member_usernames=frozenset({"jdoe"}),
         )
-        result = write_memberships([membership(username="jdoe", role=ProjectRole.WRITE)], client, targets, Mock())
+        result = write_memberships(
+            [membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE)],
+            client,
+            targets,
+            Mock(),
+        )
         assert result == StepResult(skipped=(SkippedItem(context=JDOE_MEMBERSHIP),))
         client.add_user_as_project_member.assert_not_called()
 
     def test_a_user_that_is_not_on_the_server_does_not_resolve(self) -> None:
         client = _membership_client()
-        result = write_memberships([membership(username="jroe", role=ProjectRole.WRITE)], client, TARGETS, Mock())
+        result = write_memberships(
+            [membership(user=user_account(username="jroe", email="jroe@example.com"), role=ProjectRole.WRITE)],
+            client,
+            TARGETS,
+            Mock(),
+        )
         context = MembershipContext(shortcode="0854", username="jroe")
         assert result == StepResult(
             failed=(ProblemDetails(detail=UnresolvedReference(target="jroe"), context=context),)
         )
         client.add_user_as_project_member.assert_not_called()
 
+    def test_a_server_user_with_another_email_is_a_mismatch(self) -> None:
+        client = _membership_client()
+        items = [membership(user=user_account(username="jdoe", email="other@example.com"), role=ProjectRole.WRITE)]
+        result = write_memberships(items, client, TARGETS, Mock())
+        mismatch = UserMismatch(username="jdoe", email="other@example.com")
+        assert result == StepResult(failed=(ProblemDetails(detail=mismatch, context=JDOE_MEMBERSHIP),))
+        client.add_user_as_project_member.assert_not_called()
+
+    def test_a_server_user_with_another_username_is_a_mismatch(self) -> None:
+        client = _membership_client()
+        items = [membership(user=user_account(username="jroe", email="jdoe@example.com"), role=ProjectRole.WRITE)]
+        result = write_memberships(items, client, TARGETS, Mock())
+        context = MembershipContext(shortcode="0854", username="jroe")
+        mismatch = UserMismatch(username="jroe", email="jdoe@example.com")
+        assert result == StepResult(failed=(ProblemDetails(detail=mismatch, context=context),))
+        client.add_user_as_project_member.assert_not_called()
+
     def test_a_group_that_is_not_on_the_server_does_not_resolve(self) -> None:
         client = _membership_client()
-        items = [membership(username="jdoe", role=ProjectRole.WRITE, groups=["reviewers"])]
+        items = [
+            membership(
+                user=user_account(username="jdoe", email="jdoe@example.com"),
+                role=ProjectRole.WRITE,
+                groups=["reviewers"],
+            )
+        ]
         result = write_memberships(items, client, TARGETS, Mock())
         assert result == StepResult(
             failed=(ProblemDetails(detail=UnresolvedReference(target="reviewers"), context=JDOE_MEMBERSHIP),)
@@ -149,7 +193,11 @@ class TestWriteMemberships:
 
     def test_each_refusal_is_one_problem(self) -> None:
         client = _membership_client(member=False, admin=False, groups=False)
-        items = [membership(username="jdoe", role=ProjectRole.ADMIN, groups=["editors"])]
+        items = [
+            membership(
+                user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.ADMIN, groups=["editors"]
+            )
+        ]
         result = write_memberships(items, client, TARGETS, Mock())
         reasons = [
             "The project membership could not be added.",

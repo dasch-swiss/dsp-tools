@@ -193,7 +193,7 @@ def memberships(ctx: WriteContext, group_lookup: GroupNameToIriLookup) -> StepRe
     targets = MembershipTargets(
         project_iri=ctx.project_iri,
         shortcode=ctx.project_input.shortcode,
-        user_iris={x.username: x.iri for x in read_server_users(client)},
+        users={x.username: x for x in read_server_users(client)},
         group_iris=group_lookup.name2iri,
         member_usernames=ctx.member_usernames,
     )

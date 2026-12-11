@@ -25,7 +25,7 @@ def unsupported_problems(project_input: ProjectInput) -> tuple[ProblemDetails, .
 
 def _membership_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
     return tuple(
-        _problem("the role READ", MembershipContext(shortcode=project_input.shortcode, username=x.username))
+        _problem("the role READ", MembershipContext(shortcode=project_input.shortcode, username=x.user.username))
         for x in project_input.memberships
         if x.role == ProjectRole.READ
     )

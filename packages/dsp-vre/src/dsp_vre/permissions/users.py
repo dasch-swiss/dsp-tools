@@ -1,4 +1,4 @@
-"""Users: their factory and the operation."""
+"""Users: their factories and the operation."""
 
 from __future__ import annotations
 
@@ -15,12 +15,18 @@ from dsp_vre.models.results import Failure
 from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.texts import Language
 from dsp_vre.permissions.models.users import User
+from dsp_vre.permissions.models.users import UserAccount
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre.models.results import Result
     from dsp_vre.models.session import Session
+
+
+def user_account(*, username: str, email: str) -> UserAccount:
+    """Refer to a user on the server by username and email."""
+    return UserAccount(username=username, email=email)
 
 
 def user(

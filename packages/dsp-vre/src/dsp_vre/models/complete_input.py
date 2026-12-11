@@ -22,6 +22,7 @@ from dsp_vre.permissions.models.project_permission_settings import ProjectPermis
 from dsp_vre.permissions.models.users import Group
 from dsp_vre.permissions.models.users import ProjectMembership
 from dsp_vre.permissions.models.users import User
+from dsp_vre.permissions.models.users import UserAccount
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,7 +65,7 @@ class ExistingItems:
     controlled_vocabularies: frozenset[str] = frozenset()
     node_names: frozenset[str] = frozenset()
     groups: frozenset[str] = frozenset()
-    usernames: frozenset[str] = frozenset()
+    users: frozenset[UserAccount] = frozenset()
 
     def __post_init__(self) -> None:
         errors = [
@@ -75,6 +76,6 @@ class ExistingItems:
             frozenset_type_error(self.controlled_vocabularies, str, "controlled_vocabularies"),
             frozenset_type_error(self.node_names, str, "node_names"),
             frozenset_type_error(self.groups, str, "groups"),
-            frozenset_type_error(self.usernames, str, "usernames"),
+            frozenset_type_error(self.users, UserAccount, "users"),
         ]
         raise_type_errors(self, errors)

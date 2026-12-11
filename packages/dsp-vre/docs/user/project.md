@@ -1,13 +1,21 @@
 # Project
 
-A project holds all other items.
-Build it with `projects.project`, and give it to `projects.create_project`.
-Only a system admin can create a project. See the [example](workflows/set-up-project.md#example).
+A project holds all other items. See the [example](workflows/set-up-project.md#example).
 
-The legal settings are optional. Build them with `legal.settings`, and give them to `legal.set_legal_settings`.
+## Build the Input
+
+### Project Metadata
+
+`projects.project` builds a project.
+
+::: dsp_vre.project.projects
+    options:
+        heading_level: 4
+
+### Legal Settings
+
+The legal settings are optional. `legal.settings` builds them.
 Without them, the project keeps the default legal settings of the server.
-A setting that the server has is skipped, and an enabled license is skipped.
-The result lists each one in `skipped`.
 
 ```python
 from dsp_vre.project import legal
@@ -20,18 +28,22 @@ legal_settings = legal.settings(
 )
 ```
 
-## Reference
-
-::: dsp_vre.project.projects
-
 ::: dsp_vre.project.legal
+    options:
+        heading_level: 4
 
-### Dataclasses
+## Server Operations
+
+- `create_project` creates the project. Only a system admin can create a project.
+  If the project exists, the result is a `Failure` with `AlreadyExists`.
+- `set_legal_settings` sets the legal settings of a project that exists.
+  A setting that the server has is skipped, and an enabled license is skipped.
+  The result lists each one in `skipped`.
+
+::: dsp_vre.project.operations
+
+## Dataclasses
 
 ::: dsp_vre.project.models.project
-    options:
-        heading_level: 4
 
 ::: dsp_vre.project.models.legal_settings
-    options:
-        heading_level: 4

@@ -4,7 +4,9 @@ A data model holds classes and properties.
 A class has cardinalities: each cardinality says how many values of a property a resource of the class has.
 See the [example](workflows/set-up-project.md#example).
 
-## Names and References
+## Build the Input
+
+### Names and References
 
 A class or a property has a name and the name of its data model.
 `ClassName` and `PropertyName` hold both. Other items use these names to refer to a class or a property.
@@ -37,35 +39,21 @@ The references to other items are:
 
 ::: dsp_vre.names
     options:
-        heading_level: 3
+        heading_level: 4
 
 ::: dsp_vre.refs
     options:
-        heading_level: 3
+        heading_level: 4
 
-::: dsp_vre.models.names
-    options:
-        heading_level: 3
-
-::: dsp_vre.models.refs
-    options:
-        heading_level: 3
-
-
-## Data Models
+### Data Models
 
 `data_models.data_model` builds a data model.
 
-::: dsp_vre.data_model.data_models.data_model
+::: dsp_vre.data_model.data_models
     options:
-        heading_level: 3
-        show_root_heading: true
+        heading_level: 4
 
-::: dsp_vre.data_model.models.data_model
-    options:
-        heading_level: 3
-
-## Classes
+### Classes
 
 Each factory in `classes` gives the class a different super-class of `knora-api`.
 The super-class sets the type of file that a resource of the class has:
@@ -89,14 +77,9 @@ Give `is_part_of` and `seqnum` to use custom properties instead of the propertie
 
 ::: dsp_vre.data_model.classes
     options:
-        heading_level: 3
+        heading_level: 4
 
-::: dsp_vre.data_model.models.classes
-    options:
-        heading_level: 3
-
-
-## Properties
+### Properties
 
 Each factory in `properties` sets the type of value of the property.
 `link` and `link_to_class_with_file` take an optional `target_restriction`: the class of the linked resource.
@@ -104,32 +87,38 @@ Each factory in `properties` sets the type of value of the property.
 
 ::: dsp_vre.data_model.properties
     options:
-        heading_level: 3
+        heading_level: 4
 
-::: dsp_vre.data_model.models.properties
-    options:
-        heading_level: 3
-
-
-## Cardinalities
+### Cardinalities
 
 Each factory in `cardinalities` sets the number of values: `zero_or_one`, `one`, `zero_or_more`, `one_or_more`.
 The order in the list of the class is the order in the user interface.
 
 ::: dsp_vre.data_model.cardinalities
     options:
-        heading_level: 3
+        heading_level: 4
 
-::: dsp_vre.data_model.models.cardinality
-    options:
-        heading_level: 3
-
-## Operations
+## Server Operations
 
 `add_data_model` writes data models, classes and properties to a project.
-See [Set up a project](workflows/set-up-project.md).
+A class or a property can go into a new data model or into one on the server.
 
-::: dsp_vre.data_model.operations.add_data_model
-    options:
-        heading_level: 3
-        show_root_heading: true
+- An item whose name is in the project exists. The result lists it in `skipped`.
+- A class that exists gets no cardinalities.
+- `dry_run=True` validates the input against the server and writes nothing.
+
+::: dsp_vre.data_model.operations
+
+## Dataclasses
+
+::: dsp_vre.models.names
+
+::: dsp_vre.models.refs
+
+::: dsp_vre.data_model.models.data_model
+
+::: dsp_vre.data_model.models.classes
+
+::: dsp_vre.data_model.models.properties
+
+::: dsp_vre.data_model.models.cardinality

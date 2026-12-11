@@ -18,7 +18,7 @@ The rights depend on the operation:
 `add_user` and `add_membership` read all users of the server, to find the users that exist.
 Only a system admin can read them.
 
-`allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.rights` returns the operations that the
+`allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.operations` returns the operations that the
 user can do in a project.
 
 !!! warning "Known mismatch"

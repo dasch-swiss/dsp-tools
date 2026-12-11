@@ -45,21 +45,8 @@ Each operation returns `Success | PartialSuccess | Failure`. The `match` stateme
 
 ## Items That Exist
 
-An operation does not change an item that exists. The result lists it in `skipped`:
-
-| Operation                   | An item exists if                                                                |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `create_project`            | Not skipped: the result is a `Failure` with `AlreadyExists`.                     |
-| `set_legal_settings`        | The server has a value for the setting, or the license is enabled.               |
-| `set_permission_settings`   | Not skipped: it replaces the default permissions of the groups.                  |
-| `add_controlled_vocabulary` | Its name is in the project. Its nodes are not compared.                          |
-| `add_group`                 | Its name is in the project.                                                      |
-| `add_user`                  | Its username or its email is on the server.                                      |
-| `add_membership`            | The user is a member with the role and all the groups. Else see below.           |
-| `add_data_model`            | Its name is in the project. A class that exists gets no cardinalities.           |
-
-`add_membership` adds the missing admin role and the missing groups to a member of the project.
-The result lists the membership in `updated`. It never removes a role or a group.
+An operation does not change an item that exists. The result lists it in `skipped`.
+The section "Server Operations" of each domain page says when an item exists.
 
 ## Errors
 

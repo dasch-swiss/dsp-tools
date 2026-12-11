@@ -21,6 +21,16 @@ Only a system admin can read them.
 `allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.rights` returns the operations that the
 user can do in a project.
 
+!!! warning "Known mismatch"
+
+    `allowed_operations` follows the rights of the server, not the read of all users:
+
+    - It returns `ADD_USER` for each user.
+    - It returns `ADD_MEMBERSHIP` for a project admin.
+
+    But `add_user` and `add_membership` need a system admin.
+    For any other user, they return a `Failure` because the read of all users fails.
+
 ## Reference
 
 ::: dsp_vre.session

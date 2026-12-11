@@ -16,6 +16,8 @@ from dsp_vre.permissions.models.rights import Operation
 if TYPE_CHECKING:
     from dsp_vre.models.session import Session
 
+# The sets follow the rights of the server. Known mismatch: `add_user` and `add_membership` read all users,
+# which only a system admin can do. Thus they fail for a project admin and for each other user.
 # each user can create a user that is not a system admin
 _FOR_EACH_USER = frozenset({Operation.ADD_USER})
 _FOR_A_PROJECT_ADMIN = frozenset(Operation) - {Operation.CREATE_PROJECT}

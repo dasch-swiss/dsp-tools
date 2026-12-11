@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._constants import PROJECT_ADMIN
+from dsp_vre._constants import SYSTEM_ADMIN
+from dsp_vre._constants import SYSTEM_PROJECT
 from dsp_vre._create import writes
-from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
 from dsp_vre._create.existing import read_groups
 from dsp_vre._create.existing import read_project_iri
 from dsp_vre._create.models.parsed_project import DefaultPermissions
@@ -199,18 +201,7 @@ def _default_permissions(settings: ProjectPermissionSettings) -> DefaultPermissi
 # which only a system admin can do. Thus they fail for a project admin and for each other user.
 # each user can create a user that is not a system admin
 _FOR_EACH_USER = frozenset({Operation.ADD_USER})
-
-
 _FOR_A_PROJECT_ADMIN = frozenset(Operation) - {Operation.CREATE_PROJECT}
-
-
-_SYSTEM_PROJECT = f"{KNORA_ADMIN_PREFIX}SystemProject"
-
-
-_SYSTEM_ADMIN = f"{KNORA_ADMIN_PREFIX}SystemAdmin"
-
-
-_PROJECT_ADMIN = f"{KNORA_ADMIN_PREFIX}ProjectAdmin"
 
 
 def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure:
@@ -226,9 +217,9 @@ def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operati
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
     groups = user.get("permissions", {}).get("groupsPerProject", {})
-    if _SYSTEM_ADMIN in groups.get(_SYSTEM_PROJECT, []):
+    if SYSTEM_ADMIN in groups.get(SYSTEM_PROJECT, []):
         return frozenset(Operation) if project_iri else frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})
-    if project_iri and _PROJECT_ADMIN in groups.get(project_iri, []):
+    if project_iri and PROJECT_ADMIN in groups.get(project_iri, []):
         return _FOR_A_PROJECT_ADMIN
     return _FOR_EACH_USER
 

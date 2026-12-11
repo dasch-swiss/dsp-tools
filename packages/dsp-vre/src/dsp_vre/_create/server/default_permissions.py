@@ -3,10 +3,13 @@ import time
 from collections.abc import Callable
 from functools import partial
 
-from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
-from dsp_vre._create._rdf import KNORA_API_HAS_AUDIO_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_AUDIO_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
+from dsp_vre._constants import KNOWN_USER
+from dsp_vre._constants import PROJECT_ADMIN
+from dsp_vre._constants import PROJECT_MEMBER
+from dsp_vre._constants import UNKNOWN_USER
 from dsp_vre._create.exceptions import UnreachableCodeError
 from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
@@ -52,15 +55,15 @@ def create_overrules(
 
 def _create_new_doap(perm_client: PermissionsClient, default_permissions: DefaultPermissions) -> bool:
     perm = [
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}ProjectAdmin", "name": "CR", "permissionCode": None},
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}ProjectMember", "name": "D", "permissionCode": None},
+        {"additionalInformation": PROJECT_ADMIN, "name": "CR", "permissionCode": None},
+        {"additionalInformation": PROJECT_MEMBER, "name": "D", "permissionCode": None},
     ]
     if default_permissions == DefaultPermissions.PUBLIC:
-        perm.append({"additionalInformation": f"{KNORA_ADMIN_PREFIX}KnownUser", "name": "V", "permissionCode": None})
-        perm.append({"additionalInformation": f"{KNORA_ADMIN_PREFIX}UnknownUser", "name": "V", "permissionCode": None})
+        perm.append({"additionalInformation": KNOWN_USER, "name": "V", "permissionCode": None})
+        perm.append({"additionalInformation": UNKNOWN_USER, "name": "V", "permissionCode": None})
 
     payload = {
-        "forGroup": f"{KNORA_ADMIN_PREFIX}ProjectMember",
+        "forGroup": PROJECT_MEMBER,
         "forProject": perm_client.project_iri,
         "hasPermissions": perm,
     }
@@ -149,8 +152,8 @@ def _handle_limited_view_overrule(
 
 def _create_one_private_overrule(perm_client: PermissionsClient, res_iri: str | None, prop_iri: str | None) -> bool:
     perm = [
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}ProjectAdmin", "name": "CR", "permissionCode": None},
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}ProjectMember", "name": "D", "permissionCode": None},
+        {"additionalInformation": PROJECT_ADMIN, "name": "CR", "permissionCode": None},
+        {"additionalInformation": PROJECT_MEMBER, "name": "D", "permissionCode": None},
     ]
     payload = {
         "forProperty": prop_iri,
@@ -172,10 +175,10 @@ def _create_one_limited_view_overrule(
     To set it for all multimedia classes, use `class_iri=None`.
     """
     perm = [
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}ProjectAdmin", "name": "CR", "permissionCode": None},
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}ProjectMember", "name": "D", "permissionCode": None},
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}KnownUser", "name": "RV", "permissionCode": None},
-        {"additionalInformation": f"{KNORA_ADMIN_PREFIX}UnknownUser", "name": "RV", "permissionCode": None},
+        {"additionalInformation": PROJECT_ADMIN, "name": "CR", "permissionCode": None},
+        {"additionalInformation": PROJECT_MEMBER, "name": "D", "permissionCode": None},
+        {"additionalInformation": KNOWN_USER, "name": "RV", "permissionCode": None},
+        {"additionalInformation": UNKNOWN_USER, "name": "RV", "permissionCode": None},
     ]
     payload = {
         "forProperty": file_value_prop_iri,

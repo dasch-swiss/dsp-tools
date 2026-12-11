@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 
-from dsp_vre._create._rdf import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
 from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses

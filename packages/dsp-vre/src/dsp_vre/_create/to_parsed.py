@@ -6,13 +6,14 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Any
 
-from dsp_vre._create._rdf import KNORA_API_HAS_ARCHIVE_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_AUDIO_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_DOCUMENT_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_HAS_TEXT_FILE_VALUE
-from dsp_vre._create._rdf import KNORA_API_PREFIX
+from dsp_vre._constants import KNORA_API_HAS_ARCHIVE_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_AUDIO_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_DOCUMENT_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
+from dsp_vre._constants import KNORA_API_HAS_TEXT_FILE_VALUE
+from dsp_vre._constants import KNORA_API_PREFIX
+from dsp_vre._constants import LICENSE_PREFIX
 from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
 from dsp_vre._create.models.parsed_ontology import KnoraObjectType
@@ -132,7 +133,7 @@ _CARDINALITIES = {
 
 
 def license_iri(license_: License) -> str:
-    return f"http://rdfh.ch/licenses/{_LICENSE_SLUGS[license_]}"
+    return f"{LICENSE_PREFIX}{_LICENSE_SLUGS[license_]}"
 
 
 def project_metadata(project: Project) -> ParsedProjectMetadata:

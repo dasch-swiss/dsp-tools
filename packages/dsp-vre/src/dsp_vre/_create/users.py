@@ -6,7 +6,7 @@ from collections.abc import Callable
 from collections.abc import Sequence
 from typing import Any
 
-from dsp_vre._create._rdf import KNORA_ADMIN_PREFIX
+from dsp_vre._constants import PROJECT_ADMIN
 from dsp_vre._create.models.memberships import MembershipParts
 from dsp_vre._create.models.memberships import MembershipTargets
 from dsp_vre._create.models.server_project_info import ServerUser
@@ -26,8 +26,6 @@ from dsp_vre.permissions.models.users import ProjectMembership
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.users import UserAccount
-
-_PROJECT_ADMIN_IRI = f"{KNORA_ADMIN_PREFIX}ProjectAdmin"
 
 
 def member_usernames(all_users: list[dict[str, Any]], project_iri: str) -> frozenset[str]:
@@ -134,7 +132,7 @@ def _missing_parts(item: ProjectMembership, targets: MembershipTargets) -> Membe
     current = targets.member_groups.get(item.user.username, frozenset()) if is_member else frozenset()
     return MembershipParts(
         member=not is_member,
-        admin=item.role == ProjectRole.ADMIN and _PROJECT_ADMIN_IRI not in current,
+        admin=item.role == ProjectRole.ADMIN and PROJECT_ADMIN not in current,
         group_iris=tuple(iri for iri in (targets.group_iris[x] for x in item.groups) if iri not in current),
     )
 

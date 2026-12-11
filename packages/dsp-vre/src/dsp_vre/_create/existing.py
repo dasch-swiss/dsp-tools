@@ -13,7 +13,7 @@ from rdflib import RDFS
 from rdflib import Graph
 from rdflib import URIRef
 
-from dsp_vre._create._rdf import KNORA_API_PREFIX
+from dsp_vre._constants import KNORA_API_PREFIX
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
 from dsp_vre.clients.exceptions import ProjectNotFoundError

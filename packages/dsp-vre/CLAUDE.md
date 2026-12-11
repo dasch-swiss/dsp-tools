@@ -13,6 +13,7 @@ The decisions about its interface are in `docs/developers/adr/` of this package,
   The server operations of a domain are in its `operations.py`, for example `add_group` in `permissions/operations.py`.
   A module never mixes these kinds.
 - Each class of `_create/` is in `_create/models/`, also a private one. The other modules of `_create/` hold functions.
+- The fixed IRIs of the server (prefixes, built-in groups, licenses) are in `_constants.py`. Import them from there.
 - The user docs (`docs/user/`) and the diagrams of the developer docs (`docs/developers/`) describe the code as it
   is. Both follow the domains. Update them in the same change as the public interface or the pipeline in `_create/`.
 - A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script in `docs/examples/`.

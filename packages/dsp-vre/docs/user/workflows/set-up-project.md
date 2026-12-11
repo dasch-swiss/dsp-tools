@@ -90,7 +90,11 @@ result = set_up_project(
             password="a-long-password",
         )
     ],
-    memberships=[memberships.membership(username="editor", email="editor@example.com", role=ProjectRole.WRITE)],
+    memberships=[
+        memberships.membership(
+            user=users.user_account(username="editor", email="editor@example.com"), role=ProjectRole.WRITE
+        )
+    ],
 )
 
 match result:

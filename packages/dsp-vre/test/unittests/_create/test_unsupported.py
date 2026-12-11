@@ -12,6 +12,7 @@ from dsp_vre.names import names
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import restricted_view
+from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
@@ -32,7 +33,11 @@ def test_supported_input_has_no_problems() -> None:
             classes.image(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW),
             classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE),
         ),
-        memberships=(memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE),),
+        memberships=(
+            memberships.membership(
+                user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE
+            ),
+        ),
     )
     assert unsupported_problems(project_input) == ()
 
@@ -40,7 +45,11 @@ def test_supported_input_has_no_problems() -> None:
 def test_read_role() -> None:
     project_input = ProjectInput(
         shortcode="0854",
-        memberships=(memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.READ),),
+        memberships=(
+            memberships.membership(
+                user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.READ
+            ),
+        ),
     )
     assert unsupported_problems(project_input) == (
         _problem("the role READ", MembershipContext(shortcode="0854", username="jdoe")),

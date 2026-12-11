@@ -9,7 +9,8 @@ See the [example](workflows/set-up-project.md#example).
 - A user is an account on the server. It does not belong to a project.
 - A custom group belongs to a project.
 - A membership makes a user a member of the project, with a `ProjectRole` and optional custom groups.
-  The membership refers to the user by username and email, and to the groups by name.
+  The membership refers to the user by a `UserAccount` (username and email), and to the groups by name.
+  `users.user_account()` builds the `UserAccount`.
   The membership fails if a user on the server has the username or the email, but not both.
   The validation finds this before anything is written to the server.
 

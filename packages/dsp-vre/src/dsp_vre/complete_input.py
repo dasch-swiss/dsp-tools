@@ -19,7 +19,6 @@ from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
-from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.problem_types import CircularInheritance
@@ -32,6 +31,7 @@ from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problem_types import UserMismatch
 from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.permissions.models.users import UserAccount
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -191,7 +191,7 @@ def _membership_reference_problems(
     membership: ProjectMembership, shortcode: str, known: ExistingItems
 ) -> tuple[ProblemDetails, ...]:
     """A user with only the username or only the email of the membership, and the references that do not resolve."""
-    context = MembershipContext(shortcode=shortcode, username=membership.username)
+    context = MembershipContext(shortcode=shortcode, username=membership.user.username)
     return _user_problems(membership, known.users, context) + _unresolved_strings(
         membership.groups, known.groups, context
     )
@@ -201,9 +201,9 @@ def _user_problems(
     membership: ProjectMembership, accounts: frozenset[UserAccount], context: MembershipContext
 ) -> tuple[ProblemDetails, ...]:
     if is_user_mismatch(membership, accounts):
-        mismatch = UserMismatch(username=membership.username, email=membership.email)
+        mismatch = UserMismatch(username=membership.user.username, email=membership.user.email)
         return (ProblemDetails(detail=mismatch, context=context),)
-    return _unresolved_strings([membership.username], {x.username for x in accounts}, context)
+    return _unresolved_strings([membership.user.username], {x.username for x in accounts}, context)
 
 
 def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:

@@ -13,7 +13,6 @@ from dsp_vre._create.to_result import StepResult
 from dsp_vre._create.to_result import rejection
 from dsp_vre._user_match import is_user_mismatch
 from dsp_vre.clients.group_user_clients import UserClient
-from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.problem_types import UnresolvedReference
 from dsp_vre.models.problem_types import UserMismatch
@@ -23,6 +22,7 @@ from dsp_vre.models.results import SkippedItem
 from dsp_vre.permissions.models.users import ProjectMembership
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.users import User
+from dsp_vre.permissions.models.users import UserAccount
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -90,8 +90,8 @@ def write_memberships(
     skipped: list[SkippedItem] = []
     failed: list[ProblemDetails] = []
     for item in memberships:
-        context = MembershipContext(shortcode=targets.shortcode, username=item.username)
-        if item.username in targets.member_usernames:
+        context = MembershipContext(shortcode=targets.shortcode, username=item.user.username)
+        if item.user.username in targets.member_usernames:
             skipped.append(SkippedItem(context=context))
         elif mismatch := _user_mismatch(item, targets, context):
             failed.append(mismatch)
@@ -100,7 +100,7 @@ def write_memberships(
         elif refusals := _add_membership(item, client, targets, context):
             failed.extend(refusals)
         else:
-            created.append(CreatedItem(context=context, iri=targets.users[item.username].iri))
+            created.append(CreatedItem(context=context, iri=targets.users[item.user.username].iri))
         on_done()
     return StepResult(created=tuple(created), skipped=tuple(skipped), failed=tuple(failed))
 
@@ -111,14 +111,14 @@ def _user_mismatch(
     """A server user has the username or the email of the membership, but not both."""
     accounts = (UserAccount(username=x.username, email=x.email) for x in targets.users.values())
     if is_user_mismatch(item, accounts):
-        return ProblemDetails(detail=UserMismatch(username=item.username, email=item.email), context=context)
+        return ProblemDetails(detail=UserMismatch(username=item.user.username, email=item.user.email), context=context)
     return None
 
 
 def _unresolved(
     item: ProjectMembership, targets: MembershipTargets, context: MembershipContext
 ) -> list[ProblemDetails]:
-    names = [item.username] if item.username not in targets.users else []
+    names = [item.user.username] if item.user.username not in targets.users else []
     names += [x for x in item.groups if x not in targets.group_iris]
     return [ProblemDetails(detail=UnresolvedReference(target=x), context=context) for x in names]
 
@@ -127,7 +127,7 @@ def _add_membership(
     item: ProjectMembership, client: UserClient, targets: MembershipTargets, context: MembershipContext
 ) -> list[ProblemDetails]:
     """One problem for each request that the server refuses."""
-    user_iri = targets.users[item.username].iri
+    user_iri = targets.users[item.user.username].iri
     reasons = []
     if not client.add_user_as_project_member(user_iri, targets.project_iri):
         reasons.append("The project membership could not be added.")

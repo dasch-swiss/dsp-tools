@@ -10,10 +10,10 @@ from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.list_client import ListInfo
 from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
 from dsp_vre.models.session import Session
+from dsp_vre.permissions.models.users import UserAccount
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 JDOE = UserAccount(username="jdoe", email="jdoe@example.com")

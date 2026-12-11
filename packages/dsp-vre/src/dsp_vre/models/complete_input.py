@@ -22,6 +22,7 @@ from dsp_vre.permissions.models.project_permission_settings import ProjectPermis
 from dsp_vre.permissions.models.users import Group
 from dsp_vre.permissions.models.users import ProjectMembership
 from dsp_vre.permissions.models.users import User
+from dsp_vre.permissions.models.users import UserAccount
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -50,18 +51,6 @@ class ProjectInput:
             tuple_type_error(self.users, User, "users"),
             tuple_type_error(self.memberships, ProjectMembership, "memberships"),
         ]
-        raise_type_errors(self, errors)
-
-
-@dataclass(frozen=True, kw_only=True)
-class UserAccount:
-    """A user on the server, by username and email."""
-
-    username: str
-    email: str
-
-    def __post_init__(self) -> None:
-        errors = [type_error(self.username, str, "username"), type_error(self.email, str, "email")]
         raise_type_errors(self, errors)
 
 

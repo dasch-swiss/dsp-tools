@@ -620,8 +620,14 @@ class ProjectRole(Enum):
 
 
 @dataclass(frozen=True, kw_only=True)
-class ProjectMembership:
+class UserAccount:
     username: str
+    email: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectMembership:
+    user: UserAccount
     role: ProjectRole
     groups: tuple[str, ...] = ()
 ```

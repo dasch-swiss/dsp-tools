@@ -60,6 +60,18 @@ class User:
 
 
 @dataclass(frozen=True, kw_only=True)
+class UserAccount:
+    """A user on the server, by username and email."""
+
+    username: str
+    email: str
+
+    def __post_init__(self) -> None:
+        errors = [type_error(self.username, str, "username"), type_error(self.email, str, "email")]
+        raise_type_errors(self, errors)
+
+
+@dataclass(frozen=True, kw_only=True)
 class Group:
     """A custom group of the project. It has members only."""
 
@@ -94,18 +106,16 @@ class ProjectRole(Enum):
 class ProjectMembership:
     """
     Connects a user to the project, with one project role and custom groups.
-    The user on the server must have both this username and this email.
+    The user on the server must have both the username and the email of `user`.
     """
 
-    username: str
-    email: str
+    user: UserAccount
     role: ProjectRole
     groups: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         errors = [
-            type_error(self.username, str, "username"),
-            type_error(self.email, str, "email"),
+            type_error(self.user, UserAccount, "user"),
             type_error(self.role, ProjectRole, "role"),
             tuple_type_error(self.groups, str, "groups"),
         ]
@@ -113,9 +123,9 @@ class ProjectMembership:
 
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
         """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
-        context = None if parent is None else MembershipContext(shortcode=parent.shortcode, username=self.username)
+        context = None if parent is None else MembershipContext(shortcode=parent.shortcode, username=self.user.username)
         return (
-            _formats.format_problems(self.email, _formats.EMAIL, "email", context)
+            _formats.format_problems(self.user.email, _formats.EMAIL, "email", context)
             + _formats.empty_item_problems(self.groups, "groups", context)
             + _duplicate_groups(self.groups, context)
         )

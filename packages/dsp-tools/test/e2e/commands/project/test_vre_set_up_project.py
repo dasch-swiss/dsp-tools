@@ -138,7 +138,9 @@ PARTS = {
     ],
     "memberships": [
         memberships.membership(
-            username="vre-e2e-user", email="vre-e2e-user@example.com", role=ProjectRole.ADMIN, groups=["editors"]
+            user=users.user_account(username="vre-e2e-user", email="vre-e2e-user@example.com"),
+            role=ProjectRole.ADMIN,
+            groups=["editors"],
         )
     ],
 }
@@ -277,7 +279,8 @@ def test_add_membership_of_a_user_that_is_not_in_the_input(
         session,
         shortcode=SHORTCODE,
         memberships=memberships.membership(
-            username="vre-e2e-other", email="vre-e2e-other@example.com", role=ProjectRole.WRITE
+            user=users.user_account(username="vre-e2e-other", email="vre-e2e-other@example.com"),
+            role=ProjectRole.WRITE,
         ),
     )
     assert isinstance(result, Success), result

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from dsp_vre._sequences import to_tuple
 from dsp_vre.permissions.models.users import ProjectMembership
+from dsp_vre.permissions.models.users import UserAccount
 from dsp_vre.set_up import add_to_project
 
 if TYPE_CHECKING:
@@ -16,9 +17,9 @@ if TYPE_CHECKING:
     from dsp_vre.permissions.models.users import ProjectRole
 
 
-def membership(*, username: str, email: str, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
+def membership(*, user: UserAccount, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
     """Build a project membership."""
-    return ProjectMembership(username=username, email=email, role=role, groups=to_tuple(groups, "groups"))
+    return ProjectMembership(user=user, role=role, groups=to_tuple(groups, "groups"))
 
 
 def add_membership(

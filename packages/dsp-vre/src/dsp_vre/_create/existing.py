@@ -23,9 +23,9 @@ from dsp_vre.clients.list_client_live import ListGetClientLive
 from dsp_vre.clients.ontology_get_client_live import OntologyGetClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
+from dsp_vre.permissions.models.users import UserAccount
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

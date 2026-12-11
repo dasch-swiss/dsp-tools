@@ -12,7 +12,6 @@ from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
-from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.contexts import ControlledVocabularyContext
 from dsp_vre.models.contexts import DataModelContext
@@ -43,6 +42,7 @@ from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.users import User
+from dsp_vre.permissions.models.users import UserAccount
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -317,9 +317,13 @@ def test_node_names_of_a_vocabulary_on_the_server_are_not_duplicates() -> None:
 
 
 MEMBERSHIP = memberships.membership(
-    username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE, groups=("editors",)
+    user=users.user_account(username="jdoe", email="jdoe@example.com"),
+    role=ProjectRole.WRITE,
+    groups=("editors",),
 )
-MEMBERSHIP_WITHOUT_GROUPS = memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE)
+MEMBERSHIP_WITHOUT_GROUPS = memberships.membership(
+    user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE
+)
 JDOE_ACCOUNT = UserAccount(username="jdoe", email="jdoe@example.com")
 
 

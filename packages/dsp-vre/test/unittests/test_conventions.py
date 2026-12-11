@@ -15,15 +15,18 @@ def _imported_modules(path: Path) -> set[str]:
     return imported | {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
 
 
-def _imports_create(path: Path) -> bool:
-    return any(
-        module == "dsp_vre._create" or module.startswith("dsp_vre._create.") for module in _imported_modules(path)
-    )
+def _private_packages() -> list[str]:
+    return sorted(d.name for d in PACKAGE.iterdir() if d.name.startswith("_") and (d / "__init__.py").is_file())
 
 
-def _may_import_create(path: Path) -> bool:
+def _imports_private_package(path: Path, package: str) -> bool:
+    name = f"dsp_vre.{package}"
+    return any(module == name or module.startswith(f"{name}.") for module in _imported_modules(path))
+
+
+def _may_import(path: Path, package: str) -> bool:
     relative = path.relative_to(PACKAGE)
-    return relative.parts[0] == "_create" or relative.name == "operations.py"
+    return relative.parts[0] == package or relative.name == "operations.py"
 
 
 def _nav_docs() -> list[Path]:
@@ -31,9 +34,16 @@ def _nav_docs() -> list[Path]:
     return [Path("docs/index.md"), *sorted(Path("docs/user").rglob("*.md")), *sorted(developer_docs)]
 
 
-def test_only_the_operations_import_create() -> None:
+def test_there_is_a_private_package() -> None:
+    assert "_create" in _private_packages()
+
+
+def test_only_the_operations_import_a_private_package() -> None:
     offenders = [
-        str(path) for path in sorted(PACKAGE.rglob("*.py")) if not _may_import_create(path) and _imports_create(path)
+        f"{path} imports {package}"
+        for package in _private_packages()
+        for path in sorted(PACKAGE.rglob("*.py"))
+        if not _may_import(path, package) and _imports_private_package(path, package)
     ]
     assert offenders == []
 

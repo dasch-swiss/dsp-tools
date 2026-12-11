@@ -39,7 +39,10 @@ def is_part_of(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> IsPartOfProperty:
-    """Build the link of an image to its compound object, for `part_of`."""
+    """
+    Build a custom link of an image to its compound object, with your own name.
+    Use it only in `part_of`, not as a standalone property.
+    """
     return IsPartOfProperty(
         name=name,
         label=label,
@@ -58,7 +61,10 @@ def seqnum(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> SeqnumProperty:
-    """Build the position of an image in its compound object, for `part_of`."""
+    """
+    Build a custom property for the order of the images in their compound object, with your own name.
+    Use it only in `part_of`, not as a standalone property.
+    """
     return SeqnumProperty(
         name=name,
         label=label,

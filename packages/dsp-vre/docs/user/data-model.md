@@ -90,7 +90,8 @@ An image class can be part of a compound object, for example a page of a book.
 `compound_objects.part_of(target=...)` builds the setting. Give it to the image class as `part_of`.
 The target is a plain class. `add_data_model` adds the cardinalities of `isPartOf` and `seqnum` to the image class.
 `compound_objects.is_part_of` and `compound_objects.seqnum` build custom properties.
-Give them to `part_of` to use them instead of the properties of `knora-api`.
+Use them only in `part_of`, when you want your own names for the link and for the order of the images.
+They are not standalone properties: `add_data_model` does not take them in `properties`.
 
 ::: dsp_vre.data_model.compound_objects
     options:

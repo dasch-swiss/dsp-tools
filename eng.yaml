@@ -74,7 +74,7 @@ overrides:
   - when: "ARCH-MAP.md"
     reviewers: ['eng:review:dune-reviewer']
 
-  - when: "CONTEXT.md"
+  - when: "**/CONTEXT.md"
     reviewers: ['eng:review:dune-reviewer']
 
   - when: "docs/adr/**"

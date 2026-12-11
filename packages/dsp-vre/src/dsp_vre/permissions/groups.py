@@ -38,4 +38,4 @@ def add_group(
     """
     items = (groups,) if isinstance(groups, Group) else to_tuple(groups, "groups")
     project_input = ProjectInput(shortcode=shortcode, groups=items)
-    return write_to_project(session, project_input, lambda ctx: writes.groups(ctx)[0], on_progress)
+    return write_to_project(session, project_input, lambda ctx: [writes.groups(ctx)[0]], on_progress)

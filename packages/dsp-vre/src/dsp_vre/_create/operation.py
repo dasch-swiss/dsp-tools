@@ -1,8 +1,9 @@
-"""One operation on a project that exists: read the project, validate the input, then write one step."""
+"""One operation on a project that exists: read the project, validate the input, then write its steps."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from collections.abc import Iterable
 
 from dsp_vre._create import writes
 from dsp_vre._create.existing import read_project_on_server
@@ -18,7 +19,6 @@ from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.problem_types import NotFound
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import Failure
-from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import ProgressEvent
 from dsp_vre.models.results import Result
 from dsp_vre.models.results import Success
@@ -28,14 +28,16 @@ from dsp_vre.models.session import Session
 def write_to_project(
     session: Session,
     project_input: ProjectInput,
-    write: Callable[[writes.WriteContext], StepResult],
+    write: Callable[[writes.WriteContext], Iterable[StepResult]],
     on_progress: Callable[[ProgressEvent], None] | None,
     *,
     dry_run: bool = False,
 ) -> Result:
     """
     The project must exist. An invalid input is a `Failure` and writes nothing.
-    A server error before the first write is a `Failure`, during the writes a `PartialSuccess`.
+    `write` yields each step when it is complete.
+    A server error before the first write is a `Failure`. During the writes, it stops the run with a
+    `PartialSuccess` that names the complete steps.
     """
     shortcode = project_input.shortcode
     try:
@@ -57,8 +59,10 @@ def write_to_project(
         iris=ProjectIris(server=session.server, shortcode=shortcode),
         send=on_progress or ignore_event,
     )
+    done: list[StepResult] = []
     try:
-        step = write(ctx)
+        for step in write(ctx):
+            done.append(step)
     except SERVER_ERRORS as error:
-        return PartialSuccess(failed=(server_problem(error, session.server),))
-    return to_result([step])
+        done.append(StepResult(failed=(server_problem(error, session.server),)))
+    return to_result(done)

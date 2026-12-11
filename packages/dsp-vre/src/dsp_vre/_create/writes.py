@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from collections.abc import Iterator
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -23,6 +24,7 @@ from dsp_vre._create.server.default_permissions import create_overrules
 from dsp_vre._create.server.group_users import create_groups
 from dsp_vre._create.server.group_users import get_existing_group_to_iri_lookup
 from dsp_vre._create.server.lists import create_lists
+from dsp_vre._create.server.lists import get_existing_lists_on_server
 from dsp_vre._create.server.ontology import create_new_ontologies
 from dsp_vre._create.server.project import create_project
 from dsp_vre._create.server.properties import create_all_properties
@@ -341,6 +343,21 @@ def overrules(ctx: WriteContext, models: DataModelOutcome, created_iris: Created
         () if is_written else (rejection("The default permissions of the new items could not be created.", context),)
     )
     return StepResult(skipped=skipped, failed=failed)
+
+
+def data_model_items(ctx: WriteContext) -> Iterator[StepResult]:
+    """
+    The data models, classes, properties and cardinalities of the input, each step when it is complete.
+    Then the overrules of the new private items and files. The properties find the vocabularies on the server.
+    """
+    list_lookup = get_existing_lists_on_server(ctx.project_input.shortcode, ctx.session.authentication)
+    models = data_models(ctx)
+    yield models.result
+    class_result, created_iris = classes(ctx, models)
+    yield class_result
+    yield properties(ctx, models, created_iris, list_lookup)
+    yield cardinalities(ctx, models, created_iris)
+    yield overrules(ctx, models, created_iris)
 
 
 def _new_items[T: ResourceClass | WrittenProperty](

@@ -61,4 +61,4 @@ def add_controlled_vocabulary(
         else to_tuple(controlled_vocabularies, "controlled_vocabularies")
     )
     project_input = ProjectInput(shortcode=shortcode, controlled_vocabularies=items)
-    return write_to_project(session, project_input, lambda ctx: writes.controlled_vocabularies(ctx)[0], on_progress)
+    return write_to_project(session, project_input, lambda ctx: [writes.controlled_vocabularies(ctx)[0]], on_progress)

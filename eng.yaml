@@ -2,7 +2,7 @@
 version: 1
 
 defaults:
-  conventions: [CLAUDE.md, CONVENTIONS.md]
+  conventions: [CLAUDE.md]
   commands:
     test: just unittests
     lint: just lint
@@ -13,7 +13,7 @@ defaults:
 overrides:
   # Tests of dsp-tools run with the package folder as the working directory.
   - when: "packages/dsp-tools/**"
-    conventions: [packages/dsp-tools/CLAUDE.md]
+    conventions: [packages/dsp-tools/CLAUDE.md, packages/dsp-tools/CONVENTIONS.md]
     commands:
       test_targeted: just dsp-tools-pytest {files}
 
@@ -74,7 +74,7 @@ overrides:
   - when: "ARCH-MAP.md"
     reviewers: ['eng:review:dune-reviewer']
 
-  - when: "CONTEXT.md"
+  - when: "**/CONTEXT.md"
     reviewers: ['eng:review:dune-reviewer']
 
   - when: "docs/adr/**"
@@ -101,7 +101,7 @@ overrides:
       test: just integration-tests
 
   # General e2e default; the five overrides below narrow it to their own just recipe,
-  # per the "E2E three-place wiring" convention in CONVENTIONS.md.
+  # per the "E2E three-place wiring" convention in packages/dsp-tools/CONVENTIONS.md.
   - when: "packages/dsp-tools/test/e2e/**"
     commands:
       test: just e2e-tests

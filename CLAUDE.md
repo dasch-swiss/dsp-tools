@@ -38,13 +38,15 @@ Two Python modules are public API:
 
 ## Where to read next
 
-- `CONVENTIONS.md`: coding, testing, test-data and commit conventions (work phase).
+- Each package has its own cards. For dsp-tools:
+  `packages/dsp-tools/CONVENTIONS.md` holds the coding, testing, test-data and commit conventions (work phase).
   It also holds the "dsp-tools subsystem inventory".
   Before feature work, walk that inventory with the `change-blast-radius` skill,
   so that no subsystem is silently missed.
-- `REVIEW.md`: the code-review checklist (review phase).
+  `packages/dsp-tools/REVIEW.md` holds the code-review checklist (review phase).
+- `REVIEW.md`: routes a review to the `REVIEW.md` of each package that the change touches.
 - `ARCH-MAP.md`: components, public interfaces and the dependency direction. Load it for boundary questions.
-- `CONTEXT.md`: the domain vocabulary.
+- `CONTEXT.md`: the index of the domain vocabularies. Each package has its own `CONTEXT.md`.
 - `docs/adr/`: architectural decision records for the whole repository.
 - `packages/dsp-tools/docs/developers/architecture/error-handling.md`: the exception hierarchy, and when to catch or
   fail.

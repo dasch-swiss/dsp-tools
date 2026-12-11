@@ -5,7 +5,6 @@ from dsp_vre.data_model import classes
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import LegalSettingsContext
-from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.problem_types import AlreadyExists
 from dsp_vre.models.problem_types import DataLicenseNotEnabled
@@ -17,8 +16,7 @@ from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Label
 from dsp_vre.names import names
-from dsp_vre.permissions import project_permissions
-from dsp_vre.permissions import restricted_view
+from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.project import legal
 from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
@@ -75,16 +73,8 @@ def test_the_problems_of_the_project_and_its_legal_settings() -> None:
 
 def test_the_problems_of_an_item_across_items_and_of_unsupported_features() -> None:
     book = classes.plain(names("biblio").cls("Book"), label=Label())
-    project_input = ProjectInput(
-        shortcode="0854",
-        classes=(book,),
-        permission_settings=project_permissions.settings(restricted_view=restricted_view.watermark()),
-    )
+    scan = classes.document(names("biblio").cls("Scan"), label=Label(en="Scan"), file_visibility=FileVisibility.PRIVATE)
+    project_input = ProjectInput(shortcode="0854", classes=(book, scan))
     problems = validation_problems(_add(project_input), EXISTING_PROJECT)
     assert ProblemDetails(detail=MissingLanguage(field="label"), context=book.name) in problems
-    assert (
-        ProblemDetails(
-            detail=NotSupportedYet(feature="a restricted view"), context=PermissionSettingsContext(shortcode="0854")
-        )
-        in problems
-    )
+    assert ProblemDetails(detail=NotSupportedYet(feature="the file visibility PRIVATE"), context=scan.name) in problems

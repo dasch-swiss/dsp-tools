@@ -4,14 +4,12 @@ from dsp_vre.data_model import classes
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.contexts import MembershipContext
-from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
-from dsp_vre.permissions import restricted_view
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
 from dsp_vre.permissions.models.visibility import FileVisibility
@@ -53,14 +51,6 @@ def test_read_role() -> None:
     )
     assert unsupported_problems(project_input) == (
         _problem("the role READ", MembershipContext(shortcode="0854", username="jdoe")),
-    )
-
-
-def test_restricted_view() -> None:
-    settings = project_permissions.settings(restricted_view=restricted_view.watermark())
-    project_input = ProjectInput(shortcode="0854", permission_settings=settings)
-    assert unsupported_problems(project_input) == (
-        _problem("a restricted view", PermissionSettingsContext(shortcode="0854")),
     )
 
 

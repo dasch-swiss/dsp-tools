@@ -7,7 +7,6 @@ from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.models.complete_input import ProjectInput
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.contexts import MembershipContext
-from dsp_vre.models.contexts import PermissionSettingsContext
 from dsp_vre.models.problem_types import NotSupportedYet
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.permissions.models.users import ProjectRole
@@ -16,10 +15,8 @@ from dsp_vre.permissions.models.visibility import Visibility
 
 
 def unsupported_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
-    return (
-        _membership_problems(project_input)
-        + _restricted_view_problems(project_input)
-        + tuple(problem for cls in project_input.classes for problem in _class_problems(cls))
+    return _membership_problems(project_input) + tuple(
+        problem for cls in project_input.classes for problem in _class_problems(cls)
     )
 
 
@@ -29,13 +26,6 @@ def _membership_problems(project_input: ProjectInput) -> tuple[ProblemDetails, .
         for x in project_input.memberships
         if x.role == ProjectRole.READ
     )
-
-
-def _restricted_view_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
-    settings = project_input.permission_settings
-    if settings is None or settings.restricted_view is None:
-        return ()
-    return (_problem("a restricted view", PermissionSettingsContext(shortcode=project_input.shortcode)),)
 
 
 def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails, ...]:

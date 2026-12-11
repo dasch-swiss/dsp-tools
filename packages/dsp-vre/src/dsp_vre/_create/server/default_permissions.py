@@ -40,6 +40,20 @@ def create_default_permissions(
     return True
 
 
+def replace_group_doaps(perm_client: PermissionsClient, default_permissions: DefaultPermissions) -> bool:
+    """
+    Deletes the DOAPs of the groups, then writes the DOAP of `ProjectMember`.
+    The overrules of classes and properties stay.
+    """
+    doaps = perm_client.get_project_doaps()
+    if isinstance(doaps, ResponseCodeAndText):
+        return False
+    for iri in (x["iri"] for x in doaps if x.get("forGroup")):
+        if not _execute_with_retry_on_server_error(partial(perm_client.delete_doap, iri), f"delete_doap({iri})"):
+            return False
+    return _create_new_doap(perm_client, default_permissions)
+
+
 def create_overrules(
     perm_client: PermissionsClient,
     validated_permissions: ParsedPermissions,

@@ -13,11 +13,13 @@ from typing import TYPE_CHECKING
 
 from dsp_vre._part_of import custom_properties
 from dsp_vre._part_of import is_part_of_targets
+from dsp_vre._user_match import is_user_mismatch
 from dsp_vre.data_model.models.classes import ImageClass
 from dsp_vre.data_model.models.classes import PlainClass
 from dsp_vre.data_model.models.properties import ControlledVocabularyProperty
 from dsp_vre.data_model.models.properties import LinkProperty
 from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
+from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import NodeContext
 from dsp_vre.models.problem_types import CircularInheritance
@@ -28,6 +30,7 @@ from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
+from dsp_vre.models.problem_types import UserMismatch
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
@@ -84,10 +87,21 @@ def _known_items(project_input: ProjectInput, existing: ExistingItems) -> Existi
         | {p.name for p in project_input.properties}
         | {p.name for p in custom_properties(input_classes)},
         groups=existing.groups | {group.name for group in project_input.groups},
-        usernames=existing.usernames | {user.username for user in project_input.users},
+        users=existing.users | _created_accounts(project_input, existing),
         controlled_vocabularies=existing.controlled_vocabularies
         | {v.name for v in project_input.controlled_vocabularies},
     )
+
+
+def _created_accounts(project_input: ProjectInput, existing: ExistingItems) -> set[UserAccount]:
+    """The users of the input that are created: a user whose username or email is on the server is skipped."""
+    usernames = {x.username for x in existing.users}
+    emails = {x.email for x in existing.users}
+    return {
+        UserAccount(username=user.username, email=user.email)
+        for user in project_input.users
+        if user.username not in usernames and user.email not in emails
+    }
 
 
 def _class_reference_problems(cls: ResourceClass, known: ExistingItems) -> tuple[ProblemDetails, ...]:
@@ -176,11 +190,20 @@ def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[Problem
 def _membership_reference_problems(
     membership: ProjectMembership, shortcode: str, known: ExistingItems
 ) -> tuple[ProblemDetails, ...]:
-    """The user and the groups of a membership that do not resolve."""
+    """A user with only the username or only the email of the membership, and the references that do not resolve."""
     context = MembershipContext(shortcode=shortcode, username=membership.username)
-    return _unresolved_strings([membership.username], known.usernames, context) + _unresolved_strings(
+    return _user_problems(membership, known.users, context) + _unresolved_strings(
         membership.groups, known.groups, context
     )
+
+
+def _user_problems(
+    membership: ProjectMembership, accounts: frozenset[UserAccount], context: MembershipContext
+) -> tuple[ProblemDetails, ...]:
+    if is_user_mismatch(membership, accounts):
+        mismatch = UserMismatch(username=membership.username, email=membership.email)
+        return (ProblemDetails(detail=mismatch, context=context),)
+    return _unresolved_strings([membership.username], {x.username for x in accounts}, context)
 
 
 def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:

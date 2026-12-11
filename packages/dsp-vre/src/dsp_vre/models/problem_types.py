@@ -140,6 +140,18 @@ class UnresolvedReference:
 
 
 @dataclass(frozen=True, kw_only=True)
+class UserMismatch:
+    username: str
+    email: str
+
+    def to_string(self) -> str:
+        return f"No user on the server has both the username '{self.username}' and the email '{self.email}'."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class MissingLanguage:
     field: str
 
@@ -323,6 +335,7 @@ type ProblemType = (
     | CircularInheritance
     | DuplicateName
     | UnresolvedReference
+    | UserMismatch
     | MissingLanguage
     | EmptyText
     | InvalidFormat

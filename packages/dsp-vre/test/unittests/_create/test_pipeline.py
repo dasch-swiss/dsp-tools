@@ -22,6 +22,7 @@ from dsp_vre.data_model import classes
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.models.complete_input import ExistingItems
+from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.contexts import DataModelContext
 from dsp_vre.models.contexts import MembershipContext
 from dsp_vre.models.contexts import PermissionSettingsContext
@@ -279,7 +280,7 @@ def test_each_rejected_data_model_gets_its_own_problem(server: Server) -> None:
 
 
 def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None:
-    existing = ExistingItems(usernames=frozenset({"jdoe"}))
+    existing = ExistingItems(users=frozenset({UserAccount(username="jdoe", email="jdoe@example.com")}))
     server.read_project.return_value = ProjectOnServer(
         project_iri=PROJECT_IRI, existing=existing, member_usernames=frozenset({"jdoe"})
     )
@@ -287,7 +288,7 @@ def test_add_to_project_skips_the_membership_of_a_member(server: Server) -> None
     result = add_to_project(
         SESSION,
         shortcode="0854",
-        memberships=[memberships.membership(username="jdoe", role=ProjectRole.WRITE)],
+        memberships=[memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE)],
         on_progress=events.append,
     )
     assert result == Success(skipped=(SkippedItem(context=MembershipContext(shortcode="0854", username="jdoe")),))
@@ -309,7 +310,7 @@ def test_a_membership_finds_the_user_that_the_run_created(server: Server) -> Non
         SESSION,
         project=PROJECT,
         users=[jdoe],
-        memberships=[memberships.membership(username="jdoe", role=ProjectRole.WRITE)],
+        memberships=[memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE)],
         on_progress=events.append,
     )
     assert isinstance(result, Success), result

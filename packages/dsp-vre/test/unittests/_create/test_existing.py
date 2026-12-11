@@ -10,11 +10,13 @@ from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.list_client import ListInfo
 from dsp_vre.models.complete_input import ExistingItems
+from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
 from dsp_vre.models.session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
+JDOE = UserAccount(username="jdoe", email="jdoe@example.com")
 
 PREFIXES = """
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -87,10 +89,10 @@ def _session() -> Session:
 @patch("dsp_vre._create.existing.UserClientLive")
 @patch("dsp_vre._create.existing.ProjectClientLive")
 def test_read_a_project_that_does_not_exist(mock_project: Mock, mock_users: Mock) -> None:
-    mock_users.return_value.get_all_users.return_value = [{"username": "jdoe"}]
+    mock_users.return_value.get_all_users.return_value = [{"username": "jdoe", "email": "jdoe@example.com"}]
     mock_project.return_value.get_project_iri.side_effect = ProjectNotFoundError("0854")
     result = read_project_on_server(_session(), "0854")
-    assert result == ProjectOnServer(project_iri=None, existing=ExistingItems(usernames=frozenset({"jdoe"})))
+    assert result == ProjectOnServer(project_iri=None, existing=ExistingItems(users=frozenset({JDOE})))
 
 
 @patch("dsp_vre._create.existing.GroupClientLive")
@@ -102,8 +104,8 @@ def test_read_a_project_that_exists(
     mock_project: Mock, mock_users: Mock, mock_ontologies: Mock, mock_lists: Mock, mock_groups: Mock
 ) -> None:
     mock_users.return_value.get_all_users.return_value = [
-        {"username": "jdoe", "projects": []},
-        {"username": "member", "projects": [{"id": PROJECT_IRI}]},
+        {"username": "jdoe", "email": "jdoe@example.com", "projects": []},
+        {"username": "member", "email": "member@example.com", "projects": [{"id": PROJECT_IRI}]},
     ]
     mock_project.return_value.get_project_iri.return_value = PROJECT_IRI
     mock_ontologies.return_value.get_ontologies.side_effect = ProjectOntologyNotFoundError("0854")
@@ -120,7 +122,7 @@ def test_read_a_project_that_exists(
             controlled_vocabularies=frozenset({"colours"}),
             node_names=frozenset({"red"}),
             groups=frozenset({"editors"}),
-            usernames=frozenset({"jdoe", "member"}),
+            users=frozenset({JDOE, UserAccount(username="member", email="member@example.com")}),
         ),
         member_usernames=frozenset({"member"}),
     )

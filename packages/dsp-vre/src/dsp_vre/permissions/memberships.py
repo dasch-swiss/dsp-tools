@@ -16,9 +16,9 @@ if TYPE_CHECKING:
     from dsp_vre.permissions.models.users import ProjectRole
 
 
-def membership(*, username: str, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
+def membership(*, username: str, email: str, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
     """Build a project membership."""
-    return ProjectMembership(username=username, role=role, groups=to_tuple(groups, "groups"))
+    return ProjectMembership(username=username, email=email, role=role, groups=to_tuple(groups, "groups"))
 
 
 def add_membership(
@@ -26,7 +26,8 @@ def add_membership(
 ) -> Result:
     """
     Make one or more users members of the project, with their role and groups.
-    The users and the groups must be on the server. A membership of a member of the project is skipped.
+    The users and the groups must be on the server. A user on the server must have both the username and the email.
+    A membership of a member of the project is skipped.
     `add_to_project()` with only memberships.
     """
     items = (memberships,) if isinstance(memberships, ProjectMembership) else to_tuple(memberships, "memberships")

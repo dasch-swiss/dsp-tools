@@ -54,6 +54,18 @@ class ProjectInput:
 
 
 @dataclass(frozen=True, kw_only=True)
+class UserAccount:
+    """A user on the server, by username and email."""
+
+    username: str
+    email: str
+
+    def __post_init__(self) -> None:
+        errors = [type_error(self.username, str, "username"), type_error(self.email, str, "email")]
+        raise_type_errors(self, errors)
+
+
+@dataclass(frozen=True, kw_only=True)
 class ExistingItems:
     """The items of the project on the server. The classes are split by kind, because some rules need the kind."""
 
@@ -64,7 +76,7 @@ class ExistingItems:
     controlled_vocabularies: frozenset[str] = frozenset()
     node_names: frozenset[str] = frozenset()
     groups: frozenset[str] = frozenset()
-    usernames: frozenset[str] = frozenset()
+    users: frozenset[UserAccount] = frozenset()
 
     def __post_init__(self) -> None:
         errors = [
@@ -75,6 +87,6 @@ class ExistingItems:
             frozenset_type_error(self.controlled_vocabularies, str, "controlled_vocabularies"),
             frozenset_type_error(self.node_names, str, "node_names"),
             frozenset_type_error(self.groups, str, "groups"),
-            frozenset_type_error(self.usernames, str, "usernames"),
+            frozenset_type_error(self.users, UserAccount, "users"),
         ]
         raise_type_errors(self, errors)

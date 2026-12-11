@@ -136,7 +136,11 @@ PARTS = {
             password="test1234",
         )
     ],
-    "memberships": [memberships.membership(username="vre-e2e-user", role=ProjectRole.ADMIN, groups=["editors"])],
+    "memberships": [
+        memberships.membership(
+            username="vre-e2e-user", email="vre-e2e-user@example.com", role=ProjectRole.ADMIN, groups=["editors"]
+        )
+    ],
 }
 MEMBERSHIP = MembershipContext(shortcode=SHORTCODE, username="vre-e2e-user")
 NOVEL = classes.plain(
@@ -272,7 +276,9 @@ def test_add_membership_of_a_user_that_is_not_in_the_input(
     result = memberships.add_membership(
         session,
         shortcode=SHORTCODE,
-        memberships=memberships.membership(username="vre-e2e-other", role=ProjectRole.WRITE),
+        memberships=memberships.membership(
+            username="vre-e2e-other", email="vre-e2e-other@example.com", role=ProjectRole.WRITE
+        ),
     )
     assert isinstance(result, Success), result
     assert [item.context for item in result.created] == [

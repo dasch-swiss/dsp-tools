@@ -12,6 +12,7 @@ from dsp_vre.data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre.data_model.models.properties import Property
 from dsp_vre.models.complete_input import ExistingItems
 from dsp_vre.models.complete_input import ProjectInput
+from dsp_vre.models.complete_input import UserAccount
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.contexts import ControlledVocabularyContext
 from dsp_vre.models.contexts import DataModelContext
@@ -29,6 +30,7 @@ from dsp_vre.models.problem_types import LinkTargetWithoutFile
 from dsp_vre.models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre.models.problem_types import PartOfTargetNotPlain
 from dsp_vre.models.problem_types import UnresolvedReference
+from dsp_vre.models.problem_types import UserMismatch
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.refs import ControlledVocabularyRef
 from dsp_vre.models.texts import Comment
@@ -40,6 +42,7 @@ from dsp_vre.permissions import memberships
 from dsp_vre.permissions import project_permissions
 from dsp_vre.permissions import users
 from dsp_vre.permissions.models.users import ProjectRole
+from dsp_vre.permissions.models.users import User
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
 
@@ -313,24 +316,74 @@ def test_node_names_of_a_vocabulary_on_the_server_are_not_duplicates() -> None:
     assert check_complete_input(project_input, existing=existing) == ()
 
 
-MEMBERSHIP = memberships.membership(username="jdoe", role=ProjectRole.WRITE, groups=("editors",))
+MEMBERSHIP = memberships.membership(
+    username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE, groups=("editors",)
+)
+MEMBERSHIP_WITHOUT_GROUPS = memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE)
+JDOE_ACCOUNT = UserAccount(username="jdoe", email="jdoe@example.com")
 
 
 def test_membership_references_resolve_in_the_input() -> None:
-    jdoe = users.user(username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p")
     project_input = ProjectInput(
         shortcode="0854",
         groups=(groups.group(name="editors", description=EDITORS),),
-        users=(jdoe,),
+        users=(_user("jdoe", "jdoe@example.com"),),
         memberships=(MEMBERSHIP,),
     )
     assert check_complete_input(project_input, existing=ExistingItems()) == ()
 
 
 def test_membership_references_resolve_on_the_server() -> None:
-    existing = ExistingItems(groups=frozenset({"editors"}), usernames=frozenset({"jdoe"}))
+    existing = ExistingItems(groups=frozenset({"editors"}), users=frozenset({JDOE_ACCOUNT}))
     project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP,))
     assert check_complete_input(project_input, existing=existing) == ()
+
+
+def _user(username: str, email: str) -> User:
+    return users.user(username=username, email=email, given_name="J", family_name="D", password="p")
+
+
+def _mismatch(username: str, email: str) -> ProblemDetails:
+    context = MembershipContext(shortcode="0854", username=username)
+    return ProblemDetails(detail=UserMismatch(username=username, email=email), context=context)
+
+
+def test_membership_of_an_input_user_with_another_email_is_a_mismatch() -> None:
+    project_input = ProjectInput(
+        shortcode="0854", users=(_user("jdoe", "other@example.com"),), memberships=(MEMBERSHIP_WITHOUT_GROUPS,)
+    )
+    result = check_complete_input(project_input, existing=ExistingItems())
+    assert result == (_mismatch("jdoe", "jdoe@example.com"),)
+
+
+def test_membership_of_a_server_user_with_another_email_is_a_mismatch() -> None:
+    existing = ExistingItems(users=frozenset({UserAccount(username="jdoe", email="other@example.com")}))
+    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP_WITHOUT_GROUPS,))
+    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
+
+
+def test_membership_of_a_server_user_with_another_username_is_a_mismatch() -> None:
+    existing = ExistingItems(users=frozenset({UserAccount(username="other", email="jdoe@example.com")}))
+    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP_WITHOUT_GROUPS,))
+    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
+
+
+def test_the_server_user_wins_over_an_input_user_with_the_same_username() -> None:
+    """The input user is not created, thus the membership goes to the server user."""
+    existing = ExistingItems(users=frozenset({UserAccount(username="jdoe", email="other@example.com")}))
+    project_input = ProjectInput(
+        shortcode="0854", users=(_user("jdoe", "jdoe@example.com"),), memberships=(MEMBERSHIP_WITHOUT_GROUPS,)
+    )
+    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
+
+
+def test_the_server_user_wins_over_an_input_user_with_the_same_email() -> None:
+    """The input user is not created, thus no user has the username of the membership."""
+    existing = ExistingItems(users=frozenset({UserAccount(username="other", email="jdoe@example.com")}))
+    project_input = ProjectInput(
+        shortcode="0854", users=(_user("jdoe", "jdoe@example.com"),), memberships=(MEMBERSHIP_WITHOUT_GROUPS,)
+    )
+    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
 
 
 def test_membership_references_do_not_resolve() -> None:

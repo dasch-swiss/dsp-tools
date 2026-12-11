@@ -113,26 +113,37 @@ def test_invalid_group() -> None:
 
 
 def test_membership_factory_converts_sequences() -> None:
-    result = memberships.membership(username="jdoe", role=ProjectRole.ADMIN, groups=["editors"])
-    assert result == ProjectMembership(username="jdoe", role=ProjectRole.ADMIN, groups=("editors",))
+    result = memberships.membership(
+        username="jdoe", email="jdoe@example.com", role=ProjectRole.ADMIN, groups=["editors"]
+    )
+    assert result == ProjectMembership(
+        username="jdoe", email="jdoe@example.com", role=ProjectRole.ADMIN, groups=("editors",)
+    )
 
 
 def test_membership_factory_string_for_groups_raises() -> None:
     with pytest.raises(TypeError, match="groups expects"):
-        memberships.membership(username="jdoe", role=ProjectRole.ADMIN, groups="editors")
+        memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.ADMIN, groups="editors")
 
 
 def test_membership_wrong_types_raise() -> None:
-    with pytest.raises(TypeError, match=r"(?s)role expects.*groups expects"):
-        ProjectMembership(username="jdoe", role="ADMIN", groups=(1,))  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match=r"(?s)email expects.*role expects.*groups expects"):
+        ProjectMembership(username="jdoe", email=1, role="ADMIN", groups=(1,))  # type: ignore[arg-type]
 
 
 def test_valid_membership_has_no_problems() -> None:
-    assert ProjectMembership(username="jdoe", role=ProjectRole.READ, groups=("editors",)).validate(PARENT) == ()
+    assert (
+        ProjectMembership(
+            username="jdoe", email="jdoe@example.com", role=ProjectRole.READ, groups=("editors",)
+        ).validate(PARENT)
+        == ()
+    )
 
 
 def test_invalid_membership() -> None:
-    membership = ProjectMembership(username="jdoe", role=ProjectRole.WRITE, groups=("", "editors", "editors"))
+    membership = ProjectMembership(
+        username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE, groups=("", "editors", "editors")
+    )
     expected = (
         ProblemDetails(detail=EmptyValue(field="groups"), context=MEMBERSHIP),
         ProblemDetails(detail=DuplicateName(name="editors"), context=MEMBERSHIP),
@@ -140,8 +151,15 @@ def test_invalid_membership() -> None:
     assert membership.validate(PARENT) == expected
 
 
+def test_membership_with_an_invalid_email() -> None:
+    membership = ProjectMembership(username="jdoe", email="jdoe", role=ProjectRole.WRITE)
+    assert membership.validate(PARENT) == (
+        ProblemDetails(detail=InvalidFormat(field="email", value="jdoe"), context=MEMBERSHIP),
+    )
+
+
 def test_membership_without_parent_has_no_context() -> None:
-    membership = ProjectMembership(username="jdoe", role=ProjectRole.WRITE, groups=(" ",))
+    membership = ProjectMembership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE, groups=(" ",))
     assert membership.validate() == (ProblemDetails(detail=EmptyValue(field="groups")),)
 
 
@@ -197,6 +215,6 @@ class TestAddUser:
 def test_add_membership_adds_only_memberships_to_the_project(monkeypatch: pytest.MonkeyPatch) -> None:
     add_to_project = Mock(return_value=Success())
     monkeypatch.setattr(memberships, "add_to_project", add_to_project)
-    item = memberships.membership(username="jdoe", role=ProjectRole.WRITE)
+    item = memberships.membership(username="jdoe", email="jdoe@example.com", role=ProjectRole.WRITE)
     assert memberships.add_membership(SESSION, shortcode="0854", memberships=item) == Success()
     add_to_project.assert_called_once_with(SESSION, shortcode="0854", memberships=(item,))

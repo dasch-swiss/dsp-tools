@@ -1,12 +1,13 @@
 # Progress
 
-`on_progress` gets the progress events of `set_up_project` and `add_to_project`:
+`on_progress` gets the progress events of an operation:
 
 - `StepStarted(step, total)`, before the first item of a step.
 - `ItemDone(step, done, total)`, after each item. An item that exists is also done.
 - `StepFinished(step)`, after the last item.
 
-A step without items sends no events. The steps are the members of `ProgressStep`, in their order.
+A step without items sends no events. The steps are the members of `ProgressStep`.
+`add_data_model` sends several steps, each other operation one step.
 
 ```python
 from dsp_vre.models.results import ItemDone
@@ -18,7 +19,7 @@ def print_progress(event: ProgressEvent) -> None:
         print(f"{event.step.name}: {event.done}/{event.total}")
 
 
-set_up_project(session, project=..., on_progress=print_progress)
+add_group(session, shortcode=..., groups=..., on_progress=print_progress)
 ```
 
 ## Reference

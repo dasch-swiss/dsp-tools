@@ -5,35 +5,26 @@ from __future__ import annotations
 from collections.abc import Iterable
 from collections.abc import Mapping
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import CreateProblem
+from dsp_vre._create.models.steps import StepResult
 from dsp_vre.models.contexts import Context
 from dsp_vre.models.problem_types import RejectedByServer
 from dsp_vre.models.problems import ProblemDetails
 from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
-
-
-@dataclass(frozen=True, kw_only=True)
-class StepResult:
-    """The outcome of one step of the writes."""
-
-    created: tuple[CreatedItem, ...] = ()
-    skipped: tuple[SkippedItem, ...] = ()
-    failed: tuple[ProblemDetails, ...] = ()
 
 
 def to_result(steps: Sequence[StepResult]) -> Success | PartialSuccess:
     created = tuple(item for step in steps for item in step.created)
+    updated = tuple(item for step in steps for item in step.updated)
     skipped = tuple(item for step in steps for item in step.skipped)
     failed = tuple(problem for step in steps for problem in step.failed)
     if failed:
-        return PartialSuccess(created=created, skipped=skipped, failed=failed)
-    return Success(created=created, skipped=skipped)
+        return PartialSuccess(created=created, updated=updated, skipped=skipped, failed=failed)
+    return Success(created=created, updated=updated, skipped=skipped)
 
 
 def listed(problems: CollectedProblems | None) -> list[CreateProblem]:

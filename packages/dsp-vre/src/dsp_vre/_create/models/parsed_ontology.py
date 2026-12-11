@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from dsp_vre._create._rdf import KNORA_API_PREFIX
-from dsp_vre._create._rdf import SALSAH_GUI_PREFIX
+from dsp_vre._constants import KNORA_API_PREFIX
+from dsp_vre._constants import SALSAH_GUI_PREFIX
 
 
 @dataclass

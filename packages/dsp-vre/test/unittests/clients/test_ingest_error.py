@@ -95,3 +95,7 @@ def test_describe_http_fallback() -> None:
 
 def test_describe_plain_message() -> None:
     assert IngestErrorDetails(None, None, None, "msg").describe() == "msg"
+
+
+def test_label_without_answer_is_none() -> None:
+    assert IngestErrorDetails(None, None, None, "msg").label() is None

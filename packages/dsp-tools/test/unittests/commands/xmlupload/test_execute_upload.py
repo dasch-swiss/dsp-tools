@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
@@ -8,8 +9,10 @@ from rdflib import URIRef
 from dsp_tools.commands.xmlupload.exceptions import XmlUploadInterruptedError
 from dsp_tools.commands.xmlupload.execute_upload import _execute_one_resource_data_upload
 from dsp_tools.commands.xmlupload.execute_upload import _execute_one_resource_upload
+from dsp_tools.commands.xmlupload.execute_upload import _report_incomplete_upload
 from dsp_tools.commands.xmlupload.iri_resolver import IriResolver
 from dsp_tools.commands.xmlupload.models.bitstream_info import BitstreamInfo
+from dsp_tools.commands.xmlupload.models.file_upload_failure import FileUploadFailure
 from dsp_tools.commands.xmlupload.models.lookup_models import IRILookups
 from dsp_tools.commands.xmlupload.models.processed.file_values import ProcessedFileBitstream
 from dsp_tools.commands.xmlupload.models.processed.file_values import ProcessedFileMetadata
@@ -17,6 +20,7 @@ from dsp_tools.commands.xmlupload.models.processed.file_values import ProcessedF
 from dsp_tools.commands.xmlupload.models.processed.res import ProcessedResource
 from dsp_tools.commands.xmlupload.models.upload_clients import AssetClient
 from dsp_tools.commands.xmlupload.models.upload_state import UploadState
+from dsp_tools.commands.xmlupload.upload_config import DiagnosticsConfig
 from dsp_tools.commands.xmlupload.upload_config import UploadConfig
 from dsp_tools.error.custom_warnings import DspToolsUserWarning
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
@@ -24,6 +28,7 @@ from dsp_vre.clients import ResourceClient
 from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.clients.ingest_error import IngestErrorDetails
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 
 RES_ID = "res_id"
@@ -126,7 +131,7 @@ class TestExecuteOneUpload:
         _execute_one_resource_upload(resource_with_file, upload_state, resource_client, ingest_client, iri_lookups)
         assert upload_state.iri_resolver.lookup == {RES_ID: RES_IRI}
 
-    def test_upload_ingest_returns_none(
+    def test_upload_ingest_returns_failure(
         self,
         resource_with_file: ProcessedResource,
         upload_state: UploadState,
@@ -134,10 +139,19 @@ class TestExecuteOneUpload:
         ingest_client: MagicMock,
         iri_lookups: IRILookups,
     ) -> None:
-        ingest_client.get_bitstream_info.return_value = None
+        failure = FileUploadFailure(RES_ID, "test.jpg", IngestErrorDetails(422, "id-1", "bad_file", "Unsupported"))
+        ingest_client.get_bitstream_info.return_value = failure
         upload_state.pending_resources = [resource_with_file]
-        _execute_one_resource_upload(resource_with_file, upload_state, resource_client, ingest_client, iri_lookups)
+        with (
+            patch("dsp_tools.commands.xmlupload.execute_upload.tqdm.write") as mock_write,
+            patch("dsp_tools.commands.xmlupload.execute_upload.logger") as mock_logger,
+        ):
+            _execute_one_resource_upload(resource_with_file, upload_state, resource_client, ingest_client, iri_lookups)
         assert RES_ID in upload_state.failed_uploads
+        assert upload_state.failed_file_uploads == (failure,)
+        resource_client.post_resource.assert_not_called()
+        mock_logger.error.assert_called_once_with(failure.describe())
+        assert failure.describe() in mock_write.call_args.args[0]
 
     def test_upload_ingest_permanent_connection_error(
         self,
@@ -297,3 +311,50 @@ class TestResourceDataUpload:
             result = _execute_one_resource_data_upload(resource, None, resource_client, iri_lookups)
             assert result == RES_IRI
             assert resource_client.post_resource.call_count == 2
+
+
+def _failure(res_id: str) -> FileUploadFailure:
+    details = IngestErrorDetails(422, f"id-{res_id}", "bad_file", "Unsupported")
+    return FileUploadFailure(res_id, f"{res_id}.jpg", details)
+
+
+class TestReportIncompleteUpload:
+    @pytest.fixture
+    def upload_state(self, tmp_path: Path) -> UploadState:
+        config = UploadConfig(diagnostics=DiagnosticsConfig(save_location=tmp_path / "state"))
+        return UploadState(pending_resources=[], pending_stash=None, config=config)
+
+    def test_lists_failed_files_and_other_resources(
+        self, upload_state: UploadState, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        upload_state.failed_uploads = ["a", "b"]
+        upload_state.failed_file_uploads = (_failure("a"),)
+        with patch("dsp_tools.commands.xmlupload.execute_upload.logger") as mock_logger:
+            _report_incomplete_upload(upload_state, has_stash=False)
+        out = capsys.readouterr().out
+        assert "Could not upload 1 files:" in out
+        assert "- Upload failed for file 'a.jpg' of resource 'a' (error ID id-a, code bad_file): Unsupported" in out
+        assert "Could not upload the following resources: ['b']" in out
+        assert mock_logger.warning.call_count == 2
+
+    def test_no_resource_line_if_only_files_failed(
+        self, upload_state: UploadState, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        upload_state.failed_uploads = ["a"]
+        upload_state.failed_file_uploads = (_failure("a"),)
+        _report_incomplete_upload(upload_state, has_stash=False)
+        assert "the following resources" not in capsys.readouterr().out
+
+    def test_terminal_is_limited_but_log_is_complete(
+        self, upload_state: UploadState, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        failures = tuple(_failure(f"r{i}") for i in range(51))
+        upload_state.failed_uploads = [x.res_id for x in failures]
+        upload_state.failed_file_uploads = failures
+        with patch("dsp_tools.commands.xmlupload.execute_upload.logger") as mock_logger:
+            _report_incomplete_upload(upload_state, has_stash=False)
+        out = capsys.readouterr().out
+        assert out.count("- Upload failed for file") == 50
+        assert "... and 1 more" in out
+        logged = mock_logger.warning.call_args_list[0].args[0]
+        assert logged.count("- Upload failed for file") == 51

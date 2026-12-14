@@ -105,6 +105,13 @@ The HTTP clients that xmlupload uses live in `dsp_vre/clients/` (package `dsp-vr
 `list_client.py` (list node lookups), and `ingest.py` (file ingest, `DspIngestClientLive`).
 `models/upload_clients.py` wraps the ingest client in `DspIngestAssetClient`,
 which turns an ingested file into a `BitstreamInfo`.
+`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` (`models/file_upload_failure.py`).
+It does not log failures: `_execute_one_resource_upload` stores the failure in `UploadState.failed_file_uploads`,
+logs it, and prints it at once with `tqdm.write` (the line carries the error ID and code of the ingest service).
+`_report_incomplete_upload` lists the failed files in a separate section (50 lines at most on the terminal).
+Check the result with `isinstance(..., FileUploadFailure)`: a dataclass is always truthy.
+`failed_file_uploads` has an immutable class-level default `()`, not a `default_factory`:
+`resume-xmlupload` unpickles states of older versions, and unpickling does not call `__init__`.
 
 #### Utilities
 

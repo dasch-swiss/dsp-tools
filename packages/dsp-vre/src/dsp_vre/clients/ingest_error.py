@@ -27,12 +27,12 @@ class IngestErrorDetails:
     error_code: str | None
     message: str
 
-    def describe(self) -> str:
+    def label(self) -> str | None:
         """
-        Describes the error in one line, with the error ID and the code if they exist.
+        Names the error ID and the code, or the HTTP status if the answer has neither.
 
         Returns:
-            The description
+            For example "(error ID abc, code decode_failed)" or "(HTTP 502)", or None if there was no answer
         """
         parts = []
         if self.correlation_id:
@@ -40,10 +40,20 @@ class IngestErrorDetails:
         if self.error_code:
             parts.append(f"code {self.error_code}")
         if parts:
-            return f"({', '.join(parts)}): {self.message}"
+            return f"({', '.join(parts)})"
         if self.status_code:
-            return f"(HTTP {self.status_code}): {self.message}"
-        return self.message
+            return f"(HTTP {self.status_code})"
+        return None
+
+    def describe(self) -> str:
+        """
+        Describes the error in one line, with the error ID and the code if they exist.
+
+        Returns:
+            The description
+        """
+        label = self.label()
+        return f"{label}: {self.message}" if label else self.message
 
 
 def parse_ingest_error(response: Response) -> IngestErrorDetails:

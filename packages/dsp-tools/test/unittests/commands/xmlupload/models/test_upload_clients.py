@@ -64,6 +64,10 @@ def _failing_client(*details: IngestErrorDetails) -> Mock:
 
 
 class TestRetry:
+    @pytest.fixture(autouse=True)
+    def _retries_on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("DSP_VRE_NO_RETRY", raising=False)  # CI sets it, and it turns the retries off
+
     @pytest.mark.parametrize("code", [None, "internal"])
     def test_500_without_code_or_internal_is_retried_six_times(self, code: str | None) -> None:
         answers = [IngestErrorDetails(500, None, code, "Internal Server Error")] * 6

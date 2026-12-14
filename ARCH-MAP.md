@@ -347,8 +347,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Durable state**: writes uploaded bitstreams to ingest under `/ingest/` on the DSP-API server; writes/reads
   `mapping-<shortcode>.csv` in the working directory (rotated on rewrite; single writer `ingest_files.py`,
   single reader `apply_ingest_id.py`); writes `failed-<shortcode>.csv` (the `failed.csv` of the server, rotated
-  the same way, single writer `ingest_files.py`, no reader); reads the resumable pickle that `commands/xmlupload` writes (resume
-  finds its path through `UploadConfig`); writes optional failure-report CSVs past a threshold;
+  the same way, single writer `ingest_files.py`, no reader); reads the resumable pickle that `commands/xmlupload`
+  writes (resume finds its path through `UploadConfig`); writes optional failure-report CSVs past a threshold;
   `ingest-xmlupload` writes `UnusedMediaUploaded.csv` / `FilesNotUploaded.csv`
   (`create_resources/user_information.py`); and writes the payload (`_payload.jsonld`), `_id2iri.json` and `<shortcode>_<import_id>_error.txt`
   files to `~/.dsp-tools/data-imports/<server>/` (paths from `bulk_import/payload_files.py`). On success it removes the

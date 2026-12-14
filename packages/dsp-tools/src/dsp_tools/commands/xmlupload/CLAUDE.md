@@ -71,6 +71,7 @@ It handles the complete workflow from XML parsing and validation to resource cre
 - **upload_clients.py**: Client collection for various services, and the `AssetClient` implementations
 - **permission.py**: Permission handling models
 - **bitstream_info.py**: Bitstream metadata models
+- **file_upload_failure.py**: A file that the ingest service rejected, with the error ID, code and message
 - **input_problems.py**: Input validation problem tracking
 
 #### stash/
@@ -105,13 +106,8 @@ The HTTP clients that xmlupload uses live in `dsp_vre/clients/` (package `dsp-vr
 `list_client.py` (list node lookups), and `ingest.py` (file ingest, `DspIngestClientLive`).
 `models/upload_clients.py` wraps the ingest client in `DspIngestAssetClient`,
 which turns an ingested file into a `BitstreamInfo`.
-`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` (`models/file_upload_failure.py`).
-It does not log failures: `_execute_one_resource_upload` stores the failure in `UploadState.failed_file_uploads`,
-logs it, and prints it at once with `tqdm.write` (the line carries the error ID and code of the ingest service).
-`_report_incomplete_upload` lists the failed files in a separate section (50 lines at most on the terminal).
+`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` and does not log the failure.
 Check the result with `isinstance(..., FileUploadFailure)`: a dataclass is always truthy.
-`failed_file_uploads` has an immutable class-level default `()`, not a `default_factory`:
-`resume-xmlupload` unpickles states of older versions, and unpickling does not call `__init__`.
 
 #### Utilities
 
@@ -209,7 +205,7 @@ The xmlupload process automatically generates diagnostic files containing mappin
 The saved state includes:
 
 - Progress tracking for resource uploads
-- Failed upload information
+- Failed upload information (`failed_uploads`, and the rejected files in `failed_file_uploads`)
 - Pending stash items (circular references)
 - IRI resolver lookup table
 - Upload configuration parameters

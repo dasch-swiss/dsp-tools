@@ -19,6 +19,7 @@ class UploadState:
     config: UploadConfig
     failed_uploads: list[str] = field(default_factory=list)
     iri_resolver: IriResolver = field(default_factory=IriResolver)
-    # An immutable default, not a default_factory: unpickling does not call __init__,
-    # so states saved before this field existed fall back to this class attribute.
+    # Each res_id here is also in failed_uploads.
+    # Keep an immutable class-level default, not a default_factory: unpickling skips __init__,
+    # and states pickled by older versions rely on this class attribute.
     failed_file_uploads: tuple[FileUploadFailure, ...] = ()

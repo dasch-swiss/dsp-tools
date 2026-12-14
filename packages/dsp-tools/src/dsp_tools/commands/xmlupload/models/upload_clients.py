@@ -27,6 +27,9 @@ class AssetClient(Protocol):
         Args:
             file_info: Information required for ingesting an asset
             permissions: Permission information of the File
+
+        Returns:
+            The upload results, or a FileUploadFailure if the server rejected the file or did not answer.
         """
 
 

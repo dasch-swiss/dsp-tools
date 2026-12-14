@@ -156,8 +156,9 @@ def _execute_one_resource_upload(
             if isinstance(ingest_result, FileUploadFailure):
                 upload_state.failed_uploads.append(resource.res_id)
                 upload_state.failed_file_uploads = (*upload_state.failed_file_uploads, ingest_result)
-                logger.error(ingest_result.describe())
-                tqdm.write(f"{datetime.now()}: {ingest_result.describe()}")
+                description = ingest_result.describe()
+                logger.error(description)
+                tqdm.write(f"{datetime.now()}: ERROR: {description}")
                 return
             media_info = ingest_result
 
@@ -287,7 +288,7 @@ def _report_incomplete_upload(upload_state: UploadState, *, has_stash: bool) -> 
 
 
 def _report_failed_files(failures: tuple[FileUploadFailure, ...]) -> None:
-    header = f"Could not upload {len(failures)} files:"
+    header = f"Could not upload {len(failures)} file(s):"
     lines = [f"- {failure.describe()}" for failure in failures]
     logger.warning("\n".join([header, *lines]))
     shown = lines[:MAX_FAILED_FILES_ON_TERMINAL]

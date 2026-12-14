@@ -332,7 +332,7 @@ class TestReportIncompleteUpload:
         with patch("dsp_tools.commands.xmlupload.execute_upload.logger") as mock_logger:
             _report_incomplete_upload(upload_state, has_stash=False)
         out = capsys.readouterr().out
-        assert "Could not upload 1 files:" in out
+        assert "Could not upload 1 file(s):" in out
         assert "- Upload failed for file 'a.jpg' of resource 'a' (error ID id-a, code bad_file): Unsupported" in out
         assert "Could not upload the following resources: ['b']" in out
         assert mock_logger.warning.call_count == 2

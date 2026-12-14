@@ -5,8 +5,10 @@ import pandas as pd
 import pytest
 
 from dsp_tools.commands.excel2json.exceptions import InvalidFileFormatError
+from dsp_tools.commands.mapping.exceptions import InvalidLocalnameError
 from dsp_tools.commands.mapping.models import ParsedClassMapping
 from dsp_tools.commands.mapping.models import ParsedPropertyMapping
+from dsp_tools.commands.mapping.parse_excel import _get_localname
 from dsp_tools.commands.mapping.parse_excel import _parse_mapping_sheet
 from dsp_tools.commands.mapping.parse_excel import _parse_prefix_sheet
 from dsp_tools.commands.mapping.parse_excel import _validate_columns
@@ -101,3 +103,13 @@ class TestParseMappingSheet:
         df = pd.DataFrame({"class": ["Book", np.nan], "mapping": ["schema:Book", np.nan]})
         result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
         assert len(result) == 1
+
+
+class TestGetLocalname:
+    @pytest.mark.parametrize("name", ["prop", ":prop", "onto:prop"])
+    def test_valid(self, name):
+        assert _get_localname(name) == "prop"
+
+    def test_too_many_colons_raises(self):
+        with pytest.raises(InvalidLocalnameError, match="'a:b:c'"):
+            _get_localname("a:b:c")

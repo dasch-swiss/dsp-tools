@@ -8,6 +8,7 @@ from loguru import logger
 from dsp_tools.commands.excel2json.exceptions import InvalidFileFormatError
 from dsp_tools.commands.excel2json.utils import check_contains_required_columns
 from dsp_tools.commands.excel2json.utils import read_and_clean_all_sheets
+from dsp_tools.commands.mapping.exceptions import InvalidLocalnameError
 from dsp_tools.commands.mapping.models import ParsedClassMapping
 from dsp_tools.commands.mapping.models import ParsedMapping
 from dsp_tools.commands.mapping.models import ParsedMappings
@@ -65,7 +66,17 @@ def _parse_mapping_sheet(
     df = df.dropna(how="any")
     parsed = []
     for _, row in df.iterrows():
-        name_ = row[col_name]
+        name_ = _get_localname(row[col_name])
         raw_mappings = [m.strip() for m in str(row["mapping"]).split(";") if m.strip()]
         parsed.append(output_type(name_, raw_mappings))
     return parsed
+
+
+def _get_localname(name: str) -> str:
+    name_split = name.split(":")
+    if len(name_split) == 1:
+        return name
+    elif len(name_split) == 2:
+        return name_split[-1]
+    else:
+        raise InvalidLocalnameError(name)

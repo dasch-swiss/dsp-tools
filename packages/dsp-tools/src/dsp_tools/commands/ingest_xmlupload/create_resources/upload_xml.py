@@ -16,6 +16,7 @@ from dsp_tools.commands.ingest_xmlupload.bulk_import.payload_files import write_
 from dsp_tools.commands.ingest_xmlupload.bulk_import.run_import import run_import
 from dsp_tools.commands.ingest_xmlupload.bulk_import.write_payload import get_bitstream_infos
 from dsp_tools.commands.ingest_xmlupload.bulk_import.write_payload import write_payload_file
+from dsp_tools.commands.ingest_xmlupload.create_resources.apply_ingest_id import get_failed_files_from_file
 from dsp_tools.commands.ingest_xmlupload.create_resources.apply_ingest_id import get_mapping_dict_from_file
 from dsp_tools.commands.ingest_xmlupload.create_resources.apply_ingest_id import replace_filepath_with_internal_filename
 from dsp_tools.commands.ingest_xmlupload.exceptions import IngestIdForFileNotFoundError
@@ -199,7 +200,8 @@ def _validate(
 
 def _replace_filepaths_with_internal_filename_from_ingest(root: etree._Element, shortcode: str) -> etree._Element:
     orig_path_2_asset_id = get_mapping_dict_from_file(shortcode)
-    root, ingest_info = replace_filepath_with_internal_filename(root, orig_path_2_asset_id)
+    failed_files = get_failed_files_from_file(shortcode)
+    root, ingest_info = replace_filepath_with_internal_filename(root, orig_path_2_asset_id, failed_files, shortcode)
     if ok := ingest_info.ok_msg():
         print(ok)
         logger.info(ok)

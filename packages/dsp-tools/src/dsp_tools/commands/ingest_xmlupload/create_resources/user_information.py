@@ -4,6 +4,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from dsp_tools.commands.ingest_xmlupload.csv_files import failed_files_csv_path
+from dsp_tools.commands.ingest_xmlupload.csv_files import mapping_csv_path
+from dsp_vre.clients.ingest_error import FailedIngestFile
+
 separator = "\n    "
 list_separator = "\n    - "
 
@@ -13,14 +17,23 @@ class IngestInformation:
     """
     This class stores the information about the mapping of ids provided by the dsp-ingest service
     and the filepaths used in the XML file.
+
+    Attributes:
+        unused_mediafiles: Files in the mapping that the XML file does not reference
+        mediafiles_no_id: Resource ID and filepath of the files that are neither in the mapping
+            nor in the list of the files that failed on the server
+        mediafiles_failed: Resource ID and details of the files that failed on the server
+        shortcode: Shortcode of the project, which is part of the names of the mapping and the failed-files CSV
     """
 
     unused_mediafiles: list[str]
     mediafiles_no_id: list[tuple[str, str]]
+    mediafiles_failed: list[tuple[str, FailedIngestFile]]
+    shortcode: str
     maximum_prints: int = 20
     csv_directory_path: Path = field(default=Path.cwd())
     unused_mediafiles_csv: str = "UnusedMediaUploaded.csv"
-    mediafiles_no_id_csv: str = "FilesNotUploaded.csv"
+    mediafiles_no_id_csv: str = "FilesNotInMapping.csv"
 
     def ok_msg(self) -> str | None:
         """
@@ -31,7 +44,7 @@ class IngestInformation:
         Returns:
             Message if all went well.
         """
-        if not self.unused_mediafiles and not self.mediafiles_no_id:
+        if not self.unused_mediafiles and not self.mediafiles_no_id and not self.mediafiles_failed:
             return (
                 "All multimedia files referenced in the XML file were uploaded through dsp-ingest.\n"
                 "All multimedia files uploaded through dsp-ingest were referenced in the XML file."
@@ -57,22 +70,48 @@ class IngestInformation:
             msg_list.append(has_msg)
         if has_msg := self._get_mediafiles_no_id_msg():
             msg_list.append(has_msg)
+        if has_msg := self._get_mediafiles_failed_msg():
+            msg_list.append(has_msg)
         return separator.join(msg_list)
 
     def _get_mediafiles_no_id_msg(self) -> str | None:
+        explanation = (
+            f"which are not in '{mapping_csv_path(self.shortcode)}'. "
+            "Either they were not uploaded through dsp-ingest, or they failed on the server. "
+            f"If they failed on the server, '{failed_files_csv_path(self.shortcode)}' lists them with the error ID"
+        )
         if 0 < len(self.mediafiles_no_id) <= self.maximum_prints:
             return (
-                "The data XML file contains references to the following multimedia files "
-                "which were not previously uploaded through dsp-ingest:"
+                f"The data XML file contains references to the following multimedia files {explanation}:"
                 + list_separator
                 + list_separator.join([f"Resource ID: '{x[0]}' | Filepath: '{x[1]}'" for x in self.mediafiles_no_id])
             )
         elif len(self.mediafiles_no_id) > self.maximum_prints:
             return (
-                "The data XML file contains references to multimedia files "
-                "which were not previously uploaded through dsp-ingest:\n"
+                f"The data XML file contains references to multimedia files {explanation}.\n"
                 f"    The file with the resource IDs and problematic filenames was saved at "
                 f"'{Path(self.csv_directory_path / self.mediafiles_no_id_csv)}'."
+            )
+        return None
+
+    def _get_mediafiles_failed_msg(self) -> str | None:
+        failed_csv = failed_files_csv_path(self.shortcode)
+        if 0 < len(self.mediafiles_failed) <= self.maximum_prints:
+            return (
+                "The data XML file contains references to the following multimedia files "
+                f"which failed on the server, according to '{failed_csv}':"
+                + list_separator
+                + list_separator.join(
+                    [
+                        f"Resource ID: '{res_id}' | {failed.details.describe(f"Filepath: '{failed.original}'")}"
+                        for res_id, failed in self.mediafiles_failed
+                    ]
+                )
+            )
+        elif len(self.mediafiles_failed) > self.maximum_prints:
+            return (
+                f"The data XML file contains references to {len(self.mediafiles_failed)} multimedia files "
+                f"which failed on the server. '{failed_csv}' lists them with the error ID and the message."
             )
         return None
 

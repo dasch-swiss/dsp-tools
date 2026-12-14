@@ -111,6 +111,9 @@ and then be ingested with [`ingest-files`](#ingest-files).
 
 The mapping CSV file that was created by [`ingest-files`](#ingest-files) 
 must be present in the current working directory.
+If the XML file references a file that is not in the mapping CSV, the command stops.
+If `failed-<shortcode>.csv` is in the current working directory,
+the command lists the files that failed on the server apart, with the error ID and the message.
 
 ```bash
 uvx dsp-tools ingest-xmlupload [options] xml_data_file.xml

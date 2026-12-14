@@ -39,7 +39,9 @@ def test_ingest_xmlupload(creds: ServerCredentials) -> None:
         "which were previously uploaded through dsp-ingest:\n"
         "    - extra.jpg\n"
         "    The data XML file contains references to the following multimedia files "
-        "which were not previously uploaded through dsp-ingest:\n"
+        "which are not in 'mapping-00A2.csv'. "
+        "Either they were not uploaded through dsp-ingest, or they failed on the server. "
+        "If they failed on the server, 'failed-00A2.csv' lists them with the error ID:\n"
         "    - Resource ID: 'GoodGirlImage' | Filepath: 'images/GoodGirl.jpg'"
     )
     with pytest.raises(IngestIdForFileNotFoundError, match=expected_msg):

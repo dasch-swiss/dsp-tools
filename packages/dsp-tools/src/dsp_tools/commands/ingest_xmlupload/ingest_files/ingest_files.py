@@ -5,6 +5,8 @@ from typing import cast
 from loguru import logger
 
 from dsp_tools.cli.args import ServerCredentials
+from dsp_tools.commands.ingest_xmlupload.csv_files import failed_files_csv_path
+from dsp_tools.commands.ingest_xmlupload.csv_files import mapping_csv_path
 from dsp_tools.commands.ingest_xmlupload.exceptions import NoFilesUploadedForIngestError
 from dsp_tools.commands.xmlupload.execute_upload import MAX_FAILED_FILES_ON_TERMINAL
 from dsp_tools.error.exceptions import UnreachableCodeError
@@ -73,7 +75,7 @@ def _retrieve_mapping(bulk_ingest_client: BulkIngestClient) -> str:
 
 
 def _save_mapping(mapping: str, shortcode: str) -> None:
-    filepath = _save_file(mapping, f"mapping-{shortcode}")
+    filepath = _save_file(mapping, mapping_csv_path(shortcode).stem)
     print(f"Saved mapping CSV to '{filepath}'")
     logger.info(f"Saved mapping CSV to '{filepath}'")
 
@@ -104,7 +106,7 @@ def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -
         logger.info("No file failed on the server.")
         print("No file failed on the server.")
         return
-    filepath = _save_file(text, f"failed-{shortcode}")
+    filepath = _save_file(text, failed_files_csv_path(shortcode).stem)
     lines = [_format_failed_file(f) for f in failed_files]
     summary = f"{len(failed_files)} file(s) failed on the server. Saved the list to '{filepath}'."
     print(summary)

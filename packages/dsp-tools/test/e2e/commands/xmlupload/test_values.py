@@ -187,6 +187,7 @@ class TestValues:
         assert crs == Literal("http://www.opengis.net/def/crs/OGC/1.3/CRS84")
         assert next(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasCoordinates)) == Literal("8.540 47.378")
         assert next(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasShape)) == Literal("Point")
+        assert not list(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasVerticalCrs))
         assert len(val_triples) == BASE_NUMBER_OF_TRIPLES_PER_VALUE + 3
 
     def test_geolocation_elevation(self, g_minimal, onto_iri_9999):
@@ -197,14 +198,16 @@ class TestValues:
         actual_value = next(g_minimal.objects(val_iri, KNORA_API.geolocationValueAsGeolocation))
         assert actual_value == expected_val
         assert next(g_minimal.objects(val_iri, RDF.type)) == KNORA_API.GeolocationValue
-        # dsp-api derives these three from the literal, so they show that it read the elevation as Z
+        # dsp-api derives these four from the literal, so they show that it read the elevation as Z
         crs = next(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasCrs))
         assert crs == Literal("http://www.opengis.net/def/crs/OGC/1.3/CRS84")
         assert next(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasCoordinates)) == Literal(
             "8.540 47.378 408.50"
         )
         assert next(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasShape)) == Literal("PointZ")
-        assert len(val_triples) == BASE_NUMBER_OF_TRIPLES_PER_VALUE + 3
+        vertical_crs = next(g_minimal.objects(val_iri, KNORA_API.geolocationValueHasVerticalCrs))
+        assert vertical_crs == Literal("http://www.opengis.net/def/crs/EPSG/0/5714")
+        assert len(val_triples) == BASE_NUMBER_OF_TRIPLES_PER_VALUE + 4
 
     def test_integer(self, g_minimal, onto_iri_9999):
         prop_iri = URIRef(f"{onto_iri_9999}testIntegerSimpleText")

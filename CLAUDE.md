@@ -46,7 +46,7 @@ Two Python modules are public API:
   `packages/dsp-tools/REVIEW.md` holds the code-review checklist (review phase).
 - `CONVENTIONS.md` and `REVIEW.md` at the root hold no rules. They route to the cards of each package.
 - `ARCH-MAP.md`: components, public interfaces and the dependency direction. Load it for boundary questions.
-- `CONTEXT.md`: the domain vocabulary.
+- `CONTEXT.md`: the index of the domain vocabularies. Each package has its own `CONTEXT.md`.
 - `docs/adr/`: architectural decision records for the whole repository.
 - `packages/dsp-tools/docs/developers/architecture/error-handling.md`: the exception hierarchy, and when to catch or
   fail.

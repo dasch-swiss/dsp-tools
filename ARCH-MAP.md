@@ -15,7 +15,7 @@ arguments and dispatches each subcommand to its own module under `commands/`; co
 (`utils/`), static schema/shape assets (`resources/`), and a common exception hierarchy (`error/`).
 The two largest workflows are `create`/`get` (JSON project file ↔ server)
 and `xmlupload`/`ingest-xmlupload` (XML data file → server, either in one pass or via an ingest-first
-pipeline that sends one bulk data import). See `CONTEXT.md` for vocabulary. Several CLAUDE.md files state that
+pipeline that sends one bulk data import). See `CONTEXT.md` (index) for vocabulary. Several CLAUDE.md files state that
 commands must not import each other and that `utils`/`xmllib` must not import from `commands` —
 this map found confirmed violations of both rules; see Conventions and each component's Boundary rules.
 
@@ -43,7 +43,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Boundary rules**:
     - A new command touches three wiring points: `create_parsers.py` (argparse), `call_action.py` (dispatch),
     and either `call_action_files_only.py` or `call_action_with_network.py` depending on whether it needs
-    network/Docker access. CONVENTIONS.md names only the first of the pair — both are equally load-bearing.
+    network/Docker access. `packages/dsp-tools/CONVENTIONS.md` names only the first of the pair — both are equally load-bearing.
     (enforcement: review)
     - `commands/*` importing `cli.args` (14 files) and `mapping/config_file.py` importing `cli.utils` is an
     inverted dependency (the callee layer reaching into the caller layer); tolerated today, not to be
@@ -202,7 +202,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Boundary rules**:
     - `mapping/parse_excel.py` imports `excel2json.exceptions.InvalidFileFormatError` and `excel2json.utils`
     helpers directly — a cross-command import violating the "commands never import other commands" rule
-    stated in `utils/CLAUDE.md` and `CONVENTIONS.md`. (enforcement: docs-only)
+    stated in `utils/CLAUDE.md` and `packages/dsp-tools/CONVENTIONS.md`. (enforcement: docs-only)
     - New top-level JSON field: `_sort_project_dict()` in `project.py` raises `UnreachableCodeError` on any key
     absent from its `ordered_keys` list — a new field must be added there or the run errors at runtime (the
     trap that caused `data_license` to be missed once). Nothing lints or tests `ordered_keys` against the
@@ -522,10 +522,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
 
 - **Paths**: `packages/dsp-tools/docs/**`, `docs/adr/**`, `docs/dsp-tools-split/**`, `mkdocs.yml`
 - **Purpose**: The mkdocs-served, user-facing documentation site — distinct from the agent-facing
-  `CLAUDE.md`/`CONVENTIONS.md`/`REVIEW.md` at the repo root, which this component does not include.
+  `CLAUDE.md`/`CONVENTIONS.md`/`REVIEW.md` files, which this component does not include.
   The ADRs are in `docs/adr/` at the repository root, outside the mkdocs `docs_dir`, because ADRs are a
   lightweight, git-native decision log for the whole repository, not a site page. The six ADRs
-  (0001–0006) have no index page; `CONVENTIONS.md` and `REVIEW.md` reference them.
+  (0001–0006) have no index page; `packages/dsp-tools/CONVENTIONS.md` and `REVIEW.md` reference them.
 - **Key entities**: mkdocs nav sections — Overview, User Guides, Running a Local Stack, Data Modelling, Data
   for Mass-Upload, Advanced Workflows, Information for developers, Changelog
 - **Public interface**: the rendered site's nav tree, defined in `mkdocs.yml`, and its page/anchor URLs on
@@ -569,7 +569,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `systematic-project-4123.json`/`test-data-systematic-4123.xml`, `_get_image_versions`
   (`packages/dsp-tools/test/e2e/setup_testcontainers/setup.py`)
 - **Public interface**: none — this component consumes the rest of the map.
-- **Local-context kit**: `packages/dsp-tools/test/conftest.py`, CONVENTIONS.md's Testing Conventions section,
+- **Local-context kit**: `packages/dsp-tools/test/conftest.py`, the Testing Conventions of `packages/dsp-tools/CONVENTIONS.md`,
   `packages/dsp-tools/testdata/USED_SHORTCODE_SHORTNAMES.md`,
   `packages/dsp-tools/test/e2e/setup_testcontainers/setup.py`
 - **Depends on**: every component in this map (it's what's under test), including `repo-tooling`'s
@@ -609,7 +609,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `.pre-commit-config.yaml`, `.editorconfig`, `.gitignore`, `.markdownlint.yml`, `.yamllint.yml`,
   `.yamlfmt.yml`, `.kodus-readiness.yml`, `codecov.yml`, `lychee.toml`, `packages/dsp-tools/CHANGELOG.md`, `LICENSE`,
   `README.md`, `SECURITY.md`, `.env.example`, `.git-blame-ignore-revs`, `packages/dsp-tools/.vulture_whitelist.py`,
-  `CLAUDE.md`, `CONVENTIONS.md`, `REVIEW.md`, `CONTEXT.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
+  `CLAUDE.md`, `REVIEW.md`, `CONTEXT.md`, `packages/dsp-tools/CONVENTIONS.md`, `packages/dsp-tools/REVIEW.md`,
+  `packages/dsp-tools/CONTEXT.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
   `packages/dsp-tools/src/dsp_tools/py.typed`, `packages/dsp-tools/src/dsp_tools/commands/__init__.py`, `.claude/**`,
   `.python-version`, `packages/dsp-tools/CLAUDE.md`
 - **Purpose**: Repo-level build, lint, and CI tooling — everything a developer or CI runs that isn't
@@ -785,7 +786,7 @@ per the error-handling doc. No durable state beyond each instance's own value.
   should import from above it. Besides the banned constructs below, top-level
   `legacy_models/projectContext.py` imports `clients.connection` and `commands/get/legacy_models`.
   (enforcement: docs-only; no import-linter contract exists)
-- **Commands never import from other commands** (stated in `utils/CLAUDE.md` and `CONVENTIONS.md`;
+- **Commands never import from other commands** (stated in `utils/CLAUDE.md` and `packages/dsp-tools/CONVENTIONS.md`;
   enforcement: docs-only; currently violated): `mapping`→`excel2json`, `validate-data`↔`create`,
   `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`. Shared logic belongs in
   `utils/` instead. Accepted exception: `ingest-xmlupload`→`xmlupload` (ADR 0006).

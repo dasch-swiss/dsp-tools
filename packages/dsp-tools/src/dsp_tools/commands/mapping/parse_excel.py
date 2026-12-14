@@ -74,9 +74,6 @@ def _parse_mapping_sheet(
 
 def _get_localname(name: str) -> str:
     name_split = name.split(":")
-    if len(name_split) == 1:
-        return name
-    elif len(name_split) == 2:
-        return name_split[-1]
-    else:
+    if len(name_split) > 2 or not name_split[-1]:
         raise InvalidLocalnameError(name)
+    return name_split[-1]

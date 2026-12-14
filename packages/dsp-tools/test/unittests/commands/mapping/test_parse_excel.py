@@ -110,6 +110,7 @@ class TestGetLocalname:
     def test_valid(self, name):
         assert _get_localname(name) == "prop"
 
-    def test_too_many_colons_raises(self):
-        with pytest.raises(InvalidLocalnameError, match="'a:b:c'"):
-            _get_localname("a:b:c")
+    @pytest.mark.parametrize("name", ["a:b:c", "onto:", ":"])
+    def test_invalid_raises(self, name):
+        with pytest.raises(InvalidLocalnameError, match=f"'{name}'"):
+            _get_localname(name)

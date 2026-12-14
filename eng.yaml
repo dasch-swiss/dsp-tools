@@ -18,7 +18,7 @@ overrides:
       test_targeted: just dsp-tools-pytest {files}
 
   - when: "packages/dsp-vre/**"
-    conventions: [packages/dsp-vre/CLAUDE.md]
+    conventions: [packages/dsp-vre/CLAUDE.md, packages/dsp-vre/CONVENTIONS.md]
     commands:
       test: just vre-unittests
       test_targeted: just vre-pytest {files}

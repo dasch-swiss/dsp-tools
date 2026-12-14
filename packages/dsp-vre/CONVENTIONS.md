@@ -105,6 +105,7 @@ Do not use the terms of the DSP-API that it lists under _Avoid_, for example "on
 mkdocstrings renders the docstrings of the public interface as user docs.
 
 - Each public module, factory, operation, dataclass and enum has a docstring.
+  Ruff `D100`, `D101` and `D103` check it. `clients/` and `_create/` are exempt.
 - A docstring uses only user terms. It does not name IRIs, routes, JSON-LD, DSP-API classes or dsp-tools
   commands.
 - The docstring of an operation states the precondition (for example "The project must exist"), what counts as

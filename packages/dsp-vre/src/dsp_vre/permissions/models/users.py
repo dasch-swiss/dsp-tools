@@ -1,3 +1,5 @@
+"""User accounts, custom groups, project roles and memberships."""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -97,6 +99,8 @@ class Group:
 
 
 class ProjectRole(Enum):
+    """The level of work that a member can do in a project."""
+
     READ = auto()
     WRITE = auto()
     ADMIN = auto()

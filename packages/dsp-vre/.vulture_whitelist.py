@@ -1,4 +1,5 @@
-# Names that vulture reports for this package alone, but that are used by dsp-tools or by Protocol implementations.
+"""Names that vulture reports for this package alone, but that are used by dsp-tools or by Protocol implementations."""
+
 from typing import Any
 
 _: Any = None

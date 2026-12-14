@@ -82,6 +82,8 @@ type ProgressEvent = StepStarted | ItemDone | StepFinished
 
 @dataclass(frozen=True, kw_only=True)
 class Success:
+    """All items are written or exist on the server."""
+
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
@@ -89,6 +91,8 @@ class Success:
 
 @dataclass(frozen=True, kw_only=True)
 class PartialSuccess:
+    """The run wrote some items. Others failed."""
+
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()

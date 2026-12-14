@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
 
 class Language(Enum):
+    """The languages of a text."""
+
     EN = auto()
     DE = auto()
     FR = auto()

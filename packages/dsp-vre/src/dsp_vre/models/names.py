@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ClassName:
+    """The name of a class and the name of its data model."""
+
     data_model: str
     name: str
 
@@ -46,6 +48,8 @@ class ClassName:
 
 @dataclass(frozen=True, kw_only=True)
 class PropertyName:
+    """The name of a property and the name of its data model."""
+
     data_model: str
     name: str
 

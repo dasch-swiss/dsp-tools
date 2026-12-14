@@ -1,3 +1,5 @@
+"""Projects: each holds all other items of one research project."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

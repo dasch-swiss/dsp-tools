@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyRef:
+    """A reference to a controlled vocabulary of the project, by its name."""
+
     name: str
 
     def __post_init__(self) -> None:
@@ -31,6 +33,8 @@ class ControlledVocabularyRef:
 
 @dataclass(frozen=True, kw_only=True)
 class ExternalIri:
+    """A class or a property of an external ontology, for the external mappings."""
+
     iri: str
 
     def __post_init__(self) -> None:

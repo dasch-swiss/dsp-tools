@@ -1,4 +1,5 @@
-# Names that vulture reports for this package alone, but that are used by dsp-tools or by Protocol implementations.
+"""Names that vulture reports for this package alone, but that are used by dsp-tools or by Protocol implementations."""
+
 from typing import Any
 
 _: Any = None
@@ -73,3 +74,83 @@ _.retrieve_mapping_generator
 _.set_resource_side_legal_info
 _.trigger_ingest_process
 _.upload_file
+
+# Test code: the attributes of a Mock, and the arguments that @patch injects.
+_.return_value
+_.side_effect
+_.log_req
+_.log_resp
+
+# Temporary: the operations of the create interface are stubs.
+# Remove this section when the operations and their tests exist.
+# Operations and their parameters
+_.add_controlled_vocabulary
+_.add_data_model
+_.add_group
+_.add_membership
+_.add_user
+_.allowed_operations
+_.connect
+_.create_project
+_.set_legal_settings
+_.set_permission_settings
+_.dry_run
+_.on_progress
+# Fields of the results
+_.created
+_.skipped
+# ProgressStep members
+_.PROJECT
+_.CARDINALITIES
+_.PERMISSIONS
+_.CONTROLLED_VOCABULARIES
+_.GROUPS
+_.USERS
+_.MEMBERSHIPS
+_.DATA_MODELS
+_.PROPERTIES
+# Operation members
+_.CREATE_PROJECT
+_.SET_LEGAL_SETTINGS
+_.SET_PERMISSION_SETTINGS
+_.ADD_USER
+_.ADD_GROUP
+_.ADD_MEMBERSHIP
+_.ADD_DATA_MODEL
+_.ADD_CONTROLLED_VOCABULARY
+# License members: the internal mapping to the server values will use them
+_.CC_BY_SA_4_0
+_.CC_BY_NC_4_0
+_.CC_BY_NC_SA_4_0
+_.CC_BY_ND_4_0
+_.CC_BY_NC_ND_4_0
+_.CC_PDM_1_0
+_.AI_GENERATED
+_.UNKNOWN
+_.PUBLIC_DOMAIN
+_.BORIS
+_.OPEN_LICENCE_2_0
+_.NOC_NC_1_0
+
+# Internal create code: the entry points and the server values that the operations modules (`*/operations.py`) use.
+_.make_dsp_ontology_prefix
+_.create_lists
+_.create_new_ontologies
+_.add_all_cardinalities
+_.limited_selection
+_.BOOLEAN
+_.COLOR
+_.DATE
+_.DECIMAL
+_.GEOLOCATION
+_.GEONAME
+_.INT
+_.TIME
+_.URI
+_.CHECKBOX
+_.COLORPICKER
+_.SPINBOX
+_.GEONAMES
+_.RICHTEXT
+_.SEARCHBOX
+_.TIME_STAMP

@@ -38,13 +38,16 @@ Two Python modules are public API:
 
 ## Where to read next
 
-- `CONVENTIONS.md`: coding, testing, test-data and commit conventions (work phase).
+- Each package has its own cards. For dsp-tools:
+  `packages/dsp-tools/CONVENTIONS.md` holds the coding, testing, test-data and commit conventions (work phase).
   It also holds the "dsp-tools subsystem inventory".
   Before feature work, walk that inventory with the `change-blast-radius` skill,
   so that no subsystem is silently missed.
-- `REVIEW.md`: the code-review checklist (review phase).
+  `packages/dsp-tools/REVIEW.md` holds the code-review checklist (review phase).
+  For dsp-vre: `packages/dsp-vre/CONVENTIONS.md` and `packages/dsp-vre/REVIEW.md`.
+- `CONVENTIONS.md` and `REVIEW.md` at the root hold no rules. They route to the cards of each package.
 - `ARCH-MAP.md`: components, public interfaces and the dependency direction. Load it for boundary questions.
-- `CONTEXT.md`: the domain vocabulary.
+- `CONTEXT.md`: the index of the domain vocabularies. Each package has its own `CONTEXT.md`.
 - `docs/adr/`: architectural decision records for the whole repository.
 - `packages/dsp-tools/docs/developers/architecture/error-handling.md`: the exception hierarchy, and when to catch or
   fail.
@@ -99,7 +102,7 @@ Two Python modules are public API:
   subdirectory.
 - `packages/dsp-tools/src/dsp_tools/xmllib/`: the public library to create XML data files.
 - `packages/dsp-vre/`: the Python client library for the DSP-API of a DSP server. Its public interface is not
-  designed yet (`packages/dsp-vre/docs/adr/0001-public-interface.md`).
+  designed yet (`packages/dsp-vre/docs/developers/adr/0001-public-interface.md`).
   `dsp_vre.clients` re-exports the client names that dsp-tools uses. It never imports `dsp_tools`.
   See `packages/dsp-vre/CLAUDE.md`.
 - `packages/dsp-tools/src/dsp_tools/utils/`: shared, stateless helpers. `utils/CLAUDE.md` says which helper serves which

@@ -47,7 +47,7 @@ yamlfmt-check:
 # Run the ruff linter to detect bad Python coding habits
 [no-exit-message]
 ruff-check *FLAGS:
-    uv run ruff check . --ignore=D101,D102,PLR2004 {{FLAGS}}
+    uv run ruff check . --ignore=PLR2004 {{FLAGS}}
 
 
 # Check the formatting of the Python files
@@ -103,6 +103,18 @@ markdownlint:
     --config .markdownlint.yml \
     --ignore "**/CHANGELOG.md" \
     "**/*.md"
+
+
+# Build the docs of dsp-vre. Each warning is an error.
+[no-exit-message]
+vre-docs-build:
+    uv run mkdocs build --strict -f packages/dsp-vre/mkdocs.yml
+
+
+# Serve the docs of dsp-vre on a local server
+[no-exit-message]
+vre-docs-serve:
+    uv run mkdocs serve -f packages/dsp-vre/mkdocs.yml
 
 
 # Run vulture, dead code analysis

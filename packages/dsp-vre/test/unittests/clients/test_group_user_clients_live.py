@@ -5,6 +5,8 @@ from unittest.mock import patch
 import pytest
 import requests
 from requests import JSONDecodeError
+from requests_mock import ANY as requests_mock_any
+from requests_mock import Mocker
 
 from dsp_vre.clients import AuthenticationClient
 from dsp_vre.clients import GroupClientLive
@@ -12,6 +14,7 @@ from dsp_vre.clients import UserClientLive
 from dsp_vre.clients.client_warnings import DspVreUnexpectedStatusCodeWarning
 from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import DspApiRequestError
+from dsp_vre.clients.exceptions import FatalNonOkApiResponseCodeError
 from test.unittests.clients.constants import API_URL
 from test.unittests.clients.constants import GROUP_IRI
 from test.unittests.clients.constants import PROJECT_IRI
@@ -388,3 +391,21 @@ class TestUserClientLiveAddUserToOneGroup:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+class TestGetUserByEmail:
+    def test_returns_the_user(self, mock_auth: Mock, requests_mock: Mocker) -> None:
+        url = f"{API_URL}/admin/users/email/jdoe%40example.com"
+        requests_mock.get(url, json={"user": {"id": USER_IRI}})
+        assert UserClientLive(API_URL, mock_auth).get_user_by_email("jdoe@example.com") == {"id": USER_IRI}
+        assert requests_mock.request_history[0].headers["Authorization"] == "Bearer test-token-123"
+
+    def test_lacking_permissions(self, mock_auth: Mock, requests_mock: Mocker) -> None:
+        requests_mock.get(requests_mock_any, status_code=403)
+        with pytest.raises(BadCredentialsError):
+            UserClientLive(API_URL, mock_auth).get_user_by_email("jdoe@example.com")
+
+    def test_other_error(self, mock_auth: Mock, requests_mock: Mocker) -> None:
+        requests_mock.get(requests_mock_any, status_code=500, text="no")
+        with pytest.raises(FatalNonOkApiResponseCodeError):
+            UserClientLive(API_URL, mock_auth).get_user_by_email("jdoe@example.com")

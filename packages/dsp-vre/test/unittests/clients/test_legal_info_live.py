@@ -4,6 +4,8 @@ from unittest.mock import patch
 
 import pytest
 from requests import RequestException
+from requests_mock import ANY as requests_mock_any
+from requests_mock import Mocker
 
 from dsp_vre.clients import LegalInfoClientLive
 from dsp_vre.clients.exceptions import BadCredentialsError
@@ -235,3 +237,39 @@ def test_is_last_page_no():
 
 def test_is_last_page_yes():
     assert _is_last_page(DATA_PAGE_1_OF_1)
+
+
+class TestEnableLicense:
+    def test_enable_license_puts_the_quoted_iri(self, requests_mock: Mocker) -> None:
+        url = "http://api.com/admin/projects/shortcode/9999/legal-info/licenses/http%3A%2F%2Frdfh.ch%2F1/enable"
+        requests_mock.put(url, status_code=200)
+        LegalInfoClientLive("http://api.com", "9999", AUTH).enable_license("http://rdfh.ch/1")
+        assert requests_mock.request_history[0].headers["Authorization"] == "Bearer tkn"
+
+    def test_enable_license_lacking_permissions(self, requests_mock: Mocker) -> None:
+        requests_mock.put(requests_mock_any, status_code=HTTPStatus.FORBIDDEN)
+        with pytest.raises(BadCredentialsError):
+            LegalInfoClientLive("http://api.com", "9999", AUTH).enable_license("http://rdfh.ch/1")
+
+    def test_enable_license_unknown_status_code(self, requests_mock: Mocker) -> None:
+        requests_mock.put(requests_mock_any, status_code=HTTPStatus.BAD_REQUEST, text="no")
+        with pytest.raises(FatalNonOkApiResponseCodeError):
+            LegalInfoClientLive("http://api.com", "9999", AUTH).enable_license("http://rdfh.ch/1")
+
+
+class TestGetResourceSideLegalInfo:
+    def test_returns_the_three_fields_of_the_project(self, requests_mock: Mocker) -> None:
+        project = {"dataLicense": "http://rdfh.ch/1", "dataCopyrightHolder": "DaSCH", "defaultDataAuthorship": ["A"]}
+        requests_mock.get("http://api.com/admin/projects/shortcode/9999", json={"project": project | {"x": 1}})
+        result = LegalInfoClientLive("http://api.com", "9999", AUTH).get_resource_side_legal_info()
+        assert result == project
+
+    def test_missing_fields_are_empty(self, requests_mock: Mocker) -> None:
+        requests_mock.get("http://api.com/admin/projects/shortcode/9999", json={"project": {}})
+        result = LegalInfoClientLive("http://api.com", "9999", AUTH).get_resource_side_legal_info()
+        assert result == {"dataLicense": None, "dataCopyrightHolder": None, "defaultDataAuthorship": []}
+
+    def test_unknown_status_code(self, requests_mock: Mocker) -> None:
+        requests_mock.get("http://api.com/admin/projects/shortcode/9999", status_code=500, text="no")
+        with pytest.raises(FatalNonOkApiResponseCodeError):
+            LegalInfoClientLive("http://api.com", "9999", AUTH).get_resource_side_legal_info()

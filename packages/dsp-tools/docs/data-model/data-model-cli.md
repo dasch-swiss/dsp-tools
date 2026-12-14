@@ -162,6 +162,13 @@ Required columns: `property`, `mapping`.
 | `hasTitle`   | `schema:name`                             |
 | `hasCreator` | `schema:creator ; crm:P14_carried_out_by` |
 
+**Syntax in the `class` and `property` columns**
+
+- **Name only**: `Book`
+- **Prefixed form**: `:Book` or `my-onto:Book`.
+  The prefix must be empty or the ontology name from the configuration file.
+- Other forms, for example `other-onto:Book`, `a:b:Book` or `my-onto:`, cause an error.
+
 **Syntax in the `mapping` column**
 
 - **Prefixed form**: `prefix:localname` (e.g. `schema:Book`) — expanded using the `prefix` sheet.

@@ -19,6 +19,9 @@ class UserClient(Protocol):
     api_url: str
     auth: AuthenticationClient
 
+    def get_user_by_email(self, email: str) -> dict[str, Any]:
+        """Get the user with the email."""
+
     def get_all_users(self) -> list[dict[str, Any]]:
         """Get all the users on this DSP-Server."""
 

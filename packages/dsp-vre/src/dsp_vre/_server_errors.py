@@ -1,0 +1,23 @@
+"""The errors of the clients that an operation returns as a problem, not as an exception."""
+
+from __future__ import annotations
+
+from dsp_vre.clients.exceptions import BadCredentialsError
+from dsp_vre.clients.exceptions import DspApiRequestError
+from dsp_vre.clients.exceptions import FatalNonOkApiResponseCodeError
+from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.models.contexts import ServerContext
+from dsp_vre.models.problem_types import RejectedByServer
+from dsp_vre.models.problem_types import ServerUnreachable
+from dsp_vre.models.problems import ProblemDetails
+
+SERVER_ERRORS = (BadCredentialsError, DspApiRequestError, PermanentConnectionError, FatalNonOkApiResponseCodeError)
+
+
+def server_problem(error: Exception, server: str) -> ProblemDetails:
+    """A lost connection is `ServerUnreachable`. Each other error is `RejectedByServer` with the message."""
+    if isinstance(error, DspApiRequestError | PermanentConnectionError):
+        detail: ServerUnreachable | RejectedByServer = ServerUnreachable()
+    else:
+        detail = RejectedByServer(reason=str(error))
+    return ProblemDetails(detail=detail, context=ServerContext(server=server))

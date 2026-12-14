@@ -21,6 +21,6 @@ Describe the code and the diff, not the history of the branch.
 
 ## Checklist
 
-- [ ] The items in `REVIEW.md` that apply to this change are satisfied
-- [ ] Feature work: the blast radius is mapped (see the "dsp-tools subsystem inventory" in `CONVENTIONS.md`)
+- [ ] The items in the `REVIEW.md` of each touched package that apply to this change are satisfied
+- [ ] Feature work: the blast radius is mapped (see the "dsp-tools subsystem inventory" in `packages/dsp-tools/CONVENTIONS.md`)
 - [ ] User-facing behaviour changed: the docs under `packages/dsp-tools/docs/` are updated

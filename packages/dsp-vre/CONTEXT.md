@@ -1,0 +1,106 @@
+# dsp-vre
+
+The Python client library for the DSP-API of a DSP server, for DaSCH tools, DaSCH services and researchers.
+Its terms hide the terms of the DSP-API: the user never sees routes, JSON-LD or IRIs in the input.
+
+## Language
+
+### Project and data model
+
+**Project**:
+The container on the server that holds all other items of one research project.
+
+**Data model**:
+One set of classes and properties of a project, with a name that is unique in the project.
+_Avoid_: ontology
+
+**Class**:
+A kind of item in a data model, with its cardinalities and the type of file that its resources have.
+_Avoid_: resource class
+
+**Property**:
+A field of a data model, with the type of its values.
+
+**Cardinality**:
+The number of values of one property that a resource of one class has: `zero_or_one`, `one`, `zero_or_more`
+or `one_or_more`.
+
+**Controlled vocabulary**:
+A tree of nodes that the values of a property must come from.
+_Avoid_: list, hierarchical list
+
+**Node**:
+One entry of a controlled vocabulary, with a name that is unique in the project.
+_Avoid_: list node
+
+### Permissions
+
+**User account**:
+An account on the server, found by its username and its email. It does not belong to a project.
+_Avoid_: user (alone, when the account and the membership differ)
+
+**Custom group**:
+A group of users that belongs to one project.
+_Avoid_: group (alone, when the built-in groups of the server are also meant)
+
+**Membership**:
+The link between a user account and a project, with a project role and optional custom groups.
+
+**Project role**:
+The level of work that a member can do in a project: `READ`, `WRITE` or `ADMIN`.
+_Avoid_: permission, permission level
+
+**Visibility**:
+Who can see a project, a class, a property or a file: `PUBLIC` or `PRIVATE`, and for a file also
+`LIMITED_VIEW`.
+_Avoid_: permission, default permission, DOAP
+
+### Operations and results
+
+**Session**:
+The logged-in connection to one server, which each operation takes as its first argument.
+
+**Operation**:
+A public function that writes or reads one kind of item on the server, for example `add_group`.
+
+**Factory**:
+A public function that builds one input dataclass, for example `groups.group`.
+
+**Name**:
+The identifier that the user gives an item, which other items use to refer to it.
+_Avoid_: ID, IRI
+
+**Result**:
+The return value of an operation: `Success`, `PartialSuccess` or `Failure`.
+
+**Problem**:
+One issue of one item: a problem type that says what is wrong and a context that says where.
+_Avoid_: error (for a runtime condition), validation error
+
+**Skipped item**:
+An item of the input that exists on the server, so that an `add_*` operation does not write it.
+
+## Relationships
+
+- A **Project** has one or more **Data models**, and optionally **Controlled vocabularies**, **Custom groups**
+  and **Memberships**.
+- A **Data model** has **Classes** and **Properties**. A **Class** has **Cardinalities**, each on one
+  **Property**.
+- A **Membership** joins one **User account** to one **Project**, with one **Project role**.
+- An **Operation** takes a **Session** and returns a **Result**. A **Result** holds created items,
+  **Skipped items** and **Problems**.
+
+## Example dialogue
+
+> **Dev:** "The user gives a **Membership** for an account that is on the server. Do we update its
+> **Project role**?"
+> **Reviewer:** "No. `add_membership` skips the existing member and reports a **Skipped item**. An update is a
+> separate **Operation**."
+
+## Flagged ambiguities
+
+- "Data model" means one ontology here, but the dsp-tools glossary uses "ontology" for that and "data model"
+  only for the full set — resolved: each context keeps its own term (root `CONTEXT.md`, Relationships).
+- "Permission" names both the **Project role** and the **Visibility** in DSP-API — resolved: use
+  **Project role** for who can work and **Visibility** for who can see. "Permissions" names only the domain
+  `permissions` and the permission settings of a project (`ProjectPermissionSettings`), never one of the two.

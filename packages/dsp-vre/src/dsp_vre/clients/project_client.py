@@ -20,3 +20,6 @@ class ProjectClient(Protocol):
 
     def post_new_project(self, project_info: dict[str, Any]) -> str | ResponseCodeAndText:
         """Post a new project."""
+
+    def set_restricted_view(self, shortcode: str, payload: dict[str, Any]) -> None:
+        """Set how a file with a limited view is shown."""

@@ -15,7 +15,7 @@ arguments and dispatches each subcommand to its own module under `commands/`; co
 (`utils/`), static schema/shape assets (`resources/`), and a common exception hierarchy (`error/`).
 The two largest workflows are `create`/`get` (JSON project file ↔ server)
 and `xmlupload`/`ingest-xmlupload` (XML data file → server, either in one pass or via an ingest-first
-pipeline that sends one bulk data import). See `CONTEXT.md` for vocabulary. Several CLAUDE.md files state that
+pipeline that sends one bulk data import). See `CONTEXT.md` (index) for vocabulary. Several CLAUDE.md files state that
 commands must not import each other and that `utils`/`xmllib` must not import from `commands` —
 this map found confirmed violations of both rules; see Conventions and each component's Boundary rules.
 
@@ -43,7 +43,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Boundary rules**:
     - A new command touches three wiring points: `create_parsers.py` (argparse), `call_action.py` (dispatch),
     and either `call_action_files_only.py` or `call_action_with_network.py` depending on whether it needs
-    network/Docker access. CONVENTIONS.md names only the first of the pair — both are equally load-bearing.
+    network/Docker access. `packages/dsp-tools/CONVENTIONS.md` names only the first of the pair — both are equally load-bearing.
     (enforcement: review)
     - `commands/*` importing `cli.args` (14 files) and `mapping/config_file.py` importing `cli.utils` is an
     inverted dependency (the callee layer reaching into the caller layer); tolerated today, not to be
@@ -78,7 +78,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Used by**: `error` (`exceptions.py` imports the two base classes), `create`, `get`, `validate-data`, `xmlupload`,
   `ingest-xmlupload` (incl.
   resume and `delete-data-import`), `other-commands` (mapping, migration, start_stack), `setup` (`warnings_config.py` imports
-  `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `tests`
+  `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `dsp-vre` (`_create/`), `tests`
 - **Boundary rules**:
     - Never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`, which imports every module
@@ -202,7 +202,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Boundary rules**:
     - `mapping/parse_excel.py` imports `excel2json.exceptions.InvalidFileFormatError` and `excel2json.utils`
     helpers directly — a cross-command import violating the "commands never import other commands" rule
-    stated in `utils/CLAUDE.md` and `CONVENTIONS.md`. (enforcement: docs-only)
+    stated in `utils/CLAUDE.md` and `packages/dsp-tools/CONVENTIONS.md`. (enforcement: docs-only)
     - New top-level JSON field: `_sort_project_dict()` in `project.py` raises `UnreachableCodeError` on any key
     absent from its `ordered_keys` list — a new field must be added there or the run errors at runtime (the
     trap that caused `data_license` to be missed once). Nothing lints or tests `ordered_keys` against the
@@ -524,10 +524,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
 
 - **Paths**: `packages/dsp-tools/docs/**`, `docs/adr/**`, `docs/dsp-tools-split/**`, `mkdocs.yml`
 - **Purpose**: The mkdocs-served, user-facing documentation site — distinct from the agent-facing
-  `CLAUDE.md`/`CONVENTIONS.md`/`REVIEW.md` at the repo root, which this component does not include.
+  `CLAUDE.md`/`CONVENTIONS.md`/`REVIEW.md` files, which this component does not include.
   The ADRs are in `docs/adr/` at the repository root, outside the mkdocs `docs_dir`, because ADRs are a
   lightweight, git-native decision log for the whole repository, not a site page. The six ADRs
-  (0001–0006) have no index page; `CONVENTIONS.md` and `REVIEW.md` reference them.
+  (0001–0006) have no index page; `packages/dsp-tools/CONVENTIONS.md` and `REVIEW.md` reference them.
 - **Key entities**: mkdocs nav sections — Overview, User Guides, Running a Local Stack, Data Modelling, Data
   for Mass-Upload, Advanced Workflows, Information for developers, Changelog
 - **Public interface**: the rendered site's nav tree, defined in `mkdocs.yml`, and its page/anchor URLs on
@@ -571,7 +571,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `systematic-project-4123.json`/`test-data-systematic-4123.xml`, `_get_image_versions`
   (`packages/dsp-tools/test/e2e/setup_testcontainers/setup.py`)
 - **Public interface**: none — this component consumes the rest of the map.
-- **Local-context kit**: `packages/dsp-tools/test/conftest.py`, CONVENTIONS.md's Testing Conventions section,
+- **Local-context kit**: `packages/dsp-tools/test/conftest.py`, the Testing Conventions of `packages/dsp-tools/CONVENTIONS.md`,
   `packages/dsp-tools/testdata/USED_SHORTCODE_SHORTNAMES.md`,
   `packages/dsp-tools/test/e2e/setup_testcontainers/setup.py`
 - **Depends on**: every component in this map (it's what's under test), including `repo-tooling`'s
@@ -611,7 +611,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `.pre-commit-config.yaml`, `.editorconfig`, `.gitignore`, `.markdownlint.yml`, `.yamllint.yml`,
   `.yamlfmt.yml`, `.kodus-readiness.yml`, `codecov.yml`, `lychee.toml`, `packages/dsp-tools/CHANGELOG.md`, `LICENSE`,
   `README.md`, `SECURITY.md`, `.env.example`, `.git-blame-ignore-revs`, `packages/dsp-tools/.vulture_whitelist.py`,
-  `CLAUDE.md`, `CONVENTIONS.md`, `REVIEW.md`, `CONTEXT.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
+  `CLAUDE.md`, `REVIEW.md`, `CONTEXT.md`, `packages/dsp-tools/CONVENTIONS.md`, `packages/dsp-tools/REVIEW.md`,
+  `packages/dsp-tools/CONTEXT.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
   `packages/dsp-tools/src/dsp_tools/py.typed`, `packages/dsp-tools/src/dsp_tools/commands/__init__.py`, `.claude/**`,
   `.python-version`, `packages/dsp-tools/CLAUDE.md`
 - **Purpose**: Repo-level build, lint, and CI tooling — everything a developer or CI runs that isn't
@@ -671,24 +672,45 @@ this map found confirmed violations of both rules; see Conventions and each comp
 
 - **Paths**: `packages/dsp-vre/**`
     - exclude: `packages/dsp-vre/src/dsp_vre/clients/**` (the `clients` component)
-- **Purpose**: Separate workspace package (PyPI name `dsp-vre`):
-  the Python client library for the DSP-API of a DSP server. This entry holds its package files, docs and
-  tests; its source today is the `clients` component. The interface decisions are in
-  `packages/dsp-vre/docs/adr/0001-public-interface.md`.
-- **Key entities**: `NullHandler` on the logger `dsp_vre` (`src/dsp_vre/__init__.py`),
-  `test_no_dsp_tools_import.py`, `test/unittests/clients/` (the client tests), `authentication_client_mock.py`,
-  `.vulture_whitelist.py`
-- **Public interface**: no designed interface yet; `dsp_vre.clients.__all__` is the de facto one.
-- **Local-context kit**: `CLAUDE.md`, `pyproject.toml`, `docs/adr/0001-public-interface.md`,
-  `test/unittests/test_no_dsp_tools_import.py`, `.vulture_whitelist.py`
-- **Depends on**: nothing in dsp-tools; test-only: pytest, `requests-mock` (root dev dependencies).
+- **Purpose**: Separate workspace package (PyPI name `dsp-vre`): the Python client library for the DSP-API of
+  a DSP server. It holds the input dataclasses and factories of a project, their validation, and the operations
+  that write a project to a server. The private package `_create/` does the writes. This entry also holds the
+  package files, docs and tests.
+- **Key entities**: `connect()`, `Session`, `set_up_project()`, `add_to_project()`, `check_complete_input()`,
+  `ProjectInput`, `ExistingItems`, `Result` (`Success`, `PartialSuccess`, `Failure`), `ProblemDetails`,
+  `ProgressStep`, `ProgressEvent`, `PartOf` (`custom_properties()` in `_part_of.py`); in `_create/`:
+  `run()` (`pipeline.py`), `WriteContext` (`writes.py`),
+  `ProjectIris` (`to_parsed.py`), `unsupported_problems()`, `read_project_on_server()` (`existing.py`),
+  `to_result()`, `StepTracker`; `NullHandler` on the logger `dsp_vre`
+- **Public interface**: `session.connect()`, `set_up.set_up_project()`, `set_up.add_to_project()`,
+  `complete_input.check_complete_input()`, the `validate()` method of each input dataclass, and the factory
+  modules (`projects`, `legal`, `data_models`, `classes`, `properties`, `cardinalities`,
+  `controlled_vocabularies`, `groups`, `users`, `memberships`, `project_permissions`, `restricted_view`,
+  `rights`, `names`). `docs/create-interface.md` specifies it. It is not released yet.
+  `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
+- **Local-context kit**: `CLAUDE.md`, `docs/create-interface.md`, `docs/developers/adr/0001-public-interface.md`,
+  `src/dsp_vre/set_up.py`, `src/dsp_vre/_create/pipeline.py`, `src/dsp_vre/_create/writes.py`,
+  `src/dsp_vre/_create/to_parsed.py`
+- **Depends on**: `clients` (`_create/` uses the authentication, project, list, group, user, ontology and
+  permissions clients); true-external: `requests`, `rdflib`, `regex`, `rustworkx`
+  (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest, `requests-mock`.
 - **Used by**: dsp-tools declares it as a dependency (`packages/dsp-tools/pyproject.toml`, source: the uv
-  workspace) and imports `clients`.
+  workspace) and imports `clients`. `tests`: the e2e test `test_vre_set_up_project.py`, because the
+  testcontainers set-up is in dsp-tools.
 - **Boundary rules**:
     - `dsp_vre` never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`)
-    - No file formats (JSON project file, XML data file, Excel). (enforcement: docs-only,
-    `packages/dsp-vre/CLAUDE.md`)
+    - No file formats (JSON project file, XML data file, Excel). Input and output are Python objects.
+    (enforcement: docs-only, `packages/dsp-vre/CLAUDE.md`)
+    - Dataclasses and enums are in a `models/` package, factories and operations in the module above it.
+    (enforcement: docs-only, `packages/dsp-vre/CLAUDE.md`)
+    - No console output, no prompt, no `sys.exit`: an operation returns a `Result` and reports progress
+    through `on_progress`. (enforcement: review)
+    - `_create/` is private. Only `set_up.py` imports it, and the e2e test in dsp-tools as an exception
+    (`existing.read_project_on_server`). Its copy of the server code of `dsp-tools create` changes only where
+    dsp-vre needs other behaviour, until dsp-tools `create` uses dsp-vre. (enforcement: docs-only)
+    - An input feature that the copied server code cannot write gives `NotSupportedYet`, and nothing is
+    written (`_create/unsupported.py`). (enforcement: structure)
     - The tests run with `packages/dsp-vre/` as the working directory (`just vre-unittests`). The two
     top-level `test` packages cannot import each other, so shared test helpers are copied.
     (enforcement: structure)
@@ -696,8 +718,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: none.
-- **Fingerprint**: `ca258e473acb`
+- **Durable state**: writes only to the DSP server, through `_create/writes.py`: project, legal settings,
+  controlled vocabularies, groups, users, memberships, data models, classes, properties, cardinalities, DOAPs.
+  One write function for each step, in the order of `ProgressStep`.
+- **Fingerprint**: `c4e4156ce1da`
 
 ## Cross-cutting concerns
 
@@ -764,7 +788,7 @@ per the error-handling doc. No durable state beyond each instance's own value.
   should import from above it. Besides the banned constructs below, top-level
   `legacy_models/projectContext.py` imports `clients.connection` and `commands/get/legacy_models`.
   (enforcement: docs-only; no import-linter contract exists)
-- **Commands never import from other commands** (stated in `utils/CLAUDE.md` and `CONVENTIONS.md`;
+- **Commands never import from other commands** (stated in `utils/CLAUDE.md` and `packages/dsp-tools/CONVENTIONS.md`;
   enforcement: docs-only; currently violated): `mapping`→`excel2json`, `validate-data`↔`create`,
   `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`. Shared logic belongs in
   `utils/` instead. Accepted exception: `ingest-xmlupload`→`xmlupload` (ADR 0006).

@@ -31,9 +31,10 @@ The split is complete when `dsp-vre` supports all features of `dsp-tools`.
 The exceptions are the features in the "Not Supported" table of each interface document.
 Each row of the table gives the reason.
 Each domain lists later capabilities under "Future work", for example the export of data.
-If the interface of a future capability is known, the package has a stub with the final signature.
-The stub cannot be called.
-If the interface is not known, the documentation names the capability, and there is no stub.
+A missing option of an operation that exists is accepted in the input,
+and the operation returns a `NotSupportedYet` problem.
+A missing operation has no stub: the docs list it under "Not Supported Yet".
+Reason: the code shows only what works, and the docs show the current state.
 
 ### Principles
 
@@ -60,10 +61,13 @@ If the interface is not known, the documentation names the capability, and there
 6. **Results, not exceptions per item.**
    A bulk operation returns a result with the created items and the failures.
 7. **Each domain covers create, read, update and delete.**
-   The names of the operations state the intent, for example `add_data_model` or `set_visibility`.
-    - An operation that creates one kind of item fails if the item exists.
-    - An aggregate operation, for example `set_up_project`, skips the items that exist.
-      Its result reports the skipped items.
+   The names of the operations state the intent, for example `add_data_model`.
+    - An operation that creates a container, for example `create_project`, fails if the container exists.
+    - An operation that adds items to a container, for example `add_group`, skips the items that exist.
+      It does not change them. Its result reports the skipped items.
+    - Each operation writes one kind of item. The caller calls the operations in order.
+      The package has no aggregate operation, because an aggregate assumes what the caller wants.
+    - The caller selects the operation. The package does not decide what happens if an item exists.
     - Update changes or adds to an item that exists.
     - Delete is possible for all items. On Data, delete marks an item as deleted and does not erase it.
 8. **Long operations can continue.**
@@ -79,9 +83,9 @@ If the interface is not known, the documentation names the capability, and there
     A helper function returns an enum of the operations that the current user can do.
     As a result, a client can check the rights before it starts an operation.
 11. **Functional error model.**
-    Runtime conditions are results, for example a rejection by the server,
+    Runtime conditions are results, for example invalid input, a rejection by the server,
     an unreachable server, a partial success or a feature that the server does not support.
-    Programming errors raise, for example a wrong type, invalid input or a call of a stub.
+    Programming errors raise, for example a wrong type of a field: the factory raises a `TypeError`.
     The result is a union of dataclasses. Each variant holds only its own data.
 
 ### Package Name
@@ -163,15 +167,15 @@ flowchart LR
     projects["Projects<br/>metadata, legal info,<br/>migration"]
     permissions["Permissions<br/>users, project roles,<br/>groups, rights"]
     datamodel["Data model<br/>ontologies, classes,<br/>properties, mappings"]
-    vocabularies["Vocabularies<br/>lists, nodes"]
+    controlled_vocabularies["Controlled Vocabularies<br/>lists, nodes"]
     data["Data<br/>create, validate"]
 
     projects --> connection
     permissions --> projects
     datamodel --> projects
-    vocabularies --> projects
+    controlled_vocabularies --> projects
     data --> datamodel
-    data --> vocabularies
+    data --> controlled_vocabularies
     data -->|legal info| projects
     data -->|project roles| permissions
 ```
@@ -209,7 +213,7 @@ Future work:
 - Ontologies, classes, properties, cardinalities and their visibility.
 - External mappings of classes and properties.
 
-#### Vocabularies
+#### Controlled Vocabularies
 
 - Lists and nodes.
 
@@ -286,7 +290,7 @@ Each topic gets evaluated against one real bulk-create use case before a decisio
 
 ## Related Documents
 
-- [Map: `dsp-vre` domains in `dsp-tools`](../../../../docs/dsp-tools-split/dsp-vre-to-tools-map.md):
+- [Map: `dsp-vre` domains in `dsp-tools`](https://github.com/dasch-swiss/dsp-tools/blob/main/docs/dsp-tools-split/dsp-vre-to-tools-map.md):
   which `dsp-tools` command uses which domain, with the `dsp-tools create` worked example.
-- [Set-up for the split](../../../../docs/dsp-tools-split/dsp-tools-split-package-setup.md):
+- [Set-up for the split](https://github.com/dasch-swiss/dsp-tools/blob/main/docs/dsp-tools-split/dsp-tools-split-package-setup.md):
   repository layout, dependency direction and release timeline.

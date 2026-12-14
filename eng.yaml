@@ -2,7 +2,7 @@
 version: 1
 
 defaults:
-  conventions: [CLAUDE.md, CONVENTIONS.md]
+  conventions: [CLAUDE.md]
   commands:
     test: just unittests
     lint: just lint
@@ -13,7 +13,7 @@ defaults:
 overrides:
   # Tests of dsp-tools run with the package folder as the working directory.
   - when: "packages/dsp-tools/**"
-    conventions: [packages/dsp-tools/CLAUDE.md]
+    conventions: [packages/dsp-tools/CLAUDE.md, packages/dsp-tools/CONVENTIONS.md]
     commands:
       test_targeted: just dsp-tools-pytest {files}
 
@@ -22,6 +22,22 @@ overrides:
     commands:
       test: just vre-unittests
       test_targeted: just vre-pytest {files}
+
+  # Repository tooling outside the packages follows the dsp-tools card, as the root REVIEW.md says.
+  - when: ".github/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: "justfile"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: "scripts/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: "docs/adr/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
+
+  - when: ".claude/**"
+    conventions: [packages/dsp-tools/CONVENTIONS.md]
 
   - when: "packages/dsp-tools/src/dsp_tools/cli/**"
     conventions: [packages/dsp-tools/src/dsp_tools/cli/CLAUDE.md]
@@ -101,7 +117,7 @@ overrides:
       test: just integration-tests
 
   # General e2e default; the five overrides below narrow it to their own just recipe,
-  # per the "E2E three-place wiring" convention in CONVENTIONS.md.
+  # per the "E2E three-place wiring" convention in packages/dsp-tools/CONVENTIONS.md.
   - when: "packages/dsp-tools/test/e2e/**"
     commands:
       test: just e2e-tests

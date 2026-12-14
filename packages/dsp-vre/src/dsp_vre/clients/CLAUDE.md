@@ -241,6 +241,8 @@ It's crucial to distinguish between authentication failures (401) and authorizat
   (error ID = `correlation_id`, `error_code`, `message`). `DspIngestClientLive` sets no `status_forcelist`
   on its urllib3 `Retry`: exhausted status retries raise `RetryError`, and the body with the error ID is lost.
   The caller owns the retry of a 500 (`test_ingest_does_not_retry_on_error_status` in `test_ingest.py`).
+  `BulkIngestClient` keeps its status retry for 500 and 503 with `raise_on_status=False`,
+  so it returns the last answer and its body.
 
 #### 403 Forbidden - Authorization Failure
 

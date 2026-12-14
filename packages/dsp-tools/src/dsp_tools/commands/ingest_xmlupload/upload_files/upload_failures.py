@@ -40,11 +40,12 @@ class UploadFailures:
         else:
             msg += f"Failed to upload the following {len(self.failures)} files:"
             for f in self.failures:
-                msg += list_separator + f"{f.filepath}: {f.reason}"
+                if f.details:
+                    msg += list_separator + f"{f.filepath} {f.details.describe()}"
+                else:
+                    msg += list_separator + f"{f.filepath}: {f.reason}"
                 if f.status_code:
                     msg += list_separator_indented + f"Status code: {f.status_code}"
-                if f.response_text:
-                    msg += list_separator_indented + f"Response text: {f.response_text}"
         return msg
 
     def _save_to_csv(self, output_file: Path) -> None:
@@ -52,7 +53,9 @@ class UploadFailures:
             "Filepath": [failure.filepath for failure in self.failures],
             "Reason": [failure.reason for failure in self.failures],
             "Status code": [failure.status_code for failure in self.failures],
-            "Response text": [failure.response_text for failure in self.failures],
+            "Error ID": [failure.details.correlation_id if failure.details else None for failure in self.failures],
+            "Error code": [failure.details.error_code if failure.details else None for failure in self.failures],
+            "Message": [failure.details.message if failure.details else None for failure in self.failures],
         }
         df = pd.DataFrame(data)
         df.to_csv(output_file, index=False)

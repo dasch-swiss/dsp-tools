@@ -19,6 +19,8 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import IngestError
 from dsp_vre.clients.exceptions import NoIngestFileFoundError
 from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.clients.ingest_error import IngestErrorDetails
+from dsp_vre.clients.ingest_error import parse_ingest_error
 from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
@@ -34,7 +36,7 @@ class UploadFailure:
     filepath: Path
     reason: str
     status_code: int | None = None
-    response_text: str | None = None
+    details: IngestErrorDetails | None = None
 
 
 @dataclass
@@ -59,6 +61,7 @@ class BulkIngestClient:
             backoff_factor=0.3,
             allowed_methods=None,  # means all methods
             status_forcelist=[HTTPStatus.INTERNAL_SERVER_ERROR, HTTPStatus.SERVICE_UNAVAILABLE],
+            raise_on_status=False,  # return the last answer, so that its body with the error ID is kept
         )
         adapter = HTTPAdapter(max_retries=retry)
         self.session.mount("http://", adapter)
@@ -109,8 +112,9 @@ class BulkIngestClient:
             return UploadFailure(filepath, err_msg)
         _raise_if_no_write_access(res, f"The ingest server refused the upload to project {self.shortcode}.")
         if res.status_code != HTTPStatus.OK:
-            logger.error(f"{err_msg}: Response {res.status_code}: {res.text}")
-            return UploadFailure(filepath, res.reason, res.status_code, res.text)
+            details = parse_ingest_error(res)
+            logger.error(f"{err_msg}: Response {res.status_code}: {details.describe()}")
+            return UploadFailure(filepath, res.reason, res.status_code, details)
         return None
 
     def _build_url_for_bulk_ingest_ingest_route(self, filepath: Path) -> str:

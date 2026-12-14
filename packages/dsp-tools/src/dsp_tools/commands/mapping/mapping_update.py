@@ -69,7 +69,7 @@ def mapping_update(info: MappingInfo) -> bool:
 def _mapping_update(
     info: MappingInfo,
 ) -> tuple[list[PrefixResolutionProblem] | None, list[MappingUploadFailure] | None]:
-    parsed_excel, prefix_lookup = parse_mapping_excel(info.config.excel_file)
+    parsed_excel, prefix_lookup = parse_mapping_excel(info.config.excel_file, info.config.ontology)
     ontology_namespace = make_dsp_ontology_prefix(info.server.server, info.config.shortcode, info.config.ontology)
     resolved_mappings, problems = resolve_parsed_mappings(parsed_excel, prefix_lookup, ontology_namespace)
     if problems:

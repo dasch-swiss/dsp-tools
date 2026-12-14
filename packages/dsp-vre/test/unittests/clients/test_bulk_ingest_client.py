@@ -119,7 +119,7 @@ def test_upload_file_failure_holds_parsed_error_details(
     assert failure_detail.details == expected
 
 
-def test_status_retry_returns_the_last_answer(ingest_client: BulkIngestClient) -> None:
+def test_status_retry_is_configured_to_keep_the_last_answer(ingest_client: BulkIngestClient) -> None:
     # requests_mock replaces the transport adapter, so the adapter's Retry is asked instead.
     adapter = ingest_client.session.get_adapter(DSP_INGEST_URL)
     assert isinstance(adapter, HTTPAdapter)

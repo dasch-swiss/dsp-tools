@@ -41,7 +41,9 @@ class UploadFailures:
             msg += f"Failed to upload the following {len(self.failures)} files:"
             for f in self.failures:
                 if f.details:
-                    msg += list_separator + f"{f.filepath} {f.details.describe()}"
+                    label = f.details.label()
+                    label_part = f" {label}" if label else ""
+                    msg += list_separator + f"{f.filepath}{label_part}: {f.details.message}"
                 else:
                     msg += list_separator + f"{f.filepath}: {f.reason}"
                 if f.status_code:

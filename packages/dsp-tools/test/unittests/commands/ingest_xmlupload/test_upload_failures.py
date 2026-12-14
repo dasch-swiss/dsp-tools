@@ -115,3 +115,9 @@ def test_several_failures_with_file_writing_for_url_with_path(tmp_path: Path, mo
     assert list(tmp_path.iterdir()) == [tmp_path / expected_output_path]
     df = pd.read_csv(expected_output_path)
     assert df["Filepath"].tolist() == ["path1", "path2", "path3"]
+
+
+def test_failure_details_without_label_keep_the_separator() -> None:
+    failures = [UploadFailure(Path("path1"), "reason1", details=IngestErrorDetails(None, None, None, "m"))]
+    msg = UploadFailures(failures, 1, SHORTCODE, DSP_INGEST_URL).execute_error_protocol()
+    assert msg.endswith("\n- path1: m")

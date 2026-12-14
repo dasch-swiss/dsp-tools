@@ -21,7 +21,6 @@ It is step 1 of the split xmlupload workflow (`upload-files` → `ingest-files` 
 - `input_error.py` — `FileProblems`: pre-upload local validation errors.
 - `upload_failures.py` — `UploadFailure` / `UploadFailures`: per-file failures from the ingest service.
   `UploadFailure.details` is the parsed error body (`IngestErrorDetails | None`) with the error ID.
-  The failure CSV has the columns `Filepath, Reason, Status code, Error ID, Error code, Message`.
 
 ## Conventions
 

@@ -97,7 +97,7 @@ def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -
         return
     failed_files = parse_failed_files_csv(text)
     if failed_files is None:
-        logger.warning("The list of failed files from the server has an unexpected header.")
+        logger.warning("The list of failed files from the server has an unexpected header or is malformed.")
         print(NO_LIST_OF_FAILED_FILES)
         return
     if not failed_files:
@@ -106,13 +106,12 @@ def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -
         return
     filepath = _save_file(text, f"failed-{shortcode}")
     lines = [_format_failed_file(f) for f in failed_files]
-    summary = f"{len(failed_files)} files failed on the server. Saved the list to '{filepath}'."
-    shown = lines[:MAX_FAILED_FILES_ON_TERMINAL]
+    summary = f"{len(failed_files)} file(s) failed on the server. Saved the list to '{filepath}'."
     print(summary)
-    for line in shown:
+    for line in lines[:MAX_FAILED_FILES_ON_TERMINAL]:
         print(line)
-    if hidden := len(lines) - len(shown):
-        print(f"... and {hidden} more, see '{filepath}'")
+    if (hidden := len(lines) - MAX_FAILED_FILES_ON_TERMINAL) > 0:
+        print(f"... and {hidden} more, see '{filepath}' for the complete list")
     logger.warning("\n".join([summary, *lines]))
 
 

@@ -259,6 +259,13 @@ def test_retrieve_failed_files_csv_ok(ingest_client: BulkIngestClient, requests_
     assert requests_mock.request_history[0].headers["Authorization"] == "Bearer mocked_token"
 
 
+def test_retrieve_failed_files_csv_replaces_undecodable_bytes(
+    ingest_client: BulkIngestClient, requests_mock: Mocker
+) -> None:
+    requests_mock.get(FAILED_CSV_URL, content=b"original,error_code,message,correlation_id\n\xff.jpg,c,m,id\n")
+    assert ingest_client.retrieve_failed_files_csv() == "original,error_code,message,correlation_id\n�.jpg,c,m,id\n"
+
+
 def test_retrieve_failed_files_csv_not_found(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
     requests_mock.get(FAILED_CSV_URL, status_code=404)
     assert ingest_client.retrieve_failed_files_csv() is None

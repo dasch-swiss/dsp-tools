@@ -9,7 +9,7 @@ from requests import Response
 MAX_FALLBACK_MESSAGE_LENGTH = 200
 MAX_MESSAGE_LENGTH = 500
 MAX_ID_LENGTH = 128
-FAILED_FILES_CSV_COLUMNS = ("original", "error_code", "message", "correlation_id")
+_FAILED_FILES_CSV_COLUMNS = ("original", "error_code", "message", "correlation_id")
 _CONTROL_CHARACTERS = regex.compile(r"[\x00-\x1f\x7f-\x9f]+")
 
 
@@ -113,11 +113,11 @@ def parse_failed_files_csv(text: str) -> list[FailedIngestFile] | None:
         text: The content of failed.csv
 
     Returns:
-        The failed files, or None if the header is not `FAILED_FILES_CSV_COLUMNS` or the CSV is malformed
+        The failed files, or None if the header is not `_FAILED_FILES_CSV_COLUMNS` or the CSV is malformed
     """
     reader = csv.DictReader(io.StringIO(text))
     try:
-        if reader.fieldnames is None or tuple(reader.fieldnames) != FAILED_FILES_CSV_COLUMNS:
+        if reader.fieldnames is None or tuple(reader.fieldnames) != _FAILED_FILES_CSV_COLUMNS:
             return None
         rows = list(reader)
     except csv.Error:

@@ -48,7 +48,7 @@ def test_failed_files_are_saved_and_printed(
     assert ingest_files(CREDS, "0001")
     assert (tmp_path / "failed-0001.csv").read_text(encoding="utf-8") == text
     out = capsys.readouterr().out
-    assert "2 files failed on the server. Saved the list to 'failed-0001.csv'." in out
+    assert "2 file(s) failed on the server. Saved the list to 'failed-0001.csv'." in out
     assert "- a.jpg (error ID id-1, code decode_failed): Cannot decode" in out
     assert "- b.tif: Bad, very bad" in out
 

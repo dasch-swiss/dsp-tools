@@ -233,7 +233,7 @@ class BulkIngestClient:
             res, f"The ingest server refused to send the list of failed files for project {self.shortcode}."
         )
         if res.status_code == HTTPStatus.OK:
-            return res.content.decode("utf-8")
+            return res.content.decode("utf-8", errors="replace")
         if res.status_code == HTTPStatus.NOT_FOUND:
             logger.info(f"The server has no list of failed files for project {self.shortcode}.")
         else:

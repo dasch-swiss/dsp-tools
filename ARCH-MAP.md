@@ -71,8 +71,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
   factory or registry. Plus `clients/exceptions.py` (own hierarchy under `DspVreBaseError`, for example
   `BadCredentialsError`, `PermanentConnectionError`, `DspApiRequestError`, `ProjectNotFoundError`,
   `FatalNonOkApiResponseCodeError`), `clients/request_utils.py` (also used by dsp-tools commands for their own
-  retries) and `clients/client_warnings.py`. `clients/ingest_error.py` parses the error body and the `failed.csv`
-  of the ingest service (error ID = `correlation_id`, `error_code`, `message`), cleaned for the terminal.
+  retries) and `clients/client_warnings.py`.
+  Plus `clients/ingest_error.py` (not in `__all__`, imported from the module): it parses the error body and
+  the `failed.csv` of the ingest service (error ID = `correlation_id`, `error_code`, `message`), cleaned for the
+  terminal.
 - **Local-context kit**: `CLAUDE.md`, `request_utils.py`, `exceptions.py`, `connection_live.py`,
   `authentication_client_live.py`, `resource_client_live.py`
 - **Depends on**: true-external only: `requests`, `rdflib`, `regex` (declared in
@@ -111,7 +113,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   per-instance). `ConnectionLive.session` is a class-level default `Session()` that all instances share
   until `_renew_session()` replaces it per instance; `__post_init__` and `_renew_session()` both write its
   headers — two writers on a shared mutable default.
-- **Fingerprint**: `3d372cd35292`
+- **Fingerprint**: `315ea41b8ec7`
 
 ### create
 
@@ -334,7 +336,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `bulk_import/check_legal_info.py` stops the import before any server write if a file has no legal info.
   `upload_files/upload_files.py` is left out: `upload_files/CLAUDE.md` describes its flow.
 - **Depends on**: `clients` (AuthenticationClientLive, BulkIngestClient, `UploadFailure`, DspIngestClientLive,
-  DataImportClientLive, LegalInfo/List/Project clients), `xmlupload` (execute_upload, models incl. `DspIngestAssetClient`,
+  DataImportClientLive, LegalInfo/List/Project clients, `ingest_error`), `xmlupload` (execute_upload, models incl. `DspIngestAssetClient`,
   prepare_xml_input, make_rdf_graph, upload_config — heavy reuse), `validate-data`, `cli` (`cli.args` —
   inverted, see the `cli` entry), `utils`
   (incl. `dsp_user_account_check`), `setup` (ansi_colors), `error`

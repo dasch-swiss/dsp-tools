@@ -104,13 +104,32 @@ class TestParseMappingSheet:
         result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
         assert len(result) == 1
 
+    def test_class_prefix_removed(self):
+        df = pd.DataFrame({"class": [":Book", "onto:Letter"], "mapping": ["schema:Book", "schema:Message"]})
+        result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
+        assert [r.name for r in result] == ["Book", "Letter"]
+
+    def test_property_prefix_removed(self):
+        df = pd.DataFrame({"property": [":hasTitle", "onto:hasAuthor"], "mapping": ["schema:name", "schema:author"]})
+        result = _parse_mapping_sheet(df, "property", ParsedPropertyMapping)
+        assert [r.name for r in result] == ["hasTitle", "hasAuthor"]
+
+    def test_invalid_name_raises(self):
+        df = pd.DataFrame({"class": ["a:b:Book"], "mapping": ["schema:Book"]})
+        with pytest.raises(InvalidLocalnameError, match="'a:b:Book'"):
+            _parse_mapping_sheet(df, "class", ParsedClassMapping)
+
 
 class TestGetLocalname:
     @pytest.mark.parametrize("name", ["prop", ":prop", "onto:prop"])
     def test_valid(self, name):
         assert _get_localname(name) == "prop"
 
-    @pytest.mark.parametrize("name", ["a:b:c", "onto:", ":"])
+    @pytest.mark.parametrize("name", [" prop ", ": prop", "onto: prop "])
+    def test_whitespace_stripped(self, name):
+        assert _get_localname(name) == "prop"
+
+    @pytest.mark.parametrize("name", ["a:b:c", "onto:", ":", "onto: ", " "])
     def test_invalid_raises(self, name):
         with pytest.raises(InvalidLocalnameError, match=f"'{name}'"):
             _get_localname(name)

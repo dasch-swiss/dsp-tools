@@ -22,10 +22,16 @@ def test_parse_422_body() -> None:
     assert result == IngestErrorDetails(422, "abc-1", "unsupported_file_type", "Bad type")
 
 
-def test_parse_500_body() -> None:
-    body = json.dumps({"correlation_id": "xyz", "error_code": "internal_error", "message": "Internal server error"})
+def test_parse_replaces_control_characters() -> None:
+    body = json.dumps({"correlation_id": "id\n1", "error_code": "c", "message": "a\x1b[2Jb\r\nforged line"})
+    result = parse_ingest_error(_response(422, body))
+    assert result == IngestErrorDetails(422, "id 1", "c", "a [2Jb forged line")
+
+
+def test_parse_limits_the_message_length() -> None:
+    body = json.dumps({"correlation_id": "id", "error_code": "c", "message": "x" * 1000})
     result = parse_ingest_error(_response(500, body))
-    assert result == IngestErrorDetails(500, "xyz", "internal_error", "Internal server error")
+    assert result.message == "x" * 500
 
 
 def test_parse_400_with_two_errors() -> None:

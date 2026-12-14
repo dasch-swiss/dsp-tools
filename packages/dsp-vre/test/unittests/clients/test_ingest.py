@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 import requests
+from requests.adapters import HTTPAdapter
 from requests_mock import Mocker
 
 from dsp_vre.clients import DspIngestClientLive
@@ -115,9 +116,10 @@ def test_ingest_failure_raises_file_ingest_error(
 
 
 def test_ingest_does_not_retry_on_error_status(dsp_ingest_url: str, ingest_client: DspIngestClientLive) -> None:
-    # requests_mock replaces the transport adapter, so the adapter's Retry is inspected instead.
+    # requests_mock replaces the transport adapter, so the adapter's Retry is asked instead.
     adapter = ingest_client.session.get_adapter(dsp_ingest_url)
-    assert not adapter.max_retries.status_forcelist
+    assert isinstance(adapter, HTTPAdapter)
+    assert not adapter.max_retries.is_retry("POST", 500)
 
 
 def test_ingest_logs_exception_on_request_failure(

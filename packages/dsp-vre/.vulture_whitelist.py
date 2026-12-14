@@ -78,9 +78,11 @@ _.upload_file
 # Test code: the attributes of a Mock, and the arguments that @patch injects.
 _.return_value
 _.side_effect
-_.raw
 _.log_req
 _.log_resp
+
+# Test code: the attributes of a real requests.Response that a test builds by hand.
+_.raw
 
 # Temporary: the operations of the create interface are stubs.
 # Remove this section when the operations and their tests exist.

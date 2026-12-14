@@ -1,11 +1,13 @@
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import Any
 
+import regex
 from requests import Response
 
 MAX_FALLBACK_MESSAGE_LENGTH = 200
+MAX_MESSAGE_LENGTH = 500
+MAX_ID_LENGTH = 128
+_CONTROL_CHARACTERS = regex.compile(r"[\x00-\x1f\x7f-\x9f]+")
 
 
 @dataclass(frozen=True)
@@ -14,7 +16,7 @@ class IngestErrorDetails:
     The details of an error answer of the DSP-INGEST service.
 
     Attributes:
-        status_code: The HTTP status code of the answer
+        status_code: The HTTP status code of the answer, if there was an answer
         correlation_id: The error ID that the server logged for this error, if the answer has one
         error_code: The machine-readable error code of the server, if the answer has one
         message: The message of the server, or the start of the body if the body has an unknown format
@@ -50,7 +52,8 @@ def parse_ingest_error(response: Response) -> IngestErrorDetails:
 
     As of 2026-12, the server answers 422 and 500 with `correlation_id`, `error_code` and `message`,
     and 400 with a list `errors` of `argument` and `reason`.
-    A proxy or an old server may answer with a body that is not JSON.
+    A proxy or an older server may answer with a body that is not JSON.
+    The texts are printed on the terminal, so control characters are replaced and the length is limited.
 
     Args:
         response: The non-ok response
@@ -70,19 +73,25 @@ def parse_ingest_error(response: Response) -> IngestErrorDetails:
                 status_code=status_code,
                 correlation_id=_optional_str(body.get("correlation_id")),
                 error_code=_optional_str(body.get("error_code")),
-                message=message,
+                message=_clean(message, MAX_MESSAGE_LENGTH),
             )
         errors = body.get("errors")
         if isinstance(errors, list) and errors and all(_is_argument_error(x) for x in errors):
             msg = "; ".join(f"{x['argument']}: {x['reason']}" for x in errors)
-            return IngestErrorDetails(status_code=status_code, correlation_id=None, error_code=None, message=msg)
-    fallback = response.text.strip()[:MAX_FALLBACK_MESSAGE_LENGTH] or response.reason or ""
-    return IngestErrorDetails(status_code=status_code, correlation_id=None, error_code=None, message=fallback)
+            return IngestErrorDetails(status_code, None, None, _clean(msg, MAX_MESSAGE_LENGTH))
+    fallback = _clean(response.text, MAX_FALLBACK_MESSAGE_LENGTH) or response.reason or ""
+    return IngestErrorDetails(status_code, None, None, fallback)
 
 
-def _optional_str(value: Any) -> str | None:
-    return value if isinstance(value, str) and value else None
+def _clean(text: str, max_length: int) -> str:
+    return _CONTROL_CHARACTERS.sub(" ", text).strip()[:max_length]
 
 
-def _is_argument_error(item: Any) -> bool:
+def _optional_str(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    return _clean(value, MAX_ID_LENGTH) or None
+
+
+def _is_argument_error(item: object) -> bool:
     return isinstance(item, dict) and isinstance(item.get("argument"), str) and isinstance(item.get("reason"), str)

@@ -237,6 +237,10 @@ It's crucial to distinguish between authentication failures (401) and authorizat
   and their messages name both causes.
   `BulkIngestClient` raises on the first refusal and does not return an `UploadFailure`,
   because every later request gets the same answer.
+- **The error body of the DSP-INGEST service.** `ingest_error.py` parses it into `IngestErrorDetails`
+  (error ID = `correlation_id`, `error_code`, `message`). `DspIngestClientLive` sets no `status_forcelist`
+  on its urllib3 `Retry`: exhausted status retries raise `RetryError`, and the body with the error ID is lost.
+  The caller owns the retry of a 500 (`test_ingest_does_not_retry_on_error_status` in `test_ingest.py`).
 
 #### 403 Forbidden - Authorization Failure
 

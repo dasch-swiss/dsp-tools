@@ -44,7 +44,7 @@ class DspIngestAssetClient(AssetClient):
             logger.info(f"Uploaded file '{file_info.value}'")
             return BitstreamInfo(res.internal_filename, permissions)
         except FileIngestError as err:
-            msg = f"Unable to upload file '{file_info.value}' of resource '{file_info.res_id}' {err.details.describe()}"
+            msg = f"Unable to upload file '{file_info.value}' of resource '{file_info.res_id}': {err.message}"
         except PermanentConnectionError:
             msg = f"Unable to upload file '{file_info.value}' of resource '{file_info.res_id}'"
         logger.error(msg)

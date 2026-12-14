@@ -38,7 +38,7 @@ def get_mapping_dict_from_file(shortcode: str) -> dict[str, str]:
     return dict(zip(df["original"].tolist(), df["derivative"].tolist()))
 
 
-def get_failed_files_from_file(shortcode: str) -> list[FailedIngestFile]:
+def get_failed_files_from_file(shortcode: str) -> list[FailedIngestFile] | None:
     """
     Reads the files that failed on the server, which `ingest-files` saved in the working directory.
 
@@ -46,15 +46,15 @@ def get_failed_files_from_file(shortcode: str) -> list[FailedIngestFile]:
         shortcode: Shortcode of the project
 
     Returns:
-        The failed files, or an empty list if the file does not exist or is malformed
+        The failed files, or None if the file does not exist or is malformed
     """
     filepath = failed_files_csv_path(shortcode)
     if not filepath.is_file():
-        return []
+        return None
     failed_files = parse_failed_files_csv(filepath.read_text(encoding="utf-8"))
     if failed_files is None:
         logger.warning(f"The file '{filepath}' has an unexpected header or is malformed. It is ignored.")
-        return []
+        return None
     logger.info(f"The file '{filepath}' lists {len(failed_files)} file(s) that failed on the server.")
     return failed_files
 
@@ -62,7 +62,7 @@ def get_failed_files_from_file(shortcode: str) -> list[FailedIngestFile]:
 def replace_filepath_with_internal_filename(
     xml_tree: etree._Element,
     orig_path_2_asset_id: dict[str, str],
-    failed_files: list[FailedIngestFile],
+    failed_files: list[FailedIngestFile] | None,
     shortcode: str,
 ) -> tuple[etree._Element, IngestInformation]:
     """
@@ -71,7 +71,8 @@ def replace_filepath_with_internal_filename(
     Args:
         xml_tree: The parsed original XML tree
         orig_path_2_asset_id: Mapping from original filenames to asset IDs from the mapping.csv
-        failed_files: The files that failed on the server, from the failed-<shortcode>.csv
+        failed_files: The files that failed on the server, from the failed-<shortcode>.csv,
+            or None if that file does not exist or is malformed
         shortcode: Shortcode of the project
 
     Returns:
@@ -81,7 +82,7 @@ def replace_filepath_with_internal_filename(
     no_id_found = []
     failed_on_server = []
     used_media_file_paths = []
-    orig_path_2_failed_file = {x.original: x for x in failed_files}
+    orig_path_2_failed_file = {x.original: x for x in failed_files or []}
     new_tree = deepcopy(xml_tree)
     for elem in new_tree.iter():
         if not _is_bitstream_with_file_path(elem):
@@ -104,6 +105,7 @@ def replace_filepath_with_internal_filename(
         mediafiles_no_id=no_id_found,
         mediafiles_failed=failed_on_server,
         shortcode=shortcode,
+        failed_files_csv_was_read=failed_files is not None,
     )
 
 

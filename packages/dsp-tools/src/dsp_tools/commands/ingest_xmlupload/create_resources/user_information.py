@@ -24,12 +24,14 @@ class IngestInformation:
             nor in the list of the files that failed on the server
         mediafiles_failed: Resource ID and details of the files that failed on the server
         shortcode: Shortcode of the project, which is part of the names of the mapping and the failed-files CSV
+        failed_files_csv_was_read: False if the failed-files CSV does not exist or is malformed
     """
 
     unused_mediafiles: list[str]
     mediafiles_no_id: list[tuple[str, str]]
     mediafiles_failed: list[tuple[str, FailedIngestFile]]
     shortcode: str
+    failed_files_csv_was_read: bool
     maximum_prints: int = 20
     csv_directory_path: Path = field(default=Path.cwd())
     unused_mediafiles_csv: str = "UnusedMediaUploaded.csv"
@@ -75,11 +77,19 @@ class IngestInformation:
         return separator.join(msg_list)
 
     def _get_mediafiles_no_id_msg(self) -> str | None:
-        explanation = (
-            f"which are not in '{mapping_csv_path(self.shortcode)}'. "
-            "Either they were not uploaded through dsp-ingest, or they failed on the server. "
-            f"If they failed on the server, '{failed_files_csv_path(self.shortcode)}' lists them with the error ID"
-        )
+        mapping_csv = mapping_csv_path(self.shortcode)
+        failed_csv = failed_files_csv_path(self.shortcode)
+        if self.failed_files_csv_was_read:
+            explanation = (
+                f"which are neither in '{mapping_csv}' nor in '{failed_csv}'. They were not uploaded through dsp-ingest"
+            )
+        else:
+            explanation = (
+                f"which are not in '{mapping_csv}'. "
+                "Either they were not uploaded through dsp-ingest, or they failed on the server. "
+                f"'{failed_csv}' is missing or malformed, so dsp-tools cannot tell the two cases apart. "
+                "The output of 'ingest-files' lists the files that failed on the server, with the error ID"
+            )
         if 0 < len(self.mediafiles_no_id) <= self.maximum_prints:
             return (
                 f"The data XML file contains references to the following multimedia files {explanation}:"

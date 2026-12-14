@@ -82,16 +82,23 @@ def _save_mapping(mapping: str, shortcode: str) -> None:
 
 def _save_file(text: str, stem: str) -> Path:
     filepath = Path(f"{stem}.csv")
-    if filepath.exists():
-        i = 1
-        while (new_name_for_existing := Path(f"{stem}-{i}.csv")).exists():
-            i += 1
-        filepath.rename(new_name_for_existing)
+    _rename_existing_file(filepath)
     filepath.write_text(text, encoding="utf-8")
     return filepath
 
 
+def _rename_existing_file(filepath: Path) -> None:
+    if not filepath.exists():
+        return
+    i = 1
+    while (new_name_for_existing := filepath.with_stem(f"{filepath.stem}-{i}")).exists():
+        i += 1
+    filepath.rename(new_name_for_existing)
+
+
 def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -> None:
+    # ingest-xmlupload reads this file, so a file of an earlier run must not stay under this name
+    _rename_existing_file(failed_files_csv_path(shortcode))
     text = bulk_ingest_client.retrieve_failed_files_csv()
     if text is None:
         logger.info(NO_LIST_OF_FAILED_FILES)

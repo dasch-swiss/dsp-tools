@@ -4,19 +4,24 @@ from unittest.mock import patch
 from dsp_vre._create.existing import group_names
 from dsp_vre._create.existing import list_and_node_names
 from dsp_vre._create.existing import parse_ontologies
-from dsp_vre._create.existing import read_project_on_server
-from dsp_vre._create.models.server_project_info import ProjectOnServer
+from dsp_vre._create.existing import read_controlled_vocabularies
+from dsp_vre._create.existing import read_data_models
+from dsp_vre._create.existing import read_groups
+from dsp_vre._create.existing import read_project_iri
+from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.list_client import ListInfo
 from dsp_vre.models.complete_input import ExistingItems
+from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
+from dsp_vre.models.problem_types import NotFound
+from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.results import Failure
 from dsp_vre.models.session import Session
-from dsp_vre.permissions.models.users import UserAccount
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-JDOE = UserAccount(username="jdoe", email="jdoe@example.com")
 
 PREFIXES = """
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -86,43 +91,55 @@ def _session() -> Session:
     return Session(server="http://0.0.0.0:3333", authentication=Mock())
 
 
-@patch("dsp_vre._create.existing.UserClientLive")
 @patch("dsp_vre._create.existing.ProjectClientLive")
-def test_read_a_project_that_does_not_exist(mock_project: Mock, mock_users: Mock) -> None:
-    mock_users.return_value.get_all_users.return_value = [{"username": "jdoe", "email": "jdoe@example.com"}]
+def test_project_iri(mock_project: Mock) -> None:
+    mock_project.return_value.get_project_iri.return_value = PROJECT_IRI
+    assert read_project_iri(_session(), "0854") == PROJECT_IRI
+
+
+@patch("dsp_vre._create.existing.ProjectClientLive")
+def test_project_iri_of_a_project_that_does_not_exist_is_a_failure(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.side_effect = ProjectNotFoundError("0854")
-    result = read_project_on_server(_session(), "0854")
-    assert result == ProjectOnServer(project_iri=None, existing=ExistingItems(users=frozenset({JDOE})))
+    assert read_project_iri(_session(), "0854") == Failure(
+        problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),)
+    )
+
+
+@patch("dsp_vre._create.existing.ProjectClientLive")
+def test_project_iri_with_a_server_error_is_a_failure(mock_project: Mock) -> None:
+    mock_project.return_value.get_project_iri.side_effect = DspApiRequestError("down")
+    assert isinstance(read_project_iri(_session(), "0854"), Failure)
 
 
 @patch("dsp_vre._create.existing.GroupClientLive")
+def test_read_groups(mock_groups: Mock) -> None:
+    mock_groups.return_value.get_all_groups.return_value = [{"name": "editors", "project": {"id": PROJECT_IRI}}]
+    assert read_groups(_session(), PROJECT_IRI) == ExistingItems(groups=frozenset({"editors"}))
+
+
 @patch("dsp_vre._create.existing.ListGetClientLive")
-@patch("dsp_vre._create.existing.OntologyGetClientLive")
-@patch("dsp_vre._create.existing.UserClientLive")
-@patch("dsp_vre._create.existing.ProjectClientLive")
-def test_read_a_project_that_exists(
-    mock_project: Mock, mock_users: Mock, mock_ontologies: Mock, mock_lists: Mock, mock_groups: Mock
-) -> None:
-    mock_users.return_value.get_all_users.return_value = [
-        {"username": "jdoe", "email": "jdoe@example.com", "projects": []},
-        {"username": "member", "email": "member@example.com", "projects": [{"id": PROJECT_IRI}]},
-    ]
-    mock_project.return_value.get_project_iri.return_value = PROJECT_IRI
-    mock_ontologies.return_value.get_ontologies.side_effect = ProjectOntologyNotFoundError("0854")
+def test_read_controlled_vocabularies(mock_lists: Mock) -> None:
     mock_lists.return_value.get_all_lists_and_nodes.return_value = [
         ListInfo(listinfo={"name": "colours"}, children=[{"name": "red"}])
     ]
-    mock_groups.return_value.get_all_groups.return_value = [
-        {"name": "editors", "project": {"id": PROJECT_IRI}},
-    ]
-    result = read_project_on_server(_session(), "0854")
-    assert result == ProjectOnServer(
-        project_iri=PROJECT_IRI,
-        existing=ExistingItems(
-            controlled_vocabularies=frozenset({"colours"}),
-            node_names=frozenset({"red"}),
-            groups=frozenset({"editors"}),
-            users=frozenset({JDOE, UserAccount(username="member", email="member@example.com")}),
-        ),
-        member_usernames=frozenset({"member"}),
+    assert read_controlled_vocabularies(_session(), "0854") == ExistingItems(
+        controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"})
     )
+
+
+@patch("dsp_vre._create.existing.ListGetClientLive")
+@patch("dsp_vre._create.existing.OntologyGetClientLive")
+def test_read_data_models_with_the_controlled_vocabularies(mock_ontologies: Mock, mock_lists: Mock) -> None:
+    mock_ontologies.return_value.get_ontologies.return_value = ([BIBLIO], [])
+    mock_lists.return_value.get_all_lists_and_nodes.return_value = [ListInfo(listinfo={"name": "colours"}, children=[])]
+    result = read_data_models(_session(), "0854")
+    assert result.data_models == frozenset({"biblio"})
+    assert result.controlled_vocabularies == frozenset({"colours"})
+
+
+@patch("dsp_vre._create.existing.ListGetClientLive")
+@patch("dsp_vre._create.existing.OntologyGetClientLive")
+def test_read_data_models_of_a_project_without_data_models(mock_ontologies: Mock, mock_lists: Mock) -> None:
+    mock_ontologies.return_value.get_ontologies.side_effect = ProjectOntologyNotFoundError("0854")
+    mock_lists.return_value.get_all_lists_and_nodes.return_value = []
+    assert read_data_models(_session(), "0854") == ExistingItems()

@@ -56,16 +56,18 @@ stateDiagram-v2
 title: Default permissions
 ---
 stateDiagram-v2
-    state "ProjectPermissionSettings<br/>written classes and properties" as pe_pub
+    state "written classes and properties" as pe_pub
     state "ParsedPermissions" as pe_parsed
     state "dict for each DOAP" as pe_req
-    pe_pub --> pe_parsed: permissions
-    pe_parsed --> pe_req: create_default_permissions<br/>create_overrules
+    pe_pub --> pe_parsed: overrules
+    pe_parsed --> pe_req: create_overrules
 ```
 
-A new project gets `create_default_permissions`.
-`add_to_project` calls `create_overrules` for the new private items only.
+`add_data_model` calls `create_overrules` for its new private items and files.
+`set_permission_settings` calls `read_group_doaps`, then `replace_group_doaps`.
+They delete the DOAPs of the groups `ProjectAdmin` and `ProjectMember`, and write one DOAP for `ProjectMember`.
+The DOAPs of classes and properties stay.
 
 | Public value                   | Server value                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `Visibility`, `FileVisibility` | `ParsedPermissions`: default permissions, overrules of private items, limited view, private file values |
+| `Visibility`, `FileVisibility` | `ParsedPermissions`: overrules of private items, limited view, private file values                      |

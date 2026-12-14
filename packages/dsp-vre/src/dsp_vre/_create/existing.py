@@ -1,4 +1,4 @@
-"""Read the items of a project from the server, for the check on the complete input and for the skipped items."""
+"""Read the project and its items from the server, for the validation and for the skipped items."""
 
 from __future__ import annotations
 
@@ -13,19 +13,22 @@ from rdflib import RDFS
 from rdflib import Graph
 from rdflib import URIRef
 
-from dsp_vre._create._rdf import KNORA_API_PREFIX
-from dsp_vre._create.models.server_project_info import ProjectOnServer
+from dsp_vre._constants import KNORA_API_PREFIX
+from dsp_vre._server_errors import SERVER_ERRORS
+from dsp_vre._server_errors import server_problem
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.group_user_clients_live import GroupClientLive
-from dsp_vre.clients.group_user_clients_live import UserClientLive
 from dsp_vre.clients.list_client_live import ListGetClientLive
 from dsp_vre.clients.ontology_get_client_live import OntologyGetClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
 from dsp_vre.models.complete_input import ExistingItems
+from dsp_vre.models.contexts import ProjectContext
 from dsp_vre.models.names import ClassName
 from dsp_vre.models.names import PropertyName
-from dsp_vre.permissions.models.users import UserAccount
+from dsp_vre.models.problem_types import NotFound
+from dsp_vre.models.problems import ProblemDetails
+from dsp_vre.models.results import Failure
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -37,31 +40,33 @@ _DSP_NAME = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2#(.+)$")
 _DATA_MODEL = regex.compile(r"/ontology/[0-9A-F]{4}/([^/]+)/v2$")
 
 
-def read_project_on_server(session: Session, shortcode: str) -> ProjectOnServer:
-    """The project IRI and the items of the project. The users are all users on the server."""
-    auth = session.authentication
-    all_users = UserClientLive(session.server, auth).get_all_users()
-    accounts = frozenset(UserAccount(username=user["username"], email=user["email"]) for user in all_users)
+def read_project_iri(session: Session, shortcode: str) -> str | Failure:
+    """A project that does not exist and a server error are a `Failure`."""
     try:
-        project_iri = ProjectClientLive(session.server, auth).get_project_iri(shortcode)
+        return ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)
     except ProjectNotFoundError:
-        return ProjectOnServer(project_iri=None, existing=ExistingItems(users=accounts))
+        return Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode=shortcode)),))
+    except SERVER_ERRORS as error:
+        return Failure(problems=(server_problem(error, session.server),))
+
+
+def read_groups(session: Session, project_iri: str) -> ExistingItems:
+    all_groups = GroupClientLive(session.server, session.authentication).get_all_groups()
+    return ExistingItems(groups=group_names(all_groups, project_iri))
+
+
+def read_controlled_vocabularies(session: Session, shortcode: str) -> ExistingItems:
     lists, nodes = list_and_node_names(ListGetClientLive(session.server, shortcode).get_all_lists_and_nodes())
-    items = replace(
+    return ExistingItems(controlled_vocabularies=lists, node_names=nodes)
+
+
+def read_data_models(session: Session, shortcode: str) -> ExistingItems:
+    """With the controlled vocabularies, because the properties refer to them."""
+    vocabularies = read_controlled_vocabularies(session, shortcode)
+    return replace(
         parse_ontologies(_read_ontologies(session.server, shortcode)),
-        controlled_vocabularies=lists,
-        node_names=nodes,
-        groups=group_names(GroupClientLive(session.server, auth).get_all_groups(), project_iri),
-        users=accounts,
-    )
-    return ProjectOnServer(
-        project_iri=project_iri, existing=items, member_usernames=member_usernames(all_users, project_iri)
-    )
-
-
-def member_usernames(all_users: list[dict[str, Any]], project_iri: str) -> frozenset[str]:
-    return frozenset(
-        user["username"] for user in all_users if project_iri in {project["id"] for project in user.get("projects", [])}
+        controlled_vocabularies=vocabularies.controlled_vocabularies,
+        node_names=vocabularies.node_names,
     )
 
 

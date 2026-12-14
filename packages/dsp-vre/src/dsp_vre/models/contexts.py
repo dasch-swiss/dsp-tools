@@ -8,10 +8,16 @@ The names of classes and properties in `models/names.py` are also contexts.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
+from enum import auto
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Protocol
 
 from dsp_vre.models import _serialisation
+
+if TYPE_CHECKING:
+    from dsp_vre.project.models.legal_settings import License
 
 
 class Context(Protocol):
@@ -46,9 +52,22 @@ class ProjectContext:
         return _serialisation.to_string(self)
 
 
+class LegalSetting(Enum):
+    """One setting of the legal settings of a project."""
+
+    ENABLED_MEDIA_LICENSE = auto()
+    DATA_LICENSE = auto()
+    DATA_COPYRIGHT_HOLDER = auto()
+    DEFAULT_DATA_AUTHORSHIP = auto()
+
+
 @dataclass(frozen=True, kw_only=True)
 class LegalSettingsContext:
+    """`setting` names one setting, `media_license` one license of `ENABLED_MEDIA_LICENSE`. `None`: all settings."""
+
     shortcode: str
+    setting: LegalSetting | None = None
+    media_license: License | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.to_dict(self)

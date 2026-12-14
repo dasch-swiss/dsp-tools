@@ -1,7 +1,7 @@
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import UploadProblem
 from dsp_vre._create.models.create_problems import UploadProblemType
-from dsp_vre._create.to_result import StepResult
+from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.to_result import created_items
 from dsp_vre._create.to_result import listed
 from dsp_vre._create.to_result import rejections
@@ -14,6 +14,7 @@ from dsp_vre.models.results import CreatedItem
 from dsp_vre.models.results import PartialSuccess
 from dsp_vre.models.results import SkippedItem
 from dsp_vre.models.results import Success
+from dsp_vre.models.results import UpdatedItem
 
 EDITORS = GroupContext(group="editors")
 JDOE = UserContext(username="jdoe")
@@ -57,3 +58,8 @@ def test_a_step_with_a_problem_gives_partial_success() -> None:
     problem = ProblemDetails(detail=RejectedByServer(reason="no"), context=JDOE)
     steps = [StepResult(created=(CreatedItem(context=EDITORS, iri="i"),)), StepResult(failed=(problem,))]
     assert to_result(steps) == PartialSuccess(created=(CreatedItem(context=EDITORS, iri="i"),), failed=(problem,))
+
+
+def test_the_updated_items_of_the_steps_are_in_the_result() -> None:
+    steps = [StepResult(updated=(UpdatedItem(context=JDOE, iri="u"),))]
+    assert to_result(steps) == Success(updated=(UpdatedItem(context=JDOE, iri="u"),))

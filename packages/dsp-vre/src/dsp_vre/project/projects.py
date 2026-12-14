@@ -10,8 +10,6 @@ from dsp_vre.project.models.project import Project
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dsp_vre.models.results import Result
-    from dsp_vre.models.session import Session
     from dsp_vre.models.texts import Description
 
 
@@ -31,8 +29,3 @@ def project(
         description=description,
         keywords=to_tuple(keywords, "keywords"),
     )
-
-
-def create_project(session: Session, *, project: Project) -> Result:
-    """Create the project on the server. Needs a system admin."""
-    raise NotImplementedError

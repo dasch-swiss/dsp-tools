@@ -21,6 +21,14 @@ class CreatedItem:
 
 
 @dataclass(frozen=True, kw_only=True)
+class UpdatedItem:
+    """An item on the server that the run added parts to. `iri` is the IRI of the item on the server."""
+
+    context: Context
+    iri: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class SkippedItem:
     """An item of the input that exists on the server. The run does not change it."""
 
@@ -29,13 +37,11 @@ class SkippedItem:
 
 class ProgressStep(Enum):
     """
-    The steps of `set_up_project()`, in their order.
-
-    `VALIDATION` has one item: the complete input.
+    The steps of the operations, in the order of a set-up of a project.
     """
 
-    VALIDATION = auto()
     PROJECT = auto()
+    LEGAL_SETTINGS = auto()
     CONTROLLED_VOCABULARIES = auto()
     GROUPS = auto()
     USERS = auto()
@@ -77,12 +83,14 @@ type ProgressEvent = StepStarted | ItemDone | StepFinished
 @dataclass(frozen=True, kw_only=True)
 class Success:
     created: tuple[CreatedItem, ...] = ()
+    updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
 class PartialSuccess:
     created: tuple[CreatedItem, ...] = ()
+    updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
     failed: tuple[ProblemDetails, ...]
 

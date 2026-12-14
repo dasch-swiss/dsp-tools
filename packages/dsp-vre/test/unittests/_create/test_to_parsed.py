@@ -11,18 +11,17 @@ from dsp_vre._create.models.parsed_ontology import ParsedClass
 from dsp_vre._create.models.parsed_ontology import ParsedClassCardinalities
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import DefaultPermissions
-from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.parsed_project import ParsedGroupDescription
 from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.parsed_project import ParsedListNode
 from dsp_vre._create.models.parsed_project import ParsedNodeInfo
-from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
+from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre.controlled_vocabularies import controlled_vocabularies
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
+from dsp_vre.data_model import compound_objects
 from dsp_vre.data_model import data_models
 from dsp_vre.data_model import properties
 from dsp_vre.data_model.models.classes import ImageClass
@@ -36,10 +35,10 @@ from dsp_vre.models.texts import Description
 from dsp_vre.models.texts import Label
 from dsp_vre.names import names
 from dsp_vre.permissions import groups
-from dsp_vre.permissions import project_permissions
+from dsp_vre.permissions import restricted_view
+from dsp_vre.permissions.models.project_permission_settings import RestrictedView
 from dsp_vre.permissions.models.visibility import FileVisibility
 from dsp_vre.permissions.models.visibility import Visibility
-from dsp_vre.project import legal
 from dsp_vre.project import projects
 from dsp_vre.project.models.legal_settings import License
 
@@ -48,7 +47,7 @@ KNORA = "http://api.knora.org/ontology/knora-api/v2#"
 BIBLIO_IRI = "http://api.dasch.swiss/ontology/0854/biblio/v2"
 BIBLIO = names("biblio")
 LABEL = Label(en="Label", de="Bezeichnung")
-IRIS = to_parsed.ProjectIris(server=SERVER, shortcode="0854")
+IRIS = ProjectIris(server=SERVER, shortcode="0854")
 
 
 def test_iris_of_a_class_and_a_property() -> None:
@@ -57,38 +56,11 @@ def test_iris_of_a_class_and_a_property() -> None:
     assert IRIS.name(BIBLIO.prop("title")) == f"{BIBLIO_IRI}#title"
 
 
-def test_project_metadata_with_legal_settings() -> None:
-    project = projects.project(
-        shortcode="0854",
-        shortname="daschland",
-        longname="Daschland",
-        description=Description(en="A project"),
-        keywords=["art"],
-    )
-    settings = legal.settings(
-        enabled_media_licenses=[License.CC_BY_4_0, License.CC_0_1_0],
-        data_license=License.CC_BY_4_0,
-        data_copyright_holder="University of Basel",
-        default_data_authorship=["Hilma af Klint"],
-    )
-    assert to_parsed.project_metadata(project, settings) == ParsedProjectMetadata(
-        shortcode="0854",
-        shortname="daschland",
-        longname="Daschland",
-        descriptions={"en": "A project"},
-        keywords=["art"],
-        enabled_licenses=["http://rdfh.ch/licenses/cc-by-4.0", "http://rdfh.ch/licenses/cc-0-1.0"],
-        data_license="http://rdfh.ch/licenses/cc-by-4.0",
-        data_copyright_holder="University of Basel",
-        default_data_authorship=["Hilma af Klint"],
-    )
-
-
 def test_project_metadata_without_legal_settings() -> None:
     project = projects.project(
         shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
     )
-    result = to_parsed.project_metadata(project, None)
+    result = to_parsed.project_metadata(project)
     assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])
 
 
@@ -270,25 +242,16 @@ def test_ontologies_group_the_items_by_data_model() -> None:
     assert [c.name for c in result[1].classes] == ["http://api.dasch.swiss/ontology/0854/persons/v2#Person"]
 
 
-def test_permissions_of_a_public_project() -> None:
+def test_overrules_of_private_items_and_limited_views() -> None:
     private_class = classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
     photo = classes.image(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
     film = classes.video(BIBLIO.cls("Film"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
     private_prop = properties.text_one_line(BIBLIO.prop("secret"), label=LABEL, visibility=Visibility.PRIVATE)
-    result = to_parsed.permissions(None, [private_class, photo, film], [private_prop], IRIS)
-    assert result.default_permissions == DefaultPermissions.PUBLIC
+    result = to_parsed.overrules([private_class, photo, film], [private_prop], IRIS)
     assert result.overrule_private == [f"{BIBLIO_IRI}#Diary", f"{BIBLIO_IRI}#secret"]
     assert result.overrule_limited_view == LimitedViewClasses(
         still_image={f"{BIBLIO_IRI}#Photo"}, moving_image={f"{BIBLIO_IRI}#Film"}, audio=set()
     )
-
-
-def test_permissions_of_a_private_project_without_overrules() -> None:
-    settings = project_permissions.settings(visibility=Visibility.PRIVATE)
-    result = to_parsed.permissions(settings, [], [], IRIS)
-    assert result.default_permissions == DefaultPermissions.PRIVATE
-    assert result.overrule_private is None
-    assert result.overrule_limited_view == GlobalLimitedViewPermission.NONE
 
 
 def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() -> None:
@@ -304,7 +267,7 @@ def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() ->
     ]
 
 
-def test_permissions_of_private_classes_with_a_file() -> None:
+def test_overrules_of_private_classes_with_a_file() -> None:
     private = Visibility.PRIVATE
     items: list[ResourceClass] = [
         classes.image(BIBLIO.cls("Photo"), label=LABEL, visibility=private),
@@ -316,7 +279,7 @@ def test_permissions_of_private_classes_with_a_file() -> None:
         classes.plain(BIBLIO.cls("Diary"), label=LABEL, visibility=private),
         classes.image(BIBLIO.cls("PublicPhoto"), label=LABEL),
     ]
-    result = to_parsed.permissions(None, items, [], IRIS)
+    result = to_parsed.overrules(items, [], IRIS)
     assert result.private_file_values == {
         f"{BIBLIO_IRI}#Photo": f"{KNORA}hasStillImageFileValue",
         f"{BIBLIO_IRI}#Film": f"{KNORA}hasMovingImageFileValue",
@@ -327,18 +290,12 @@ def test_permissions_of_private_classes_with_a_file() -> None:
     }
 
 
-def test_a_private_project_needs_no_file_value_overrules() -> None:
-    photo = classes.image(BIBLIO.cls("Photo"), label=LABEL, visibility=Visibility.PRIVATE)
-    settings = project_permissions.settings(visibility=Visibility.PRIVATE)
-    assert to_parsed.permissions(settings, [photo], [], IRIS).private_file_values == {}
-
-
-POSITION = properties.seqnum(
+POSITION = compound_objects.seqnum(
     BIBLIO.prop("position"),
     label=LABEL,
     external_mappings=[ExternalIri(iri="http://schema.org/position")],
 )
-IS_PART_OF_BOOK = properties.is_part_of(BIBLIO.prop("isPartOfBook"), label=LABEL)
+IS_PART_OF_BOOK = compound_objects.is_part_of(BIBLIO.prop("isPartOfBook"), label=LABEL)
 
 
 def _page(part_of: PartOf) -> ImageClass:
@@ -352,7 +309,7 @@ def _page(part_of: PartOf) -> ImageClass:
 
 class TestPartOf:
     def test_without_custom_properties_the_class_uses_the_ones_of_knora_api(self) -> None:
-        page = _page(classes.part_of(target=BIBLIO.cls("Book")))
+        page = _page(compound_objects.part_of(target=BIBLIO.cls("Book")))
         assert to_parsed.class_cardinalities(page, IRIS).cards == [
             ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#title", cardinality=Cardinality.C_0_1, gui_order=0),
             ParsedPropertyCardinality(propname=f"{KNORA}isPartOf", cardinality=Cardinality.C_1, gui_order=1),
@@ -361,14 +318,14 @@ class TestPartOf:
         assert to_parsed.part_of_properties([page], IRIS) == []
 
     def test_custom_properties_give_their_cardinalities(self) -> None:
-        page = _page(classes.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
+        page = _page(compound_objects.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
         assert to_parsed.class_cardinalities(page, IRIS).cards[1:] == [
             ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#isPartOfBook", cardinality=Cardinality.C_1, gui_order=1),
             ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#position", cardinality=Cardinality.C_1, gui_order=2),
         ]
 
     def test_the_custom_properties_are_sub_properties_of_knora_api(self) -> None:
-        page = _page(classes.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
+        page = _page(compound_objects.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
         result = to_parsed.part_of_properties([page], IRIS)
         assert [(x.name, x.supers, str(x.object), x.gui_element, x.subject) for x in result] == [
             (f"{BIBLIO_IRI}#isPartOfBook", [f"{KNORA}isPartOf"], f"{BIBLIO_IRI}#Book", GuiElement.SEARCHBOX, None),
@@ -382,6 +339,20 @@ class TestPartOf:
         ]
 
     def test_a_class_with_only_part_of_has_cardinalities(self) -> None:
-        page = classes.image(BIBLIO.cls("Page"), label=LABEL, part_of=classes.part_of(target=BIBLIO.cls("Book")))
+        page = classes.image(
+            BIBLIO.cls("Page"), label=LABEL, part_of=compound_objects.part_of(target=BIBLIO.cls("Book"))
+        )
         result = to_parsed.cardinalities_by_data_model([page], IRIS)
         assert [c.class_iri for o in result for c in o.cardinalities] == [f"{BIBLIO_IRI}#Page"]
+
+
+@pytest.mark.parametrize(
+    ("view", "payload"),
+    [
+        (restricted_view.percent(percent=50), {"size": "pct:50"}),
+        (restricted_view.square(max_pixels=512), {"size": "!512,512"}),
+        (restricted_view.watermark(), {"watermark": True}),
+    ],
+)
+def test_restricted_view_payload(view: RestrictedView, payload: dict[str, Any]) -> None:
+    assert to_parsed.restricted_view_payload(view) == payload

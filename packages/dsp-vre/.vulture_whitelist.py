@@ -87,7 +87,6 @@ _.add_controlled_vocabulary
 _.add_data_model
 _.add_group
 _.add_membership
-_.add_to_project
 _.add_user
 _.allowed_operations
 _.connect
@@ -95,14 +94,11 @@ _.create_project
 _.set_legal_settings
 _.set_permission_settings
 _.dry_run
-_.legal_settings
 _.on_progress
-_.permission_settings
 # Fields of the results
 _.created
 _.skipped
 # ProgressStep members
-_.VALIDATION
 _.PROJECT
 _.CARDINALITIES
 _.PERMISSIONS
@@ -121,7 +117,6 @@ _.ADD_GROUP
 _.ADD_MEMBERSHIP
 _.ADD_DATA_MODEL
 _.ADD_CONTROLLED_VOCABULARY
-_.SET_UP_PROJECT
 # License members: the internal mapping to the server values will use them
 _.CC_BY_SA_4_0
 _.CC_BY_NC_4_0
@@ -136,9 +131,8 @@ _.BORIS
 _.OPEN_LICENCE_2_0
 _.NOC_NC_1_0
 
-# Internal create code: the entry points and the server values that set_up_project uses.
+# Internal create code: the entry points and the server values that the operations modules (`*/operations.py`) use.
 _.make_dsp_ontology_prefix
-_.create_default_permissions
 _.create_lists
 _.create_new_ontologies
 _.add_all_cardinalities

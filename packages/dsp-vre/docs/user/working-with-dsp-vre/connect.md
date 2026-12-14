@@ -8,17 +8,18 @@ Bad credentials and an unreachable server give a `Failure`. See the [example](..
 
 The rights depend on the operation:
 
-| Operation                                                        | Right        |
-| ---------------------------------------------------------------- | ------------ |
-| `set_up_project`, `add_to_project`, `add_user`, `add_membership` | System admin |
+| Operation                                                                   | Right         |
+| --------------------------------------------------------------------------- | ------------- |
+| `create_project`                                                            | System admin  |
+| `add_user`, `add_membership`                                                | System admin  |
+| `set_legal_settings`, `set_permission_settings`, `add_group`                | Project admin |
+| `add_controlled_vocabulary`, `add_data_model`                               | Project admin |
 
-These operations read all users of the server, to find the users that exist.
-Only a system admin can read them.
+`add_user` and `add_membership` read all users of the server, to find the users that exist.
+The server gives the usernames and emails of other users only to a system admin.
 
-!!! note "Planned"
-
-    `allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.rights` returns the operations that the
-    user can do in a project. It is not implemented yet.
+`allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.operations` returns the operations that the
+user can do in a project, as in the table.
 
 ## Reference
 

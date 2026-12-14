@@ -61,11 +61,11 @@ If the interface is not known, the documentation names the capability, and there
    A bulk operation returns a result with the created items and the failures.
 7. **Each domain covers create, read, update and delete.**
    The names of the operations state the intent, for example `add_data_model`.
-    - An operation that creates one kind of item fails if the item exists.
-    - An aggregate operation that creates a container, for example `set_up_project` for a project,
-      fails if the container exists.
-    - An aggregate operation that adds to a container, for example `add_to_project`, skips the items that exist.
+    - An operation that creates a container, for example `create_project`, fails if the container exists.
+    - An operation that adds items to a container, for example `add_group`, skips the items that exist.
       It does not change them. Its result reports the skipped items.
+    - Each operation writes one kind of item. The caller calls the operations in order.
+      The package has no aggregate operation, because an aggregate assumes what the caller wants.
     - The caller selects the operation. The package does not decide what happens if an item exists.
     - Update changes or adds to an item that exists.
     - Delete is possible for all items. On Data, delete marks an item as deleted and does not erase it.

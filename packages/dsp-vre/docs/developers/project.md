@@ -1,13 +1,13 @@
 # Project
 
-The project step runs only in `set_up_project`. `add_to_project` reads the project IRI from `ProjectOnServer`.
+`create_project` writes only the project. The other operations read the project IRI from the server.
 
 ```mermaid
 ---
 title: Project
 ---
 stateDiagram-v2
-    state "Project<br/>ProjectLegalSettings" as p_pub
+    state "Project" as p_pub
     state "ParsedProjectMetadata" as p_parsed
     state "dict" as p_req
     state "project IRI" as p_out
@@ -16,10 +16,10 @@ stateDiagram-v2
     p_req --> p_out: create_project
 ```
 
-| Public value | Server value                                     |
-| ------------ | ------------------------------------------------ |
-| `License`    | `http://rdfh.ch/licenses/<slug>` (`license_iri`) |
-| `legal=None` | The default `ProjectLegalSettings()`             |
+The request has no legal settings: the server enables its recommended licenses.
+A rejection by the server gives a `Failure`.
 
-`create_project` also sets the legal settings.
-A rejection by the server gives a `Failure`, because the other steps need the project IRI.
+`set_legal_settings` (`project/legal.py`) reads the legal settings of the server first.
+It sends a `License` as `http://rdfh.ch/licenses/<slug>` (`license_iri`).
+The server replaces all three resource-side settings in one request.
+Thus it sends the values of the server for the settings that it skips.

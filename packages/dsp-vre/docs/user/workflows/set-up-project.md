@@ -1,41 +1,37 @@
 # Set Up a Project
 
-`dsp_vre.set_up` has two operations that write many items in one run:
-
-- `set_up_project` creates a new project and all its items.
-- `add_to_project` adds items to a project that exists.
-
-Both operations take the items as keyword arguments. Each argument has the default `()`.
+Each operation writes one kind of item. To set up a project, call the operations in the order of this page.
 The domain pages describe the items:
 [Project](../project.md), [Permissions](../permissions.md), [Data model](../data-model.md) and
 [Controlled vocabularies](../controlled-vocabularies.md).
 
-## Dependencies of the Items
+## Order of the Operations
 
-An item can refer to other items. An arrow goes from an item to an item that refers to it.
-The input or the server must hold each item that an item refers to.
+An item can refer to other items. The server must hold each item that an item refers to.
+Thus an arrow goes from an operation to an operation that must come after it.
 
 ```mermaid
 flowchart LR
-    project[Project]
-    group[Group]
-    user[User]
-    membership[Membership]
-    cv[Controlled vocabulary]
-    datamodel[Data model]
-    property[Property]
-    resourceclass[Class]
+    project[create_project]
+    legal[set_legal_settings]
+    perms[set_permission_settings]
+    group[add_group]
+    user[add_user]
+    membership[add_membership]
+    cv[add_controlled_vocabulary]
+    datamodel[add_data_model]
+    project --> legal
+    project --> perms
     project --> group
+    project --> cv
     project --> membership
     user --> membership
     group --> membership
-    project --> cv
+    cv --> datamodel
     project --> datamodel
-    datamodel --> property
-    cv --> property
-    datamodel --> resourceclass
-    property -- cardinality --> resourceclass
 ```
+
+`add_user` needs no project. `add_data_model` writes the data models, their properties and classes together.
 
 ## Example
 
@@ -45,65 +41,40 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-The `match` statements cover all cases: `connect` returns `Connected | Failure`, and `set_up_project` returns
-`Success | PartialSuccess | Failure`.
-
-## Differences of the Two Operations
-
-| Situation                    | `set_up_project`               | `add_to_project`                         |
-| ---------------------------- | ------------------------------ | ---------------------------------------- |
-| The project exists           | `Failure` with `AlreadyExists` | Adds the items                           |
-| The project does not exist   | Creates the project            | `Failure` with `NotFound`                |
-| An item exists on the server | Skipped                        | Skipped                                  |
-| Default permissions          | Creates them                   | Adds only the overrules of the new items |
-
-## The Run
-
-A run has these steps:
-
-1. Read the project from the server: the project, its data models, controlled vocabularies, groups and members,
-   and all users of the server.
-2. Validate the complete input together with the items on the server.
-   If there is a problem, the result is a `Failure` and the run writes nothing.
-3. If `dry_run=True`, stop here. The result is an empty `Success`.
-4. Write the items in this order: project, controlled vocabularies, groups, users, memberships, data models, classes,
-   properties, cardinalities, permissions.
-
-The order of the steps is `ProgressStep`. See [Progress](../working-with-dsp-vre/progress.md).
+Each operation returns `Success | PartialSuccess | Failure`. The `match` statement covers all cases.
 
 ## Items That Exist
 
-The run does not change an item that exists. The result lists it in `skipped`:
+An operation does not change an item that exists. The result lists it in `skipped`.
+The section "Server Operations" of each domain page says when an item exists.
 
-- A user exists if its username or its email is on the server.
-- A membership exists if the user is a member of the project.
-- A data model that exists is skipped. Its new classes and properties are added.
-- A class that exists gets no cardinalities.
+## Errors
 
-## Errors of the Server
+Each operation validates its input first. A problem gives a `Failure`, and the operation writes nothing.
+An operation on a project that does not exist gives a `Failure` with `NotFound`.
 
 An error of the server before the first write gives a `Failure`.
-An error during the writes stops the run. The result is a `PartialSuccess`.
+An error during the writes stops the operation. The result is a `PartialSuccess`.
 It holds the items of the complete steps and the problem of the server.
-Call `add_to_project` with the same input to add the rest.
-The items that exist are skipped.
+Call the operation with the same input to add the rest. The items that exist are skipped.
+
+`add_membership` writes the other memberships if a user or a group of one membership is not on the server.
+The problem of that membership is in `failed`.
+
+`add_data_model` takes `dry_run=True`: it validates the input against the server and writes nothing.
 
 !!! note
 
-    If the server stops the run during the classes, the classes that it created get no cardinalities on the next run.
+    If the server stops `add_data_model` during the classes, the classes that it created get no cardinalities
+    on the next call.
 
 ## Not Supported Yet
 
-The input can describe some features that the run cannot write yet.
+The input can describe some features that the operations cannot write yet.
 The validation reports them as `NotSupportedYet`, and the result is a `Failure`:
 
-| Feature                                          | Context of the problem      |
-| ------------------------------------------------ | --------------------------- |
-| `ProjectRole.READ` in a membership               | `MembershipContext`         |
-| `restricted_view` in the permission settings     | `PermissionSettingsContext` |
-| A cardinality with `visibility=PRIVATE`          | The class                   |
-| `file_visibility=PRIVATE` on a class with a file | The class                   |
-
-## Reference
-
-::: dsp_vre.set_up
+| Feature                                          | Context of the problem |
+| ------------------------------------------------ | ---------------------- |
+| `ProjectRole.READ` in a membership               | `MembershipContext`    |
+| A cardinality with `visibility=PRIVATE`          | The class              |
+| `file_visibility=PRIVATE` on a class with a file | The class              |

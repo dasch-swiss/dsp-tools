@@ -8,7 +8,7 @@
 `to_string()` gives a message for a person. `to_dict()` gives a dict for JSON or for a log.
 
 Each item has a `validate()` method. It returns the problems of the item alone.
-`set_up_project` also validates the references between the items. You do not need to call `validate()` before it.
+Each operation also validates the references between the items. You do not need to call `validate()` before it.
 
 ## Reference
 

@@ -55,18 +55,17 @@ These commands do not use `dsp-vre`:
 
 `dsp-tools create` reads the JSON project file and converts it into `dsp-vre` dataclasses.
 It then checks that the current user can create a project (Permissions).
-After that, it calls `set_up_project` one time.
-If the project exists, `set_up_project` returns a `Failure`.
-Then `dsp-tools` stops, or it calls `add_to_project` with the same input. `dsp-tools` makes this decision.
+After that, it calls the operations of `dsp-vre` in this order:
 
-`set_up_project` does these steps in this order:
+1. `create_project`, `set_legal_settings` and `set_permission_settings` (Projects, Permissions).
+2. `add_controlled_vocabulary` (Vocabularies).
+3. `add_group`, `add_user` and `add_membership` (Permissions).
+4. `add_data_model` with the classes, properties, cardinalities and their visibility (Data model).
 
-1. Create the project with its metadata and legal info (Projects).
-2. Create the vocabularies (Vocabularies).
-3. Create the groups, the users and their project roles (Permissions).
-4. Create the data models with classes, properties, cardinalities and their visibility (Data model).
+If the project exists, `create_project` returns a `Failure`.
+Then `dsp-tools` stops, or it calls the other operations. `dsp-tools` makes this decision.
 
-The call has one progress stream and one result.
-The result reports the created items, the skipped items that exist, and the failures (principles 6 and 7).
+Each call has its own progress stream and result.
+Each result reports the created items, the skipped items that exist, and the failures (principles 6 and 7).
 The progress mechanism is an open decision in
 [Progress, Reporting and Continuation](../../packages/dsp-vre/docs/developers/adr/0001-public-interface.md#progress-reporting-and-continuation).

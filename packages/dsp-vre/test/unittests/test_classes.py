@@ -5,7 +5,7 @@ import pytest
 
 from dsp_vre.data_model import cardinalities
 from dsp_vre.data_model import classes
-from dsp_vre.data_model import properties
+from dsp_vre.data_model import compound_objects
 from dsp_vre.data_model.models import classes as models
 from dsp_vre.data_model.models.classes import ResourceClass
 from dsp_vre.models.names import ClassName
@@ -37,7 +37,7 @@ FACTORIES: list[tuple[Callable[..., ResourceClass], type[ResourceClass], dict[st
     (
         classes.image,
         models.ImageClass,
-        {"file_visibility": FileVisibility.PRIVATE, "part_of": classes.part_of(target=BOOK)},
+        {"file_visibility": FileVisibility.PRIVATE, "part_of": compound_objects.part_of(target=BOOK)},
     ),
     (classes.plain, models.PlainClass, {}),
     (classes.text, models.TextClass, {"file_visibility": FileVisibility.PRIVATE}),
@@ -167,13 +167,13 @@ def test_file_visibility_on_private_class(dataclass: type[ResourceClass]) -> Non
 
 class TestPartOf:
     def test_factory_builds_the_dataclass(self) -> None:
-        seqnum = properties.seqnum(names("biblio").prop("pageNumber"), label=Label(en="Page number"))
-        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), label=Label(en="Book"))
-        result = classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
+        seqnum = compound_objects.seqnum(names("biblio").prop("pageNumber"), label=Label(en="Page number"))
+        is_part_of = compound_objects.is_part_of(names("biblio").prop("isPartOfBook"), label=Label(en="Book"))
+        result = compound_objects.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
         assert result == models.PartOf(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
 
     def test_without_custom_properties_has_no_problems(self) -> None:
-        assert classes.part_of(target=BOOK).validate() == ()
+        assert compound_objects.part_of(target=BOOK).validate() == ()
 
     @pytest.mark.parametrize("field", ["target", "is_part_of", "seqnum"])
     def test_wrong_type_raises(self, field: str) -> None:
@@ -182,12 +182,12 @@ class TestPartOf:
 
     def test_the_image_class_reports_the_problems_of_its_part_properties(self) -> None:
         bad_name = PropertyName(data_model="biblio", name="1position")
-        seqnum = properties.seqnum(names("biblio").prop("1position"), label=Label(en="Position"))
-        is_part_of = properties.is_part_of(names("biblio").prop("isPartOfBook"), label=Label())
+        seqnum = compound_objects.seqnum(names("biblio").prop("1position"), label=Label(en="Position"))
+        is_part_of = compound_objects.is_part_of(names("biblio").prop("isPartOfBook"), label=Label())
         page = classes.image(
             names("biblio").cls("Page"),
             label=Label(en="Page"),
-            part_of=classes.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
+            part_of=compound_objects.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
         )
         problems = page.validate()
         assert [(type(p.detail), p.context) for p in problems] == [

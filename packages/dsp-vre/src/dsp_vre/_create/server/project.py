@@ -1,5 +1,4 @@
 import logging
-from typing import Any
 
 from dsp_vre._create.exceptions import UnableToCreateProjectError
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
@@ -7,8 +6,6 @@ from dsp_vre._create.models.server_project_info import ProjectCreated
 from dsp_vre._create.models.server_project_info import ProjectExists
 from dsp_vre._create.serialisation.project import serialise_project
 from dsp_vre.clients import AuthenticationClient
-from dsp_vre.clients import LegalInfoClient
-from dsp_vre.clients import LegalInfoClientLive
 from dsp_vre.clients import ProjectClient
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.project_client_live import ProjectClientLive
@@ -26,20 +23,7 @@ def create_project(project: ParsedProjectMetadata, auth: AuthenticationClient) -
     except ProjectNotFoundError:
         logger.debug("No project with the shortcode exists. Continuing creating the project.")
         project_iri = _create_project_on_server(project, client)
-        legal_info_client = LegalInfoClientLive(auth.server, project.shortcode, auth)
-        _set_resource_side_legal_info(project, legal_info_client)
         return ProjectCreated(iri=project_iri)
-
-
-def _set_resource_side_legal_info(project: ParsedProjectMetadata, client: LegalInfoClient) -> None:
-    if not any([project.data_license, project.data_copyright_holder, project.default_data_authorship]):
-        return
-    legal_info: dict[str, Any] = {
-        "dataLicense": project.data_license,
-        "dataCopyrightHolder": project.data_copyright_holder,
-        "defaultDataAuthorship": project.default_data_authorship,
-    }
-    client.set_resource_side_legal_info(legal_info)
 
 
 def _create_project_on_server(project: ParsedProjectMetadata, client: ProjectClient) -> str:

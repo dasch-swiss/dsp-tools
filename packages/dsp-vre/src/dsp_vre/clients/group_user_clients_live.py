@@ -9,6 +9,7 @@ from requests import RequestException
 
 from dsp_vre.clients.authentication_client import AuthenticationClient
 from dsp_vre.clients.exceptions import BadCredentialsError
+from dsp_vre.clients.exceptions import FatalNonOkApiResponseCodeError
 from dsp_vre.clients.group_user_clients import GroupClient
 from dsp_vre.clients.group_user_clients import UserClient
 from dsp_vre.clients.request_utils import RequestParameters
@@ -24,6 +25,22 @@ TIMEOUT_30 = 30
 class UserClientLive(UserClient):
     api_url: str
     auth: AuthenticationClient
+
+    def get_user_by_email(self, email: str) -> dict[str, Any]:
+        url = f"{self.api_url}/admin/users/email/{quote_plus(email)}"
+        headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
+        params = RequestParameters("GET", url, TIMEOUT_30, headers=headers)
+        log_request(params)
+        try:
+            response = requests.get(url=params.url, headers=params.headers, timeout=params.timeout)
+        except RequestException as err:
+            log_and_raise_request_exception(err)
+        log_response(response, status_code=response.status_code)
+        if response.ok:
+            return cast(dict[str, Any], response.json()["user"])
+        if response.status_code == HTTPStatus.FORBIDDEN:
+            raise BadCredentialsError("You do not have sufficient credentials to retrieve user information.")
+        raise FatalNonOkApiResponseCodeError(url, response.status_code, response.text)
 
     def get_all_users(self) -> list[dict[str, Any]]:
         url = f"{self.api_url}/admin/users"

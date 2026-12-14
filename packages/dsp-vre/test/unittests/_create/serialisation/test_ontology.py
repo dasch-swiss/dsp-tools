@@ -5,8 +5,8 @@ from rdflib import RDFS
 from rdflib import Literal
 from rdflib import URIRef
 
-from dsp_vre._create._rdf import KNORA_API
-from dsp_vre._create._rdf import SALSAH_GUI
+from dsp_vre._constants import KNORA_API
+from dsp_vre._constants import SALSAH_GUI
 from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
 from dsp_vre._create.models.parsed_ontology import KnoraObjectType

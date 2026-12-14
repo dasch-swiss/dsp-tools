@@ -1,4 +1,4 @@
-"""Custom groups of a project: their factory and the operation."""
+"""Custom groups of a project: their factory."""
 
 from __future__ import annotations
 
@@ -7,18 +7,9 @@ from typing import TYPE_CHECKING
 from dsp_vre.permissions.models.users import Group
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from dsp_vre.models.results import Result
-    from dsp_vre.models.session import Session
     from dsp_vre.models.texts import Description
 
 
 def group(*, name: str, description: Description) -> Group:
     """Build a custom group."""
     return Group(name=name, description=description)
-
-
-def add_group(session: Session, *, shortcode: str, groups: Group | Sequence[Group]) -> Result:
-    """Create one or more custom groups in the project."""
-    raise NotImplementedError

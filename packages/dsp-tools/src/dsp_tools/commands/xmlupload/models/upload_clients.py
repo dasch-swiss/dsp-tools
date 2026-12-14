@@ -1,7 +1,8 @@
-import os
 import time
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
+from http import HTTPStatus
 from pathlib import Path
 from typing import Protocol
 
@@ -18,36 +19,30 @@ from dsp_vre.clients.ingest import DspIngestClientLive
 from dsp_vre.clients.ingest_error import IngestErrorDetails
 from dsp_vre.clients.legal_info_client import LegalInfoClient
 from dsp_vre.clients.list_client import ListGetClient
+from dsp_vre.clients.request_utils import retries_are_off
 
+# The error codes are those of the ingest service (dsp-api, docs/03-endpoints/ingest.md, section "Errors").
 INTERNAL_ERROR_WAITS_SECONDS = (1, 2, 4, 8, 16, 32)
 SIPI_KILLED_WAITS_SECONDS = (60, 120)
 
 
-def get_retry_wait(details: IngestErrorDetails, attempt: int) -> int | None:
+def get_retry_waits(details: IngestErrorDetails) -> tuple[int, ...] | None:
     """
-    Decides if a failed upload is retried, and how long to wait before the retry.
+    Decides if a failed upload is retried, and how long to wait before each retry.
 
     Args:
         details: The answer of the ingest service to the failed attempt
-        attempt: The number of the retry that would follow, starting with 1
 
     Returns:
-        The wait in seconds, or None if the upload is not retried
+        The waits in seconds, one per retry, or None if a retry cannot help
     """
-    if os.getenv("DSP_VRE_NO_RETRY") == "true" or details.status_code != 500:
+    if details.status_code != HTTPStatus.INTERNAL_SERVER_ERROR:
         return None
-    waits: tuple[int, ...]
     if details.error_code is None or details.error_code == "internal":
-        waits = INTERNAL_ERROR_WAITS_SECONDS
-    elif details.error_code == "sipi_killed":
-        waits = SIPI_KILLED_WAITS_SECONDS
-    else:
-        return None
-    return waits[attempt - 1] if attempt <= len(waits) else None
-
-
-def _max_retries(details: IngestErrorDetails) -> int:
-    return len(SIPI_KILLED_WAITS_SECONDS if details.error_code == "sipi_killed" else INTERNAL_ERROR_WAITS_SECONDS)
+        return INTERNAL_ERROR_WAITS_SECONDS
+    if details.error_code == "sipi_killed":
+        return SIPI_KILLED_WAITS_SECONDS
+    return None
 
 
 class AssetClient(Protocol):
@@ -79,17 +74,20 @@ class DspIngestAssetClient(AssetClient):
     ) -> BitstreamInfo | FileUploadFailure:
         """Uploads a file to the ingest service and returns the upload results, or the failure."""
         path = Path(self.imgdir) / Path(file_info.value)
-        attempt = 0
+        # Each wait table counts its own retries, so a mix of error codes cannot exceed the sum of the tables.
+        retries_done: Counter[tuple[int, ...]] = Counter()
         while True:
             try:
                 res = self.ingest_client.ingest(path)
             except FileIngestError as err:
-                attempt += 1
-                wait = get_retry_wait(err.details, attempt)
-                if wait is None:
-                    return FileUploadFailure(file_info.res_id, file_info.value, err.details)
-                self._announce_retry(file_info, err.details, attempt, wait)
-                time.sleep(wait)
+                failure = FileUploadFailure(file_info.res_id, file_info.value, err.details)
+                waits = None if retries_are_off() else get_retry_waits(err.details)
+                if waits is None or retries_done[waits] == len(waits):
+                    return failure
+                retries_done[waits] += 1
+                retry = retries_done[waits]
+                _announce_retry(failure, retry, len(waits), waits[retry - 1])
+                time.sleep(waits[retry - 1])
             except PermanentConnectionError:
                 details = IngestErrorDetails(None, None, None, "The server did not answer.")
                 return FileUploadFailure(file_info.res_id, file_info.value, details)
@@ -97,16 +95,12 @@ class DspIngestAssetClient(AssetClient):
                 logger.info(f"Uploaded file '{file_info.value}'")
                 return BitstreamInfo(res.internal_filename, permissions)
 
-    def _announce_retry(
-        self, file_info: ProcessedFileBitstream, details: IngestErrorDetails, attempt: int, wait: int
-    ) -> None:
-        label = details.label() or "without an answer"
-        msg = (
-            f"Upload of file '{file_info.value}' failed {label}. "
-            f"Retry {attempt} of {_max_retries(details)} in {wait} s."
-        )
-        tqdm.write(f"{datetime.now()}: WARNING: {msg}")
-        logger.warning(msg)
+
+def _announce_retry(failure: FileUploadFailure, retry: int, max_retries: int, wait: int) -> None:
+    # tqdm.write, not the dsp_vre notices: the notices print with print(), which breaks the progress bar.
+    msg = f"{failure.describe()} (retry {retry} of {max_retries} in {wait} s)"
+    tqdm.write(f"{datetime.now()}: WARNING: {msg}")
+    logger.warning(msg)
 
 
 @dataclass(frozen=True)

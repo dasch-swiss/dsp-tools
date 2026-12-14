@@ -10,7 +10,7 @@ from dsp_tools.commands.xmlupload.models.bitstream_info import BitstreamInfo
 from dsp_tools.commands.xmlupload.models.file_upload_failure import FileUploadFailure
 from dsp_tools.commands.xmlupload.models.processed.file_values import ProcessedFileBitstream
 from dsp_tools.commands.xmlupload.models.upload_clients import DspIngestAssetClient
-from dsp_tools.commands.xmlupload.models.upload_clients import get_retry_wait
+from dsp_tools.commands.xmlupload.models.upload_clients import get_retry_waits
 from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import FileIngestError
 from dsp_vre.clients.exceptions import PermanentConnectionError
@@ -64,9 +64,10 @@ def _failing_client(*details: IngestErrorDetails) -> Mock:
 
 
 class TestRetry:
-    def test_500_without_body_is_retried_six_times(self) -> None:
-        answers = [IngestErrorDetails(500, None, None, "Internal Server Error")] * 6
-        last = IngestErrorDetails(500, None, None, "last answer")
+    @pytest.mark.parametrize("code", [None, "internal"])
+    def test_500_without_code_or_internal_is_retried_six_times(self, code: str | None) -> None:
+        answers = [IngestErrorDetails(500, None, code, "Internal Server Error")] * 6
+        last = IngestErrorDetails(500, None, code, "last answer")
         ingest_client = _failing_client(*answers, last)
         with patch(SLEEP) as sleep, patch(TQDM_WRITE):
             result = _make_asset_client(ingest_client).get_bitstream_info(FILE_INFO, None)
@@ -74,13 +75,14 @@ class TestRetry:
         assert ingest_client.ingest.call_count == 7
         assert result == FileUploadFailure("res_1", "images/test.jpg", last)
 
-    def test_500_internal_is_retried_six_times(self) -> None:
-        details = IngestErrorDetails(500, "id-1", "internal", "m")
-        ingest_client = _failing_client(*[details] * 7)
+    def test_each_code_counts_its_own_retries(self) -> None:
+        internal = IngestErrorDetails(500, "id-1", "internal", "m")
+        killed = IngestErrorDetails(500, "id-2", "sipi_killed", "m")
+        ingest_client = _failing_client(internal, killed, internal, killed, killed)
         with patch(SLEEP) as sleep, patch(TQDM_WRITE):
             result = _make_asset_client(ingest_client).get_bitstream_info(FILE_INFO, None)
-        assert sleep.call_count == 6
-        assert result == FileUploadFailure("res_1", "images/test.jpg", details)
+        assert [c.args[0] for c in sleep.call_args_list] == [1, 60, 2, 120]
+        assert result == FileUploadFailure("res_1", "images/test.jpg", killed)
 
     def test_500_sipi_killed_is_retried_twice(self) -> None:
         details = IngestErrorDetails(500, "id-1", "sipi_killed", "m")
@@ -155,14 +157,17 @@ class TestRetry:
     def test_retry_writes_notice(self) -> None:
         details = IngestErrorDetails(500, "id-1", "sipi_killed", "m")
         ingest_client = _failing_client(details, details, details)
-        with patch(SLEEP), patch(TQDM_WRITE) as write:
+        logger_path = "dsp_tools.commands.xmlupload.models.upload_clients.logger"
+        with patch(SLEEP), patch(TQDM_WRITE) as write, patch(logger_path) as logger:
             _make_asset_client(ingest_client).get_bitstream_info(FILE_INFO, None)
         assert write.call_count == 2
         line = write.call_args_list[1].args[0]
-        assert "images/test.jpg" in line
-        assert "(error ID id-1, code sipi_killed)" in line
-        assert "Retry 2 of 2 in 120 s." in line
-        assert "\n" not in line
+        expected = (
+            "Upload failed for file 'images/test.jpg' of resource 'res_1' (error ID id-1, code sipi_killed): m "
+            "(retry 2 of 2 in 120 s)"
+        )
+        assert line.endswith(f"WARNING: {expected}")
+        assert logger.warning.call_args_list[1].args[0] == expected
 
     def test_keyboard_interrupt_from_sleep_propagates(self) -> None:
         ingest_client = _failing_client(IngestErrorDetails(500, "id-1", "internal", "m"))
@@ -171,17 +176,9 @@ class TestRetry:
                 _make_asset_client(ingest_client).get_bitstream_info(FILE_INFO, None)
 
 
-class TestGetRetryWait:
-    def test_attempt_beyond_the_table_returns_none(self) -> None:
-        assert get_retry_wait(IngestErrorDetails(500, None, "internal", "m"), 7) is None
-        assert get_retry_wait(IngestErrorDetails(500, None, "sipi_killed", "m"), 3) is None
-
-    def test_waits(self) -> None:
-        assert get_retry_wait(IngestErrorDetails(500, None, None, "m"), 3) == 4
-        assert get_retry_wait(IngestErrorDetails(500, None, "sipi_killed", "m"), 2) == 120
-
+class TestGetRetryWaits:
     def test_no_answer_is_not_retried(self) -> None:
-        assert get_retry_wait(IngestErrorDetails(None, None, None, "m"), 1) is None
+        assert get_retry_waits(IngestErrorDetails(None, None, None, "m")) is None
 
 
 class TestFileUploadFailure:

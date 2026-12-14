@@ -6,6 +6,7 @@ from loguru import logger
 
 from dsp_tools.cli.args import ServerCredentials
 from dsp_tools.commands.ingest_xmlupload.exceptions import NoFilesUploadedForIngestError
+from dsp_tools.commands.xmlupload.execute_upload import MAX_FAILED_FILES_ON_TERMINAL
 from dsp_tools.error.exceptions import UnreachableCodeError
 from dsp_tools.setup.logger_config import LOGGER_SAVEPATH
 from dsp_tools.utils.spinners import get_green_bouncy_ball_spinner
@@ -16,7 +17,6 @@ from dsp_vre.clients.ingest_error import FailedIngestFile
 from dsp_vre.clients.ingest_error import parse_failed_files_csv
 
 MAPPING_RETRIEVAL_SLEEP = 60
-MAX_FAILED_FILES_ON_TERMINAL = 50
 NO_LIST_OF_FAILED_FILES = "The server sent no list of failed files. See the log for details."
 
 
@@ -116,6 +116,4 @@ def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -
 
 
 def _format_failed_file(failed_file: FailedIngestFile) -> str:
-    label = failed_file.details.label()
-    label_part = f" {label}" if label else ""
-    return f"- {failed_file.original}{label_part}: {failed_file.details.message}"
+    return f"- {failed_file.details.describe(failed_file.original)}"

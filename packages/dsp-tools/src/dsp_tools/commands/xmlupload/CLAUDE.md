@@ -106,7 +106,8 @@ The HTTP clients that xmlupload uses live in `dsp_vre/clients/` (package `dsp-vr
 `list_client.py` (list node lookups), and `ingest.py` (file ingest, `DspIngestClientLive`).
 `models/upload_clients.py` wraps the ingest client in `DspIngestAssetClient`,
 which turns an ingested file into a `BitstreamInfo`.
-`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` and does not log the failure.
+`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` and does not log the final failure.
+The caller logs it. Each retry is logged and shown with `tqdm.write`.
 Check the result with `isinstance(..., FileUploadFailure)`: a dataclass is always truthy.
 `DspIngestAssetClient.get_bitstream_info` owns the retry of a failed upload: it retries an HTTP 500 by its `error_code`.
 The waits are module constants in `upload_clients.py`, and `get_retry_waits` decides.

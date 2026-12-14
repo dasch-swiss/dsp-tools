@@ -100,6 +100,14 @@ def test_describe_plain_message() -> None:
     assert IngestErrorDetails(None, None, None, "msg").describe() == "msg"
 
 
+def test_describe_with_subject() -> None:
+    assert IngestErrorDetails(422, "id1", "c1", "msg").describe("a.jpg") == "a.jpg (error ID id1, code c1): msg"
+
+
+def test_describe_with_subject_without_label_keeps_the_separator() -> None:
+    assert IngestErrorDetails(None, None, None, "msg").describe("a.jpg") == "a.jpg: msg"
+
+
 def test_label_without_answer_is_none() -> None:
     assert IngestErrorDetails(None, None, None, "msg").label() is None
 

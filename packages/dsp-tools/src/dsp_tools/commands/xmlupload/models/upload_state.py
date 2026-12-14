@@ -22,4 +22,5 @@ class UploadState:
     # Each res_id here is also in failed_uploads.
     # Keep an immutable class-level default, not a default_factory: unpickling skips __init__,
     # and states pickled by older versions rely on this class attribute.
+    # The pickle stores the module paths of FileUploadFailure and IngestErrorDetails: a move breaks resume.
     failed_file_uploads: tuple[FileUploadFailure, ...] = ()

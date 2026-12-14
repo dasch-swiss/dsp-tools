@@ -48,15 +48,18 @@ class IngestErrorDetails:
             return f"(HTTP {self.status_code})"
         return None
 
-    def describe(self) -> str:
+    def describe(self, subject: str | None = None) -> str:
         """
         Describes the error in one line, with the error ID and the code if they exist.
 
+        Args:
+            subject: What failed, for example a file path. It comes before the error ID and the code.
+
         Returns:
-            The description
+            For example "<subject> (error ID abc, code decode_failed): <message>"
         """
-        label = self.label()
-        return f"{label}: {self.message}" if label else self.message
+        head = " ".join(part for part in (subject, self.label()) if part)
+        return f"{head}: {self.message}" if head else self.message
 
 
 def parse_ingest_error(response: Response) -> IngestErrorDetails:

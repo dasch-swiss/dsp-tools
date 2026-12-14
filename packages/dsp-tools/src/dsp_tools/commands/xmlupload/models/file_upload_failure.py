@@ -25,8 +25,4 @@ class FileUploadFailure:
         Returns:
             The description
         """
-        label = self.details.label()
-        label_part = f" {label}" if label else ""
-        return (
-            f"Upload failed for file '{self.filepath}' of resource '{self.res_id}'{label_part}: {self.details.message}"
-        )
+        return self.details.describe(f"Upload failed for file '{self.filepath}' of resource '{self.res_id}'")

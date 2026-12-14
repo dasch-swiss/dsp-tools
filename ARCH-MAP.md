@@ -103,8 +103,9 @@ this map found confirmed violations of both rules; see Conventions and each comp
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
     - The env var `DSP_VRE_NO_RETRY=true` turns off the retries of `should_retry_request` and the upload retry of
-    `xmlupload` (set in the CI workflows). `retries_are_off()` is its only reader. (enforcement: docs-only,
-    `.env.example`)
+    `xmlupload` (set in the CI workflows). `retries_are_off()` is its only reader. The urllib3 retries of the
+    sessions (connection errors, and the 500/503 status retry of `BulkIngestClient`) stay on.
+    (enforcement: docs-only, `.env.example`)
     - An ingest client never loses the error body to a urllib3 status retry: `DspIngestClientLive` has no
     `status_forcelist` (dsp-tools `DspIngestAssetClient` retries a 500 by its `error_code`), and
     `BulkIngestClient` sets `raise_on_status=False`. (enforcement: review, the `Retry` tests in
@@ -113,7 +114,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   per-instance). `ConnectionLive.session` is a class-level default `Session()` that all instances share
   until `_renew_session()` replaces it per instance; `__post_init__` and `_renew_session()` both write its
   headers — two writers on a shared mutable default.
-- **Fingerprint**: `315ea41b8ec7`
+- **Fingerprint**: `107778b9f63e`
 
 ### create
 

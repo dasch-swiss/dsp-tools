@@ -78,6 +78,7 @@ _.upload_file
 # Test code: the attributes of a Mock, and the arguments that @patch injects.
 _.return_value
 _.side_effect
+_.raw
 _.log_req
 _.log_resp
 

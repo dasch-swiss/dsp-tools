@@ -1,6 +1,7 @@
 import re
 import urllib
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +10,9 @@ from requests_mock import Mocker
 
 from dsp_vre.clients import DspIngestClientLive
 from dsp_vre.clients.exceptions import BadCredentialsError
+from dsp_vre.clients.exceptions import FileIngestError
 from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.clients.ingest_error import IngestErrorDetails
 from test.unittests.clients.authentication_client_mock import AuthenticationClientMockBase
 
 
@@ -73,13 +76,48 @@ def test_ingest_failure_when_no_write_access(
         ingest_client.ingest(tmp_file)
 
 
-def test_ingest_failure_when_other_error(
-    dsp_ingest_url: str, ingest_client: DspIngestClientLive, requests_mock: Mocker, shortcode: str, tmp_file: Path
+@pytest.mark.parametrize(
+    ("status_code", "body", "expected"),
+    [
+        (
+            400,
+            {"errors": [{"argument": "filename", "reason": "invalid"}]},
+            IngestErrorDetails(400, None, None, "filename: invalid"),
+        ),
+        (
+            422,
+            {"correlation_id": "id-1", "error_code": "bad_file", "message": "Unsupported"},
+            IngestErrorDetails(422, "id-1", "bad_file", "Unsupported"),
+        ),
+        (
+            500,
+            {"correlation_id": "id-2", "error_code": "internal_error", "message": "Internal server error"},
+            IngestErrorDetails(500, "id-2", "internal_error", "Internal server error"),
+        ),
+    ],
+)
+def test_ingest_failure_raises_file_ingest_error(
+    dsp_ingest_url: str,
+    ingest_client: DspIngestClientLive,
+    requests_mock: Mocker,
+    shortcode: str,
+    tmp_file: Path,
+    status_code: int,
+    body: dict[str, Any],
+    expected: IngestErrorDetails,
 ) -> None:
     tmp_file.write_text("<xml></xml>")
-    requests_mock.post(_make_url(dsp_ingest_url, shortcode, tmp_file), status_code=500)
-    with pytest.raises(PermanentConnectionError):
+    requests_mock.post(_make_url(dsp_ingest_url, shortcode, tmp_file), status_code=status_code, json=body)
+    with pytest.raises(FileIngestError) as exc_info:
         ingest_client.ingest(tmp_file)
+    assert exc_info.value.details == expected
+    assert exc_info.value.message == expected.describe()
+
+
+def test_ingest_does_not_retry_on_error_status(dsp_ingest_url: str, ingest_client: DspIngestClientLive) -> None:
+    # requests_mock replaces the transport adapter, so the adapter's Retry is inspected instead.
+    adapter = ingest_client.session.get_adapter(dsp_ingest_url)
+    assert not adapter.max_retries.status_forcelist
 
 
 def test_ingest_logs_exception_on_request_failure(

@@ -166,8 +166,8 @@ Required columns: `property`, `mapping`.
 
 - **Name only**: `Book`
 - **Prefixed form**: `:Book` or `my-onto:Book`.
-  The command ignores the prefix and uses the ontology from the configuration file.
-- Other forms, for example `a:b:Book` or `my-onto:`, cause an error.
+  The prefix must be empty or the ontology name from the configuration file.
+- Other forms, for example `other-onto:Book`, `a:b:Book` or `my-onto:`, cause an error.
 
 **Syntax in the `mapping` column**
 

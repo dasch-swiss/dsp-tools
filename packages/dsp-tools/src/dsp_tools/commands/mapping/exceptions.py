@@ -15,9 +15,10 @@ class OntologyReferencedNotFoundError(UserError):
 
 
 class InvalidLocalnameError(UserError):
-    def __init__(self, input_name: str) -> None:
+    def __init__(self, input_name: str, ontology_name: str) -> None:
         msg = (
             f"The property or class column of the mapping Excel expects a localname "
-            f"in one of these formats: ':prop', 'prop' or 'onto:prop'. The input '{input_name}' is invalid."
+            f"in one of these formats: 'prop', ':prop' or '{ontology_name}:prop'. "
+            f"The input '{input_name}' is invalid."
         )
         super().__init__(msg)

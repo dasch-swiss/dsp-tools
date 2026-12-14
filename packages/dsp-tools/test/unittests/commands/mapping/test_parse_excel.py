@@ -15,6 +15,7 @@ from dsp_tools.commands.mapping.parse_excel import _validate_columns
 from dsp_tools.commands.mapping.parse_excel import _validate_sheets
 
 DUMMY_PATH = Path("dummy.xlsx")
+ONTO = "onto"
 
 
 class TestValidateSheets:
@@ -80,7 +81,7 @@ class TestParsePrefixSheet:
 class TestParseMappingSheet:
     def test_single_mapping_per_row_class(self):
         df = pd.DataFrame({"class": ["Book"], "mapping": ["schema:Book"]})
-        result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
+        result = _parse_mapping_sheet(df, "class", ParsedClassMapping, ONTO)
         assert len(result) == 1
         assert isinstance(result[0], ParsedClassMapping)
         assert result[0].name == "Book"
@@ -88,7 +89,7 @@ class TestParseMappingSheet:
 
     def test_single_mapping_per_row_property(self):
         df = pd.DataFrame({"property": ["hasTitle"], "mapping": ["schema:name"]})
-        result = _parse_mapping_sheet(df, "property", ParsedPropertyMapping)
+        result = _parse_mapping_sheet(df, "property", ParsedPropertyMapping, ONTO)
         assert len(result) == 1
         assert isinstance(result[0], ParsedPropertyMapping)
         assert result[0].name == "hasTitle"
@@ -96,40 +97,44 @@ class TestParseMappingSheet:
 
     def test_multiple_mappings_split_by_semicolon(self):
         df = pd.DataFrame({"class": ["Book"], "mapping": ["schema:Book ; owl:Class"]})
-        result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
+        result = _parse_mapping_sheet(df, "class", ParsedClassMapping, ONTO)
         assert result[0].prefixed_mapping_iris == ["schema:Book", "owl:Class"]
 
     def test_drops_nan_rows(self):
         df = pd.DataFrame({"class": ["Book", np.nan], "mapping": ["schema:Book", np.nan]})
-        result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
+        result = _parse_mapping_sheet(df, "class", ParsedClassMapping, ONTO)
         assert len(result) == 1
 
     def test_class_prefix_removed(self):
         df = pd.DataFrame({"class": [":Book", "onto:Letter"], "mapping": ["schema:Book", "schema:Message"]})
-        result = _parse_mapping_sheet(df, "class", ParsedClassMapping)
+        result = _parse_mapping_sheet(df, "class", ParsedClassMapping, ONTO)
         assert [r.name for r in result] == ["Book", "Letter"]
 
     def test_property_prefix_removed(self):
         df = pd.DataFrame({"property": [":hasTitle", "onto:hasAuthor"], "mapping": ["schema:name", "schema:author"]})
-        result = _parse_mapping_sheet(df, "property", ParsedPropertyMapping)
+        result = _parse_mapping_sheet(df, "property", ParsedPropertyMapping, ONTO)
         assert [r.name for r in result] == ["hasTitle", "hasAuthor"]
 
     def test_invalid_name_raises(self):
-        df = pd.DataFrame({"class": ["a:b:Book"], "mapping": ["schema:Book"]})
-        with pytest.raises(InvalidLocalnameError, match="'a:b:Book'"):
-            _parse_mapping_sheet(df, "class", ParsedClassMapping)
+        df = pd.DataFrame({"class": ["other:Book"], "mapping": ["schema:Book"]})
+        with pytest.raises(InvalidLocalnameError, match="'other:Book'"):
+            _parse_mapping_sheet(df, "class", ParsedClassMapping, ONTO)
 
 
 class TestGetLocalname:
     @pytest.mark.parametrize("name", ["prop", ":prop", "onto:prop"])
     def test_valid(self, name):
-        assert _get_localname(name) == "prop"
+        assert _get_localname(name, ONTO) == "prop"
 
     @pytest.mark.parametrize("name", [" prop ", ": prop", "onto: prop "])
     def test_whitespace_stripped(self, name):
-        assert _get_localname(name) == "prop"
+        assert _get_localname(name, ONTO) == "prop"
 
-    @pytest.mark.parametrize("name", ["a:b:c", "onto:", ":", "onto: ", " "])
+    @pytest.mark.parametrize("name", ["a:b:c", "onto:", ":", "onto: ", " ", "other:prop", "onto-2:prop"])
     def test_invalid_raises(self, name):
         with pytest.raises(InvalidLocalnameError, match=f"'{name}'"):
-            _get_localname(name)
+            _get_localname(name, ONTO)
+
+    def test_error_names_the_ontology(self):
+        with pytest.raises(InvalidLocalnameError, match="'onto:prop'"):
+            _get_localname("other:prop", ONTO)

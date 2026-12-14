@@ -70,6 +70,7 @@ _.post_resource_cardinalities
 _.put_class_mapping
 _.put_property_mapping
 _.replace_existing_value
+_.retrieve_failed_files_csv
 _.retrieve_mapping_generator
 _.set_resource_side_legal_info
 _.trigger_ingest_process

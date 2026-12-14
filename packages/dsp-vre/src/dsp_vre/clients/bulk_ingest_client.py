@@ -206,6 +206,42 @@ class BulkIngestClient:
                 break
         yield res.content.decode("utf-8")
 
+    def retrieve_failed_files_csv(self) -> str | None:
+        """
+        Try to retrieve the list of failed files of the last bulk ingest from the server.
+        A failure to read the list is logged and returns None.
+
+        Returns:
+            The failed.csv, or None if the server did not send it.
+
+        Raises:
+            BadCredentialsError: if the server refuses the request, because the user has no write access
+                to the project, or because the token is invalid.
+        """
+        url = f"{self.dsp_ingest_url}/projects/{self.shortcode}/bulk-ingest/failed.csv"
+        timeout = 5
+        headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
+        params = RequestParameters("GET", url, timeout, headers=headers)
+        log_request(params)
+        try:
+            res = self.session.get(params.url, timeout=params.timeout, headers=params.headers)
+        except RequestException:
+            logger.exception(f"Failed to retrieve the list of failed files from '{url}'.")
+            return None
+        log_response(res, status_code=res.status_code)
+        _raise_if_no_write_access(
+            res, f"The ingest server refused to send the list of failed files for project {self.shortcode}."
+        )
+        if res.status_code == HTTPStatus.OK:
+            return res.content.decode("utf-8")
+        if res.status_code == HTTPStatus.NOT_FOUND:
+            logger.info(f"The server has no list of failed files for project {self.shortcode}.")
+        else:
+            logger.warning(
+                f"While retrieving the list of failed files, the server responded with status {res.status_code}."
+            )
+        return None
+
 
 def _raise_if_no_write_access(res: Response, refusal: str) -> None:
     # As of 2026-10, DSP-INGEST answers 401, not 403, if the user lacks write access (see clients/CLAUDE.md).

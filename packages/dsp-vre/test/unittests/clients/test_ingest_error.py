@@ -1,10 +1,13 @@
+import csv
 import io
 import json
 
 import pytest
 from requests import Response
 
+from dsp_vre.clients.ingest_error import FailedIngestFile
 from dsp_vre.clients.ingest_error import IngestErrorDetails
+from dsp_vre.clients.ingest_error import parse_failed_files_csv
 from dsp_vre.clients.ingest_error import parse_ingest_error
 
 
@@ -99,3 +102,43 @@ def test_describe_plain_message() -> None:
 
 def test_label_without_answer_is_none() -> None:
     assert IngestErrorDetails(None, None, None, "msg").label() is None
+
+
+HEADER = "original,error_code,message,correlation_id\n"
+
+
+def test_parse_failed_files_csv_rows() -> None:
+    text = HEADER + "a.jpg,decode_failed,Cannot decode,id-1\nb.tif,,Broken,\n"
+    assert parse_failed_files_csv(text) == [
+        FailedIngestFile("a.jpg", IngestErrorDetails(None, "id-1", "decode_failed", "Cannot decode")),
+        FailedIngestFile("b.tif", IngestErrorDetails(None, None, None, "Broken")),
+    ]
+
+
+def test_parse_failed_files_csv_quoted_message_with_comma_and_line_break() -> None:
+    text = HEADER + 'a.jpg,c,"Bad, very\nbad",id-1\n'
+    result = parse_failed_files_csv(text)
+    assert result == [FailedIngestFile("a.jpg", IngestErrorDetails(None, "id-1", "c", "Bad, very bad"))]
+
+
+def test_parse_failed_files_csv_header_only() -> None:
+    assert parse_failed_files_csv(HEADER) == []
+
+
+def test_parse_failed_files_csv_wrong_header() -> None:
+    assert parse_failed_files_csv("original,derivative\na,b\n") is None
+
+
+def test_parse_failed_files_csv_empty_text() -> None:
+    assert parse_failed_files_csv("") is None
+
+
+def test_parse_failed_files_csv_replaces_control_characters_in_original() -> None:
+    result = parse_failed_files_csv(HEADER + "a\x1b[2J.jpg,c,m,id\n")
+    assert result is not None
+    assert result[0].original == "a [2J.jpg"
+
+
+def test_parse_failed_files_csv_malformed() -> None:
+    too_long_field = "x" * (csv.field_size_limit() + 1)
+    assert parse_failed_files_csv(f'{HEADER}a,b,"{too_long_field}",c\n') is None

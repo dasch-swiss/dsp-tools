@@ -247,3 +247,45 @@ def test_retrieve_mapping_if_no_write_access(
     with pytest.raises(BadCredentialsError, match=expected):
         next(ingest_client.retrieve_mapping_generator())
     assert len(requests_mock.request_history) == 1
+
+
+FAILED_CSV_URL = f"{DSP_INGEST_URL}/projects/{SHORTCODE}/bulk-ingest/failed.csv"
+
+
+def test_retrieve_failed_files_csv_ok(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    text = "original,error_code,message,correlation_id\na.jpg,c,m,id\n"
+    requests_mock.get(FAILED_CSV_URL, text=text)
+    assert ingest_client.retrieve_failed_files_csv() == text
+    assert requests_mock.request_history[0].headers["Authorization"] == "Bearer mocked_token"
+
+
+def test_retrieve_failed_files_csv_not_found(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    requests_mock.get(FAILED_CSV_URL, status_code=404)
+    assert ingest_client.retrieve_failed_files_csv() is None
+
+
+@pytest.mark.parametrize("status_code", [409, 500])
+def test_retrieve_failed_files_csv_other_status_warns(
+    status_code: int,
+    ingest_client: BulkIngestClient,
+    requests_mock: Mocker,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    requests_mock.get(FAILED_CSV_URL, status_code=status_code)
+    with caplog.at_level(logging.WARNING):
+        assert ingest_client.retrieve_failed_files_csv() is None
+    assert any(str(status_code) in r.getMessage() and r.levelno == logging.WARNING for r in caplog.records)
+
+
+@pytest.mark.parametrize("status_code", [401, 403])
+def test_retrieve_failed_files_csv_refused(
+    status_code: int, ingest_client: BulkIngestClient, requests_mock: Mocker
+) -> None:
+    requests_mock.get(FAILED_CSV_URL, status_code=status_code)
+    with pytest.raises(BadCredentialsError):
+        ingest_client.retrieve_failed_files_csv()
+
+
+def test_retrieve_failed_files_csv_request_exception(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    requests_mock.get(FAILED_CSV_URL, exc=RequestException)
+    assert ingest_client.retrieve_failed_files_csv() is None

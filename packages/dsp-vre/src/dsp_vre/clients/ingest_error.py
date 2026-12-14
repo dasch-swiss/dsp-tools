@@ -1,3 +1,5 @@
+import csv
+import io
 from dataclasses import dataclass
 from typing import Any
 
@@ -7,6 +9,7 @@ from requests import Response
 MAX_FALLBACK_MESSAGE_LENGTH = 200
 MAX_MESSAGE_LENGTH = 500
 MAX_ID_LENGTH = 128
+FAILED_FILES_CSV_COLUMNS = ("original", "error_code", "message", "correlation_id")
 _CONTROL_CHARACTERS = regex.compile(r"[\x00-\x1f\x7f-\x9f]+")
 
 
@@ -91,6 +94,46 @@ def parse_ingest_error(response: Response) -> IngestErrorDetails:
             return IngestErrorDetails(status_code, None, None, _clean(msg, MAX_MESSAGE_LENGTH))
     fallback = _clean(response.text, MAX_FALLBACK_MESSAGE_LENGTH) or response.reason or ""
     return IngestErrorDetails(status_code, None, None, fallback)
+
+
+@dataclass(frozen=True)
+class FailedIngestFile:
+    """A file that the server could not ingest, with the details of the failure."""
+
+    original: str
+    details: IngestErrorDetails
+
+
+def parse_failed_files_csv(text: str) -> list[FailedIngestFile] | None:
+    """
+    Reads the failed.csv of a bulk ingest, which has one row per failed file.
+    The texts are printed on the terminal, so control characters are replaced and the length is limited.
+
+    Args:
+        text: The content of failed.csv
+
+    Returns:
+        The failed files, or None if the header is not `FAILED_FILES_CSV_COLUMNS` or the CSV is malformed
+    """
+    reader = csv.DictReader(io.StringIO(text))
+    try:
+        if reader.fieldnames is None or tuple(reader.fieldnames) != FAILED_FILES_CSV_COLUMNS:
+            return None
+        rows = list(reader)
+    except csv.Error:
+        return None
+    return [
+        FailedIngestFile(
+            original=_clean(row["original"] or "", MAX_MESSAGE_LENGTH),
+            details=IngestErrorDetails(
+                status_code=None,
+                correlation_id=_optional_str(row["correlation_id"]),
+                error_code=_optional_str(row["error_code"]),
+                message=_clean(row["message"] or "", MAX_MESSAGE_LENGTH),
+            ),
+        )
+        for row in rows
+    ]
 
 
 def _clean(text: str, max_length: int) -> str:

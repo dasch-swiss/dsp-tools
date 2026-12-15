@@ -60,6 +60,11 @@ The mapping CSV contains a mapping from the original file paths on your machine
 to the internal filenames of the ingested files on the target server.
 This mapping is necessary for the next step ([`ingest-xmlupload`](#ingest-xmlupload)).
 
+If files failed on the server, the command also saves `failed-<shortcode>.csv` in the current working directory,
+and prints the list of the failed files.
+The CSV has one row per failed file, with the columns `original`, `error_code`, `message` and `correlation_id`.
+When you ask DaSCH support for help, give them the error ID (`correlation_id`).
+
 In order for this to work, the files of the indicated project 
 must first be uploaded with [`upload-files`](#upload-files).
 

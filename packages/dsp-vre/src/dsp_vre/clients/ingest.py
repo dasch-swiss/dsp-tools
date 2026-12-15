@@ -14,8 +14,9 @@ from requests.adapters import Retry
 
 from dsp_vre.clients.authentication_client import AuthenticationClient
 from dsp_vre.clients.exceptions import BadCredentialsError
-from dsp_vre.clients.exceptions import InvalidIngestFileNameError
+from dsp_vre.clients.exceptions import FileIngestError
 from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.clients.ingest_error import parse_ingest_error
 from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
@@ -48,7 +49,6 @@ class DspIngestClientLive:
             connect=retries,
             backoff_factor=0.3,
             allowed_methods=None,  # means all methods
-            status_forcelist=[HTTPStatus.INTERNAL_SERVER_ERROR.value],
         )
         adapter = HTTPAdapter(max_retries=retry)
         self.session.mount("http://", adapter)
@@ -58,10 +58,11 @@ class DspIngestClientLive:
         """Uploads a file to the ingest server and returns the IngestResponse.
 
         This function sends a POST request to the ingest server with the file to upload.
-        It will retry the request 6 times in case of a connection, timeout or internal server error.
+        It will retry the request 6 times in case of a connection or timeout error.
+        It does not retry on an HTTP error status, so that the caller gets the error body of the server.
 
         After all retry attempts are exhausted it will raise exceptions if the upload failed.
-        The http status code is also checked and if it is not 200, a PermanentConnectionError is raised.
+        The http status code is also checked and if it is not 200, a FileIngestError is raised.
 
         The load balancer on DSP servers currently has a timeout of 10m,
         so we need to use a slightly shorter timeout of 9m.
@@ -74,7 +75,8 @@ class DspIngestClientLive:
             BadCredentialsError: If the server refuses the upload because the user has no write access
                 to the project, or because the token is invalid.
             PermanentConnectionError: If the connection fails.
-            InvalidIngestFileNameError: If the ingest server rejects the name of the file.
+            FileIngestError: If the ingest server answers with any other error status.
+                The error carries the parsed details, including the error ID of the server.
 
         Returns:
             IngestResponse: The internal filename of the uploaded file.
@@ -111,7 +113,5 @@ class DspIngestClientLive:
                     "SystemAdmins always have write access. "
                     "By default, ProjectAdmins and all project members have it, too."
                 )
-            elif res.status_code == HTTPStatus.BAD_REQUEST and res.text == "Invalid value for: path parameter filename":
-                raise InvalidIngestFileNameError()
             else:
-                raise PermanentConnectionError()
+                raise FileIngestError(parse_ingest_error(res))

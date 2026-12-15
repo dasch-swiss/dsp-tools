@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from dsp_vre.clients.ingest_error import IngestErrorDetails
+
 
 @dataclass
 class DspVreBaseError(Exception):
@@ -40,6 +42,14 @@ class IngestError(DspVreInternalError):
     """ingest call did not work"""
 
 
+class FileIngestError(IngestError):
+    """The ingest server answered an upload with an error. `details` holds the parsed answer."""
+
+    def __init__(self, details: IngestErrorDetails) -> None:
+        super().__init__(details.describe())
+        self.details = details
+
+
 class NoIngestFileFoundError(DspVreUserError):
     """no files have been uploaded for ingest"""
 
@@ -61,10 +71,6 @@ class FatalNonOkApiResponseCodeError(DspVreInternalError):
 
 class InvalidInputError(DspVreUserError):
     """This error is raised if the API responds with a permanent error because of invalid input data"""
-
-
-class InvalidIngestFileNameError(InvalidInputError):
-    """This error is raised if INGEST rejects a file due to its name."""
 
 
 class ProjectOntologyNotFoundError(DspVreUserError):

@@ -70,6 +70,7 @@ _.post_resource_cardinalities
 _.put_class_mapping
 _.put_property_mapping
 _.replace_existing_value
+_.retrieve_failed_files_csv
 _.retrieve_mapping_generator
 _.set_resource_side_legal_info
 _.trigger_ingest_process
@@ -80,6 +81,9 @@ _.return_value
 _.side_effect
 _.log_req
 _.log_resp
+
+# Test code: the attributes of a real requests.Response that a test builds by hand.
+_.raw
 
 # Temporary: the operations of the create interface are stubs.
 # Remove this section when the operations and their tests exist.

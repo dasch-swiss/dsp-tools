@@ -1,50 +1,56 @@
 import sys
-from typing import Any
 
 from loguru import logger
 
 from dsp_tools.commands.create.exceptions import UnableToCreateProjectError
 from dsp_tools.commands.create.models.parsed_project import ParsedProjectMetadata
-from dsp_tools.commands.create.serialisation.project import serialise_project
+from dsp_tools.error.exceptions import UnreachableCodeError
 from dsp_tools.setup.ansi_colors import BACKGROUND_BOLD_YELLOW
-from dsp_tools.setup.ansi_colors import BOLD
 from dsp_tools.setup.ansi_colors import BOLD_RED
 from dsp_tools.setup.ansi_colors import RESET_TO_DEFAULT
+from dsp_tools.utils.dsp_vre.progress import progress_display
 from dsp_tools.utils.interactive import prompt_until_valid_answer
-from dsp_vre.clients import AuthenticationClient
-from dsp_vre.clients import LegalInfoClient
-from dsp_vre.clients import LegalInfoClientLive
-from dsp_vre.clients import ProjectClient
-from dsp_vre.clients.exceptions import ProjectNotFoundError
-from dsp_vre.clients.project_client_live import ProjectClientLive
-from dsp_vre.clients.request_utils import is_server_error
+from dsp_vre import texts
+from dsp_vre.models.problem_types import AlreadyExists
+from dsp_vre.models.results import Failure
+from dsp_vre.models.results import Success
+from dsp_vre.models.session import Session
+from dsp_vre.project import projects
+from dsp_vre.project.operations import create_project
 
 EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
 
 
-def create_project(project: ParsedProjectMetadata, auth: AuthenticationClient, exit_if_exists: bool) -> str:
-    client = ProjectClientLive(auth.server, auth)
-    try:
-        project_iri = client.get_project_iri(project.shortcode)
-        _exit_if_create_should_not_continue(project.shortcode, exit_if_exists)
-        return project_iri
-    except ProjectNotFoundError:
-        logger.debug("No project with the shortcode exists. Continuing creating the project.")
-        project_iri = _create_project_on_server(project, client)
-        legal_info_client = LegalInfoClientLive(auth.server, project.shortcode, auth)
-        _set_resource_side_legal_info(project, legal_info_client)
-        return project_iri
+def create_project(project_metadata: ParsedProjectMetadata, session: Session, exit_if_exists: bool) -> None:
+    project_description = texts.description(
+        en=project_metadata.descriptions.get("en"),
+        de=project_metadata.descriptions.get("de"),
+        fr=project_metadata.descriptions.get("fr"),
+        it=project_metadata.descriptions.get("it"),
+        rm=project_metadata.descriptions.get("rm"),
+    )
+    vre_project = projects.project(
+        shortcode=project_metadata.shortcode,
+        shortname=project_metadata.shortname,
+        longname=project_metadata.longname,
+        description=project_description,
+        keywords=project_metadata.keywords,
+    )
 
+    with progress_display() as (on_progress, show_result):
+        creation_result = create_project(session, project=vre_project, on_progress=on_progress)
+        show_result(creation_result)
 
-def _set_resource_side_legal_info(project: ParsedProjectMetadata, client: LegalInfoClient) -> None:
-    if not any([project.data_license, project.data_copyright_holder, project.default_data_authorship]):
-        return
-    legal_info: dict[str, Any] = {
-        "dataLicense": project.data_license,
-        "dataCopyrightHolder": project.data_copyright_holder,
-        "defaultDataAuthorship": project.default_data_authorship,
-    }
-    client.set_resource_side_legal_info(legal_info)
+    match creation_result:
+        case Success():
+            return
+        case Failure():
+            if any(isinstance(x.detail, AlreadyExists) for x in creation_result.problems):
+                _exit_if_create_should_not_continue(project_metadata.shortcode, exit_if_exists)
+            else:
+                raise UnableToCreateProjectError(f"Unable to create project:\n{creation_result.to_string()}")
+        case _:
+            raise UnreachableCodeError(f"Unexpected result of the project creation: {creation_result}")
 
 
 def _exit_if_create_should_not_continue(shortcode: str, exit_if_exists: bool) -> None:
@@ -74,20 +80,3 @@ def _exit_if_create_should_not_continue(shortcode: str, exit_if_exists: bool) ->
     if resp == "n":
         logger.debug("Response 'n' abort command.")
         sys.exit(1)
-
-
-def _create_project_on_server(project: ParsedProjectMetadata, client: ProjectClient) -> str:
-    info_str = f"Creating project '{project.shortname}' ({project.shortcode})"
-    print(BOLD + info_str + RESET_TO_DEFAULT)
-    logger.debug(info_str)
-    serialised = serialise_project(project)
-    result = client.post_new_project(serialised)
-    if isinstance(result, str):
-        return result
-    if is_server_error(result.status_code):
-        msg = "Due to a server error it was not possible to create the project. "
-    else:
-        msg = "Unable to create project."
-    raise UnableToCreateProjectError(
-        msg + f"\nOriginal response code: {result.status_code}\nOriginal response message: {result.text}"
-    )

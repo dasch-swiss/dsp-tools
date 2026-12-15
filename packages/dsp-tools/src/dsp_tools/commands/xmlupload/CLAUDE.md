@@ -331,6 +331,12 @@ A change to one of these symbols changes the bulk payload too:
 
 `test/e2e/commands/ingest_xmlupload/test_ingest_xmlupload_parity.py` checks that both commands create the same data.
 
+`resume_xmlupload` continues an interrupted upload from the pickled `UploadState`.
+It calls `execute_upload.py` `execute_upload`, and it uses `models/upload_state.py` `UploadState`,
+`models/upload_clients.py` (`UploadClients`, `DspIngestAssetClient`) and `upload_config.py` `UploadConfig`.
+A pickle from an older version must still load: see the `resume-xmlupload` row of the subsystem inventory
+in `CONVENTIONS.md` of the package.
+
 ## Integration Points
 
 - **CLI Integration**: Called from `dsp-tools xmlupload` command

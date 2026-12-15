@@ -120,6 +120,8 @@ def _get_api(
         .with_env("KNORA_WEBAPI_JWT_ISSUER", f"http://{names.api}:{ports.api}")
         .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST", "localhost")
         .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_PORT", str(ports.api))
+        .with_env("KNORA_WEBAPI_SIPI_EXTERNAL_HOST", "localhost")
+        .with_env("KNORA_WEBAPI_SIPI_EXTERNAL_PORT", str(ports.sipi))
         .with_env("KNORA_WEBAPI_TRIPLESTORE_HOST", names.fuseki)
         .with_env("KNORA_WEBAPI_TRIPLESTORE_FUSEKI_REPOSITORY_NAME", "dsp-repo")
         .with_env("KNORA_WEBAPI_TRIPLESTORE_FUSEKI_USERNAME", "admin")

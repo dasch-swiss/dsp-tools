@@ -230,6 +230,7 @@ def test_stack_uses_one_host_for_browser_api_and_cli() -> None:
     DSP-API builds the ontology IRIs from its external host.
     DSP-APP and dsp-tools build the same IRIs from their server URL.
     If the hosts differ, the IRIs do not match, and DSP-API answers 400.
+    DSP-API also builds the IIIF URLs from the external host of Sipi, which the browser calls.
     """
     resources = importlib.resources.files("dsp_tools").joinpath("resources/start-stack")
     app_config = json.loads(resources.joinpath("dsp-app-config.json").read_text(encoding="utf-8"))
@@ -237,6 +238,7 @@ def test_stack_uses_one_host_for_browser_api_and_cli() -> None:
     external_host_var = "KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=localhost"
     assert external_host_var in compose["services"]["api"]["environment"]
     assert external_host_var in compose["services"]["sipi"]["environment"]
+    assert "KNORA_WEBAPI_SIPI_EXTERNAL_HOST=localhost" in compose["services"]["api"]["environment"]
     assert app_config["apiHost"] == "localhost"
     assert app_config["iiifHost"] == "localhost"
     assert app_config["ingestUrl"] == "http://localhost:3333/ingest"

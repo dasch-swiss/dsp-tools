@@ -2,6 +2,7 @@ services:
   api:
     environment:
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={{ CUSTOM_HOST }}
+      - KNORA_WEBAPI_SIPI_EXTERNAL_HOST={{ CUSTOM_HOST }}
   sipi:
     environment:
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={{ CUSTOM_HOST }}

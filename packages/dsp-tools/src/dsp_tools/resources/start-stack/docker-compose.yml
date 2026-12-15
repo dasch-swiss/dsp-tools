@@ -31,6 +31,8 @@ services:
       - KNORA_WEBAPI_ALLOW_RELOAD_OVER_HTTP=true
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=localhost
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_PORT=3333
+      # The browser loads the images from the IIIF URLs, which DSP-API builds from this host.
+      - KNORA_WEBAPI_SIPI_EXTERNAL_HOST=localhost
       - ALLOW_ERASE_PROJECTS=true
       - ALLOW_PROJECT_DATA_IMPORT=true
       # Ingest's own erase gate; ALLOW_ERASE_PROJECTS above does not reach the /ingest routes.

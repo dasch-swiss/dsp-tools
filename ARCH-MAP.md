@@ -63,7 +63,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `ResourceClient`/`ResourceClientLive`, `ProjectClient`/`ProjectClientLive`, `GroupClient`/`GroupClientLive`,
   `UserClient`/`UserClientLive`, `OntologyGetClient`/`OntologyCreateClient`, `LegalInfoClient`,
   `BulkIngestClient`, `DspIngestClientLive`, `DataImportClient`/`DataImportClientLive`,
-  `RequestParameters`, `should_retry_request`, `DspVreBaseError`,
+  `IngestErrorDetails`, `parse_ingest_error`, `FailedIngestFile`, `parse_failed_files_csv`, `FileIngestError`,
+  `RequestParameters`, `should_retry_request`, `retries_are_off`, `DspVreBaseError`,
   `DspVreUserError`, `DspVreInternalError`, `notify`
 - **Public interface**: the names re-exported in `clients/__init__.py` (`__all__`), and each domain's
   `Protocol` plus its `*Live` class, imported and instantiated directly by the command that needs it — no
@@ -71,6 +72,9 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `BadCredentialsError`, `PermanentConnectionError`, `DspApiRequestError`, `ProjectNotFoundError`,
   `FatalNonOkApiResponseCodeError`), `clients/request_utils.py` (also used by dsp-tools commands for their own
   retries) and `clients/client_warnings.py`.
+  Plus `clients/ingest_error.py` (not in `__all__`, imported from the module): it parses the error body and
+  the `failed.csv` of the ingest service (error ID = `correlation_id`, `error_code`, `message`), cleaned for the
+  terminal.
 - **Local-context kit**: `CLAUDE.md`, `request_utils.py`, `exceptions.py`, `connection_live.py`,
   `authentication_client_live.py`, `resource_client_live.py`
 - **Depends on**: true-external only: `requests`, `rdflib`, `regex` (declared in
@@ -98,13 +102,19 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - Ingest answers 401 (not 403) for missing write access, so the ingest clients map both 401 and 403
     to `BadCredentialsError`; every other client handles 401 only in the authentication client.
     (enforcement: docs-only, `clients/CLAUDE.md`)
-    - The env var `DSP_VRE_NO_RETRY=true` turns off the retries of `should_retry_request` (set in the CI
-    workflows). (enforcement: docs-only, `.env.example`)
+    - The env var `DSP_VRE_NO_RETRY=true` turns off the retries of `should_retry_request` and the upload retry of
+    `xmlupload` (set in the CI workflows). `retries_are_off()` is its only reader. The urllib3 retries of the
+    sessions (connection errors, and the 500/503 status retry of `BulkIngestClient`) stay on.
+    (enforcement: docs-only, `.env.example`)
+    - An ingest client never loses the error body to a urllib3 status retry: `DspIngestClientLive` has no
+    `status_forcelist` (dsp-tools `DspIngestAssetClient` retries a 500 by its `error_code`), and
+    `BulkIngestClient` sets `raise_on_status=False`. (enforcement: review, the `Retry` tests in
+    `test_ingest.py` and `test_bulk_ingest_client.py`)
 - **Durable state**: `AuthenticationClientLive._token` (bearer-token cache, single writer `_get_token()`,
   per-instance). `ConnectionLive.session` is a class-level default `Session()` that all instances share
   until `_renew_session()` replaces it per instance; `__post_init__` and `_renew_session()` both write its
   headers — two writers on a shared mutable default.
-- **Fingerprint**: `e576e6c82ac0`
+- **Fingerprint**: `107778b9f63e`
 
 ### create
 
@@ -328,7 +338,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `bulk_import/check_legal_info.py` stops the import before any server write if a file has no legal info.
   `upload_files/upload_files.py` is left out: `upload_files/CLAUDE.md` describes its flow.
 - **Depends on**: `clients` (AuthenticationClientLive, BulkIngestClient, `UploadFailure`, DspIngestClientLive,
-  DataImportClientLive, LegalInfo/List/Project clients), `xmlupload` (execute_upload, models incl. `DspIngestAssetClient`,
+  DataImportClientLive, LegalInfo/List/Project clients, `ingest_error`), `xmlupload` (execute_upload, models incl. `DspIngestAssetClient`,
   prepare_xml_input, make_rdf_graph, upload_config — heavy reuse), `validate-data`, `cli` (`cli.args` —
   inverted, see the `cli` entry), `utils`
   (incl. `dsp_user_account_check`), `setup` (ansi_colors), `error`
@@ -340,8 +350,9 @@ this map found confirmed violations of both rules; see Conventions and each comp
     accepted: `ingest-xmlupload` is the bulk variant of `xmlupload` (ADR 0006). (enforcement: review)
 - **Durable state**: writes uploaded bitstreams to ingest under `/ingest/` on the DSP-API server; writes/reads
   `mapping-<shortcode>.csv` in the working directory (rotated on rewrite; single writer `ingest_files.py`,
-  single reader `apply_ingest_id.py`); reads the resumable pickle that `commands/xmlupload` writes (resume
-  finds its path through `UploadConfig`); writes optional failure-report CSVs past a threshold;
+  single reader `apply_ingest_id.py`); writes `failed-<shortcode>.csv` (the `failed.csv` of the server, rotated
+  the same way, single writer `ingest_files.py`, no reader); reads the resumable pickle that `commands/xmlupload`
+  writes (resume finds its path through `UploadConfig`); writes optional failure-report CSVs past a threshold;
   `ingest-xmlupload` writes `UnusedMediaUploaded.csv` / `FilesNotUploaded.csv`
   (`create_resources/user_information.py`); and writes the payload (`_payload.jsonld`), `_id2iri.json` and `<shortcode>_<import_id>_error.txt`
   files to `~/.dsp-tools/data-imports/<server>/` (paths from `bulk_import/payload_files.py`). On success it removes the

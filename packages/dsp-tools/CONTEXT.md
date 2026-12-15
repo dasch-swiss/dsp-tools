@@ -66,6 +66,11 @@ internal filenames, which `ingest-xmlupload` then uses to create the actual reso
 _Avoid_: using "ingest" and "upload" interchangeably — the split workflow depends on keeping them distinct.
 The plain `xmlupload` command still does both under one roof for simpler cases.
 
+**Error ID**:
+The ID that the ingest service gives to one failed request, so that DaSCH support can find it in the server log.
+The server calls it `correlation_id` (error body and `failed.csv`). User-facing text and CSV headers say "error ID".
+_Avoid_: "correlation ID" or "request ID" in user-facing text.
+
 **Bulk data import**:
 A server-side task of the v3 endpoints `/v3/projects/{projectIri}/data-imports` that loads one JSON-LD payload
 into a project, on behalf of a project user. The client is `DataImportClient` in `dsp-vre`.

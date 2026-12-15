@@ -132,7 +132,7 @@ def test_supported_urls(api_url_orig: str, api_url_expected: str, dsp_ingest_url
 
 @pytest.mark.parametrize(
     "unsupported_url",
-    ["https://localhost:1234", "https://api.unkown-host.ch"],
+    ["https://localhost:1234", "https://0.0.0.0:1234", "https://api.unkown-host.ch"],
 )
 def test_unsupported_cases(unsupported_url: str, caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.ERROR):

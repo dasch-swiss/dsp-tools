@@ -3,12 +3,15 @@ import json
 import logging
 import subprocess
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 from unittest.mock import patch
+from urllib.parse import urlparse
 
 import pytest
 import requests
 import yaml
+from jinja2 import Template
 from requests import RequestException
 
 from dsp_tools.cli.utils import LOCALHOST_API
@@ -225,21 +228,40 @@ class TestExecuteDockerSystemPrune:
         mock_run.assert_not_called()
 
 
-def test_stack_uses_one_host_for_browser_api_and_cli() -> None:
+START_STACK_RESOURCES = importlib.resources.files("dsp_tools").joinpath("resources/start-stack")
+
+
+def _assert_stack_uses_one_host(compose: dict[str, Any], app_config: dict[str, Any], host: str) -> None:
     """
     DSP-API builds the ontology IRIs from its external host.
     DSP-APP and dsp-tools build the same IRIs from their server URL.
     If the hosts differ, the IRIs do not match, and DSP-API answers 400.
-    DSP-API also builds the IIIF URLs from the external host of Sipi, which the browser calls.
+    DSP-API also builds the IIIF URLs from the external host of Sipi,
+    and it sets the session cookie for its cookie domain. The browser uses both.
     """
-    resources = importlib.resources.files("dsp_tools").joinpath("resources/start-stack")
-    app_config = json.loads(resources.joinpath("dsp-app-config.json").read_text(encoding="utf-8"))
-    compose = yaml.safe_load(resources.joinpath("docker-compose.yml").read_text(encoding="utf-8"))
-    external_host_var = "KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=localhost"
-    assert external_host_var in compose["services"]["api"]["environment"]
-    assert external_host_var in compose["services"]["sipi"]["environment"]
-    assert "KNORA_WEBAPI_SIPI_EXTERNAL_HOST=localhost" in compose["services"]["api"]["environment"]
-    assert app_config["apiHost"] == "localhost"
-    assert app_config["iiifHost"] == "localhost"
-    assert app_config["ingestUrl"] == "http://localhost:3333/ingest"
-    assert LOCALHOST_API == "http://localhost:3333"
+    api_env = compose["services"]["api"]["environment"]
+    sipi_env = compose["services"]["sipi"]["environment"]
+    assert f"KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={host}" in api_env
+    assert f"KNORA_WEBAPI_SIPI_EXTERNAL_HOST={host}" in api_env
+    assert f"KNORA_WEBAPI_COOKIE_DOMAIN={host}" in api_env
+    assert f"KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={host}" in sipi_env
+    assert app_config["apiHost"] == host
+    assert app_config["iiifHost"] == host
+    assert app_config["ingestUrl"] == f"http://{host}:3333/ingest"
+
+
+def test_stack_uses_the_host_of_the_cli_default() -> None:
+    host = urlparse(LOCALHOST_API).hostname
+    assert host == "localhost"
+    compose = yaml.safe_load(START_STACK_RESOURCES.joinpath("docker-compose.yml").read_text(encoding="utf-8"))
+    app_config = json.loads(START_STACK_RESOURCES.joinpath("dsp-app-config.json").read_text(encoding="utf-8"))
+    _assert_stack_uses_one_host(compose, app_config, host)
+
+
+def test_stack_with_custom_host_uses_the_custom_host() -> None:
+    host = "dsp.example.org"
+    compose_template = START_STACK_RESOURCES.joinpath("docker-compose.override-host.j2").read_text(encoding="utf-8")
+    app_template = START_STACK_RESOURCES.joinpath("dsp-app-config.override-host.j2").read_text(encoding="utf-8")
+    compose = yaml.safe_load(Template(compose_template).render(CUSTOM_HOST=host))
+    app_config = json.loads(Template(app_template).render(CUSTOM_HOST=host))
+    _assert_stack_uses_one_host(compose, app_config, host)

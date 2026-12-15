@@ -88,14 +88,14 @@ def test_reformat_ontology_validation_result() -> None:
     @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
     
     [ a sh:ValidationResult ;
-            sh:focusNode <http://0.0.0.0:3333/ontology/9991/error/v2#ImageWithKnoraProp_MissingSeqnum> ;
+            sh:focusNode <http://localhost:3333/ontology/9991/error/v2#ImageWithKnoraProp_MissingSeqnum> ;
             sh:resultMessage "Message from the turtle file" ;
             sh:resultPath knora-api:isPartOf ;
             sh:resultSeverity sh:Violation ;
             sh:sourceConstraint _:n5badee8ae46f40828e18b000160a9e58b9 ;
             sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
             sh:sourceShape api-shapes:FindCardinalityMismatchSeqnum_OntologyShape ;
-            sh:value <http://0.0.0.0:3333/ontology/9991/error/v2#ImageWithKnoraProp_MissingSeqnum> ] .
+            sh:value <http://localhost:3333/ontology/9991/error/v2#ImageWithKnoraProp_MissingSeqnum> ] .
     """
     g = Graph()
     g.parse(data=val_result, format="ttl")

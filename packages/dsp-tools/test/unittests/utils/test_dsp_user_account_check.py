@@ -10,7 +10,7 @@ from dsp_tools.utils.dsp_user_account_check import dsp_admin_account_email
 from dsp_tools.utils.dsp_user_account_check import is_dsp_employee_account_email
 
 PROD_SERVER = "https://api.dasch.swiss"
-LOCAL_SERVER = "http://0.0.0.0:3333"
+LOCAL_SERVER = "http://localhost:3333"
 EMPLOYEE_EMAIL = "jane.doe@dasch.swiss"
 PROMPT_TARGET = "dsp_tools.utils.dsp_user_account_check.prompt_until_valid_answer"
 

@@ -14,7 +14,7 @@ from dsp_tools.commands.get.legacy_models.user import User
 from dsp_tools.error.custom_warnings import DspAdminAccountNotInProjectFileWarning
 
 PROD_SERVER = "https://api.dasch.swiss"
-LOCAL_SERVER = "http://0.0.0.0:3333"
+LOCAL_SERVER = "http://localhost:3333"
 SHORTNAME = "my-proj"
 ADMIN_EMAIL = "my-proj@admin.dasch.swiss"
 

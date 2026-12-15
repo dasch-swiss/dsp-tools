@@ -24,7 +24,7 @@ from dsp_vre.project import legal
 from dsp_vre.project import operations
 from dsp_vre.project.models.legal_settings import License
 
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 CC_BY = "http://rdfh.ch/licenses/cc-by-4.0"
 EMPTY_ON_SERVER: dict[str, Any] = {"dataLicense": None, "dataCopyrightHolder": None, "defaultDataAuthorship": []}
 

@@ -27,8 +27,8 @@ def creds() -> ServerCredentials:
     return ServerCredentials(
         user="root@example.com",
         password="test",
-        server="http://0.0.0.0:3333",
-        dsp_ingest_url="http://0.0.0.0:3333/ingest",
+        server="http://localhost:3333",
+        dsp_ingest_url="http://localhost:3333/ingest",
     )
 
 

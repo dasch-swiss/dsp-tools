@@ -29,7 +29,7 @@ from dsp_vre.permissions.groups import group
 from dsp_vre.permissions.operations import add_group
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 EDITORS = group(name="editors", description=Description(en="Editors"))
 READERS = group(name="readers", description=Description(en="Readers"))
 

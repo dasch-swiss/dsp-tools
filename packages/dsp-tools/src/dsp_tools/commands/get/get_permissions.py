@@ -110,7 +110,7 @@ def _parse_default_permissions_overrule(
 
     Args:
         project_doaps: DOAPs as retrieved from the server
-        prefixes: dict in the form {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"}
+        prefixes: dict in the form {"my-onto": "http://localhost:3333/ontology/1234/my-onto/v2"}
 
     Returns:
         an overrule object that can be written into the JSON project definition file, in this form:
@@ -132,7 +132,7 @@ def _convert_prefixes(prefixes: dict[str, str]) -> dict[str, str]:
     Convert knora-api form of prefixes into knora-base form (used by DOAPs), and invert it.
 
     Args:
-        prefixes: dict in the form of {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"}
+        prefixes: dict in the form of {"my-onto": "http://localhost:3333/ontology/1234/my-onto/v2"}
 
     Returns:
         dict in the form of {"http://www.knora.org/ontology/1234/my-onto": "my-onto"}

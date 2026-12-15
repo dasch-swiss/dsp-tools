@@ -42,7 +42,7 @@ def check(result: Result) -> None:
 
 
 # Connect to the server. Stop if the login fails.
-match connect(server="http://0.0.0.0:3333", email="root@example.com", password="test"):
+match connect(server="http://localhost:3333", email="root@example.com", password="test"):
     case Failure(problems=problems):
         raise SystemExit("\n".join(p.to_string() for p in problems))
     case connected:

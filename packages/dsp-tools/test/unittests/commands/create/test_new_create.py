@@ -23,7 +23,7 @@ from dsp_vre.project import projects
 
 MODULE = "dsp_tools.commands.create.new_create"
 PROMPT_TARGET = "dsp_tools.commands.create.create_on_server.project.prompt_until_valid_answer"
-CREDS = ServerCredentials(user="root@example.com", password="test", server="http://0.0.0.0:3333")
+CREDS = ServerCredentials(user="root@example.com", password="test", server="http://localhost:3333")
 CONTEXT = ProjectContext(shortcode="9999")
 SUCCESS = Success(created=(CreatedItem(context=CONTEXT, iri="http://rdfh.ch/projects/9999"),))
 ALREADY_EXISTS = Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=CONTEXT),))

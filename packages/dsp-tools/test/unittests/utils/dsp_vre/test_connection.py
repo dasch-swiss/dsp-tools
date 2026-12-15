@@ -14,7 +14,7 @@ from dsp_vre.models.session import Connected
 from dsp_vre.models.session import Session
 
 MODULE = "dsp_tools.utils.dsp_vre.connection"
-SERVER = "http://0.0.0.0:3333"
+SERVER = "http://localhost:3333"
 CREDS = ServerCredentials(user="root@example.com", password="test", server=SERVER)
 
 

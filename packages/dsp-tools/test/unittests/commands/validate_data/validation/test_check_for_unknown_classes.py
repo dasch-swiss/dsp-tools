@@ -9,8 +9,8 @@ from dsp_tools.commands.validate_data.validation.check_for_unknown_classes impor
 from dsp_tools.utils.rdf_constants import KNORA_API_PREFIX
 from test.unittests.commands.validate_data.constants import PREFIXES
 
-ONTO_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
-NON_EXISTING_ONTO = "http://0.0.0.0:3333/ontology/9999/non-existent/v2#"
+ONTO_STR = "http://localhost:3333/ontology/9999/onto/v2#"
+NON_EXISTING_ONTO = "http://localhost:3333/ontology/9999/non-existent/v2#"
 CLASSES_IN_ONTO = {
     f"{ONTO_STR}One",
     f"{KNORA_API_PREFIX}LinkObj",

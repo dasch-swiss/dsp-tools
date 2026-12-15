@@ -13,7 +13,7 @@ from dsp_tools.commands.create.project_validate import validate_project_only
 from dsp_tools.error.custom_warnings import DspAdminAccountNotInProjectFileWarning
 
 PROD_SERVER = "https://api.dasch.swiss"
-LOCAL_SERVER = "http://0.0.0.0:3333"
+LOCAL_SERVER = "http://localhost:3333"
 SHORTNAME = "my-proj"
 PASSED_VALIDATION = "passed validation"
 

@@ -18,6 +18,6 @@ def creds(container_ports: ExternalContainerPorts) -> ServerCredentials:
     return ServerCredentials(
         "root@example.com",
         "test",
-        f"http://0.0.0.0:{container_ports.api}",
-        f"http://0.0.0.0:{container_ports.api}/ingest",
+        f"http://localhost:{container_ports.api}",
+        f"http://localhost:{container_ports.api}/ingest",
     )

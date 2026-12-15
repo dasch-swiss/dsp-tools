@@ -19,7 +19,7 @@ NEW_PROJECT_IRI = "http://rdfh.ch/projects/newProjectIRI"
 @pytest.fixture
 def mock_auth() -> Mock:
     auth = Mock()
-    auth.server = "http://0.0.0.0:3333"
+    auth.server = "http://localhost:3333"
     return auth
 
 

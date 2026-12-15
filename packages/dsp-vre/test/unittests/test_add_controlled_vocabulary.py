@@ -20,7 +20,7 @@ from dsp_vre.models.texts import Comment
 from dsp_vre.models.texts import Label
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 
 
 def _vocabulary(name: str) -> ControlledVocabulary:

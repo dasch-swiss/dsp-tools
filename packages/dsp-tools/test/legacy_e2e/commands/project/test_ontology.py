@@ -16,15 +16,15 @@ from dsp_vre.clients.authentication_client_live import AuthenticationClientLive
 class TestOntology(unittest.TestCase):
     con: Connection
     test_project = "http://rdfh.ch/projects/0001"
-    test_onto = "http://0.0.0.0:3333/ontology/0001/anything/v2"
+    test_onto = "http://localhost:3333/ontology/0001/anything/v2"
 
     def setUp(self) -> None:
         """
         Creates a connection to DSP-API.
         For each test method, a new TestCase instance is created, so setUp() is executed before each test method.
         """
-        auth = AuthenticationClientLive("http://0.0.0.0:3333", "root@example.com", "test")
-        self.con = ConnectionLive("http://0.0.0.0:3333", auth)
+        auth = AuthenticationClientLive("http://localhost:3333", "root@example.com", "test")
+        self.con = ConnectionLive("http://localhost:3333", auth)
 
     def test_Ontology(self) -> None:
         last_mod_date_str = "2017-12-19T15:23:42.166Z"
@@ -49,7 +49,7 @@ class TestOntology(unittest.TestCase):
         ).create()
 
         self.assertIsNotNone(onto.iri)
-        self.assertEqual(onto.iri, "http://0.0.0.0:3333/ontology/0001/" + "test_onto_create" + "/v2")
+        self.assertEqual(onto.iri, "http://localhost:3333/ontology/0001/" + "test_onto_create" + "/v2")
         self.assertEqual(onto.project, self.test_project)
         self.assertEqual(onto.name, "test_onto_create")
         self.assertEqual(onto.label, "Test ontology create label")
@@ -58,8 +58,8 @@ class TestOntology(unittest.TestCase):
     def test_ontology_getProjectOntologies(self) -> None:
         onto_list = Ontology.getProjectOntologies(self.con, self.test_project)
         onto_list_ids = [lst.iri for lst in onto_list]
-        self.assertIn("http://0.0.0.0:3333/ontology/0001/anything/v2", onto_list_ids)
-        self.assertIn("http://0.0.0.0:3333/ontology/0001/test_onto_create/v2", onto_list_ids)
+        self.assertIn("http://localhost:3333/ontology/0001/anything/v2", onto_list_ids)
+        self.assertIn("http://localhost:3333/ontology/0001/test_onto_create/v2", onto_list_ids)
 
 
 if __name__ == "__main__":

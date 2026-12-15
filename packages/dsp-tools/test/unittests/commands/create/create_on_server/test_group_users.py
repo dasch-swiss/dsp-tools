@@ -168,7 +168,7 @@ def mock_user_client() -> Mock:
 @pytest.fixture
 def mock_auth() -> Mock:
     mock = Mock()
-    mock.server = "http://0.0.0.0:3333"
+    mock.server = "http://localhost:3333"
     return mock
 
 
@@ -729,7 +729,7 @@ class TestCreateUsers:
         with patch("dsp_tools.commands.create.create_on_server.group_users.UserClientLive", mock_user_client_class):
             result = create_users(parsed_users, user_memberships, group_lookup_with_groups, mock_auth, PROJECT_IRI)
         assert result is None
-        mock_user_client_class.assert_called_once_with("http://0.0.0.0:3333", mock_auth)
+        mock_user_client_class.assert_called_once_with("http://localhost:3333", mock_auth)
 
     def test_handles_mixed_success_and_failure(
         self,

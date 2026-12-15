@@ -40,7 +40,7 @@ from dsp_tools.utils.data_formats.date_util import Era
 from dsp_tools.utils.data_formats.date_util import SingleDate
 from dsp_tools.utils.rdf_constants import KNORA_API
 
-ONTO = Namespace("http://0.0.0.0:3333/ontology/9999/onto/v2#")
+ONTO = Namespace("http://localhost:3333/ontology/9999/onto/v2#")
 
 PERMISSION_LITERAL = Literal("CR knora-admin:ProjectAdmin", datatype=XSD.string)
 RES_ONE_URI = URIRef("http://rdfh.ch/9999/res_one")
@@ -50,7 +50,7 @@ DUMMY_PERMISSION = Permissions({PermissionValue.CR: ["knora-admin:ProjectAdmin"]
 
 
 def absolute_iri(prop: str) -> str:
-    return f"http://0.0.0.0:3333/ontology/9999/onto/v2#{prop}"
+    return f"http://localhost:3333/ontology/9999/onto/v2#{prop}"
 
 
 @pytest.fixture

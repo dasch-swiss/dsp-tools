@@ -596,9 +596,7 @@
                     "type": "rectangle",
                     "lineWidth": 5,
                     "points": [{"x": 0.4, "y": 0.6},
-                               {"x": 0.5, "y": 0.9},
-                               {"x": 0.8, "y": 0.9},
-                               {"x": 0.7, "y": 0.6}]
+                               {"x": 0.8, "y": 0.9}]
                 }
             </geometry>
         </geometry-prop>
@@ -633,9 +631,7 @@
                     "type": "rectangle",
                     "lineWidth": 5,
                     "points": [{"x": 0.4, "y": 0.6},
-                               {"x": 0.5, "y": 0.9},
-                               {"x": 0.8, "y": 0.9},
-                               {"x": 0.7, "y": 0.6}]
+                               {"x": 0.8, "y": 0.9}]
                 }
             </geometry>
         </geometry-prop>

@@ -71,6 +71,7 @@ It handles the complete workflow from XML parsing and validation to resource cre
 - **upload_clients.py**: Client collection for various services, and the `AssetClient` implementations
 - **permission.py**: Permission handling models
 - **bitstream_info.py**: Bitstream metadata models
+- **file_upload_failure.py**: A file that the ingest service rejected, with the error ID, code and message
 - **input_problems.py**: Input validation problem tracking
 
 #### stash/
@@ -105,6 +106,12 @@ The HTTP clients that xmlupload uses live in `dsp_vre/clients/` (package `dsp-vr
 `list_client.py` (list node lookups), and `ingest.py` (file ingest, `DspIngestClientLive`).
 `models/upload_clients.py` wraps the ingest client in `DspIngestAssetClient`,
 which turns an ingested file into a `BitstreamInfo`.
+`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` and does not log the final failure.
+The caller logs it. Each retry is logged and shown with `tqdm.write`.
+Check the result with `isinstance(..., FileUploadFailure)`: a dataclass is always truthy.
+`DspIngestAssetClient.get_bitstream_info` owns the retry of a failed upload: it retries an HTTP 500 by its `error_code`.
+The waits are module constants in `upload_clients.py`, and `get_retry_waits` decides.
+`retries_are_off()` of `request_utils.py` turns the retry off.
 
 #### Utilities
 
@@ -202,7 +209,7 @@ The xmlupload process automatically generates diagnostic files containing mappin
 The saved state includes:
 
 - Progress tracking for resource uploads
-- Failed upload information
+- Failed upload information (`failed_uploads`, and the rejected files in `failed_file_uploads`)
 - Pending stash items (circular references)
 - IRI resolver lookup table
 - Upload configuration parameters

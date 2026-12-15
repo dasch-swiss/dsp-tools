@@ -20,6 +20,7 @@ It is step 1 of the split xmlupload workflow (`upload-files` → `ingest-files` 
 - `filechecker.py` — `check_files(paths)`: local existence and supported-extension check.
 - `input_error.py` — `FileProblems`: pre-upload local validation errors.
 - `upload_failures.py` — `UploadFailure` / `UploadFailures`: per-file failures from the ingest service.
+  `UploadFailure.details` is the parsed error body (`IngestErrorDetails | None`) with the error ID.
 
 ## Conventions
 

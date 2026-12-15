@@ -245,8 +245,12 @@ def should_retry_request(response: ResponseCodeAndText) -> bool:
     """Returns the decision if a retry of a request is sensible."""
     retriable_status = _is_retriable_status_code(response.status_code)
     try_again_later = "try again later" in response.text.lower()
-    retries_off = os.getenv("DSP_VRE_NO_RETRY") == "true"  # set in the test workflows in .github/workflows/
-    return (retriable_status or try_again_later) and not retries_off
+    return (retriable_status or try_again_later) and not retries_are_off()
+
+
+def retries_are_off() -> bool:
+    """Returns True if DSP_VRE_NO_RETRY=true turns off all retry loops (the test workflows set it)."""
+    return os.getenv("DSP_VRE_NO_RETRY") == "true"
 
 
 def _is_retriable_status_code(status_code: int) -> bool:

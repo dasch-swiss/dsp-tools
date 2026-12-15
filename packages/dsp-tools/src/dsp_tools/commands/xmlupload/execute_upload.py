@@ -20,6 +20,7 @@ from dsp_tools.commands.xmlupload.handle_errors import tidy_up_resource_creation
 from dsp_tools.commands.xmlupload.make_rdf_graph.jsonld_utils import serialise_jsonld_for_resource
 from dsp_tools.commands.xmlupload.make_rdf_graph.make_resource_and_values import create_resource_with_values
 from dsp_tools.commands.xmlupload.models.bitstream_info import BitstreamInfo
+from dsp_tools.commands.xmlupload.models.file_upload_failure import FileUploadFailure
 from dsp_tools.commands.xmlupload.models.lookup_models import IRILookups
 from dsp_tools.commands.xmlupload.models.processed.file_values import ProcessedFileBitstream
 from dsp_tools.commands.xmlupload.models.processed.res import ProcessedResource
@@ -41,6 +42,8 @@ from dsp_vre.clients.request_utils import log_request_failure_and_sleep
 from dsp_vre.clients.request_utils import should_retry_request
 from dsp_vre.clients.resource_client_live import ResourceClientLive
 from dsp_vre.clients.value_client_live import ValueClientLive
+
+MAX_FAILED_FILES_ON_TERMINAL = 50
 
 
 def execute_upload(clients: UploadClients, upload_state: UploadState) -> bool:
@@ -150,8 +153,12 @@ def _execute_one_resource_upload(
                 handle_permanent_connection_error(err)
             except KeyboardInterrupt:
                 handle_keyboard_interrupt()
-            if not ingest_result:
+            if isinstance(ingest_result, FileUploadFailure):
                 upload_state.failed_uploads.append(resource.res_id)
+                upload_state.failed_file_uploads = (*upload_state.failed_file_uploads, ingest_result)
+                description = ingest_result.describe()
+                logger.error(description)
+                tqdm.write(f"{datetime.now()}: ERROR: {description}")
                 return
             media_info = ingest_result
 
@@ -247,17 +254,20 @@ def cleanup_upload(upload_state: UploadState) -> bool:
         upload_state.config.diagnostics.save_location.unlink(missing_ok=True)
         return True
 
-    _report_incomplete_upload(upload_state, has_failures=has_failures, has_stash=has_stash)
+    _report_incomplete_upload(upload_state, has_stash=has_stash)
     return False
 
 
-def _report_incomplete_upload(upload_state: UploadState, *, has_failures: bool, has_stash: bool) -> None:
+def _report_incomplete_upload(upload_state: UploadState, *, has_stash: bool) -> None:
     # A stash can be re-applied by 'resume-xmlupload', so it is worth persisting the upload state.
     # Failed uploads are not retried on resume, so they alone do not justify a pickle file.
     save_pickle = has_stash
 
-    if has_failures:
-        failed_msg = f"Could not upload the following resources: {upload_state.failed_uploads}"
+    if upload_state.failed_file_uploads:
+        _report_failed_files(upload_state.failed_file_uploads)
+    failed_file_res_ids = {x.res_id for x in upload_state.failed_file_uploads}
+    if other_failed := [x for x in upload_state.failed_uploads if x not in failed_file_res_ids]:
+        failed_msg = f"Could not upload the following resources: {other_failed}"
         logger.warning(failed_msg)
         print(f"\n{datetime.now()}: WARNING: {failed_msg}\n")
     if has_stash and upload_state.pending_stash:
@@ -275,3 +285,13 @@ def _report_incomplete_upload(upload_state: UploadState, *, has_failures: bool, 
         print(save_upload_state(upload_state))
     else:
         upload_state.config.diagnostics.save_location.unlink(missing_ok=True)
+
+
+def _report_failed_files(failures: tuple[FileUploadFailure, ...]) -> None:
+    header = f"Could not upload {len(failures)} file(s):"
+    lines = [f"- {failure.describe()}" for failure in failures]
+    logger.warning("\n".join([header, *lines]))
+    shown = lines[:MAX_FAILED_FILES_ON_TERMINAL]
+    if len(lines) > len(shown):
+        shown.append(f"... and {len(lines) - len(shown)} more, see {WARNINGS_SAVEPATH} for the complete list")
+    print("\n".join([f"\n{datetime.now()}: WARNING: {header}", *shown, ""]))

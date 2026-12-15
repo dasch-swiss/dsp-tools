@@ -38,14 +38,6 @@ To see all possible options, type `uvx dsp-tools start-stack --help`.
 
 More help for this command can be found [here](./developers/start-stack.md).
 
-!!! note "After an update of DSP-TOOLS"
-
-  The local stack and DSP-TOOLS address DSP-API as `localhost:3333`.
-  A stack that an older version of DSP-TOOLS started uses `0.0.0.0:3333`.
-  Then the ontology IRIs do not match, and DSP-API rejects the requests of DSP-TOOLS and DSP-APP.
-  Restart such a stack with `stop-stack` and `start-stack`.
-  `stop-stack` deletes all data of the local stack.
-
 
 ## `stop-stack`
 

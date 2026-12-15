@@ -17,8 +17,11 @@ Use `match` on the result. See the [example](../workflows/set-up-project.md#exam
 - `SkippedItem` holds the `context` of an item that exists on the server.
 - `failed` and `problems` hold `ProblemDetails`. See [Problems](problems.md).
 
+Each result and each item has `to_string()`, which gives a message for a person,
+and `to_dict()`, which gives a dict for JSON or for a log.
+
 ## Reference
 
 ::: dsp_vre.models.results
     options:
-        members: ["CreatedItem", "SkippedItem", "Success", "PartialSuccess", "Failure", "Result"]
+        members: ["CreatedItem", "UpdatedItem", "SkippedItem", "Success", "PartialSuccess", "Failure", "Result"]

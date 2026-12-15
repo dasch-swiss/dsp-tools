@@ -5,6 +5,8 @@ from typing import cast
 from loguru import logger
 
 from dsp_tools.cli.args import ServerCredentials
+from dsp_tools.commands.ingest_xmlupload.csv_files import failed_files_csv_path
+from dsp_tools.commands.ingest_xmlupload.csv_files import mapping_csv_path
 from dsp_tools.commands.ingest_xmlupload.exceptions import NoFilesUploadedForIngestError
 from dsp_tools.commands.xmlupload.execute_upload import MAX_FAILED_FILES_ON_TERMINAL
 from dsp_tools.error.exceptions import UnreachableCodeError
@@ -73,23 +75,30 @@ def _retrieve_mapping(bulk_ingest_client: BulkIngestClient) -> str:
 
 
 def _save_mapping(mapping: str, shortcode: str) -> None:
-    filepath = _save_file(mapping, f"mapping-{shortcode}")
+    filepath = _save_file(mapping, mapping_csv_path(shortcode).stem)
     print(f"Saved mapping CSV to '{filepath}'")
     logger.info(f"Saved mapping CSV to '{filepath}'")
 
 
 def _save_file(text: str, stem: str) -> Path:
     filepath = Path(f"{stem}.csv")
-    if filepath.exists():
-        i = 1
-        while (new_name_for_existing := Path(f"{stem}-{i}.csv")).exists():
-            i += 1
-        filepath.rename(new_name_for_existing)
+    _rename_existing_file(filepath)
     filepath.write_text(text, encoding="utf-8")
     return filepath
 
 
+def _rename_existing_file(filepath: Path) -> None:
+    if not filepath.exists():
+        return
+    i = 1
+    while (new_name_for_existing := filepath.with_stem(f"{filepath.stem}-{i}")).exists():
+        i += 1
+    filepath.rename(new_name_for_existing)
+
+
 def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -> None:
+    # ingest-xmlupload reads this file, so a file of an earlier run must not stay under this name
+    _rename_existing_file(failed_files_csv_path(shortcode))
     text = bulk_ingest_client.retrieve_failed_files_csv()
     if text is None:
         logger.info(NO_LIST_OF_FAILED_FILES)
@@ -104,7 +113,7 @@ def _report_failed_files(bulk_ingest_client: BulkIngestClient, shortcode: str) -
         logger.info("No file failed on the server.")
         print("No file failed on the server.")
         return
-    filepath = _save_file(text, f"failed-{shortcode}")
+    filepath = _save_file(text, failed_files_csv_path(shortcode).stem)
     lines = [_format_failed_file(f) for f in failed_files]
     summary = f"{len(failed_files)} file(s) failed on the server. Saved the list to '{filepath}'."
     print(summary)

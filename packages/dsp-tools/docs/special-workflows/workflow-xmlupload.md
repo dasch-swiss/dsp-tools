@@ -64,6 +64,7 @@ If files failed on the server, the command also saves `failed-<shortcode>.csv` i
 and prints the list of the failed files.
 The CSV has one row per failed file, with the columns `original`, `error_code`, `message` and `correlation_id`.
 When you ask DaSCH support for help, give them the error ID (`correlation_id`).
+The command renames a `failed-<shortcode>.csv` of an earlier run to `failed-<shortcode>-1.csv` (or `-2`, `-3`, ...).
 
 In order for this to work, the files of the indicated project 
 must first be uploaded with [`upload-files`](#upload-files).
@@ -111,6 +112,10 @@ and then be ingested with [`ingest-files`](#ingest-files).
 
 The mapping CSV file that was created by [`ingest-files`](#ingest-files) 
 must be present in the current working directory.
+If the XML file references a file that is not in the mapping CSV, the command stops.
+If `failed-<shortcode>.csv` is in the current working directory,
+the command reports the files that failed on the server apart from the files that were not uploaded.
+For up to 20 failed files, it prints each file with the error ID and the message.
 
 ```bash
 uvx dsp-tools ingest-xmlupload [options] xml_data_file.xml

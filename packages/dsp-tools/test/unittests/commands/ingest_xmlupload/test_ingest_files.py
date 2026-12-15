@@ -63,6 +63,18 @@ def test_earlier_failed_file_is_renamed(client: MagicMock, tmp_path: Path, monke
     assert (tmp_path / "failed-0001.csv").read_text(encoding="utf-8") == text
 
 
+@pytest.mark.parametrize("server_answer", [HEADER, None, "original,derivative\na,b\n"])
+def test_earlier_failed_file_is_renamed_if_no_list_is_written(
+    server_answer: str | None, client: MagicMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "failed-0001.csv").write_text("old", encoding="utf-8")
+    client.retrieve_failed_files_csv.return_value = server_answer
+    assert ingest_files(CREDS, "0001")
+    assert (tmp_path / "failed-0001-1.csv").read_text(encoding="utf-8") == "old"
+    assert not (tmp_path / "failed-0001.csv").exists()
+
+
 def test_header_only_writes_no_file(
     client: MagicMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

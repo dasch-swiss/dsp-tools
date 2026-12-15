@@ -10,9 +10,9 @@ from dsp_tools.commands.mapping.models import ResolvedClassMapping
 from dsp_tools.commands.mapping.models import ResolvedMappings
 from dsp_tools.commands.mapping.models import ResolvedPropertyMapping
 
-DSP_SERVER = "http://0.0.0.0:3333"
-DSP_SERVER_HOST = "0.0.0.0"  # noqa: S104 (this is the host a local DSP stack is served on, not a bind address)
-ONTO_NAMESPACE = "http://0.0.0.0:3333/ontology/0001/testonto/v2#"
+DSP_SERVER = "http://localhost:3333"
+DSP_SERVER_HOST = "localhost"
+ONTO_NAMESPACE = "http://localhost:3333/ontology/0001/testonto/v2#"
 
 CIDOC_E22 = "http://www.cidoc-crm.org/cidoc-crm/E22_Human-Made_Object"
 BIBO_BOOK = "http://purl.org/ontology/bibo/Book"
@@ -23,7 +23,7 @@ ONTOLOGY_TTL = f"""
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix knora-api: <http://api.knora.org/ontology/knora-api/v2#> .
 @prefix onto: <{ONTO_NAMESPACE}> .
-@prefix foreign: <http://0.0.0.0:3333/ontology/0001/otheronto/v2#> .
+@prefix foreign: <http://localhost:3333/ontology/0001/otheronto/v2#> .
 
 onto:MappedResource a owl:Class ;
     rdfs:subClassOf knora-api:Resource ,
@@ -88,8 +88,8 @@ class TestIsDeletableMappingIri:
     @pytest.mark.parametrize(
         "iri",
         [
-            "http://0.0.0.0:3333/ontology/0001/testonto/v2#OtherClass",
-            "http://0.0.0.0:41235/ontology/0001/testonto/v2#OtherClass",
+            "http://localhost:3333/ontology/0001/testonto/v2#OtherClass",
+            "http://localhost:41235/ontology/0001/testonto/v2#OtherClass",
         ],
     )
     def test_own_server_is_not_deletable_regardless_of_port(self, iri: str):

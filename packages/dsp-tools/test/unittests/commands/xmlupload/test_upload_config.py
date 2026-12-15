@@ -22,6 +22,12 @@ class TestTransformServerUrlToFoldername:
         result = transform_server_url_to_foldername(servername)
         assert result == expected
 
+    def test_local_default(self) -> None:
+        servername = "http://localhost:3333"
+        expected = "localhost"
+        result = transform_server_url_to_foldername(servername)
+        assert result == expected
+
     def test_local_http(self) -> None:
         servername = "http://0.0.0.0:12345"
         expected = "localhost"

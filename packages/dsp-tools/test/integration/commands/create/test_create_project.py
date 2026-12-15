@@ -14,7 +14,7 @@ from dsp_tools.commands.create.project_validate import parse_and_validate_projec
 from dsp_tools.utils.exceptions import JSONFileParsingError
 from dsp_tools.utils.json_parsing import parse_json_file
 
-SERVER = "http://0.0.0.0:3333"
+SERVER = "http://localhost:3333"
 
 
 @pytest.fixture

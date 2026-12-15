@@ -32,7 +32,7 @@ def mock_permissions_client() -> MagicMock:
     mock_client = MagicMock()
     mock_client.project_iri = "http://rdfh.ch/projects/test-project"
     mock_client.auth = MagicMock()
-    mock_client.auth.server = "http://0.0.0.0:3333"
+    mock_client.auth.server = "http://localhost:3333"
 
     # Mock successful API calls
     # Return a list with some existing DOAPs to avoid the logic issue in _delete_existing_doaps

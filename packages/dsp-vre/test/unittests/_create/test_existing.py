@@ -28,13 +28,13 @@ PREFIXES = """
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix knora-api: <http://api.knora.org/ontology/knora-api/v2#> .
-@prefix biblio: <http://0.0.0.0:3333/ontology/0854/biblio/v2#> .
+@prefix biblio: <http://localhost:3333/ontology/0854/biblio/v2#> .
 """
 
 BIBLIO = (
     PREFIXES
     + """
-<http://0.0.0.0:3333/ontology/0854/biblio/v2> a owl:Ontology .
+<http://localhost:3333/ontology/0854/biblio/v2> a owl:Ontology .
 biblio:Book a owl:Class ; rdfs:subClassOf knora-api:Resource, [ a owl:Restriction ] .
 biblio:Page a owl:Class ; rdfs:subClassOf knora-api:StillImageRepresentation .
 biblio:Scan a owl:Class ; rdfs:subClassOf biblio:Page .
@@ -45,7 +45,7 @@ knora-api:Resource a owl:Class .
 """
 )
 
-EMPTY = PREFIXES.replace("biblio", "empty") + "<http://0.0.0.0:3333/ontology/0854/empty/v2> a owl:Ontology .\n"
+EMPTY = PREFIXES.replace("biblio", "empty") + "<http://localhost:3333/ontology/0854/empty/v2> a owl:Ontology .\n"
 
 
 def test_parse_ontologies_finds_data_models_classes_and_properties() -> None:
@@ -88,7 +88,7 @@ def test_group_names_only_of_the_project() -> None:
 
 
 def _session() -> Session:
-    return Session(server="http://0.0.0.0:3333", authentication=Mock())
+    return Session(server="http://localhost:3333", authentication=Mock())
 
 
 @patch("dsp_vre._create.existing.ProjectClientLive")

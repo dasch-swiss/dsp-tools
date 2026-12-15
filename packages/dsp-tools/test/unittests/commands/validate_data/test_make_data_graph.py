@@ -27,20 +27,20 @@ from test.unittests.commands.validate_data.constants import ONTO
 
 LABEL_TRIPLE = PropertyObject(TriplePropertyType.RDFS_LABEL, "lbl", TripleObjectType.STRING)
 TYPE_TRIPLE = PropertyObject(
-    TriplePropertyType.RDF_TYPE, "http://0.0.0.0:3333/ontology/9999/onto/v2#ClassWithEverything", TripleObjectType.IRI
+    TriplePropertyType.RDF_TYPE, "http://localhost:3333/ontology/9999/onto/v2#ClassWithEverything", TripleObjectType.IRI
 )
 
 UNREIFIED_TRIPLE_OBJECTS = [LABEL_TRIPLE, TYPE_TRIPLE]
 
 
 RES_IRI = DATA["id"]
-RESOURCE_TYPE_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2#ClassWithEverything"
+RESOURCE_TYPE_STR = "http://localhost:3333/ontology/9999/onto/v2#ClassWithEverything"
 
 
 @pytest.fixture
 def rdf_like_boolean_value_corr() -> RdfLikeValue:
     return RdfLikeValue(
-        "http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean", "false", KnoraValueType.BOOLEAN_VALUE, []
+        "http://localhost:3333/ontology/9999/onto/v2#testBoolean", "false", KnoraValueType.BOOLEAN_VALUE, []
     )
 
 
@@ -177,7 +177,7 @@ class TestBooleanValue:
 
     def test_one(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean", "1", KnoraValueType.BOOLEAN_VALUE, []
+            "http://localhost:3333/ontology/9999/onto/v2#testBoolean", "1", KnoraValueType.BOOLEAN_VALUE, []
         )
         g = Graph(store="Oxigraph")
         _add_one_value(g, val, RES_IRI)
@@ -188,7 +188,7 @@ class TestBooleanValue:
 
     def test_zero(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean", "0", KnoraValueType.BOOLEAN_VALUE, []
+            "http://localhost:3333/ontology/9999/onto/v2#testBoolean", "0", KnoraValueType.BOOLEAN_VALUE, []
         )
         g = Graph(store="Oxigraph")
         _add_one_value(g, val, RES_IRI)
@@ -201,7 +201,7 @@ class TestBooleanValue:
 class TestColorValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testColor", "#00ff00", KnoraValueType.COLOR_VALUE, []
+            "http://localhost:3333/ontology/9999/onto/v2#testColor", "#00ff00", KnoraValueType.COLOR_VALUE, []
         )
         g = Graph(store="Oxigraph")
         _add_one_value(g, val, RES_IRI)
@@ -212,7 +212,7 @@ class TestColorValue:
 
     def test_corr_with_order(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testColor",
+            "http://localhost:3333/ontology/9999/onto/v2#testColor",
             "#00ff00",
             KnoraValueType.COLOR_VALUE,
             [
@@ -235,7 +235,7 @@ class TestColorValue:
 class TestDateValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate1",
+            "http://localhost:3333/ontology/9999/onto/v2#testSubDate1",
             "JULIAN:BCE:0700:BCE:0600",
             KnoraValueType.DATE_VALUE,
             [],
@@ -249,7 +249,7 @@ class TestDateValue:
 
     def test_with_date_range_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate1",
+            "http://localhost:3333/ontology/9999/onto/v2#testSubDate1",
             "GREGORIAN:CE:1900:CE:2000",
             KnoraValueType.DATE_VALUE,
             [
@@ -268,7 +268,7 @@ class TestDateValue:
 
     def test_with_date_range_invalid_date(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate1",
+            "http://localhost:3333/ontology/9999/onto/v2#testSubDate1",
             "GREGORIAN:CE:1900:CE:2000-50",
             KnoraValueType.DATE_VALUE,
             [
@@ -291,7 +291,7 @@ class TestDateValue:
 class TestDecimalValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testDecimalSimpleText",
+            "http://localhost:3333/ontology/9999/onto/v2#testDecimalSimpleText",
             "1.2",
             KnoraValueType.DECIMAL_VALUE,
             [],
@@ -307,7 +307,7 @@ class TestDecimalValue:
 class TestGeolocationValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testGeolocation",
+            "http://localhost:3333/ontology/9999/onto/v2#testGeolocation",
             'crs="LV95" easting="2600000" northing="1200000.5"',
             KnoraValueType.GEOLOCATION_VALUE,
             [
@@ -332,7 +332,7 @@ class TestGeolocationValue:
 class TestGeonameValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testGeoname",
+            "http://localhost:3333/ontology/9999/onto/v2#testGeoname",
             "1241345",
             KnoraValueType.GEONAME_VALUE,
             [],
@@ -348,7 +348,7 @@ class TestGeonameValue:
 class TestIntValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testIntegerSimpleText",
+            "http://localhost:3333/ontology/9999/onto/v2#testIntegerSimpleText",
             "1",
             KnoraValueType.INT_VALUE,
             [],
@@ -383,7 +383,7 @@ class TestIntervalValue:
 class TestLinkValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkTo",
+            "http://localhost:3333/ontology/9999/onto/v2#testHasLinkTo",
             "link-id",
             KnoraValueType.LINK_VALUE,
             [],
@@ -397,7 +397,7 @@ class TestLinkValue:
 
     def test_corr_with_iri(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkTo",
+            "http://localhost:3333/ontology/9999/onto/v2#testHasLinkTo",
             "http://rdfh.ch/9999/resource-iri",
             KnoraValueType.LINK_VALUE,
             [],
@@ -411,7 +411,7 @@ class TestLinkValue:
 
     def test_none(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkTo", None, KnoraValueType.LINK_VALUE, []
+            "http://localhost:3333/ontology/9999/onto/v2#testHasLinkTo", None, KnoraValueType.LINK_VALUE, []
         )
         g = Graph(store="Oxigraph")
         _add_one_value(g, val, RES_IRI)
@@ -424,7 +424,7 @@ class TestLinkValue:
 class TestRegionPreviewValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testHasRegionPreview",
+            "http://localhost:3333/ontology/9999/onto/v2#testHasRegionPreview",
             "region-id",
             KnoraValueType.REGION_PREVIEW_VALUE,
             [],
@@ -438,7 +438,7 @@ class TestRegionPreviewValue:
 
     def test_corr_with_iri(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testHasRegionPreview",
+            "http://localhost:3333/ontology/9999/onto/v2#testHasRegionPreview",
             "http://rdfh.ch/9999/region-iri",
             KnoraValueType.REGION_PREVIEW_VALUE,
             [],
@@ -454,7 +454,7 @@ class TestRegionPreviewValue:
 class TestListValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testListProp", "n1", KnoraValueType.LIST_VALUE, []
+            "http://localhost:3333/ontology/9999/onto/v2#testListProp", "n1", KnoraValueType.LIST_VALUE, []
         )
         g = Graph(store="Oxigraph")
         _add_one_value(g, val, RES_IRI)
@@ -467,7 +467,7 @@ class TestListValue:
 class TestSimpleTextValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testTextarea",
+            "http://localhost:3333/ontology/9999/onto/v2#testTextarea",
             "simple text",
             KnoraValueType.SIMPLETEXT_VALUE,
             [],
@@ -483,7 +483,7 @@ class TestSimpleTextValue:
 class TestRichtextValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testRichtext",
+            "http://localhost:3333/ontology/9999/onto/v2#testRichtext",
             "rich text",
             KnoraValueType.RICHTEXT_VALUE,
             [],
@@ -498,7 +498,7 @@ class TestRichtextValue:
     def test_corr_with_standoff(self):
         standoff_iri = "http://rdfh.ch/9999/resource-iri"
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testRichtext",
+            "http://localhost:3333/ontology/9999/onto/v2#testRichtext",
             "rich text",
             KnoraValueType.RICHTEXT_VALUE,
             [PropertyObject(TriplePropertyType.KNORA_STANDOFF_LINK, standoff_iri, TripleObjectType.IRI)],
@@ -515,7 +515,7 @@ class TestRichtextValue:
 class TestTimeValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testTimeValue",
+            "http://localhost:3333/ontology/9999/onto/v2#testTimeValue",
             "2019-10-23T13:45:12.01-14:00",
             KnoraValueType.TIME_VALUE,
             [],
@@ -533,7 +533,7 @@ class TestTimeValue:
 class TestUriValue:
     def test_corr(self):
         val = RdfLikeValue(
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#testUriValue",
+            "http://localhost:3333/ontology/9999/onto/v2#testUriValue",
             "https://dasch.swiss",
             KnoraValueType.URI_VALUE,
             [],

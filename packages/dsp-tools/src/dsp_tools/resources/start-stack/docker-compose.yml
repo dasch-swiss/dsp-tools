@@ -29,8 +29,12 @@ services:
       - KNORA_WEBAPI_TRIPLESTORE_FUSEKI_PASSWORD=test
       - KNORA_WEBAPI_CACHE_SERVICE_ENABLED=true
       - KNORA_WEBAPI_ALLOW_RELOAD_OVER_HTTP=true
-      - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=0.0.0.0
+      - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=localhost
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_PORT=3333
+      # The browser loads the images from the IIIF URLs, which DSP-API builds from this host.
+      - KNORA_WEBAPI_SIPI_EXTERNAL_HOST=localhost
+      # The browser stores the session cookie only if its domain matches the host of DSP-APP.
+      - KNORA_WEBAPI_COOKIE_DOMAIN=localhost
       - ALLOW_ERASE_PROJECTS=true
       - ALLOW_PROJECT_DATA_IMPORT=true
       # Ingest's own erase gate; ALLOW_ERASE_PROJECTS above does not reach the /ingest routes.
@@ -51,7 +55,7 @@ services:
       - ./sipi/cache:/sipi/cache
     environment:
       - TZ=Europe/Zurich
-      - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=0.0.0.0
+      - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=localhost
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_PORT=3333
     command: server --config=/sipi/config/sipi.docker-config.lua
 

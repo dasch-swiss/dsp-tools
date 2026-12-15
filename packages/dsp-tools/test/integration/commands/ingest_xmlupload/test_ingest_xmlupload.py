@@ -27,8 +27,8 @@ def creds() -> ServerCredentials:
     return ServerCredentials(
         user="root@example.com",
         password="test",
-        server="http://0.0.0.0:3333",
-        dsp_ingest_url="http://0.0.0.0:3333/ingest",
+        server="http://localhost:3333",
+        dsp_ingest_url="http://localhost:3333/ingest",
     )
 
 
@@ -39,8 +39,37 @@ def test_ingest_xmlupload(creds: ServerCredentials) -> None:
         "which were previously uploaded through dsp-ingest:\n"
         "    - extra.jpg\n"
         "    The data XML file contains references to the following multimedia files "
-        "which were not previously uploaded through dsp-ingest:\n"
+        "which are not in 'mapping-00A2.csv'. "
+        "Either they were not uploaded through dsp-ingest, or they failed on the server. "
+        "'failed-00A2.csv' is missing or malformed, so dsp-tools cannot tell the two cases apart. "
+        "The output of 'ingest-files' lists the files that failed on the server, with the error ID:\n"
         "    - Resource ID: 'GoodGirlImage' | Filepath: 'images/GoodGirl.jpg'"
+    )
+    with pytest.raises(IngestIdForFileNotFoundError, match=expected_msg):
+        ingest_xmlupload(
+            xml_file=Path("testdata/dsp-ingest-data/dsp-ingest.xml"), creds=creds, on_behalf_of_user=ON_BEHALF_OF_USER
+        )
+
+
+@pytest.fixture
+def _failed_files_csv() -> Iterator[None]:
+    """Put a failed-files CSV that lists the file which is missing from the mapping into the cwd."""
+    failed_files_csv = Path("failed-00A2.csv")
+    failed_files_csv.write_text(
+        "original,error_code,message,correlation_id\nimages/GoodGirl.jpg,decode_failed,Cannot decode,abc\n",
+        encoding="utf-8",
+    )
+    yield
+    failed_files_csv.unlink()
+
+
+@pytest.mark.usefixtures("_failed_files_csv")
+def test_ingest_xmlupload_with_failed_files(creds: ServerCredentials) -> None:
+    expected_msg = regex.escape(
+        "    The data XML file contains references to the following multimedia files "
+        "which failed on the server, according to 'failed-00A2.csv':\n"
+        "    - Resource ID: 'GoodGirlImage' | Filepath: 'images/GoodGirl.jpg' "
+        "(error ID abc, code decode_failed): Cannot decode"
     )
     with pytest.raises(IngestIdForFileNotFoundError, match=expected_msg):
         ingest_xmlupload(

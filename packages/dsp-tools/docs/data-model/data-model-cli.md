@@ -13,7 +13,7 @@ uvx dsp-tools create [options] project_definition.json
 
 The most frequently used options are:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 
@@ -88,7 +88,7 @@ uvx dsp-tools get [options] project_definition.json
 The most frequently used options are:
 
 - `-P` | `--project` (mandatory): shortcode, shortname or IRI of the project
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 

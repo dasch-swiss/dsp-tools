@@ -19,13 +19,13 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 
 @pytest.fixture
 def api_url() -> str:
-    return "http://0.0.0.0:3333"
+    return "http://localhost:3333"
 
 
 @pytest.fixture
 def mock_auth_client() -> Mock:
     mock = Mock(spec=AuthenticationClient)
-    mock.server = "http://0.0.0.0:3333"
+    mock.server = "http://localhost:3333"
     mock.get_token.return_value = "test-token-123"
     return mock
 
@@ -183,7 +183,7 @@ if __name__ == "__main__":
 
 class TestSetRestrictedView:
     def test_posts_the_payload(self, project_client: ProjectClientLive, requests_mock: Mocker) -> None:
-        url = "http://0.0.0.0:3333/admin/projects/shortcode/0854/RestrictedViewSettings"
+        url = "http://localhost:3333/admin/projects/shortcode/0854/RestrictedViewSettings"
         requests_mock.post(url, status_code=200, json={})
         project_client.set_restricted_view("0854", {"watermark": True})
         assert requests_mock.request_history[0].json() == {"watermark": True}

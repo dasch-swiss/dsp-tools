@@ -80,7 +80,7 @@ def _get_fuseki(
 
 def _create_data_set_and_admin_user(fuseki_external_port: int) -> None:
     admin_user_data = Path("testdata/e2e/admin_user_data.ttl").read_text(encoding="utf-8")
-    url = f"http://0.0.0.0:{fuseki_external_port}/dsp-repo/data?graph=http://www.knora.org/data/admin"
+    url = f"http://localhost:{fuseki_external_port}/dsp-repo/data?graph=http://www.knora.org/data/admin"
     files = {"file": ("file.ttl", admin_user_data, "text/turtle; charset: utf-8")}
     if not requests.post(url, files=files, auth=("admin", "test"), timeout=30).ok:
         raise RuntimeError("Fuseki did not create the admin user")
@@ -95,7 +95,7 @@ def _get_sipi(
         .with_name(names.sipi)
         .with_network(network)
         .with_bind_ports(host=ports.sipi, container=SIPI_INTERNAL_PORT)
-        .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST", "0.0.0.0")  # noqa: S104
+        .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST", "localhost")
         .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_PORT", str(ports.api))
         .with_command("server --config=/sipi/config/sipi.docker-config.lua")
         .with_volume_mapping(artifact_dirs.tmp_sipi, "/tmp", "rw")  # noqa: S108
@@ -118,7 +118,10 @@ def _get_api(
         .with_network(network)
         # other containers are addressed with http://<service_name>:<internal_port>
         .with_env("KNORA_WEBAPI_JWT_ISSUER", f"http://{names.api}:{ports.api}")
+        .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST", "localhost")
         .with_env("KNORA_WEBAPI_KNORA_API_EXTERNAL_PORT", str(ports.api))
+        .with_env("KNORA_WEBAPI_SIPI_EXTERNAL_HOST", "localhost")
+        .with_env("KNORA_WEBAPI_SIPI_EXTERNAL_PORT", str(ports.sipi))
         .with_env("KNORA_WEBAPI_TRIPLESTORE_HOST", names.fuseki)
         .with_env("KNORA_WEBAPI_TRIPLESTORE_FUSEKI_REPOSITORY_NAME", "dsp-repo")
         .with_env("KNORA_WEBAPI_TRIPLESTORE_FUSEKI_USERNAME", "admin")

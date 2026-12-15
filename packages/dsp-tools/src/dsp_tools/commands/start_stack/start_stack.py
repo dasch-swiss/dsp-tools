@@ -80,7 +80,7 @@ class StackHandler:
     __stack_configuration: StackConfiguration
     __url_prefix: str
     __docker_path_of_user: Path
-    __localhost_url = "http://0.0.0.0"
+    __localhost_url = "http://localhost"
 
     def __init__(self, stack_configuration: StackConfiguration) -> None:
         """

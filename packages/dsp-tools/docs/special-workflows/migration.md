@@ -72,7 +72,7 @@ In case you are using localhost as the source-server you can copy this section i
 
 ```yaml
 source-server:
-  - server: http://0.0.0.0:3333
+  - server: http://localhost:3333
   - user: root@example.com
   - password: test
 ```

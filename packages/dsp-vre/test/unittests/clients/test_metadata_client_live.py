@@ -15,7 +15,7 @@ from dsp_vre.clients.client_warnings import DspVreUnexpectedStatusCodeWarning
 @pytest.fixture
 def mock_auth_client() -> Mock:
     mock = Mock(spec=AuthenticationClient)
-    mock.server = "http://0.0.0.0:3333"
+    mock.server = "http://localhost:3333"
     mock.get_token.return_value = "test-token-123"
     return mock
 
@@ -23,7 +23,7 @@ def mock_auth_client() -> Mock:
 @pytest.fixture
 def metadata_client(mock_auth_client: Mock) -> MetadataClientLive:
     return MetadataClientLive(
-        server="http://0.0.0.0:3333",
+        server="http://localhost:3333",
         auth=mock_auth_client,
     )
 
@@ -33,10 +33,10 @@ def metadata_client(mock_auth_client: Mock) -> MetadataClientLive:
 def test_get_resource_metadata_ok_with_data(log_request, log_response, metadata_client):  # noqa: ARG001
     expected_data = [
         {
-            "resourceClassIri": "http://0.0.0.0:3333/ontology/4124/testonto/v2#minimalResource",
+            "resourceClassIri": "http://localhost:3333/ontology/4124/testonto/v2#minimalResource",
             "resourceIri": "http://rdfh.ch/4124/bPs-3bjqSr2uIJFGO3Joyw",
-            "arkUrl": "http://0.0.0.0:3336/ark:/72163/1/4124/bPs=3bjqSr2uIJFGO3Joywb",
-            "arkUrlWithTimestamp": "http://0.0.0.0:3336/ark:/72163/1/4124/bPs=3bjqSr2uIJFGO3Joywb.20251024T142527080662792Z",
+            "arkUrl": "http://localhost:3336/ark:/72163/1/4124/bPs=3bjqSr2uIJFGO3Joywb",
+            "arkUrlWithTimestamp": "http://localhost:3336/ark:/72163/1/4124/bPs=3bjqSr2uIJFGO3Joywb.20251024T142527080662792Z",
             "label": "The only resource",
             "resourceCreatorIri": "http://rdfh.ch/users/root",
             "resourceCreationDate": "2025-10-24T14:25:05.092534796Z",

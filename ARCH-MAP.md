@@ -298,7 +298,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
     ADR 0006 accepts this reuse: both commands must produce the same data, and the parity e2e test
     (`test/e2e/commands/ingest_xmlupload/test_ingest_xmlupload_parity.py`) checks it. (enforcement: review)
     - `resume_xmlupload` bypasses the `xmlupload()` entry point and calls `execute_upload()` and `models/`
-    (upload_clients, upload_state) directly. (enforcement: docs-only; violated)
+    (upload_clients, upload_state) directly. `packages/dsp-tools/CONVENTIONS.md` accepts this import:
+    `resume_xmlupload` continues an interrupted `xmlupload` with the state that `xmlupload` saved. (enforcement: review)
     - New value/property type touches six places: a `KnoraValueType` member
     (`utils/xml_parsing/models/parsed_resource.py`, outside this component), a `TYPE_TRANSFORMER_MAPPER`
     entry (`prepare_xml_input/get_processed_resources.py`), usually a transformer function in
@@ -799,9 +800,10 @@ per the error-handling doc. No durable state beyond each instance's own value.
   `legacy_models/projectContext.py` imports `clients.connection` and `commands/get/legacy_models`.
   (enforcement: docs-only; no import-linter contract exists)
 - **Commands never import from other commands** (stated in `utils/CLAUDE.md` and `packages/dsp-tools/CONVENTIONS.md`;
-  enforcement: docs-only; currently violated): `mapping`→`excel2json`, `validate-data`↔`create`,
-  `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`. Shared logic belongs in
-  `utils/` instead. Accepted exception: `ingest-xmlupload`→`xmlupload` (ADR 0006).
+  enforcement: docs-only; currently violated): `mapping`→`excel2json`, `validate-data`→`create`,
+  `validate-data`↔`xmlupload`, `ingest-xmlupload`→`validate-data`. Shared logic belongs in
+  `utils/` instead. Accepted exceptions: `ingest-xmlupload`→`xmlupload` (ADR 0006) and
+  `resume-xmlupload`→`xmlupload` (it continues an interrupted `xmlupload` with the state that `xmlupload` saved).
 - **Wiring convention**: a new CLI command touches three files — `cli/create_parsers.py`,
   `cli/call_action.py`, and either `cli/call_action_files_only.py` or `cli/call_action_with_network.py`
   depending on whether it needs network/Docker access. (enforcement: review)
@@ -811,7 +813,7 @@ per the error-handling doc. No durable state beyond each instance's own value.
 
 | Pattern | Why it couples globally | Alternative | Enforcement |
 | --- | --- | --- | --- |
-| A command imports directly from another command's package | Spreads blast radius silently; contradicts the stated rule | Move the shared logic into `utils/` or a new neutral module | docs-only (violated: `mapping`→`excel2json`, `validate-data`↔`create`, `validate-data`↔`xmlupload`, `resume-xmlupload`→`xmlupload`; accepted by ADR 0006: `ingest-xmlupload`→`xmlupload`) |
+| A command imports directly from another command's package | Spreads blast radius silently; contradicts the stated rule | Move the shared logic into `utils/` or a new neutral module | docs-only (violated: `mapping`→`excel2json`, `validate-data`→`create`, `validate-data`↔`xmlupload`, `ingest-xmlupload`→`validate-data`; accepted: `ingest-xmlupload`→`xmlupload` (ADR 0006) and `resume-xmlupload`→`xmlupload`) |
 | A command imports from `cli/` | Inverts the `cli` → `commands/*` direction; CLI-argument types leak into command code | Define the shared argument type outside `cli/` (for example in `utils/`) and let `cli` build it | docs-only (violated: 14 files import `cli.args`, `mapping/config_file.py` imports `cli.utils` — see the `cli` entry) |
 | `utils/` importing from `commands/` | Inverts `utils`' leaf-dependency role; real circular-import risk since every command also imports `utils` | Move the shared type/constant into `utils/` itself | docs-only (violated: 5 files / 9 import sites — see the `utils` entry) |
 | `clients/` importing anything from `dsp_tools` | `clients/` is the separate package `dsp-vre`; an import of `dsp_tools` makes the dependency two-way | Define the shared type in `clients/`, or convert at the call site in dsp-tools | static-analysis (ruff `TID251` in `packages/dsp-vre/pyproject.toml`, `test_no_dsp_tools_import.py`; no violations) |

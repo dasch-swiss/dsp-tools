@@ -30,9 +30,13 @@ DSP-API (a remote/local Scala service). Linting: `ruff` (format + check), `mypy`
 - **Commands never import from other commands.** Shared logic goes to `src/dsp_tools/utils/`;
   shared HTTP-route interaction goes to `packages/dsp-vre/src/dsp_vre/clients`. See
   `src/dsp_tools/utils/CLAUDE.md`.
-  One accepted exception: `ingest_xmlupload` imports from `xmlupload` (preparation, graph building, copyright
-  holders), because both commands must produce the same data ([ADR 0006](../../docs/adr/0006-ingest-xmlupload-uses-bulk-data-import.md)).
-  Do not extend it to other commands.
+  Two accepted exceptions:
+  `ingest_xmlupload` imports from `xmlupload` (preparation, graph building, copyright holders),
+  because both commands must produce the same data ([ADR 0006](../../docs/adr/0006-ingest-xmlupload-uses-bulk-data-import.md)).
+  `resume_xmlupload` imports from `xmlupload` (`execute_upload`, `UploadState`, `UploadConfig`, the upload clients),
+  because it continues an interrupted `xmlupload` with the state that `xmlupload` saved.
+  Do not extend them to other commands.
+  `ARCH-MAP.md` at the repository root lists the imports that still break this rule.
 - HTTP clients (`dsp_vre/clients/`) are generic and reusable. The client classes contain **no retry loops**.
   The commands own their retry loops. They use the retry and logging helpers in
   `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`.
@@ -171,6 +175,8 @@ and reviewers reuse; keep it current when a subsystem is added, moved, or rename
 | excel2json | `src/dsp_tools/commands/excel2json/` | Excel → JSON project file. Project metadata in `models/json_header.py` + `json_header.py`. **`_sort_project_dict` in `project.py` raises `UnreachableCodeError` on any key not in its `ordered_keys` list** — a new top-level field must be added there or it errors at runtime. This is where `data_license` was missed. See `excel2json/CLAUDE.md` ("Column Processing Pattern"). |
 | validate-data | `src/dsp_tools/commands/validate_data/` | SHACL validation before upload. New RDF-mapped properties must be threaded through the pipeline and get an explicit cardinality in `resources/validate_data/api-shapes.ttl`. Adding a shape → use the `add-shacl-shape` skill. |
 | xmlupload | `src/dsp_tools/commands/xmlupload/` | XML data → server. `make_rdf_graph/`, `models/processed/`, `prepare_xml_input/`, `xmlupload.py`. |
+| resume-xmlupload | `src/dsp_tools/commands/resume_xmlupload/` | Continues an interrupted `xmlupload` from the pickled `UploadState`. Calls `execute_upload` and the upload clients of `xmlupload`, so a change to `execute_upload.py`, `upload_state.py`, `upload_clients.py` or `upload_config.py` reaches it. A new field in `UploadState` or in a class it holds needs a default `= <immutable value>`, not `default_factory`: unpickling does not call `__init__`, so old pickles fail on the field otherwise. |
+| ingest-xmlupload | `src/dsp_tools/commands/ingest_xmlupload/` | XML data → server in three steps, with a bulk data import. `upload_files/` (`upload-files`), `ingest_files/` (`ingest-files`), `create_resources/` + `bulk_import/` (`ingest-xmlupload`), `delete_data_import.py` (`delete-data-import`). Builds its payload from `xmlupload` code (ADR 0006): the shared symbols are under "Consumers Outside This Command" in `xmlupload/CLAUDE.md`. |
 | other commands | `src/dsp_tools/commands/` | `id2iri`, `update_legal`, `mapping`, `migration`, `start_stack` / `stop_stack`, and the deprecated `excel2xml`. |
 | xmllib (public API) | `src/dsp_tools/xmllib/` | Public library for programmatic XML creation. Must not import dsp-tools internals, except shared constants and data-format utilities from `utils/` (ADR 0002). Exports live in `xmllib/__init__.py`. |
 | utils / xml parsing | `src/dsp_tools/utils/` | Shared stateless helpers; XML parsing in `utils/xml_parsing/`. All HTTP goes through `packages/dsp-vre/src/dsp_vre/clients/request_utils.py`. |

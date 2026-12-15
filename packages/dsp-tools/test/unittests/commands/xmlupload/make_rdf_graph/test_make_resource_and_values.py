@@ -27,10 +27,10 @@ from dsp_tools.utils.rdf_constants import KNORA_API
 from dsp_tools.utils.rdf_constants import URN_DASCH_PLACEHOLDER
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
 
-ONTO = Namespace("http://0.0.0.0:3333/ontology/9999/onto/v2#")
+ONTO = Namespace("http://localhost:3333/ontology/9999/onto/v2#")
 
 FILE_METADATA = ProcessedFileMetadata(license_iri="license", copyright_holder="holder", authorships=["author"])
-RESOURCE_TYPE = URIRef("http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource")
+RESOURCE_TYPE = URIRef("http://localhost:3333/ontology/9999/onto/v2#TestResource")
 LABEL = Literal("Resource Label", datatype=XSD.string)
 PROJECT_IRI = URIRef("http://rdfh.ch/9999/project")
 
@@ -45,7 +45,7 @@ def migration_metadata() -> MigrationMetadata:
 def test_make_resource_mandatory_only() -> None:
     res = ProcessedResource(
         res_id="resource_id",
-        type_iri="http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource",
+        type_iri="http://localhost:3333/ontology/9999/onto/v2#TestResource",
         label="Resource Label",
         permissions=None,
         values=[],
@@ -63,7 +63,7 @@ def test_make_resource_mandatory_only() -> None:
 def test_make_resource_permissions() -> None:
     res = ProcessedResource(
         res_id="resource_id",
-        type_iri="http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource",
+        type_iri="http://localhost:3333/ontology/9999/onto/v2#TestResource",
         label="Resource Label",
         permissions=Permissions({PermissionValue.CR: ["knora-admin:ProjectAdmin"]}),
         values=[],
@@ -83,7 +83,7 @@ def test_make_resource_permissions() -> None:
 def test_make_resource_data_authorship() -> None:
     res = ProcessedResource(
         res_id="resource_id",
-        type_iri="http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource",
+        type_iri="http://localhost:3333/ontology/9999/onto/v2#TestResource",
         label="Resource Label",
         permissions=None,
         values=[],
@@ -108,7 +108,7 @@ def test_make_resource_data_authorship() -> None:
 def test_make_resource_migration_metadata() -> None:
     res = ProcessedResource(
         res_id="resource_id",
-        type_iri="http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource",
+        type_iri="http://localhost:3333/ontology/9999/onto/v2#TestResource",
         label="Resource Label",
         permissions=None,
         values=[],

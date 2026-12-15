@@ -9,7 +9,7 @@ from dsp_tools.commands.create.models.parsed_project import ParsedProjectMetadat
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.project_client_live import ProjectClientLive
 
-CREDS = ServerCredentials(user="user", password="password", server="http://0.0.0.0:3333")
+CREDS = ServerCredentials(user="user", password="password", server="http://localhost:3333")
 METADATA = ParsedProjectMetadata(
     shortcode="0001",
     shortname="test",

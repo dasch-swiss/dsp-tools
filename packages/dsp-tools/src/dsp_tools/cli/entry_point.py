@@ -16,6 +16,7 @@ from packaging.version import parse
 
 from dsp_tools.cli.call_action import call_requested_action
 from dsp_tools.cli.create_parsers import make_parser
+from dsp_tools.cli.utils import LOCALHOST_API
 from dsp_tools.cli.utils import get_canonical_server_and_dsp_ingest_url
 from dsp_tools.error.exceptions import ANY_USER_ERROR
 from dsp_tools.error.exceptions import InternalError
@@ -42,7 +43,7 @@ def run(args: Sequence[str]) -> None:
         args: a list of arguments passed by the user from the command line,
             excluding the leading "dsp-tools" command.
     """
-    default_dsp_api_url = "http://0.0.0.0:3333"
+    default_dsp_api_url = LOCALHOST_API
     root_user_email = "root@example.com"
     root_user_pw = "test"
 

@@ -54,7 +54,7 @@ FAILED = _status(DataImportStatusValue.FAILED, "bad data")
 
 @dataclass(frozen=True)
 class FakeClient:
-    server: str = "http://0.0.0.0:3333"
+    server: str = "http://localhost:3333"
     project_iri: str = "http://rdfh.ch/projects/x"
     auth: None = None
     post_error: BaseException | None = None

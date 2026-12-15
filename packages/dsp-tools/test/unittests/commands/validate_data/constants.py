@@ -1,7 +1,7 @@
 from rdflib import Namespace
 
-ONTO = Namespace("http://0.0.0.0:3333/ontology/9999/onto/v2#")
-IN_BUILT_ONTO = Namespace("http://0.0.0.0:3333/ontology/9999/in-built/v2#")
+ONTO = Namespace("http://localhost:3333/ontology/9999/onto/v2#")
+IN_BUILT_ONTO = Namespace("http://localhost:3333/ontology/9999/in-built/v2#")
 
 PREFIXES = """
     @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -15,6 +15,6 @@ PREFIXES = """
     @prefix knora-api: <http://api.knora.org/ontology/knora-api/v2#> .
     @prefix rdf:        <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
-    @prefix onto: <http://0.0.0.0:3333/ontology/9999/onto/v2#> .
-    @prefix in-built: <http://0.0.0.0:3333/ontology/9999/in-built/v2#> .
+    @prefix onto: <http://localhost:3333/ontology/9999/onto/v2#> .
+    @prefix in-built: <http://localhost:3333/ontology/9999/in-built/v2#> .
     """

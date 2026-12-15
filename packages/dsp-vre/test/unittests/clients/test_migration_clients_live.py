@@ -25,7 +25,7 @@ from dsp_vre.clients.request_utils import RequestParameters
 
 @pytest.fixture
 def api_url() -> str:
-    return "http://0.0.0.0:3333"
+    return "http://localhost:3333"
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def project_iri() -> str:
 @pytest.fixture
 def mock_auth_client() -> Mock:
     mock = Mock(spec=AuthenticationClient)
-    mock.server = "http://0.0.0.0:3333"
+    mock.server = "http://localhost:3333"
     mock.get_token.return_value = "test-token-123"
     return mock
 
@@ -55,7 +55,9 @@ class TestMigrationExportClientLive:
     def test_post_export_success_do_not_skip_assets(self, export_client: MigrationExportClientLive) -> None:
         mock_response = Mock(status_code=HTTPStatus.ACCEPTED, ok=True, headers={})
         mock_response.json.return_value = {"id": "export-123", "status": "in_progress"}
-        expected_url = "http://0.0.0.0:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports?skipAssets=false"
+        expected_url = (
+            "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports?skipAssets=false"
+        )
         with patch("dsp_vre.clients.migration_clients_live.requests.post", return_value=mock_response) as mock_post:
             result = export_client.post_export(False)
         assert result == ExportId("export-123")
@@ -64,7 +66,9 @@ class TestMigrationExportClientLive:
     def test_post_export_success_skip_assets(self, export_client: MigrationExportClientLive) -> None:
         mock_response = Mock(status_code=HTTPStatus.ACCEPTED, ok=True, headers={})
         mock_response.json.return_value = {"id": "export-123", "status": "in_progress"}
-        expected_url = "http://0.0.0.0:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports?skipAssets=true"
+        expected_url = (
+            "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports?skipAssets=true"
+        )
         with patch("dsp_vre.clients.migration_clients_live.requests.post", return_value=mock_response) as mock_post:
             result = export_client.post_export(True)
         assert result == ExportId("export-123")
@@ -287,7 +291,7 @@ class TestMigrationImportClientLive:
 class TestMakeDeleteCall:
     @pytest.fixture
     def delete_params(self) -> RequestParameters:
-        return RequestParameters("DELETE", "http://0.0.0.0:3333/v3/projects/test/exports/export-123", 60)
+        return RequestParameters("DELETE", "http://localhost:3333/v3/projects/test/exports/export-123", 60)
 
     def test_not_found_returns_silently(self, delete_params: RequestParameters) -> None:
         mock_response = Mock(status_code=HTTPStatus.NOT_FOUND, ok=False, headers={}, text="Not Found")

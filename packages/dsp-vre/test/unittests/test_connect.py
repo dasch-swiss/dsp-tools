@@ -13,7 +13,7 @@ from dsp_vre.models.results import Failure
 from dsp_vre.models.session import Connected
 from dsp_vre.session import connect
 
-SERVER = "http://0.0.0.0:3333"
+SERVER = "http://localhost:3333"
 
 
 @patch("dsp_vre.session.AuthenticationClientLive")

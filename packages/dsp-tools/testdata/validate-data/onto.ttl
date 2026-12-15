@@ -4,13 +4,13 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2> a owl:Ontology ;
+<http://localhost:3333/ontology/9999/in-built/v2> a owl:Ontology ;
     rdfs:label "in-built" ;
     knora-api:attachedToProject <http://rdfh.ch/projects/OLjYtDHDTn61ZkicH8LXew> ;
     knora-api:lastModificationDate "2025-01-16T14:30:11.397268550Z"^^xsd:dateTimeStamp ;
     rdfs:comment "Ontology focusing on knora-api in-built properties and classes" .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithInheritedSeqnum> a owl:Class ;
+<http://localhost:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithInheritedSeqnum> a owl:Class ;
     rdfs:label "StillImageRepresentation using sub-properties of seqnum" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -20,7 +20,7 @@
             owl:onProperty knora-api:creationDate ],
         [ a owl:Restriction ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testIsPartOf> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testIsPartOf> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -39,7 +39,7 @@
             owl:onProperty knora-api:deleteDate ],
         [ a owl:Restriction ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testIsPartOfValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testIsPartOfValue> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -62,7 +62,7 @@
             owl:onProperty knora-api:hasStandoffLinkToValue ],
         [ a owl:Restriction ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testSeqnum> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testSeqnum> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -97,7 +97,7 @@
             owl:onProperty knora-api:arkUrl ],
         knora-api:StillImageRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithInheritedSeqnumErroneousCard> a owl:Class ;
+<http://localhost:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithInheritedSeqnumErroneousCard> a owl:Class ;
     rdfs:label "StillImageRepresentation using sub-properties of seqnum and erroneous cardinality" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -135,7 +135,7 @@
             owl:onProperty rdfs:label ],
         [ a owl:Restriction ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testSeqnum> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testSeqnum> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:minCardinality 0 ;
@@ -166,7 +166,7 @@
             owl:onProperty knora-api:attachedToProject ],
         [ a owl:Restriction ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testIsPartOf> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testIsPartOf> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -181,10 +181,10 @@
             owl:onProperty knora-api:hasStillImageFileValue ],
         [ a owl:Restriction ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testIsPartOfValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testIsPartOfValue> ],
         knora-api:StillImageRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithSeqnum> a owl:Class ;
+<http://localhost:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithSeqnum> a owl:Class ;
     rdfs:label "StillImageRepresentation with knora-api:seqnum" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -271,7 +271,7 @@
             owl:onProperty knora-api:hasPermissions ],
         knora-api:StillImageRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithSeqnumErroneousCard> a owl:Class ;
+<http://localhost:3333/ontology/9999/in-built/v2#TestStillImageRepresentationWithSeqnumErroneousCard> a owl:Class ;
     rdfs:label "StillImageRepresentation with knora-api:seqnum and erroneous cardinality" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -358,12 +358,12 @@
             owl:onProperty knora-api:isDeleted ],
         knora-api:StillImageRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2> a owl:Ontology ;
+<http://localhost:3333/ontology/9999/onto/v2> a owl:Ontology ;
     rdfs:label "Ontology" ;
     knora-api:attachedToProject <http://rdfh.ch/projects/OLjYtDHDTn61ZkicH8LXew> ;
     knora-api:lastModificationDate "2025-01-16T14:30:10.260885674Z"^^xsd:dateTimeStamp .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#ClassInheritedCardinality> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#ClassInheritedCardinality> a owl:Class ;
     rdfs:label "Subclass Resource" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -407,7 +407,7 @@
             knora-api:isInherited true ;
             salsah-gui:guiOrder 0 ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testBoolean> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -431,7 +431,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testSimpleText> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -444,9 +444,9 @@
             knora-api:isInherited true ;
             owl:minCardinality 0 ;
             owl:onProperty knora-api:hasIncomingLinkValue ],
-        <http://0.0.0.0:3333/ontology/9999/onto/v2#CardOneResource> .
+        <http://localhost:3333/ontology/9999/onto/v2#CardOneResource> .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#ClassInheritedCardinalityOverwriting> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#ClassInheritedCardinalityOverwriting> a owl:Class ;
     rdfs:label "Subclass Resource that overwrites inherited cardinality" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -477,7 +477,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:cardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testBoolean> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -522,9 +522,9 @@
             knora-api:isInherited true ;
             owl:cardinality 1 ;
             owl:onProperty knora-api:versionArkUrl ],
-        <http://0.0.0.0:3333/ontology/9999/onto/v2#CardOneResource> .
+        <http://localhost:3333/ontology/9999/onto/v2#CardOneResource> .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#ClassMixedCard> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#ClassMixedCard> a owl:Class ;
     rdfs:label "Resource with all cardinality options" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -535,7 +535,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 2 ;
             owl:minCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testGeoname> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testGeoname> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -567,7 +567,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 1 ;
             owl:cardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:minCardinality 0 ;
@@ -575,7 +575,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 1 ;
             owl:cardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResourceValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResourceValue> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -595,11 +595,11 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testBoolean> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 3 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testSimpleText> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -618,7 +618,7 @@
             owl:onProperty knora-api:deleteDate ],
         knora-api:Resource .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#ClassWithEverything> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#ClassWithEverything> a owl:Class ;
     rdfs:label "Resource with every property" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -633,15 +633,15 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 13 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testTimeValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testTimeValue> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 1 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testColor> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testColor> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 16 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToValue> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -649,15 +649,15 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 2 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate1> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testSubDate1> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testBoolean> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 18 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasRepresentation> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasRepresentation> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -677,15 +677,15 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 18 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasRepresentationValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasRepresentationValue> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 6 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testGeoname> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testGeoname> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 4 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testDecimalSimpleText> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testDecimalSimpleText> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -693,19 +693,19 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 3 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate2> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testSubDate2> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 14 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testUriValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testUriValue> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 8 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testIntegerSpinbox> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testIntegerSpinbox> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 10 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testSimpleText> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -713,7 +713,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 19 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testIsPartOf> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testIsPartOf> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:minCardinality 0 ;
@@ -725,15 +725,15 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 17 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResourceValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResourceValue> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 16 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkTo> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasLinkTo> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 17 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -741,7 +741,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 19 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testIsPartOfValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testIsPartOfValue> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -753,7 +753,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 15 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasComment> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testHasComment> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -761,11 +761,11 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 12 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testRichtext> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testRichtext> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 5 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testDecimalSpinbox> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testDecimalSpinbox> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -773,11 +773,11 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 11 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testTextarea> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testTextarea> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 7 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testIntegerSimpleText> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testIntegerSimpleText> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -785,10 +785,10 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 9 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testListProp> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testListProp> ],
         knora-api:Resource .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#TestArchiveRepresentation> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#TestArchiveRepresentation> a owl:Class ;
     rdfs:label "ArchiveRepresentation" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -866,7 +866,7 @@
             owl:onProperty knora-api:versionDate ],
         knora-api:ArchiveRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#TestAudioRepresentation> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#TestAudioRepresentation> a owl:Class ;
     rdfs:label "AudioRepresentation" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -944,7 +944,7 @@
             owl:onProperty knora-api:isDeleted ],
         knora-api:AudioRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#TestDocumentRepresentation> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#TestDocumentRepresentation> a owl:Class ;
     rdfs:label "DocumentRepresentation" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1022,7 +1022,7 @@
             owl:onProperty knora-api:lastModificationDate ],
         knora-api:DocumentRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#TestMovingImageRepresentation> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#TestMovingImageRepresentation> a owl:Class ;
     rdfs:label "MovingImageRepresentation" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1100,7 +1100,7 @@
             owl:onProperty knora-api:attachedToUser ],
         knora-api:MovingImageRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#TestTextRepresentation> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#TestTextRepresentation> a owl:Class ;
     rdfs:label "TextRepresentation" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1178,7 +1178,7 @@
             owl:onProperty knora-api:hasStandoffLinkTo ],
         knora-api:TextRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testSeqnum> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testSeqnum> a owl:ObjectProperty ;
     rdfs:label "Test Seqnum" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1186,12 +1186,12 @@
     salsah-gui:guiElement salsah-gui:SimpleText ;
     rdfs:subPropertyOf knora-api:seqnum .
 
-<http://0.0.0.0:3333/ontology/9999/second-onto/v2> a owl:Ontology ;
+<http://localhost:3333/ontology/9999/second-onto/v2> a owl:Ontology ;
     rdfs:label "Second Ontology" ;
     knora-api:attachedToProject <http://rdfh.ch/projects/OLjYtDHDTn61ZkicH8LXew> ;
     knora-api:lastModificationDate "2025-01-16T14:30:10.489304632Z"^^xsd:dateTimeStamp .
 
-<http://0.0.0.0:3333/ontology/9999/second-onto/v2#SecondOntoClass> a owl:Class ;
+<http://localhost:3333/ontology/9999/second-onto/v2#SecondOntoClass> a owl:Class ;
     rdfs:label "Resource" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1202,7 +1202,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 1 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testSimpleText> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -1238,7 +1238,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/second-onto/v2#testBoolean> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/second-onto/v2#testBoolean> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -1273,7 +1273,7 @@
             owl:onProperty knora-api:versionArkUrl ],
         knora-api:Resource .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
+<http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
     rdfs:label "Resource" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1292,7 +1292,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentation> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentation> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -1316,11 +1316,11 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentationValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentationValue> ],
         [ a owl:Restriction ;
             salsah-gui:guiOrder 1 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentationImage> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentationImage> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:cardinality 1 ;
@@ -1340,7 +1340,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 1 ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentationImageValue> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentationImageValue> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -1363,7 +1363,7 @@
             owl:onProperty knora-api:versionArkUrl ],
         knora-api:Resource .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentation> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentation> a owl:ObjectProperty ;
     rdfs:label "Target is any Representation" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
@@ -1372,7 +1372,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentationImage> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentationImage> a owl:ObjectProperty ;
     rdfs:label "Target must be a StillImageRepresentation" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
@@ -1381,7 +1381,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentationImageValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentationImageValue> a owl:ObjectProperty ;
     rdfs:label "Target must be a StillImageRepresentation" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1390,7 +1390,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasRepresentationValue .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentationValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentationValue> a owl:ObjectProperty ;
     rdfs:label "Target is any Representation" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1399,7 +1399,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasRepresentationValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#TestStillImageRepresentation> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#TestStillImageRepresentation> a owl:Class ;
     rdfs:label "StillImageRepresentation" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1477,7 +1477,7 @@
             owl:onProperty knora-api:creationDate ],
         knora-api:StillImageRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testColor> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testColor> a owl:ObjectProperty ;
     rdfs:label "Test Color" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1485,7 +1485,7 @@
     salsah-gui:guiElement salsah-gui:Colorpicker ;
     rdfs:subPropertyOf knora-api:hasColor .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testDecimalSimpleText> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testDecimalSimpleText> a owl:ObjectProperty ;
     rdfs:label "Test Decimal" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1493,7 +1493,7 @@
     salsah-gui:guiElement salsah-gui:SimpleText ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testDecimalSpinbox> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testDecimalSpinbox> a owl:ObjectProperty ;
     rdfs:label "Test Decimal" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1503,7 +1503,7 @@
     salsah-gui:guiElement salsah-gui:Spinbox ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasComment> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasComment> a owl:ObjectProperty ;
     rdfs:label "In-built Comment" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1511,7 +1511,7 @@
     salsah-gui:guiElement salsah-gui:Richtext ;
     rdfs:subPropertyOf knora-api:hasComment .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkTo> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasLinkTo> a owl:ObjectProperty ;
     rdfs:label "Test In-built hasLinkTo" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
@@ -1520,7 +1520,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasLinkTo .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasLinkToValue> a owl:ObjectProperty ;
     rdfs:label "Test In-built hasLinkTo" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1529,7 +1529,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasLinkToValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasRepresentation> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasRepresentation> a owl:ObjectProperty ;
     rdfs:label "Represented by" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
@@ -1538,7 +1538,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasRepresentation .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasRepresentationValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasRepresentationValue> a owl:ObjectProperty ;
     rdfs:label "Represented by" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1547,7 +1547,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasRepresentationValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testIntegerSimpleText> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testIntegerSimpleText> a owl:ObjectProperty ;
     rdfs:label "Test Integer" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1555,7 +1555,7 @@
     salsah-gui:guiElement salsah-gui:SimpleText ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testIntegerSpinbox> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testIntegerSpinbox> a owl:ObjectProperty ;
     rdfs:label "Test Integer" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1565,16 +1565,16 @@
     salsah-gui:guiElement salsah-gui:Spinbox ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testIsPartOf> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testIsPartOf> a owl:ObjectProperty ;
     rdfs:label "is part of" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
     knora-api:isResourceProperty true ;
-    knora-api:objectType <http://0.0.0.0:3333/ontology/9999/onto/v2#TestStillImageRepresentation> ;
+    knora-api:objectType <http://localhost:3333/ontology/9999/onto/v2#TestStillImageRepresentation> ;
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:isPartOf .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testIsPartOfValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testIsPartOfValue> a owl:ObjectProperty ;
     rdfs:label "is part of" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1583,7 +1583,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:isPartOfValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testListProp> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testListProp> a owl:ObjectProperty ;
     rdfs:label "Test List" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1592,7 +1592,7 @@
     salsah-gui:guiElement salsah-gui:List ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testRichtext> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testRichtext> a owl:ObjectProperty ;
     rdfs:label "Test Richtext" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1600,25 +1600,25 @@
     salsah-gui:guiElement salsah-gui:Richtext ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate1> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testSubDate1> a owl:ObjectProperty ;
     rdfs:label "Sub Property Date 1" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
     knora-api:objectType knora-api:DateValue ;
     salsah-gui:guiElement salsah-gui:Date ;
-    rdfs:subPropertyOf <http://0.0.0.0:3333/ontology/9999/onto/v2#testSuperDate>,
+    rdfs:subPropertyOf <http://localhost:3333/ontology/9999/onto/v2#testSuperDate>,
         knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testSubDate2> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testSubDate2> a owl:ObjectProperty ;
     rdfs:label "Sub Property Date 2" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
     knora-api:objectType knora-api:DateValue ;
     salsah-gui:guiElement salsah-gui:Date ;
-    rdfs:subPropertyOf <http://0.0.0.0:3333/ontology/9999/onto/v2#testSuperDate>,
+    rdfs:subPropertyOf <http://localhost:3333/ontology/9999/onto/v2#testSuperDate>,
         knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testTextarea> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testTextarea> a owl:ObjectProperty ;
     rdfs:label "Test Textarea" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1626,7 +1626,7 @@
     salsah-gui:guiElement salsah-gui:Textarea ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testTimeValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testTimeValue> a owl:ObjectProperty ;
     rdfs:label "Test Time" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1634,7 +1634,7 @@
     salsah-gui:guiElement salsah-gui:TimeStamp ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testUriValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testUriValue> a owl:ObjectProperty ;
     rdfs:label "Test URI" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1642,7 +1642,7 @@
     salsah-gui:guiElement salsah-gui:SimpleText ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/second-onto/v2#testBoolean> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/second-onto/v2#testBoolean> a owl:ObjectProperty ;
     rdfs:label "Test Boolean of the second onto" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1650,16 +1650,16 @@
     salsah-gui:guiElement salsah-gui:Checkbox ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testIsPartOf> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testIsPartOf> a owl:ObjectProperty ;
     rdfs:label "is part of" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
     knora-api:isResourceProperty true ;
-    knora-api:objectType <http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> ;
+    knora-api:objectType <http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> ;
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:isPartOf .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testIsPartOfValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testIsPartOfValue> a owl:ObjectProperty ;
     rdfs:label "is part of" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1668,7 +1668,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:isPartOfValue .
 
-<http://0.0.0.0:3333/ontology/9999/in-built/v2#testSeqnum> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/in-built/v2#testSeqnum> a owl:ObjectProperty ;
     rdfs:label "has sequence Number" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1676,7 +1676,7 @@
     salsah-gui:guiElement salsah-gui:SimpleText ;
     rdfs:subPropertyOf knora-api:seqnum .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testGeoname> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testGeoname> a owl:ObjectProperty ;
     rdfs:label "Test Geoname" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1684,16 +1684,16 @@
     salsah-gui:guiElement salsah-gui:Geonames ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> a owl:ObjectProperty ;
     rdfs:label "Super-class" ;
     knora-api:isEditable true ;
     knora-api:isLinkProperty true ;
     knora-api:isResourceProperty true ;
-    knora-api:objectType <http://0.0.0.0:3333/ontology/9999/onto/v2#CardOneResource> ;
+    knora-api:objectType <http://localhost:3333/ontology/9999/onto/v2#CardOneResource> ;
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasLinkTo .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResourceValue> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResourceValue> a owl:ObjectProperty ;
     rdfs:label "Super-class" ;
     knora-api:isEditable true ;
     knora-api:isLinkValueProperty true ;
@@ -1702,7 +1702,7 @@
     salsah-gui:guiElement salsah-gui:Searchbox ;
     rdfs:subPropertyOf knora-api:hasLinkToValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testSuperDate> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testSuperDate> a owl:ObjectProperty ;
     rdfs:label "Super Property Date" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1710,7 +1710,7 @@
     salsah-gui:guiElement salsah-gui:Date ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#CardOneResource> a owl:Class ;
+<http://localhost:3333/ontology/9999/onto/v2#CardOneResource> a owl:Class ;
     rdfs:label "Resource with One Cardinality" ;
     knora-api:canBeInstantiated true ;
     knora-api:isResourceClass true ;
@@ -1769,7 +1769,7 @@
         [ a owl:Restriction ;
             salsah-gui:guiOrder 0 ;
             owl:maxCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean> ],
+            owl:onProperty <http://localhost:3333/ontology/9999/onto/v2#testBoolean> ],
         [ a owl:Restriction ;
             knora-api:isInherited true ;
             owl:maxCardinality 1 ;
@@ -1788,7 +1788,7 @@
             owl:onProperty knora-api:hasIncomingLinkValue ],
         knora-api:Resource .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testSimpleText> a owl:ObjectProperty ;
     rdfs:label "Test SimpleText" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;
@@ -1796,7 +1796,7 @@
     salsah-gui:guiElement salsah-gui:SimpleText ;
     rdfs:subPropertyOf knora-api:hasValue .
 
-<http://0.0.0.0:3333/ontology/9999/onto/v2#testBoolean> a owl:ObjectProperty ;
+<http://localhost:3333/ontology/9999/onto/v2#testBoolean> a owl:ObjectProperty ;
     rdfs:label "Test Boolean" ;
     knora-api:isEditable true ;
     knora-api:isResourceProperty true ;

@@ -15,7 +15,7 @@ from dsp_tools.commands.xmlupload.stash.stash_models import Stash
 from dsp_tools.commands.xmlupload.upload_config import DiagnosticsConfig
 from dsp_tools.commands.xmlupload.upload_config import UploadConfig
 
-ONTO = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO = "http://localhost:3333/ontology/9999/onto/v2#"
 LINK_PROP = f"{ONTO}hasCustomLink"
 
 

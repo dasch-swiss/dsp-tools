@@ -13,7 +13,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 
 AUTH = Mock()
 AUTH.get_token = Mock(return_value="tkn")
-AUTH.server = "http://0.0.0.0:3333"
+AUTH.server = "http://localhost:3333"
 
 
 class TestGetProjectDoaps:
@@ -22,7 +22,7 @@ class TestGetProjectDoaps:
     @patch("dsp_vre.clients.permissions_client_live.requests.get")
     def test_success(self, get_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -41,7 +41,7 @@ class TestGetProjectDoaps:
     @patch("dsp_vre.clients.permissions_client_live.requests.get")
     def test_forbidden(self, get_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -59,7 +59,7 @@ class TestGetProjectDoaps:
     @patch("dsp_vre.clients.permissions_client_live.requests.get")
     def test_other_error(self, get_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -77,7 +77,7 @@ class TestGetProjectDoaps:
     @patch("dsp_vre.clients.permissions_client_live.requests.get")
     def test_request_exception(self, get_mock: Mock, log_request: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -93,7 +93,7 @@ class TestDeleteDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.delete")
     def test_success(self, delete_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -109,7 +109,7 @@ class TestDeleteDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.delete")
     def test_forbidden(self, delete_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -128,7 +128,7 @@ class TestDeleteDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.delete")
     def test_other_error(self, delete_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -144,7 +144,7 @@ class TestDeleteDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.delete")
     def test_request_exception(self, delete_mock: Mock, log_request: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -159,7 +159,7 @@ class TestCreateNewDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.post")
     def test_success(self, post_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -175,7 +175,7 @@ class TestCreateNewDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.post")
     def test_forbidden(self, post_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -192,7 +192,7 @@ class TestCreateNewDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.post")
     def test_other_error(self, post_mock: Mock, log_request: Mock, log_response: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )
@@ -209,7 +209,7 @@ class TestCreateNewDoap:
     @patch("dsp_vre.clients.permissions_client_live.requests.post")
     def test_request_exception(self, post_mock: Mock, log_request: Mock) -> None:  # noqa: ARG002
         client = PermissionsClientLive(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             auth=AUTH,
             project_iri="http://rdfh.ch/projects/test",
         )

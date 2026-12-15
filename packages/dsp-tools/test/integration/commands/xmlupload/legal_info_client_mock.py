@@ -9,7 +9,7 @@ from test.integration.commands.xmlupload.authentication_client_mock import Authe
 
 @dataclass
 class LegalInfoClientMockBase(LegalInfoClient):
-    server: str = "http://0.0.0.0:3333"
+    server: str = "http://localhost:3333"
     project_shortcode: str = "9999"
     auth: AuthenticationClient = field(default_factory=AuthenticationClientMockBase)
 

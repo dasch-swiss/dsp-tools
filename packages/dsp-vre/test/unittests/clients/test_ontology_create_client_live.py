@@ -21,8 +21,8 @@ from dsp_vre.clients.ontology_create_client_live import _parse_last_modification
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from test.unittests.clients.constants import PROJECT_IRI
 
-ONTO = Namespace("http://0.0.0.0:3333/ontology/9999/onto/v2#")
-ONTO_IRI_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2"
+ONTO = Namespace("http://localhost:3333/ontology/9999/onto/v2#")
+ONTO_IRI_STR = "http://localhost:3333/ontology/9999/onto/v2"
 ONTO_IRI = URIRef(ONTO_IRI_STR)
 
 TEST_RES_IRI = ONTO.TestResource
@@ -35,7 +35,7 @@ NEW_MODIFICATION_DATE = Literal("2025-10-15T13:00:00.000000Z", datatype=XSD.date
 @pytest.fixture
 def mock_auth_client() -> Mock:
     mock = Mock(spec=AuthenticationClient)
-    mock.server = "http://0.0.0.0:3333"
+    mock.server = "http://localhost:3333"
     mock.get_token.return_value = "test-token-123"
     return mock
 
@@ -43,7 +43,7 @@ def mock_auth_client() -> Mock:
 @pytest.fixture
 def ontology_client(mock_auth_client: Mock) -> OntologyCreateClientLive:
     return OntologyCreateClientLive(
-        server="http://0.0.0.0:3333",
+        server="http://localhost:3333",
         auth=mock_auth_client,
     )
 
@@ -66,7 +66,7 @@ def ok_response_onto_graph() -> dict[str, Any]:
 @pytest.fixture
 def sample_cardinality_graph() -> dict[str, object]:
     return {
-        "@id": "http://0.0.0.0:3333/ontology/4124/testonto/v2",
+        "@id": "http://localhost:3333/ontology/4124/testonto/v2",
         "@type": ["http://www.w3.org/2002/07/owl#Ontology"],
         "http://api.knora.org/ontology/knora-api/v2#lastModificationDate": [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": str(LAST_MODIFICATION_DATE)}
@@ -92,7 +92,7 @@ def sample_cardinality_graph() -> dict[str, object]:
 @pytest.fixture
 def sample_property_graph() -> dict[str, object]:
     return {
-        "@id": "http://0.0.0.0:3333/ontology/4124/testonto/v2",
+        "@id": "http://localhost:3333/ontology/4124/testonto/v2",
         "@type": ["http://www.w3.org/2002/07/owl#Ontology"],
         "http://api.knora.org/ontology/knora-api/v2#lastModificationDate": [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": str(LAST_MODIFICATION_DATE)}
@@ -120,7 +120,7 @@ def sample_property_graph() -> dict[str, object]:
 @pytest.fixture
 def sample_class_graph() -> dict[str, object]:
     return {
-        "@id": "http://0.0.0.0:3333/ontology/4124/testonto/v2",
+        "@id": "http://localhost:3333/ontology/4124/testonto/v2",
         "@type": ["http://www.w3.org/2002/07/owl#Ontology"],
         "http://api.knora.org/ontology/knora-api/v2#lastModificationDate": [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": str(LAST_MODIFICATION_DATE)}
@@ -502,7 +502,7 @@ class TestUtilFunctions:
 
         monkeypatch.setattr(requests, "post", mock_post)
 
-        test_url = "http://0.0.0.0:3333/v2/ontologies/cardinalities"
+        test_url = "http://localhost:3333/v2/ontologies/cardinalities"
         test_data = {"@id": "test:id"}
         ontology_client._post_and_log_request(test_url, test_data)
 
@@ -521,7 +521,7 @@ class TestUtilFunctions:
 
         monkeypatch.setattr(ontology_client, "_get_and_log_request", mock_get_and_log_request)
 
-        result = ontology_client.get_last_modification_date("http://0.0.0.0:3333/project/9999", str(ONTO_IRI))
+        result = ontology_client.get_last_modification_date("http://localhost:3333/project/9999", str(ONTO_IRI))
         assert result == NEW_MODIFICATION_DATE
 
     def test_get_last_modification_date_unexpected_status_code(
@@ -538,7 +538,7 @@ class TestUtilFunctions:
         monkeypatch.setattr(ontology_client, "_get_and_log_request", mock_get_and_log_request)
 
         with pytest.raises(FatalNonOkApiResponseCodeError):
-            ontology_client.get_last_modification_date("http://0.0.0.0:3333/project/9999", str(ONTO_IRI))
+            ontology_client.get_last_modification_date("http://localhost:3333/project/9999", str(ONTO_IRI))
 
     def test_get_last_modification_date_timeout(
         self, ontology_client: OntologyCreateClientLive, monkeypatch: pytest.MonkeyPatch
@@ -549,7 +549,7 @@ class TestUtilFunctions:
         monkeypatch.setattr(ontology_client, "_get_and_log_request", mock_get_and_log_request)
 
         with pytest.raises(DspApiRequestError):
-            ontology_client.get_last_modification_date("http://0.0.0.0:3333/project/9999", str(ONTO_IRI))
+            ontology_client.get_last_modification_date("http://localhost:3333/project/9999", str(ONTO_IRI))
 
 
 def test_parse_valid_response(ok_response_onto_graph) -> None:

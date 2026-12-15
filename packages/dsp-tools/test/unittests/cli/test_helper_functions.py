@@ -10,8 +10,8 @@ from dsp_tools.cli.entry_point import _log_cli_arguments
 from dsp_tools.cli.exceptions import CliUserError
 from dsp_tools.cli.utils import get_canonical_server_and_dsp_ingest_url
 
-DEFAULT_DSP_API_URL = "http://0.0.0.0:3333"
-DEFAULT_DSP_INGEST_URL = "http://0.0.0.0:3333/ingest"
+DEFAULT_DSP_API_URL = "http://localhost:3333"
+DEFAULT_DSP_INGEST_URL = "http://localhost:3333/ingest"
 
 
 def test_derive_dsp_ingest_url_without_server() -> None:
@@ -62,7 +62,9 @@ def test_derive_dsp_ingest_url_with_server() -> None:
     ("api_url_orig", "api_url_expected", "dsp_ingest_url_expected"),
     [
         ("https://0.0.0.0:3333/", DEFAULT_DSP_API_URL, DEFAULT_DSP_INGEST_URL),
+        ("http://0.0.0.0:3333", DEFAULT_DSP_API_URL, DEFAULT_DSP_INGEST_URL),
         ("0.0.0.0:3333", DEFAULT_DSP_API_URL, DEFAULT_DSP_INGEST_URL),
+        ("https://localhost:3333/", DEFAULT_DSP_API_URL, DEFAULT_DSP_INGEST_URL),
         ("localhost:3333", DEFAULT_DSP_API_URL, DEFAULT_DSP_INGEST_URL),
         ("https://admin.dasch.swiss", "https://api.dasch.swiss", "https://api.dasch.swiss/ingest"),
         ("https://api.dasch.swiss", "https://api.dasch.swiss", "https://api.dasch.swiss/ingest"),
@@ -130,7 +132,7 @@ def test_supported_urls(api_url_orig: str, api_url_expected: str, dsp_ingest_url
 
 @pytest.mark.parametrize(
     "unsupported_url",
-    ["https://0.0.0.0:1234", "https://api.unkown-host.ch"],
+    ["https://localhost:1234", "https://api.unkown-host.ch"],
 )
 def test_unsupported_cases(unsupported_url: str, caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.ERROR):

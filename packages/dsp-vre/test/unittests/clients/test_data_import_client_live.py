@@ -31,7 +31,7 @@ from dsp_vre.clients.request_utils import USER_AGENT
 
 MODULE = "dsp_vre.clients.data_import_client_live"
 PROJECT_IRI = "http://rdfh.ch/projects/0001"
-BASE_URL = "http://0.0.0.0:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/data-imports"
+BASE_URL = "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/data-imports"
 IMPORT_ID = DataImportId("import-123")
 
 
@@ -39,7 +39,7 @@ IMPORT_ID = DataImportId("import-123")
 def client() -> DataImportClientLive:
     auth = Mock(spec=AuthenticationClient)
     auth.get_token.return_value = "test-token-123"
-    return DataImportClientLive(server="http://0.0.0.0:3333", project_iri=PROJECT_IRI, auth=auth)
+    return DataImportClientLive(server="http://localhost:3333", project_iri=PROJECT_IRI, auth=auth)
 
 
 @pytest.fixture

@@ -12,7 +12,7 @@ from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 
 @pytest.fixture
 def api_url() -> str:
-    return "http://0.0.0.0:3333"
+    return "http://localhost:3333"
 
 
 @pytest.fixture

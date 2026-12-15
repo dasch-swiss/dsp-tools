@@ -15,7 +15,7 @@ from dsp_vre._create.server.onto_utils import sort_for_upload
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 
 PROJECT_IRI = "http://rdfh.ch/projects/1234"
-API_URL = "http://0.0.0.0:3333"
+API_URL = "http://localhost:3333"
 
 
 class TestSortUploadOrder:
@@ -57,8 +57,8 @@ class TestSortUploadOrder:
 
 
 def test_creates_lookup_with_two_ontologies():
-    onto_iri_1 = "http://0.0.0.0:3333/ontology/1234/onto1/v2"
-    onto_iri_2 = "http://0.0.0.0:3333/ontology/1234/onto2/v2"
+    onto_iri_1 = "http://localhost:3333/ontology/1234/onto1/v2"
+    onto_iri_2 = "http://localhost:3333/ontology/1234/onto2/v2"
     mod_date_1 = Literal("2024-01-15T10:30:00Z")
     mod_date_2 = Literal("2024-02-20T14:45:00Z")
 
@@ -84,8 +84,8 @@ def test_creates_lookup_with_two_ontologies():
 class TestOntoLookup:
     @patch("dsp_vre._create.server.onto_utils.OntologyGetClientLive")
     def test_with_ontos(self, mock_client_class):
-        onto_1_iri = "http://0.0.0.0:3333/ontology/1234/onto/v2"
-        onto_2_iri = "http://0.0.0.0:3333/ontology/1234/second-onto/v2"
+        onto_1_iri = "http://localhost:3333/ontology/1234/onto/v2"
+        onto_2_iri = "http://localhost:3333/ontology/1234/second-onto/v2"
         prefixes = """
         PREFIX knora-api:   <http://api.knora.org/ontology/knora-api/v2#>
         PREFIX owl:         <http://www.w3.org/2002/07/owl#>

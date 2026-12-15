@@ -11,7 +11,7 @@ from dsp_tools.commands.ingest_xmlupload.create_resources.upload_xml import inge
 from dsp_tools.commands.xmlupload.upload_config import UploadConfig
 
 MODULE = "dsp_tools.commands.ingest_xmlupload.create_resources.upload_xml"
-LOCAL_SERVER = "http://0.0.0.0:3333"
+LOCAL_SERVER = "http://localhost:3333"
 PROMPT_TARGET = f"{MODULE}.prompt_until_valid_answer"
 
 

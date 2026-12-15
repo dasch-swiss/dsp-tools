@@ -28,7 +28,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.value_client_live import ValueClientLive
 from test.integration.commands.xmlupload.legal_info_client_mock import LegalInfoClientMockBase
 
-ONTO = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO = "http://localhost:3333/ontology/9999/onto/v2#"
 PROJECT_IRI = "https://admin.test.dasch.swiss/project/MsOaiQkcQ7-QPxsYBKckfQ"
 RDFS_LABEL = "http://www.w3.org/2000/01/rdf-schema#label"
 
@@ -114,7 +114,7 @@ def test_one_resource_without_links(
     assert mock_resource_client.post_resource.call_count == 1
     resource_json = mock_resource_client.post_resource.call_args[0][0]
     expected = {
-        "@type": "http://0.0.0.0:3333/ontology/9999/onto/v2#foo_1_type",
+        "@type": "http://localhost:3333/ontology/9999/onto/v2#foo_1_type",
         RDFS_LABEL: {
             "@type": "http://www.w3.org/2001/XMLSchema#string",
             "@value": "foo_1_label",
@@ -181,7 +181,7 @@ def test_one_resource_with_link_to_existing_resource(
     resource_json = mock_resource_client.post_resource.call_args[0][0]
     prop_name = f"{LINK_PROP}Value"
     expected = {
-        "@type": "http://0.0.0.0:3333/ontology/9999/onto/v2#foo_1_type",
+        "@type": "http://localhost:3333/ontology/9999/onto/v2#foo_1_type",
         RDFS_LABEL: {
             "@type": "http://www.w3.org/2001/XMLSchema#string",
             "@value": "foo_1_label",
@@ -336,8 +336,8 @@ def test_2_resources_with_stash(
     match post_arg:
         case {
             "@id": "http://rdfh.ch/0000/foo_1_iri",
-            "@type": "http://0.0.0.0:3333/ontology/9999/onto/v2#foo_1_type",
-            "http://0.0.0.0:3333/ontology/9999/onto/v2#hasCustomLinkValue": {
+            "@type": "http://localhost:3333/ontology/9999/onto/v2#foo_1_type",
+            "http://localhost:3333/ontology/9999/onto/v2#hasCustomLinkValue": {
                 "@type": "http://api.knora.org/ontology/knora-api/v2#LinkValue",
                 "http://api.knora.org/ontology/knora-api/v2#linkValueHasTargetIri": {
                     "@id": "http://rdfh.ch/0000/foo_2_iri"

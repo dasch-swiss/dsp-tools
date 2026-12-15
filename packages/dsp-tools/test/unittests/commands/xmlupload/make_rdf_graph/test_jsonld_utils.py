@@ -16,7 +16,7 @@ from dsp_tools.commands.xmlupload.models.processed.values import ProcessedLink
 from dsp_tools.commands.xmlupload.stash.stash_models import LinkValueStashItem
 from dsp_tools.commands.xmlupload.stash.upload_stashed_resptr_props import _make_link_value_create_graph
 
-ONTO_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO_STR = "http://localhost:3333/ontology/9999/onto/v2#"
 
 ONTO = Namespace(ONTO_STR)
 RES_IRI_STR = "http://rdfh.ch/9999/res_one"
@@ -33,10 +33,10 @@ def resource_graph() -> Graph:
     )
     res = ProcessedResource(
         res_id="resource_id",
-        type_iri="http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource",
+        type_iri="http://localhost:3333/ontology/9999/onto/v2#TestResource",
         label="Special Characters: äöüéèà",
         permissions=None,
-        values=[ProcessedBoolean(True, "http://0.0.0.0:3333/ontology/9999/onto/v2#isTrueOrFalse", None, None, 1)],
+        values=[ProcessedBoolean(True, "http://localhost:3333/ontology/9999/onto/v2#isTrueOrFalse", None, None, 1)],
         file_value=None,
         migration_metadata=None,
     )
@@ -46,8 +46,8 @@ def resource_graph() -> Graph:
 def test_serialise_jsonld_for_resource(resource_graph: Graph) -> None:
     result_json = serialise_jsonld_for_resource(resource_graph)
     expected = {
-        "@type": "http://0.0.0.0:3333/ontology/9999/onto/v2#TestResource",
-        "http://0.0.0.0:3333/ontology/9999/onto/v2#isTrueOrFalse": {
+        "@type": "http://localhost:3333/ontology/9999/onto/v2#TestResource",
+        "http://localhost:3333/ontology/9999/onto/v2#isTrueOrFalse": {
             "@type": "http://api.knora.org/ontology/knora-api/v2#BooleanValue",
             "http://api.knora.org/ontology/knora-api/v2#booleanValueAsBoolean": {
                 "@type": "http://www.w3.org/2001/XMLSchema#boolean",
@@ -76,8 +76,8 @@ def test_serialise_jsonld_for_value():
     graph = _make_link_value_create_graph(link_stash, RES_IRI_STR, TARGET_IRI_STR)
     expected = {
         "@id": "http://rdfh.ch/9999/res_one",
-        "@type": "http://0.0.0.0:3333/ontology/9999/onto/v2#Resource",
-        "http://0.0.0.0:3333/ontology/9999/onto/v2#hasLinkValue": {
+        "@type": "http://localhost:3333/ontology/9999/onto/v2#Resource",
+        "http://localhost:3333/ontology/9999/onto/v2#hasLinkValue": {
             "@type": "http://api.knora.org/ontology/knora-api/v2#LinkValue",
             "http://api.knora.org/ontology/knora-api/v2#linkValueHasTargetIri": {
                 "@id": "http://rdfh.ch/9999/target_resource"

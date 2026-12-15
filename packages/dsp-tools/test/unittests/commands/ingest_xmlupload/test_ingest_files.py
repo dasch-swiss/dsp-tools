@@ -13,7 +13,7 @@ from dsp_vre.clients.exceptions import NoIngestFileFoundError
 
 MODULE = "dsp_tools.commands.ingest_xmlupload.ingest_files.ingest_files"
 CREDS = ServerCredentials(
-    server="http://0.0.0.0:3333", user="u", password="p", dsp_ingest_url="http://0.0.0.0:3333/ingest"
+    server="http://localhost:3333", user="u", password="p", dsp_ingest_url="http://localhost:3333/ingest"
 )
 
 

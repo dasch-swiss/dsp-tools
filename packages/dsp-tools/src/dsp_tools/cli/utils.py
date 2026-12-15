@@ -18,7 +18,7 @@ from dsp_tools.error.exceptions import UserDirectoryNotFoundError
 from dsp_tools.error.exceptions import UserFilepathMustNotExistError
 from dsp_tools.error.exceptions import UserFilepathNotFoundError
 
-LOCALHOST_API = "http://0.0.0.0:3333"
+LOCALHOST_API = "http://localhost:3333"
 LOCALHOST_INGEST = f"{LOCALHOST_API}/ingest"
 
 

@@ -157,7 +157,7 @@ def _get_ontologies(con: Connection, project_iri: str, verbose: bool) -> tuple[d
     ontologies = Ontology.getProjectOntologies(con, project_iri)
     ontology_ids = [onto.iri for onto in ontologies]
     for ontology_id in ontology_ids:
-        onto_url_parts = ontology_id.split("/")  # an id has the form http://0.0.0.0:3333/ontology/4123/testonto/v2
+        onto_url_parts = ontology_id.split("/")  # an id has the form http://localhost:3333/ontology/4123/testonto/v2
         name = onto_url_parts[len(onto_url_parts) - 2]
         shortcode = onto_url_parts[len(onto_url_parts) - 3]
         ontology = Ontology.getOntologyFromServer(con=con, shortcode=shortcode, name=name)

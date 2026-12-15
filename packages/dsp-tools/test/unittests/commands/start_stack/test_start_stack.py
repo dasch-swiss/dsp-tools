@@ -11,6 +11,7 @@ import requests
 import yaml
 from requests import RequestException
 
+from dsp_tools.cli.utils import LOCALHOST_API
 from dsp_tools.commands.start_stack.exceptions import FusekiStartUpError
 from dsp_tools.commands.start_stack.exceptions import StartStackInputError
 from dsp_tools.commands.start_stack.start_stack import StackConfiguration
@@ -33,7 +34,7 @@ def latest_handler(tmp_path: Path) -> StackHandler:
         handler._StackHandler__stack_configuration = config  # type: ignore[attr-defined]
         handler._StackHandler__url_prefix = "https://raw.githubusercontent.com/dasch-swiss/dsp-api/main/"  # type: ignore[attr-defined]
         handler._StackHandler__docker_path_of_user = tmp_path  # type: ignore[attr-defined]
-        handler._StackHandler__localhost_url = "http://0.0.0.0"  # type: ignore[attr-defined]
+        handler._StackHandler__localhost_url = "http://localhost"  # type: ignore[attr-defined]
     return handler
 
 
@@ -224,19 +225,19 @@ class TestExecuteDockerSystemPrune:
         mock_run.assert_not_called()
 
 
-class TestBrowserUrl:
-    def test_default_host_is_localhost(self, latest_handler: StackHandler) -> None:
-        assert latest_handler._get_browser_url() == "http://localhost"
-
-    def test_custom_host(self, latest_handler: StackHandler) -> None:
-        latest_handler._StackHandler__stack_configuration = StackConfiguration(custom_host="1.2.3.4")  # type: ignore[attr-defined]
-        latest_handler._StackHandler__localhost_url = "http://1.2.3.4"  # type: ignore[attr-defined]
-        assert latest_handler._get_browser_url() == "http://1.2.3.4"
-
-
-def test_dsp_app_config_has_no_unspecified_address() -> None:
-    config_file = importlib.resources.files("dsp_tools").joinpath("resources/start-stack/dsp-app-config.json")
-    config = json.loads(config_file.read_text(encoding="utf-8"))
-    assert config["apiHost"] == "localhost"
-    assert config["iiifHost"] == "localhost"
-    assert config["ingestUrl"] == "http://localhost:3333/ingest"
+def test_stack_uses_one_host_for_browser_api_and_cli() -> None:
+    """
+    DSP-API builds the ontology IRIs from its external host.
+    DSP-APP and dsp-tools build the same IRIs from their server URL.
+    If the hosts differ, the IRIs do not match, and DSP-API answers 400.
+    """
+    resources = importlib.resources.files("dsp_tools").joinpath("resources/start-stack")
+    app_config = json.loads(resources.joinpath("dsp-app-config.json").read_text(encoding="utf-8"))
+    compose = yaml.safe_load(resources.joinpath("docker-compose.yml").read_text(encoding="utf-8"))
+    external_host_var = "KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST=localhost"
+    assert external_host_var in compose["services"]["api"]["environment"]
+    assert external_host_var in compose["services"]["sipi"]["environment"]
+    assert app_config["apiHost"] == "localhost"
+    assert app_config["iiifHost"] == "localhost"
+    assert app_config["ingestUrl"] == "http://localhost:3333/ingest"
+    assert LOCALHOST_API == "http://localhost:3333"

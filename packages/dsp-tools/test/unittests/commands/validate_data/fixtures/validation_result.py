@@ -190,7 +190,7 @@ def report_file_closed_constraint(onto_graph: Graph) -> tuple[Graph, Graph, Vali
     sh:resultPath <http://api.knora.org/ontology/knora-api/v2#hasMovingImageFileValue> ;
     sh:resultSeverity sh:Violation ;
     sh:sourceConstraintComponent <http://datashapes.org/dash#ClosedByTypesConstraintComponent> ;
-    sh:sourceShape <http://0.0.0.0:3333/ontology/9999/onto/v2#TestStillImageRepresentation> ;
+    sh:sourceShape <http://localhost:3333/ontology/9999/onto/v2#TestStillImageRepresentation> ;
     sh:value <http://data/fileValueBn> ] .
     """
     data_str = f"""{PREFIXES}
@@ -227,11 +227,11 @@ def file_value_for_resource_without_representation(onto_graph: Graph) -> tuple[G
     sh:resultPath <http://api.knora.org/ontology/knora-api/v2#hasMovingImageFileValue> ;
     sh:resultSeverity sh:Violation ;
     sh:sourceConstraintComponent <http://datashapes.org/dash#ClosedByTypesConstraintComponent> ;
-    sh:sourceShape <http://0.0.0.0:3333/ontology/9999/onto/v2#ClassWithEverything> ;
+    sh:sourceShape <http://localhost:3333/ontology/9999/onto/v2#ClassWithEverything> ;
     sh:value <http://data/fileBn> ] .
     """
     data_str = f"""{PREFIXES}
-    <http://data/id_resource_without_representation> a <http://0.0.0.0:3333/ontology/9999/onto/v2#ClassWithEverything> ;
+    <http://data/id_resource_without_representation> a onto:ClassWithEverything ;
         rdfs:label "Resource Without Representation"^^xsd:string ;
         knora-api:hasMovingImageFileValue <http://data/fileBn> .
     """
@@ -398,7 +398,7 @@ def report_value_type(onto_graph: Graph) -> tuple[Graph, Graph, ValidationResult
     [ a sh:ValidationResult ;
         sh:focusNode <http://data/id_uri> ;
         sh:resultMessage "This property requires a UriValue" ;
-        sh:resultPath <http://0.0.0.0:3333/ontology/9999/onto/v2#testUriValue> ;
+        sh:resultPath <http://localhost:3333/ontology/9999/onto/v2#testUriValue> ;
         sh:resultSeverity sh:Violation ;
         sh:sourceConstraintComponent sh:ClassConstraintComponent ;
         sh:sourceShape [ ] ;
@@ -500,7 +500,7 @@ def report_link_target_non_existent(onto_graph: Graph) -> tuple[Graph, Graph, Va
     [ a sh:ValidationResult ;
         sh:detail _:bn_link_target_non_existent ;
         sh:focusNode <http://data/link_target_non_existent> ;
-        sh:resultMessage "Value does not have shape <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkTo_NodeShape>" ;
+        sh:resultMessage "Value does not have shape <http://localhost:3333/ontology/9999/onto/v2#testHasLinkTo_NodeShape>" ;
         sh:resultPath onto:testHasLinkTo ;
         sh:resultSeverity sh:Violation ;
         sh:sourceConstraintComponent sh:NodeConstraintComponent ;
@@ -567,7 +567,7 @@ def report_link_target_wrong_class(onto_graph: Graph) -> tuple[Graph, Graph, Val
     [ a sh:ValidationResult ;
         sh:detail _:bn_link_target_wrong_class ;
         sh:focusNode <http://data/link_target_wrong_class> ;
-        sh:resultMessage "Value does not have shape <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource_NodeShape>" ;
+        sh:resultMessage "Value does not have shape <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource_NodeShape>" ;
         sh:resultPath onto:testHasLinkToCardOneResource ;
         sh:resultSeverity sh:Violation ;
         sh:sourceConstraintComponent sh:NodeConstraintComponent ;
@@ -576,7 +576,7 @@ def report_link_target_wrong_class(onto_graph: Graph) -> tuple[Graph, Graph, Val
         
     _:bn_link_target_wrong_class a sh:ValidationResult ;
         sh:focusNode <http://data/value_link_target_wrong_class> ;
-        sh:resultMessage <http://0.0.0.0:3333/ontology/9999/onto/v2#CardOneResource> ;
+        sh:resultMessage <http://localhost:3333/ontology/9999/onto/v2#CardOneResource> ;
         sh:resultPath api-shapes:linkValueHasTargetID ;
         sh:resultSeverity sh:Violation ;
         sh:sourceConstraintComponent sh:ClassConstraintComponent ;
@@ -646,7 +646,7 @@ def report_image_missing_legal_info(onto_graph: Graph) -> tuple[Graph, Graph, Va
     validation_g = Graph()
     validation_g.parse(data=validation_str, format="ttl")
     data_str = f"""{PREFIXES}
-    <http://data/image_no_legal_info> a <http://0.0.0.0:3333/ontology/9999/onto/v2#TestStillImageRepresentation> ;
+    <http://data/image_no_legal_info> a <http://localhost:3333/ontology/9999/onto/v2#TestStillImageRepresentation> ;
     rdfs:label "TestStillImageRepresentation Bitstream"^^xsd:string ;
     knora-api:hasStillImageFileValue <http://data/value_image_no_legal_info> .
 
@@ -694,7 +694,7 @@ def report_archive_missing_legal_info(onto_graph: Graph) -> tuple[Graph, Graph]:
     validation_g = Graph()
     validation_g.parse(data=validation_str, format="ttl")
     data_str = f"""{PREFIXES}
-    <http://data/bitstream_no_legal_info> a <http://0.0.0.0:3333/ontology/9999/onto/v2#TestArchiveRepresentation> ;
+    <http://data/bitstream_no_legal_info> a <http://localhost:3333/ontology/9999/onto/v2#TestArchiveRepresentation> ;
         rdfs:label "TestArchiveRepresentation tar"^^xsd:string ;
         knora-api:hasArchiveFileValue <http://data/value_bitstream_no_legal_info> .
     
@@ -1092,10 +1092,10 @@ def report_unknown_list_name(onto_graph: Graph) -> tuple[Graph, Graph, Validatio
     sh:detail _:bn_list_name_non_existent ;
     sh:focusNode <http://data/list_name_non_existent> ;
     sh:resultMessage "Value does not have shape <http://rdfh.ch/lists/9999/b7p3ucDWQ5CZuKpVo-im7Q>" ;
-    sh:resultPath <http://0.0.0.0:3333/ontology/9999/onto/v2#testListProp> ;
+    sh:resultPath <http://localhost:3333/ontology/9999/onto/v2#testListProp> ;
     sh:resultSeverity sh:Violation ;
     sh:sourceConstraintComponent sh:NodeConstraintComponent ;
-    sh:sourceShape <http://0.0.0.0:3333/ontology/9999/onto/v2#testListProp_PropShape> ;
+    sh:sourceShape <http://localhost:3333/ontology/9999/onto/v2#testListProp_PropShape> ;
     sh:value <http://data/value_list_name_non_existent> ] .
 
 _:bn_list_name_non_existent a sh:ValidationResult ;
@@ -1158,7 +1158,7 @@ def report_missing_file_value(onto_graph: Graph) -> tuple[Graph, ValidationResul
             sh:sourceShape _:n9f446ddf698b43ee9bc70be5f606ec25b13 ] .
     """
     data_str = f"""{PREFIXES}
-    <http://data/id_video_missing> a <http://0.0.0.0:3333/ontology/9999/onto/v2#TestMovingImageRepresentation> ;
+    <http://data/id_video_missing> a <http://localhost:3333/ontology/9999/onto/v2#TestMovingImageRepresentation> ;
         rdfs:label "TestMovingImageRepresentation"^^xsd:string .
     """
     graphs = Graph()
@@ -1203,7 +1203,7 @@ def report_single_line_constraint_component(onto_graph: Graph) -> tuple[Graph, G
 Second Line""" ] .
     '''
     data_str = f'''{PREFIXES}
-<http://data/copyright_holder_with_newline> a <http://0.0.0.0:3333/ontology/9999/onto/v2#TestArchiveRepresentation> ;
+<http://data/copyright_holder_with_newline> a <http://localhost:3333/ontology/9999/onto/v2#TestArchiveRepresentation> ;
 rdfs:label "TestArchiveRepresentation zip"^^xsd:string ;
 knora-api:hasArchiveFileValue <http://data/value_copyright_holder_with_newline> .
 
@@ -1240,10 +1240,10 @@ def report_single_line_constraint_component_content_is_value(
             sh:detail _:detail_bn ;
             sh:focusNode <http://data/simple_text_with_newlines> ;
             sh:resultMessage "This property requires a TextValue" ;
-            sh:resultPath <http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText> ;
+            sh:resultPath <http://localhost:3333/ontology/9999/onto/v2#testSimpleText> ;
             sh:resultSeverity sh:Violation ;
             sh:sourceConstraintComponent sh:NodeConstraintComponent ;
-            sh:sourceShape <http://0.0.0.0:3333/ontology/9999/onto/v2#testSimpleText_PropShape> ;
+            sh:sourceShape <http://localhost:3333/ontology/9999/onto/v2#testSimpleText_PropShape> ;
             sh:value <http://data/value_simple_text_with_newlines> ].
 
     _:detail_bn a sh:ValidationResult ;

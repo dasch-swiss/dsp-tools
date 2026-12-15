@@ -17,7 +17,7 @@ accept = ["200..=204", "429"]
 # Gentler than the default 14, which is itself a cause of rate-limiting.
 max_concurrency = 8
 
-# The local-stack docs link to 0.0.0.0:3333 and friends, which exist only on a
+# The local-stack docs link to localhost:3333 and friends, which exist only on a
 # developer machine.
 exclude_all_private = true
 

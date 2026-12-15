@@ -15,7 +15,7 @@ uvx dsp-tools validate-data [options] xml_data_file.xml
 
 The most frequently used options are:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server where DSP-TOOLS gets the data model from
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server where DSP-TOOLS gets the data model from
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API 
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 
@@ -67,7 +67,7 @@ uvx dsp-tools xmlupload [options] xml_data_file.xml
 
 The most frequently used options are:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server where DSP-TOOLS sends the data to
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server where DSP-TOOLS sends the data to
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API 
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 - `-i` | `--imgdir` (optional, default: `.`): folder from where the paths in the `<bitstream>` tags are evaluated
@@ -141,7 +141,7 @@ uvx dsp-tools resume-xmlupload [options]
 
 The following options are available:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server where DSP-TOOLS sends the data to
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server where DSP-TOOLS sends the data to
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API 
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 - `--skip-first-resource` (optional): the `xmlupload` should skip the first saved resource. 

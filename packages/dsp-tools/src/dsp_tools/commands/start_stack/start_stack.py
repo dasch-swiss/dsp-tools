@@ -436,9 +436,22 @@ class StackHandler:
                     docker_logs_output = "\n\t".join(docker_logs_output.split("\n"))
                     logger.debug(f"Logs of DSP-API container:\n\t{docker_logs_output}")
             time.sleep(1)
-        msg = f"DSP-API is now running on {self.__localhost_url}:3333/ and DSP-APP on {self.__localhost_url}:4200/"
+        browser_url = self._get_browser_url()
+        msg = f"DSP-API is now running on {browser_url}:3333/ and DSP-APP on {browser_url}:4200/"
         logger.debug(msg)
         print(msg)
+
+    def _get_browser_url(self) -> str:
+        """
+        Browsers like Safari refuse requests to 0.0.0.0.
+        Thus, the stack on the local machine is shown as localhost.
+
+        Returns:
+            the base URL of the stack, as a browser can open it
+        """
+        if self.__stack_configuration.custom_host is None:
+            return "http://localhost"
+        return self.__localhost_url
 
     def _execute_docker_system_prune(self) -> None:
         """

@@ -1,3 +1,5 @@
+import importlib.resources
+import json
 import logging
 import subprocess
 from pathlib import Path
@@ -220,3 +222,21 @@ class TestExecuteDockerSystemPrune:
                 with patch("builtins.input", return_value="n"):
                     latest_handler._execute_docker_system_prune()
         mock_run.assert_not_called()
+
+
+class TestBrowserUrl:
+    def test_default_host_is_localhost(self, latest_handler: StackHandler) -> None:
+        assert latest_handler._get_browser_url() == "http://localhost"
+
+    def test_custom_host(self, latest_handler: StackHandler) -> None:
+        latest_handler._StackHandler__stack_configuration = StackConfiguration(custom_host="1.2.3.4")  # type: ignore[attr-defined]
+        latest_handler._StackHandler__localhost_url = "http://1.2.3.4"  # type: ignore[attr-defined]
+        assert latest_handler._get_browser_url() == "http://1.2.3.4"
+
+
+def test_dsp_app_config_has_no_unspecified_address() -> None:
+    config_file = importlib.resources.files("dsp_tools").joinpath("resources/start-stack/dsp-app-config.json")
+    config = json.loads(config_file.read_text(encoding="utf-8"))
+    assert config["apiHost"] == "localhost"
+    assert config["iiifHost"] == "localhost"
+    assert config["ingestUrl"] == "http://localhost:3333/ingest"

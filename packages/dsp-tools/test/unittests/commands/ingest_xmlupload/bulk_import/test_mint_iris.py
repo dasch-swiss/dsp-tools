@@ -14,7 +14,7 @@ def _resource(res_id: str, iri: str | None = None) -> ProcessedResource:
     metadata = MigrationMetadata(iri, None) if iri else None
     return ProcessedResource(
         res_id=res_id,
-        type_iri="http://0.0.0.0:3333/ontology/1234/onto/v2#Class",
+        type_iri="http://localhost:3333/ontology/1234/onto/v2#Class",
         label="label",
         permissions=None,
         values=[],

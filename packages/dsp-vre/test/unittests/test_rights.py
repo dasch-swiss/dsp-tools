@@ -11,7 +11,7 @@ from dsp_vre.permissions.models.rights import Operation
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 ADMIN = "http://www.knora.org/ontology/knora-admin#"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock(email="jdoe@example.com"))
+SESSION = Session(server="http://localhost:3333", authentication=Mock(email="jdoe@example.com"))
 PROJECT_OPERATIONS = frozenset(Operation) - {Operation.CREATE_PROJECT, Operation.ADD_USER, Operation.ADD_MEMBERSHIP}
 
 

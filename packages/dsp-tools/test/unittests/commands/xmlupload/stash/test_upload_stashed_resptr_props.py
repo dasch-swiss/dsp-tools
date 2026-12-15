@@ -12,7 +12,7 @@ from dsp_tools.commands.xmlupload.stash.stash_models import LinkValueStashItem
 from dsp_tools.commands.xmlupload.stash.upload_stashed_resptr_props import _make_link_value_create_graph
 from dsp_tools.utils.rdf_constants import KNORA_API
 
-ONTO_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO_STR = "http://localhost:3333/ontology/9999/onto/v2#"
 
 ONTO = Namespace(ONTO_STR)
 

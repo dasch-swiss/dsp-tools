@@ -15,7 +15,7 @@ from dsp_tools.commands.xmlupload.stash.upload_stashed_xml_texts import _make_ri
 from dsp_tools.commands.xmlupload.stash.upload_stashed_xml_texts import _serialise_richtext_for_update
 from dsp_tools.utils.rdf_constants import KNORA_API
 
-ONTO_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO_STR = "http://localhost:3333/ontology/9999/onto/v2#"
 
 ONTO = Namespace(ONTO_STR)
 
@@ -65,8 +65,8 @@ def test_serialise_richtext_for_update(standoff_stash_item, iri_resolver):
     result = _serialise_richtext_for_update(standoff_stash_item, VAL_IRI_STR, RES_IRI_STR, iri_resolver)
     expected = {
         "@id": "http://rdfh.ch/9999/res_one",
-        "@type": "http://0.0.0.0:3333/ontology/9999/onto/v2#Resource",
-        "http://0.0.0.0:3333/ontology/9999/onto/v2#hasText": {
+        "@type": "http://localhost:3333/ontology/9999/onto/v2#Resource",
+        "http://localhost:3333/ontology/9999/onto/v2#hasText": {
             "@id": "http://rdfh.ch/9999/res_one/values/richtext",
             "@type": "http://api.knora.org/ontology/knora-api/v2#TextValue",
             "http://api.knora.org/ontology/knora-api/v2#textValueAsXml": {

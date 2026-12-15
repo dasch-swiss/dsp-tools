@@ -369,14 +369,14 @@ class TestAddAllCardinalities:
 
         # First graph should have initial modification date
         first_graph_dates = passed_graphs[0]
-        assert first_graph_dates["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2"
+        assert first_graph_dates["@id"] == "http://localhost:3333/ontology/9999/onto/v2"
         mod_date = next(iter(first_graph_dates["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"]))
         assert mod_date["@value"] == str(LAST_MODIFICATION_DATE)
         assert len(first_graph_dates["@graph"]) == 2
 
         # Second graph should have updated modification date from first response
         second_graph_dates = passed_graphs[1]
-        assert second_graph_dates["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2"
+        assert second_graph_dates["@id"] == "http://localhost:3333/ontology/9999/onto/v2"
         mod_date = next(iter(second_graph_dates["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"]))
         assert mod_date["@value"] == "2025-10-14T14:01:00.000000Z"
         assert len(second_graph_dates["@graph"]) == 2

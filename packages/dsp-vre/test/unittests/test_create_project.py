@@ -25,7 +25,7 @@ from dsp_vre.project.operations import create_project
 from dsp_vre.project.projects import project
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 CONTEXT = ProjectContext(shortcode="0854")
 PROJECT = project(shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A"))
 

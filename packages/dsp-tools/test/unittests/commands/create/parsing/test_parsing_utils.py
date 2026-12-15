@@ -23,12 +23,12 @@ class TestPrefixLookup:
         expected = {
             "knora-api": KNORA_API_PREFIX,
             "salsah-gui": SALSAH_GUI_PREFIX,
-            "onto": "http://0.0.0.0:3333/ontology/0003/onto/v2#",
+            "onto": "http://localhost:3333/ontology/0003/onto/v2#",
             "with-hashtag": "http://with-hashtag.org/onto#",
             "with-slash": "http://with-slash.org/onto/",
             "wrong-ending": "http://wrong-ending.org/onto/",
         }
-        result = create_prefix_lookup(project_json, "http://0.0.0.0:3333")
+        result = create_prefix_lookup(project_json, "http://localhost:3333")
         assert result == expected
 
     def test_without_prefixes(self):
@@ -36,10 +36,10 @@ class TestPrefixLookup:
         expected = {
             "knora-api": KNORA_API_PREFIX,
             "salsah-gui": SALSAH_GUI_PREFIX,
-            "onto1": "http://0.0.0.0:3333/ontology/0003/onto1/v2#",
-            "onto2": "http://0.0.0.0:3333/ontology/0003/onto2/v2#",
+            "onto1": "http://localhost:3333/ontology/0003/onto1/v2#",
+            "onto2": "http://localhost:3333/ontology/0003/onto2/v2#",
         }
-        result = create_prefix_lookup(project_json, "http://0.0.0.0:3333")
+        result = create_prefix_lookup(project_json, "http://localhost:3333")
         assert result == expected
 
 

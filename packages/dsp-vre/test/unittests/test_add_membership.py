@@ -27,7 +27,7 @@ from dsp_vre.permissions.users import user_account
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 JDOE = memberships.membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE)
 JROE = memberships.membership(user=user_account(username="jroe", email="jroe@example.com"), role=ProjectRole.WRITE)
 

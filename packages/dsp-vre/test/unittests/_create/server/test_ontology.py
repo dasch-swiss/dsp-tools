@@ -16,8 +16,8 @@ from dsp_vre._create.server.ontology import create_new_ontologies
 from dsp_vre.clients.request_utils import ResponseCodeAndText
 from test.unittests._create.constants import PROJECT_IRI
 
-ONTO_1_IRI = "http://0.0.0.0:3333/ontology/9999/onto-1/v2"
-ONTO_2_IRI = "http://0.0.0.0:3333/ontology/9999/onto-2/v2"
+ONTO_1_IRI = "http://localhost:3333/ontology/9999/onto-1/v2"
+ONTO_2_IRI = "http://localhost:3333/ontology/9999/onto-2/v2"
 
 
 @pytest.fixture

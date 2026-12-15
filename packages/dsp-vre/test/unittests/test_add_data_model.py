@@ -36,8 +36,8 @@ from dsp_vre.names import names
 from dsp_vre.permissions.models.visibility import Visibility
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-BIBLIO_IRI = "http://0.0.0.0:3333/ontology/0854/biblio/v2"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+BIBLIO_IRI = "http://localhost:3333/ontology/0854/biblio/v2"
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 BIBLIO = names("biblio")
 LABEL = Label(en="Label")
 BIBLIO_MODEL = data_models.data_model(BIBLIO, label="Bibliography")

@@ -6,7 +6,7 @@ from dsp_tools.cli.args import ServerCredentials
 from dsp_tools.commands.create.admin_account_check import check_dsp_admin_account_exists
 from dsp_tools.commands.create.communicate_problems import print_all_problem_collections
 from dsp_tools.commands.create.communicate_problems import print_msg_str_for_potential_problematic_circles
-from dsp_tools.commands.create.create.create_on_server.project import create_project
+from dsp_tools.commands.create.create_on_server.project import create_project
 from dsp_tools.commands.create.hide_data_check import check_hide_data_on_test_allowed
 from dsp_tools.commands.create.models.parsed_project import ParsedProject
 from dsp_tools.commands.create.project_validate import parse_and_validate_project
@@ -45,4 +45,15 @@ def _execute_create(parsed_project: ParsedProject, creds: ServerCredentials, exi
     logger.info(msg)
 
     create_project(parsed_project.project_metadata, session, exit_if_exists)
+
+
+    # TODO: legal settings
+
+
+    # TODO: groups, users, memberships
+
+    # TODO: lists
+
+    # TODO: ontologies (are DOAP there? check)
+
     return True

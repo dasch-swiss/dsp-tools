@@ -14,10 +14,10 @@ def prefixes() -> dict[str, str]:
         "dcterms": "http://purl.org/dc/terms/",
         "externalOnto": "http://otherOntology.com/onto/",
         "foaf": "http://xmlns.com/foaf/0.1/",
-        "in-built": "http://0.0.0.0:3333/ontology/0003/in-built/v2#",
+        "in-built": "http://localhost:3333/ontology/0003/in-built/v2#",
         "knora-api": KNORA_API_PREFIX,
         "onto": ONTO_NAMESPACE_STR,
-        "second-onto": "http://0.0.0.0:3333/ontology/0003/second-onto/v2#",
+        "second-onto": "http://localhost:3333/ontology/0003/second-onto/v2#",
     }
 
 

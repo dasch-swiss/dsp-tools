@@ -288,6 +288,75 @@ For each topic, the exact behaviour is not defined.
 
 Each topic gets evaluated against one real bulk-create use case before a decision.
 
+## Addendum: Import Paths
+
+Date: 2026-12-15. Status: proposed.
+
+### Context of the Addendum
+
+`dsp-vre` and `dsp-tools` use the same names, for example `create_project`.
+A caller that imports the function alone cannot see which package it comes from.
+Today, the callers import from the file paths, for example `dsp_vre.project.operations`.
+Thus, a change to the internal files of `dsp-vre` breaks the callers.
+
+### Decision of the Addendum
+
+1. **One public module for each group of names.**
+   The public modules are subpackages of `dsp_vre` with the prefix `vre_`:
+
+   | Module                        | Content                                                                                                       |
+   | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+   | `vre_session`                 | `connect`, `Session` and `Connected`. The domain Connection.                                                  |
+   | `vre_project`                 | The domain Projects.                                                                                          |
+   | `vre_permissions`             | The domain Permissions.                                                                                       |
+   | `vre_data_model`              | The domain Data model, with the names of classes and properties and the refs.                                 |
+   | `vre_controlled_vocabularies` | The domain Controlled Vocabularies.                                                                           |
+   | `vre_data`                    | The domain Data.                                                                                              |
+   | `vre_results`                 | All that an operation returns: result variants, items, progress events, contexts, problems and problem types. |
+   | `vre_texts`                   | `Language`, `Label`, `Comment`, `Description` and their factories.                                            |
+
+2. **The caller imports the module, not the name.**
+
+   ```python
+   from dsp_vre import vre_project
+
+   result = vre_project.create_project(session, project)
+   ```
+
+   The prefix shows the package at each call. The caller needs no alias of its own.
+   A plain module name such as `project` collides with local variables of the caller.
+3. **The `__init__.py` of each public module lists its names in `__all__`.**
+   It re-exports the names from the internal modules.
+   Each name is public in one module only.
+4. **All other modules are internal.** Their names start with an underscore, for example `_create` and
+   `_complete_input`. A file in an internal module can move without a change to the public interface.
+5. **`dsp-tools` uses the public modules only.**
+   A ruff `banned-api` rule (TID251) in `dsp-tools` bans imports from `dsp_vre._*`
+   and from paths below a public module.
+   The `clients` stay public until `dsp-tools` uses the domain operations instead.
+   Then they become internal.
+
+### Alternatives of the Addendum
+
+- **Import the functions.** The call site does not show the package. Two packages with the same names collide.
+- **One flat module `dsp_vre`.** All names must be unique across all domains.
+- **Plain domain names, for example `dsp_vre.project`.** The caller must give an alias,
+  or the module name collides with local variables.
+- **The prefix `dsp_`.** "DSP" is the name of the platform, and `dsp-tools` uses it too.
+  Thus, the prefix does not identify `dsp-vre`.
+
+### Consequences of the Addendum
+
+Positive:
+
+- Each call shows the package and the group of the name.
+- The internal files of `dsp-vre` can move without a break for the callers.
+
+Negative:
+
+- The prefix repeats the package name in the full path: `dsp_vre.vre_project`.
+- Each public `__init__.py` holds an `__all__` that must stay in step with the internal modules.
+
 ## Related Documents
 
 - [Map: `dsp-vre` domains in `dsp-tools`](https://github.com/dasch-swiss/dsp-tools/blob/main/docs/dsp-tools-split/dsp-vre-to-tools-map.md):

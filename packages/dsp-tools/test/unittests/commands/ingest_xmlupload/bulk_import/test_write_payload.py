@@ -31,7 +31,7 @@ from dsp_tools.commands.xmlupload.models.processed.values import ProcessedSimple
 from dsp_tools.utils.rdf_constants import KNORA_API
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
 
-ONTO = "http://0.0.0.0:3333/ontology/0001/onto/v2#"
+ONTO = "http://localhost:3333/ontology/0001/onto/v2#"
 SHORTCODE = "0001"
 LIST_NODE_IRI = "http://rdfh.ch/0001/lists/node"
 UUID_RE = "[A-Za-z0-9_-]{22}"

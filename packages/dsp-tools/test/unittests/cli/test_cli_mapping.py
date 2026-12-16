@@ -64,7 +64,7 @@ def test_mapping_update_dispatch(
     config_path = "testdata/xml-data/test-data-systematic-4123.xml"  # existing file for path check
     mock_info = MappingInfo(
         config=MappingConfig(shortcode="0001", ontology="my-onto", excel_file=Path(config_path)),
-        server=ServerCredentials(server="http://0.0.0.0:3333", user="root@example.com", password="test"),
+        server=ServerCredentials(server="http://localhost:3333", user="root@example.com", password="test"),
     )
     parse_mapping_config.return_value = mock_info
     mapping_update.return_value = True

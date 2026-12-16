@@ -24,8 +24,8 @@ class TestGroup(unittest.TestCase):
         Creates a connection to DSP-API.
         For each test method, a new TestCase instance is created, so setUp() is executed before each test method.
         """
-        auth = AuthenticationClientLive("http://0.0.0.0:3333", "root@example.com", "test")
-        self.con = ConnectionLive("http://0.0.0.0:3333", auth)
+        auth = AuthenticationClientLive("http://localhost:3333", "root@example.com", "test")
+        self.con = ConnectionLive("http://localhost:3333", auth)
 
     def test_group_getAllGroups(self) -> None:
         """

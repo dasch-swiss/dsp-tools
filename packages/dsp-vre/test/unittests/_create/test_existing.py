@@ -8,18 +8,18 @@ from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_groups
 from dsp_vre._create.existing import read_project_iri
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre._models.contexts import ProjectContext
+from dsp_vre._models.names import ClassName
+from dsp_vre._models.names import PropertyName
+from dsp_vre._models.problem_types import NotFound
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import Failure
+from dsp_vre._models.session import Session
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.list_client import ListInfo
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import Failure
-from dsp_vre.models.session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 
@@ -28,13 +28,13 @@ PREFIXES = """
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix knora-api: <http://api.knora.org/ontology/knora-api/v2#> .
-@prefix biblio: <http://0.0.0.0:3333/ontology/0854/biblio/v2#> .
+@prefix biblio: <http://localhost:3333/ontology/0854/biblio/v2#> .
 """
 
 BIBLIO = (
     PREFIXES
     + """
-<http://0.0.0.0:3333/ontology/0854/biblio/v2> a owl:Ontology .
+<http://localhost:3333/ontology/0854/biblio/v2> a owl:Ontology .
 biblio:Book a owl:Class ; rdfs:subClassOf knora-api:Resource, [ a owl:Restriction ] .
 biblio:Page a owl:Class ; rdfs:subClassOf knora-api:StillImageRepresentation .
 biblio:Scan a owl:Class ; rdfs:subClassOf biblio:Page .
@@ -45,7 +45,7 @@ knora-api:Resource a owl:Class .
 """
 )
 
-EMPTY = PREFIXES.replace("biblio", "empty") + "<http://0.0.0.0:3333/ontology/0854/empty/v2> a owl:Ontology .\n"
+EMPTY = PREFIXES.replace("biblio", "empty") + "<http://localhost:3333/ontology/0854/empty/v2> a owl:Ontology .\n"
 
 
 def test_parse_ontologies_finds_data_models_classes_and_properties() -> None:
@@ -88,7 +88,7 @@ def test_group_names_only_of_the_project() -> None:
 
 
 def _session() -> Session:
-    return Session(server="http://0.0.0.0:3333", authentication=Mock())
+    return Session(server="http://localhost:3333", authentication=Mock())
 
 
 @patch("dsp_vre._create.existing.ProjectClientLive")

@@ -9,7 +9,7 @@ from dsp_tools.commands.mapping.resolve_parsed_mappings import _resolve_one_mapp
 from dsp_tools.commands.mapping.resolve_parsed_mappings import _resolve_prefixed_iri
 from dsp_tools.commands.mapping.resolve_parsed_mappings import resolve_parsed_mappings
 
-ONTO_NS = "http://0.0.0.0:3333/ontology/0001/onto/v2#"
+ONTO_NS = "http://localhost:3333/ontology/0001/onto/v2#"
 PREFIX_LOOKUP = {"schema": "http://schema.org/"}
 
 

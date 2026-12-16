@@ -119,11 +119,12 @@ DspVreBaseError                            # Root. Dataclass with message: str a
 ├── DspVreUserError                        # User can fix this themselves.
 │   ├── BadCredentialsError                   # DSP-API rejected credentials.
 │   ├── InvalidInputError                     # Invalid input for a client.
-│   │   └── InvalidIngestFileNameError        # The ingest service rejects a file name.
 │   └── ProjectNotFoundError, NoIngestFileFoundError, ...
 └── DspVreInternalError                    # Requires developer assistance.
     ├── PermanentConnectionError              # All reconnection attempts failed.
-    └── DspApiRequestError, FatalNonOkApiResponseCodeError, IngestError
+    ├── IngestError
+    │   └── FileIngestError                   # The ingest service answered an upload with an error.
+    └── DspApiRequestError, FatalNonOkApiResponseCodeError
 ```
 
 `entry_point.py` shows a `DspVreUserError` like a `UserError`.

@@ -18,22 +18,25 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] No `DeprecationWarning`, alias or shim for a removed or renamed name ("Versioning")
 - [ ] No "deprecated", "formerly", "removed in" or "renamed from" in code, docstrings or docs ("Versioning")
 - [ ] The nav docs show the code as it is, with no history ("Docs")
-- [ ] A change of the public interface or of a private package updates the nav docs in the same PR ("Docs")
+- [ ] A change of the public interface or of an engine package updates the nav docs in the same PR ("Docs")
 - [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
 
 ### Structure
 
 - [ ] No import of `dsp_tools`, and no file format ("Structure")
 - [ ] A module holds only dataclasses, only factories or only operations ("Structure")
-- [ ] Only an `operations.py` imports a private package (`_<name>/`, for example `_create/`) ("Structure")
-- [ ] Each class of a private package is in its `models/` package ("Structure")
+- [ ] A new public name is in the `__all__` of one `vre_*` module and in `test_public_modules.py` ("Structure")
+- [ ] A new module is internal: its name at the top level of `dsp_vre` starts with an underscore. A new top-level
+      module is in the `banned-api` list of `packages/dsp-tools/pyproject.toml` ("Structure")
+- [ ] Only an `operations.py` imports an engine package (`_create/`) ("Structure")
+- [ ] Each class of an engine package is in its `models/` package ("Structure")
 - [ ] A fixed IRI is in `_constants.py`. A function or regex that builds or parses an IRI is in
       `_iris.py` ("Structure")
 
 ### Public interface
 
 - [ ] A public dataclass is frozen, its collections are `tuple`, and it checks its types with
-      `models/_type_check.py` ("Dataclasses and factories")
+      `_models/_type_check.py` ("Dataclasses and factories")
 - [ ] A new factory has keyword-only parameters that mirror its dataclass, and it is in `FACTORIES` of
       `test/unittests/test_factory_signatures.py` ("Dataclasses and factories")
 - [ ] An operation returns a `Result` for each runtime condition, and no client exception leaves it
@@ -76,4 +79,4 @@ Paths are relative to `packages/dsp-vre/`.
 
 - Formatting-only diffs (`just lint` enforces them)
 - `CHANGELOG.md` and version-bump commits (release-please writes them)
-- The internal models of the private packages and of `clients/` for the rules of "Public interface"
+- The internal models of the engine packages and of `clients/` for the rules of "Public interface"

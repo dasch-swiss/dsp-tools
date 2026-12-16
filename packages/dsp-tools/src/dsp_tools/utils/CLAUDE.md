@@ -173,8 +173,8 @@ of the package `dsp-vre`. They are not in these utilities.
 
 **Commands should NEVER import from other commands.**
 If two commands need the same functionality, that functionality belongs in utils.
-The one accepted exception is `ingest_xmlupload` → `xmlupload` (ADR 0006 at the repository root,
-`docs/adr/0006-ingest-xmlupload-uses-bulk-data-import.md`). Do not extend it to other commands.
+The accepted exceptions are `ingest_xmlupload` → `xmlupload` and `resume_xmlupload` → `xmlupload`.
+`CONVENTIONS.md` of the package ("Module boundaries") gives the reasons. Do not extend them to other commands.
 
 This architecture prevents tight coupling and makes commands independent, testable, and maintainable.
 

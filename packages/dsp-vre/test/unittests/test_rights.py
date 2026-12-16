@@ -2,16 +2,16 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre._permissions import operations
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
-from dsp_vre.models.results import Failure
-from dsp_vre.models.session import Session
-from dsp_vre.permissions import operations
-from dsp_vre.permissions.models.rights import Operation
+from dsp_vre.vre_permissions import Operation
+from dsp_vre.vre_results import Failure
+from dsp_vre.vre_session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 ADMIN = "http://www.knora.org/ontology/knora-admin#"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock(email="jdoe@example.com"))
+SESSION = Session(server="http://localhost:3333", authentication=Mock(email="jdoe@example.com"))
 PROJECT_OPERATIONS = frozenset(Operation) - {Operation.CREATE_PROJECT, Operation.ADD_USER, Operation.ADD_MEMBERSHIP}
 
 

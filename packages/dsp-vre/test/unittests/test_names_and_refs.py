@@ -1,16 +1,15 @@
 import pytest
 
-from dsp_vre import names
-from dsp_vre import refs
-from dsp_vre.models.contexts import DataModelContext
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import DataModelNames
-from dsp_vre.models.names import PropertyName
-from dsp_vre.models.problem_types import EmptyValue
-from dsp_vre.models.problem_types import InvalidFormat
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.refs import ControlledVocabularyRef
-from dsp_vre.models.refs import ExternalIri
+from dsp_vre import vre_data_model
+from dsp_vre.vre_data_model import ClassName
+from dsp_vre.vre_data_model import ControlledVocabularyRef
+from dsp_vre.vre_data_model import DataModelNames
+from dsp_vre.vre_data_model import ExternalIri
+from dsp_vre.vre_data_model import PropertyName
+from dsp_vre.vre_results import DataModelContext
+from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import InvalidFormat
+from dsp_vre.vre_results import ProblemDetails
 
 PARENT = DataModelContext(data_model="biblio")
 
@@ -72,23 +71,23 @@ def test_empty_controlled_vocabulary_ref() -> None:
 
 
 def test_names_binds_the_data_model() -> None:
-    biblio = names.names("biblio")
+    biblio = vre_data_model.names("biblio")
     assert biblio.cls("Book") == ClassName(data_model="biblio", name="Book")
     assert biblio.prop("title") == PropertyName(data_model="biblio", name="title")
 
 
 def test_class_name_factory() -> None:
-    assert names.class_name(data_model="biblio", name="Book") == ClassName(data_model="biblio", name="Book")
+    assert vre_data_model.class_name(data_model="biblio", name="Book") == ClassName(data_model="biblio", name="Book")
 
 
 def test_property_name_factory() -> None:
     expected = PropertyName(data_model="biblio", name="title")
-    assert names.property_name(data_model="biblio", name="title") == expected
+    assert vre_data_model.property_name(data_model="biblio", name="title") == expected
 
 
 def test_controlled_vocabulary_ref_factory() -> None:
-    assert refs.controlled_vocabulary_ref(name="colours") == ControlledVocabularyRef(name="colours")
+    assert vre_data_model.controlled_vocabulary_ref(name="colours") == ControlledVocabularyRef(name="colours")
 
 
 def test_external_iri_factory() -> None:
-    assert refs.external_iri(iri="http://example.org/a") == ExternalIri(iri="http://example.org/a")
+    assert vre_data_model.external_iri(iri="http://example.org/a") == ExternalIri(iri="http://example.org/a")

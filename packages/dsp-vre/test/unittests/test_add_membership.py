@@ -2,34 +2,34 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre import vre_permissions
 from dsp_vre._create import existing
+from dsp_vre._permissions import operations
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
-from dsp_vre.models.contexts import MembershipContext
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import DuplicateName
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problem_types import NotSupportedYet
-from dsp_vre.models.problem_types import UnresolvedReference
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import ProgressEvent
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import StepStarted
-from dsp_vre.models.results import Success
-from dsp_vre.models.session import Session
-from dsp_vre.permissions import memberships
-from dsp_vre.permissions import operations
-from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.permissions.users import user_account
+from dsp_vre.vre_permissions import ProjectRole
+from dsp_vre.vre_permissions import user_account
+from dsp_vre.vre_results import CreatedItem
+from dsp_vre.vre_results import DuplicateName
+from dsp_vre.vre_results import Failure
+from dsp_vre.vre_results import MembershipContext
+from dsp_vre.vre_results import NotFound
+from dsp_vre.vre_results import NotSupportedYet
+from dsp_vre.vre_results import PartialSuccess
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProgressEvent
+from dsp_vre.vre_results import ProgressStep
+from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import StepStarted
+from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import UnresolvedReference
+from dsp_vre.vre_session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
-JDOE = memberships.membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE)
-JROE = memberships.membership(user=user_account(username="jroe", email="jroe@example.com"), role=ProjectRole.WRITE)
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
+JDOE = vre_permissions.membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE)
+JROE = vre_permissions.membership(user=user_account(username="jroe", email="jroe@example.com"), role=ProjectRole.WRITE)
 
 
 @pytest.fixture
@@ -61,7 +61,9 @@ def test_a_user_that_is_not_on_the_server_does_not_stop_the_others() -> None:
 
 
 def test_an_unsupported_role_writes_nothing(user_client: Mock) -> None:
-    item = memberships.membership(user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.READ)
+    item = vre_permissions.membership(
+        user=user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.READ
+    )
     result = operations.add_membership(SESSION, shortcode="0854", memberships=item)
     assert result == Failure(
         problems=(

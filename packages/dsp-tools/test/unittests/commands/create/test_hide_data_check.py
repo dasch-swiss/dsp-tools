@@ -7,7 +7,7 @@ from dsp_tools.commands.create.models.parsed_project import GlobalLimitedViewPer
 from dsp_tools.commands.create.models.parsed_project import ParsedPermissions
 
 PROD_LIKE_SERVERS = ["https://api.dasch.swiss", "https://api.rdu.dasch.swiss", "https://api.stage.dasch.swiss"]
-TEST_SERVERS = ["http://0.0.0.0:3333", "https://api.ls-test-server.dasch.swiss"]
+TEST_SERVERS = ["http://localhost:3333", "https://api.ls-test-server.dasch.swiss"]
 
 
 def _permissions(hide_data_on_test: bool) -> ParsedPermissions:

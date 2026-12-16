@@ -16,7 +16,7 @@ def transform_server_url_to_foldername(server: str) -> str:
     Take the server URL and transform it so that it can be used as foldername.
 
     Args:
-        server: server, e.g. "https://api.test.dasch.swiss/" or "http://0.0.0.0:3333"
+        server: server, e.g. "https://api.test.dasch.swiss/" or "http://localhost:3333"
 
     Returns:
         simplified version, e.g. "test.dasch.swiss" or "localhost"

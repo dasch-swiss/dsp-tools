@@ -25,7 +25,7 @@ uvx dsp-tools upload-files [options] xml_data_file.xml
 
 The following options are available:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server where DSP-TOOLS sends the data to
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server where DSP-TOOLS sends the data to
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API.
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 - `-i` | `--imgdir` (optional, default: `.`): folder from where the paths in the `<bitstream>` tags are evaluated
@@ -60,6 +60,12 @@ The mapping CSV contains a mapping from the original file paths on your machine
 to the internal filenames of the ingested files on the target server.
 This mapping is necessary for the next step ([`ingest-xmlupload`](#ingest-xmlupload)).
 
+If files failed on the server, the command also saves `failed-<shortcode>.csv` in the current working directory,
+and prints the list of the failed files.
+The CSV has one row per failed file, with the columns `original`, `error_code`, `message` and `correlation_id`.
+When you ask DaSCH support for help, give them the error ID (`correlation_id`).
+The command renames a `failed-<shortcode>.csv` of an earlier run to `failed-<shortcode>-1.csv` (or `-2`, `-3`, ...).
+
 In order for this to work, the files of the indicated project 
 must first be uploaded with [`upload-files`](#upload-files).
 
@@ -73,7 +79,7 @@ uvx dsp-tools ingest-files [options] <shortcode>
 
 The following options are available:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server where DSP-TOOLS sends the data to
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server where DSP-TOOLS sends the data to
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) used for authentication with the DSP-API
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 - `--suppress-update-prompt` (optional): don't check for or warn about an outdated version of DSP-TOOLS 
@@ -106,6 +112,10 @@ and then be ingested with [`ingest-files`](#ingest-files).
 
 The mapping CSV file that was created by [`ingest-files`](#ingest-files) 
 must be present in the current working directory.
+If the XML file references a file that is not in the mapping CSV, the command stops.
+If `failed-<shortcode>.csv` is in the current working directory,
+the command reports the files that failed on the server apart from the files that were not uploaded.
+For up to 20 failed files, it prints each file with the error ID and the message.
 
 ```bash
 uvx dsp-tools ingest-xmlupload [options] xml_data_file.xml
@@ -118,7 +128,7 @@ uvx dsp-tools ingest-xmlupload [options] xml_data_file.xml
 
 The most frequently used options are:
 
-- `-s` | `--server` (optional, default: `0.0.0.0:3333`): URL of the DSP server where DSP-TOOLS sends the data to
+- `-s` | `--server` (optional, default: `localhost:3333`): URL of the DSP server where DSP-TOOLS sends the data to
 - `-u` | `--user` (optional, default: `root@example.com`): username (e-mail) of a system admin
 - `-p` | `--password` (optional, default: `test`): password used for authentication with the DSP-API
 - `--on-behalf-of-user` (mandatory): email or username of the user who becomes the creator of the resources.

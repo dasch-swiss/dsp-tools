@@ -21,8 +21,8 @@ from dsp_vre.clients import AuthenticationClient
 from dsp_vre.clients.resource_client_live import ResourceClientLive
 from dsp_vre.clients.value_client_live import ValueClientLive
 
-SOME_PROP_STR = "http://0.0.0.0:3333/ontology/4123/testonto/v2#someprop"
-LOCALHOST = "http://0.0.0.0:3333"
+SOME_PROP_STR = "http://localhost:3333/ontology/4123/testonto/v2#someprop"
+LOCALHOST = "http://localhost:3333"
 VALUE_UUID = str(uuid4())
 
 

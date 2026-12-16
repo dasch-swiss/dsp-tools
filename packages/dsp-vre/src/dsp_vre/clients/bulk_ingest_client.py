@@ -19,6 +19,8 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import IngestError
 from dsp_vre.clients.exceptions import NoIngestFileFoundError
 from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.clients.ingest_error import IngestErrorDetails
+from dsp_vre.clients.ingest_error import parse_ingest_error
 from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
@@ -34,7 +36,7 @@ class UploadFailure:
     filepath: Path
     reason: str
     status_code: int | None = None
-    response_text: str | None = None
+    details: IngestErrorDetails | None = None
 
 
 @dataclass
@@ -59,6 +61,7 @@ class BulkIngestClient:
             backoff_factor=0.3,
             allowed_methods=None,  # means all methods
             status_forcelist=[HTTPStatus.INTERNAL_SERVER_ERROR, HTTPStatus.SERVICE_UNAVAILABLE],
+            raise_on_status=False,  # return the last answer, so that its body with the error ID is kept
         )
         adapter = HTTPAdapter(max_retries=retry)
         self.session.mount("http://", adapter)
@@ -109,8 +112,9 @@ class BulkIngestClient:
             return UploadFailure(filepath, err_msg)
         _raise_if_no_write_access(res, f"The ingest server refused the upload to project {self.shortcode}.")
         if res.status_code != HTTPStatus.OK:
-            logger.error(f"{err_msg}: Response {res.status_code}: {res.text}")
-            return UploadFailure(filepath, res.reason, res.status_code, res.text)
+            details = parse_ingest_error(res)
+            logger.error(f"{err_msg}: Response {res.status_code}: {details.describe()}")
+            return UploadFailure(filepath, res.reason, res.status_code, details)
         return None
 
     def _build_url_for_bulk_ingest_ingest_route(self, filepath: Path) -> str:
@@ -201,6 +205,42 @@ class BulkIngestClient:
                 logger.info("Ingest process completed.")
                 break
         yield res.content.decode("utf-8")
+
+    def retrieve_failed_files_csv(self) -> str | None:
+        """
+        Try to retrieve the list of failed files of the last bulk ingest from the server.
+        A failure to read the list is logged and returns None.
+
+        Returns:
+            The failed.csv, or None if the server did not send it.
+
+        Raises:
+            BadCredentialsError: if the server refuses the request, because the user has no write access
+                to the project, or because the token is invalid.
+        """
+        url = f"{self.dsp_ingest_url}/projects/{self.shortcode}/bulk-ingest/failed.csv"
+        timeout = 5
+        headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
+        params = RequestParameters("GET", url, timeout, headers=headers)
+        log_request(params)
+        try:
+            res = self.session.get(params.url, timeout=params.timeout, headers=params.headers)
+        except RequestException:
+            logger.exception(f"Failed to retrieve the list of failed files from '{url}'.")
+            return None
+        log_response(res, status_code=res.status_code)
+        _raise_if_no_write_access(
+            res, f"The ingest server refused to send the list of failed files for project {self.shortcode}."
+        )
+        if res.status_code == HTTPStatus.OK:
+            return res.content.decode("utf-8", errors="replace")
+        if res.status_code == HTTPStatus.NOT_FOUND:
+            logger.info(f"The server has no list of failed files for project {self.shortcode}.")
+        else:
+            logger.warning(
+                f"While retrieving the list of failed files, the server responded with status {res.status_code}."
+            )
+        return None
 
 
 def _raise_if_no_write_access(res: Response, refusal: str) -> None:

@@ -1,7 +1,7 @@
 from dsp_vre._iris import data_model_of_ontology
 from dsp_vre._iris import split_project_iri
 
-SERVER = "http://0.0.0.0:3333"
+SERVER = "http://localhost:3333"
 
 
 def test_data_model_of_ontology() -> None:

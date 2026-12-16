@@ -3,9 +3,11 @@ import logging
 import re
 import urllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 from requests import RequestException
+from requests.adapters import HTTPAdapter
 from requests_mock import Mocker
 
 from dsp_vre.clients import BulkIngestClient
@@ -13,6 +15,7 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import IngestError
 from dsp_vre.clients.exceptions import NoIngestFileFoundError
 from dsp_vre.clients.exceptions import PermanentConnectionError
+from dsp_vre.clients.ingest_error import IngestErrorDetails
 from test.unittests.clients.authentication_client_mock import AuthenticationClientMockBase
 
 DSP_INGEST_URL = "https://example.com/ingest"
@@ -79,16 +82,50 @@ def test_upload_file_failure_upon_server_error(
     assert failure_detail.status_code == 500
 
 
-def test_upload_file_failure_upon_server_error_with_response_text(
-    ingest_client: BulkIngestClient, requests_mock: Mocker, tmp_file: Path
+@pytest.mark.parametrize(
+    ("status_code", "body", "expected"),
+    [
+        (
+            400,
+            {"errors": [{"argument": "filename", "reason": "bad"}]},
+            IngestErrorDetails(400, None, None, "filename: bad"),
+        ),
+        (
+            422,
+            {"correlation_id": "c1", "error_code": "x", "message": "m"},
+            IngestErrorDetails(422, "c1", "x", "m"),
+        ),
+        (
+            500,
+            {"correlation_id": "c1", "error_code": "x", "message": "m"},
+            IngestErrorDetails(500, "c1", "x", "m"),
+        ),
+    ],
+)
+def test_upload_file_failure_holds_parsed_error_details(
+    ingest_client: BulkIngestClient,
+    requests_mock: Mocker,
+    tmp_file: Path,
+    status_code: int,
+    body: dict[str, Any],
+    expected: IngestErrorDetails,
 ) -> None:
     tmp_file.write_text("<xml></xml>")
-    requests_mock.post(_make_url(tmp_file), status_code=500, text="response text")
+    requests_mock.post(_make_url(tmp_file), status_code=status_code, text=json.dumps(body))
     failure_detail = ingest_client.upload_file(tmp_file)
     assert failure_detail
     assert failure_detail.filepath == tmp_file
-    assert failure_detail.status_code == 500
-    assert failure_detail.response_text == "response text"
+    assert failure_detail.status_code == status_code
+    assert failure_detail.details == expected
+
+
+def test_status_retry_is_configured_to_keep_the_last_answer(ingest_client: BulkIngestClient) -> None:
+    # requests_mock replaces the transport adapter, so the adapter's Retry is asked instead.
+    adapter = ingest_client.session.get_adapter(DSP_INGEST_URL)
+    assert isinstance(adapter, HTTPAdapter)
+    assert adapter.max_retries.is_retry("POST", 500)
+    assert adapter.max_retries.is_retry("POST", 503)
+    assert adapter.max_retries.raise_on_status is False
 
 
 @pytest.mark.parametrize("status_code", [401, 403])
@@ -210,3 +247,52 @@ def test_retrieve_mapping_if_no_write_access(
     with pytest.raises(BadCredentialsError, match=expected):
         next(ingest_client.retrieve_mapping_generator())
     assert len(requests_mock.request_history) == 1
+
+
+FAILED_CSV_URL = f"{DSP_INGEST_URL}/projects/{SHORTCODE}/bulk-ingest/failed.csv"
+
+
+def test_retrieve_failed_files_csv_ok(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    text = "original,error_code,message,correlation_id\na.jpg,c,m,id\n"
+    requests_mock.get(FAILED_CSV_URL, text=text)
+    assert ingest_client.retrieve_failed_files_csv() == text
+    assert requests_mock.request_history[0].headers["Authorization"] == "Bearer mocked_token"
+
+
+def test_retrieve_failed_files_csv_replaces_undecodable_bytes(
+    ingest_client: BulkIngestClient, requests_mock: Mocker
+) -> None:
+    requests_mock.get(FAILED_CSV_URL, content=b"original,error_code,message,correlation_id\n\xff.jpg,c,m,id\n")
+    assert ingest_client.retrieve_failed_files_csv() == "original,error_code,message,correlation_id\n�.jpg,c,m,id\n"
+
+
+def test_retrieve_failed_files_csv_not_found(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    requests_mock.get(FAILED_CSV_URL, status_code=404)
+    assert ingest_client.retrieve_failed_files_csv() is None
+
+
+@pytest.mark.parametrize("status_code", [409, 500])
+def test_retrieve_failed_files_csv_other_status_warns(
+    status_code: int,
+    ingest_client: BulkIngestClient,
+    requests_mock: Mocker,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    requests_mock.get(FAILED_CSV_URL, status_code=status_code)
+    with caplog.at_level(logging.WARNING):
+        assert ingest_client.retrieve_failed_files_csv() is None
+    assert any(str(status_code) in r.getMessage() and r.levelno == logging.WARNING for r in caplog.records)
+
+
+@pytest.mark.parametrize("status_code", [401, 403])
+def test_retrieve_failed_files_csv_refused(
+    status_code: int, ingest_client: BulkIngestClient, requests_mock: Mocker
+) -> None:
+    requests_mock.get(FAILED_CSV_URL, status_code=status_code)
+    with pytest.raises(BadCredentialsError):
+        ingest_client.retrieve_failed_files_csv()
+
+
+def test_retrieve_failed_files_csv_request_exception(ingest_client: BulkIngestClient, requests_mock: Mocker) -> None:
+    requests_mock.get(FAILED_CSV_URL, exc=RequestException)
+    assert ingest_client.retrieve_failed_files_csv() is None

@@ -54,7 +54,7 @@ from dsp_tools.utils.xml_parsing.models.parsed_resource import ParsedMigrationMe
 from dsp_tools.utils.xml_parsing.models.parsed_resource import ParsedResource
 from dsp_tools.utils.xml_parsing.models.parsed_resource import ParsedValue
 
-ONTO = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO = "http://localhost:3333/ontology/9999/onto/v2#"
 HAS_PROP = f"{ONTO}hasProp"
 RES_TYPE = f"{ONTO}ResourceType"
 

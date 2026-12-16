@@ -71,6 +71,7 @@ It handles the complete workflow from XML parsing and validation to resource cre
 - **upload_clients.py**: Client collection for various services, and the `AssetClient` implementations
 - **permission.py**: Permission handling models
 - **bitstream_info.py**: Bitstream metadata models
+- **file_upload_failure.py**: A file that the ingest service rejected, with the error ID, code and message
 - **input_problems.py**: Input validation problem tracking
 
 #### stash/
@@ -105,6 +106,12 @@ The HTTP clients that xmlupload uses live in `dsp_vre/clients/` (package `dsp-vr
 `list_client.py` (list node lookups), and `ingest.py` (file ingest, `DspIngestClientLive`).
 `models/upload_clients.py` wraps the ingest client in `DspIngestAssetClient`,
 which turns an ingested file into a `BitstreamInfo`.
+`AssetClient.get_bitstream_info` returns `BitstreamInfo | FileUploadFailure` and does not log the final failure.
+The caller logs it. Each retry is logged and shown with `tqdm.write`.
+Check the result with `isinstance(..., FileUploadFailure)`: a dataclass is always truthy.
+`DspIngestAssetClient.get_bitstream_info` owns the retry of a failed upload: it retries an HTTP 500 by its `error_code`.
+The waits are module constants in `upload_clients.py`, and `get_retry_waits` decides.
+`retries_are_off()` of `request_utils.py` turns the retry off.
 
 #### Utilities
 
@@ -202,7 +209,7 @@ The xmlupload process automatically generates diagnostic files containing mappin
 The saved state includes:
 
 - Progress tracking for resource uploads
-- Failed upload information
+- Failed upload information (`failed_uploads`, and the rejected files in `failed_file_uploads`)
 - Pending stash items (circular references)
 - IRI resolver lookup table
 - Upload configuration parameters
@@ -323,6 +330,12 @@ A change to one of these symbols changes the bulk payload too:
 - `write_diagnostic_info.py` `write_id2iri_mapping`
 
 `test/e2e/commands/ingest_xmlupload/test_ingest_xmlupload_parity.py` checks that both commands create the same data.
+
+`resume_xmlupload` continues an interrupted upload from the pickled `UploadState`.
+It calls `execute_upload.py` `execute_upload`, and it uses `models/upload_state.py` `UploadState`,
+`models/upload_clients.py` (`UploadClients`, `DspIngestAssetClient`) and `upload_config.py` `UploadConfig`.
+A pickle from an older version must still load: see the `resume-xmlupload` row of the subsystem inventory
+in `CONVENTIONS.md` of the package.
 
 ## Integration Points
 

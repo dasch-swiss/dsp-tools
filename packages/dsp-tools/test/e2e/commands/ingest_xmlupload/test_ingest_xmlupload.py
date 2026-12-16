@@ -43,8 +43,8 @@ def creds(container_metadata: ContainerMetadata) -> ServerCredentials:
     return ServerCredentials(
         "root@example.com",
         "test",
-        f"http://0.0.0.0:{container_metadata.ports.api}",
-        f"http://0.0.0.0:{container_metadata.ports.api}/ingest",
+        f"http://localhost:{container_metadata.ports.api}",
+        f"http://localhost:{container_metadata.ports.api}/ingest",
     )
 
 

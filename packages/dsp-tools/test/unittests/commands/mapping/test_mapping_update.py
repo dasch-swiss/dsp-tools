@@ -31,7 +31,7 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 
 ONTO_NAME = "onto"
 SHORTCODE = "0001"
-ONTO_IRI = f"http://0.0.0.0:3333/ontology/{SHORTCODE}/{ONTO_NAME}/v2"
+ONTO_IRI = f"http://localhost:3333/ontology/{SHORTCODE}/{ONTO_NAME}/v2"
 
 CLASS_IRI = f"{ONTO_IRI}#Book"
 PREFIXED_CLS = f"{ONTO_NAME}:Book"
@@ -51,7 +51,7 @@ OTHER_IRI = "http://other/onto"
 class TestCheckProjectAndGetOntologyTtl:
     def _make_auth(self) -> Mock:
         auth = Mock()
-        auth.server = "http://0.0.0.0:3333"
+        auth.server = "http://localhost:3333"
         return auth
 
     def test_ontology_found_returns_its_turtle(self):

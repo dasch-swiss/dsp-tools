@@ -108,7 +108,7 @@ def test_construct_cardinality_node_shapes(onto_for_cardinality: Graph) -> None:
         ONTO.TestMovingImageRepresentation,
         ONTO.TestStillImageRepresentation,
         ONTO.TestTextRepresentation,
-        URIRef("http://0.0.0.0:3333/ontology/9999/second-onto/v2#SecondOntoClass"),
+        URIRef("http://localhost:3333/ontology/9999/second-onto/v2#SecondOntoClass"),
     }
     result_classes = set(result.subjects(DASH.closedByTypes, Literal(True)))
     assert result_classes == expected_classes
@@ -302,7 +302,7 @@ def test_construct_all_cardinalities(one_res_one_prop: Graph) -> None:
 class TestIdentifyPossibleMandatoryCircle:
     def test_representation_with_min(self, knora_store):
         onto_str = f"""{PREFIXES}
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentation> a owl:ObjectProperty ;
+    <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentation> a owl:ObjectProperty ;
         rdfs:label "Target is any Representation" ;
         knora-api:isEditable true ;
         knora-api:isLinkProperty true ;
@@ -311,14 +311,14 @@ class TestIdentifyPossibleMandatoryCircle:
         salsah-gui:guiElement salsah-gui:Searchbox ;
         rdfs:subPropertyOf knora-api:hasRepresentation .
         
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
+    <http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
         rdfs:label "Resource" ;
         knora-api:canBeInstantiated true ;
         knora-api:isResourceClass true ;
         rdfs:subClassOf        
          [ a owl:Restriction ;
             owl:minCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentation> ] .
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentation> ] .
         """
         onto_store = Store()
         onto_store.load(onto_str, format=RdfFormat.TURTLE)
@@ -331,7 +331,7 @@ class TestIdentifyPossibleMandatoryCircle:
 
     def test_resource_with_min(self, knora_store):
         onto_str = f"""{PREFIXES}
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasResource> a owl:ObjectProperty ;
+    <http://localhost:3333/ontology/9999/in-built/v2#testHasResource> a owl:ObjectProperty ;
         rdfs:label "Target is any Resource" ;
         knora-api:isEditable true ;
         knora-api:isLinkProperty true ;
@@ -340,14 +340,14 @@ class TestIdentifyPossibleMandatoryCircle:
         salsah-gui:guiElement salsah-gui:Searchbox ;
         rdfs:subPropertyOf knora-api:hasLinkTo .
         
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
+    <http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
         rdfs:label "Resource" ;
         knora-api:canBeInstantiated true ;
         knora-api:isResourceClass true ;
         rdfs:subClassOf        
          [ a owl:Restriction ;
             owl:cardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasResource> ] .
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasResource> ] .
         """
         onto_store = Store()
         onto_store.load(onto_str, format=RdfFormat.TURTLE)
@@ -360,7 +360,7 @@ class TestIdentifyPossibleMandatoryCircle:
 
     def test_segment_with_min(self, knora_store):
         onto_str = f"""{PREFIXES}
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasVideoSegment> a owl:ObjectProperty ;
+    <http://localhost:3333/ontology/9999/in-built/v2#testHasVideoSegment> a owl:ObjectProperty ;
         rdfs:label "Target is any VideoSegment" ;
         knora-api:isEditable true ;
         knora-api:isLinkProperty true ;
@@ -369,14 +369,14 @@ class TestIdentifyPossibleMandatoryCircle:
         salsah-gui:guiElement salsah-gui:Searchbox ;
         rdfs:subPropertyOf knora-api:hasLinkTo .
         
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
+    <http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
         rdfs:label "Resource" ;
         knora-api:canBeInstantiated true ;
         knora-api:isResourceClass true ;
         rdfs:subClassOf        
          [ a owl:Restriction ;
             owl:minCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasVideoSegment> ] .
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasVideoSegment> ] .
         """
         onto_store = Store()
         onto_store.load(onto_str, format=RdfFormat.TURTLE)
@@ -389,7 +389,7 @@ class TestIdentifyPossibleMandatoryCircle:
 
     def test_representation_no_min(self, knora_store):
         onto_str = f"""{PREFIXES}
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentation> a owl:ObjectProperty ;
+    <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentation> a owl:ObjectProperty ;
         rdfs:label "Target is any Representation" ;
         knora-api:isEditable true ;
         knora-api:isLinkProperty true ;
@@ -398,14 +398,14 @@ class TestIdentifyPossibleMandatoryCircle:
         salsah-gui:guiElement salsah-gui:Searchbox ;
         rdfs:subPropertyOf knora-api:hasRepresentation .
         
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
+    <http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
         rdfs:label "Resource" ;
         knora-api:canBeInstantiated true ;
         knora-api:isResourceClass true ;
         rdfs:subClassOf        
          [ a owl:Restriction ;
             owl:minCardinality 0 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasRepresentation> ] .
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasRepresentation> ] .
         """
         onto_store = Store()
         onto_store.load(onto_str, format=RdfFormat.TURTLE)
@@ -414,23 +414,23 @@ class TestIdentifyPossibleMandatoryCircle:
 
     def test_representation_not_a_knora_resource(self, knora_store):
         onto_str = f"""{PREFIXES}
-    <http://0.0.0.0:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> a owl:ObjectProperty ;
+    <http://localhost:3333/ontology/9999/onto/v2#testHasLinkToCardOneResource> a owl:ObjectProperty ;
         rdfs:label "Super-class" ;
         knora-api:isEditable true ;
         knora-api:isLinkProperty true ;
         knora-api:isResourceProperty true ;
-        knora-api:objectType <http://0.0.0.0:3333/ontology/9999/onto/v2#CardOneResource> ;
+        knora-api:objectType <http://localhost:3333/ontology/9999/onto/v2#CardOneResource> ;
         salsah-gui:guiElement salsah-gui:Searchbox ;
         rdfs:subPropertyOf knora-api:hasLinkTo .
 
-    <http://0.0.0.0:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
+    <http://localhost:3333/ontology/9999/in-built/v2#TestNormalResource> a owl:Class ;
         rdfs:label "Resource" ;
         knora-api:canBeInstantiated true ;
         knora-api:isResourceClass true ;
         rdfs:subClassOf        
          [ a owl:Restriction ;
             owl:minCardinality 1 ;
-            owl:onProperty <http://0.0.0.0:3333/ontology/9999/in-built/v2#testHasLinkToCardOneResource> ] .
+            owl:onProperty <http://localhost:3333/ontology/9999/in-built/v2#testHasLinkToCardOneResource> ] .
         """
         onto_store = Store()
         onto_store.load(onto_str, format=RdfFormat.TURTLE)

@@ -2,45 +2,43 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre import vre_permissions
+from dsp_vre._permissions import operations
 from dsp_vre.clients.exceptions import DspApiRequestError
-from dsp_vre.models.contexts import GroupContext
-from dsp_vre.models.contexts import MembershipContext
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.contexts import ServerContext
-from dsp_vre.models.contexts import UserContext
-from dsp_vre.models.problem_types import DuplicateName
-from dsp_vre.models.problem_types import EmptyValue
-from dsp_vre.models.problem_types import InvalidFormat
-from dsp_vre.models.problem_types import MissingLanguage
-from dsp_vre.models.problem_types import ServerUnreachable
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import ProgressEvent
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.results import StepFinished
-from dsp_vre.models.results import StepStarted
-from dsp_vre.models.results import Success
-from dsp_vre.models.session import Session
-from dsp_vre.models.texts import Description
-from dsp_vre.models.texts import Language
-from dsp_vre.permissions import groups
-from dsp_vre.permissions import memberships
-from dsp_vre.permissions import operations
-from dsp_vre.permissions import users
-from dsp_vre.permissions.models.users import Group
-from dsp_vre.permissions.models.users import ProjectMembership
-from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.permissions.models.users import User
-from dsp_vre.permissions.models.users import UserAccount
+from dsp_vre.vre_permissions import Group
+from dsp_vre.vre_permissions import ProjectMembership
+from dsp_vre.vre_permissions import ProjectRole
+from dsp_vre.vre_permissions import User
+from dsp_vre.vre_permissions import UserAccount
+from dsp_vre.vre_results import CreatedItem
+from dsp_vre.vre_results import DuplicateName
+from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import Failure
+from dsp_vre.vre_results import GroupContext
+from dsp_vre.vre_results import InvalidFormat
+from dsp_vre.vre_results import ItemDone
+from dsp_vre.vre_results import MembershipContext
+from dsp_vre.vre_results import MissingLanguage
+from dsp_vre.vre_results import PartialSuccess
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProgressEvent
+from dsp_vre.vre_results import ProgressStep
+from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import ServerContext
+from dsp_vre.vre_results import ServerUnreachable
+from dsp_vre.vre_results import SkippedItem
+from dsp_vre.vre_results import StepFinished
+from dsp_vre.vre_results import StepStarted
+from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import UserContext
+from dsp_vre.vre_session import Session
+from dsp_vre.vre_texts import Description
+from dsp_vre.vre_texts import Language
 
 PARENT = ProjectContext(shortcode="0854")
 JDOE_ACCOUNT = UserAccount(username="jdoe", email="jdoe@example.com")
 MEMBERSHIP = MembershipContext(shortcode="0854", username="jdoe")
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
 
 
@@ -49,7 +47,7 @@ def _user() -> User:
 
 
 def test_user_factory() -> None:
-    result = users.user(
+    result = vre_permissions.user(
         username="jdoe",
         email="jdoe@example.org",
         given_name="Jane",
@@ -95,7 +93,7 @@ def test_invalid_user() -> None:
 
 def test_group_factory() -> None:
     expected = Group(name="editors", description=Description(en="Editors"))
-    assert groups.group(name="editors", description=Description(en="Editors")) == expected
+    assert vre_permissions.group(name="editors", description=Description(en="Editors")) == expected
 
 
 def test_group_wrong_types_raise() -> None:
@@ -121,8 +119,8 @@ def test_invalid_group() -> None:
 
 
 def test_membership_factory_converts_sequences() -> None:
-    result = memberships.membership(
-        user=users.user_account(username="jdoe", email="jdoe@example.com"),
+    result = vre_permissions.membership(
+        user=vre_permissions.user_account(username="jdoe", email="jdoe@example.com"),
         role=ProjectRole.ADMIN,
         groups=["editors"],
     )
@@ -131,8 +129,8 @@ def test_membership_factory_converts_sequences() -> None:
 
 def test_membership_factory_string_for_groups_raises() -> None:
     with pytest.raises(TypeError, match="groups expects"):
-        memberships.membership(
-            user=users.user_account(username="jdoe", email="jdoe@example.com"),
+        vre_permissions.membership(
+            user=vre_permissions.user_account(username="jdoe", email="jdoe@example.com"),
             role=ProjectRole.ADMIN,
             groups="editors",
         )
@@ -144,7 +142,7 @@ def test_membership_wrong_types_raise() -> None:
 
 
 def test_user_account_factory() -> None:
-    assert users.user_account(username="jdoe", email="jdoe@example.com") == JDOE_ACCOUNT
+    assert vre_permissions.user_account(username="jdoe", email="jdoe@example.com") == JDOE_ACCOUNT
 
 
 def test_user_account_wrong_types_raise() -> None:

@@ -193,12 +193,12 @@ def test_parse_default_permissions_with_creator(public_perms: dict[str, Any], ca
     ("input_prefixes", "expected"),
     [
         (
-            {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"},
+            {"my-onto": "http://localhost:3333/ontology/1234/my-onto/v2"},
             {"http://www.knora.org/ontology/1234/my-onto": "my-onto"},
         ),
         (
             {
-                "my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2",
+                "my-onto": "http://localhost:3333/ontology/1234/my-onto/v2",
                 "beol": "http://api.dev.dasch.swiss/ontology/0801/beol/v2",
             },
             {
@@ -920,7 +920,7 @@ class TestPrivateClassWithAFile:
         self, class_doap_private: dict[str, Any], file_value_prop: str
     ) -> None:
         file_doap = self._file_value_doap(file_value_prop, class_doap_private["hasPermissions"])
-        prefixes = {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"}
+        prefixes = {"my-onto": "http://localhost:3333/ontology/1234/my-onto/v2"}
         result = _parse_default_permissions_overrule([class_doap_private, file_doap], prefixes)
         assert result == {"private": ["my-onto:MyClass"]}
 
@@ -928,6 +928,6 @@ class TestPrivateClassWithAFile:
         self, class_doap_private: dict[str, Any], caplog: pytest.LogCaptureFixture
     ) -> None:
         file_doap = self._file_value_doap("hasStillImageFileValue", class_doap_private["hasPermissions"])
-        prefixes = {"my-onto": "http://0.0.0.0:3333/ontology/1234/my-onto/v2"}
+        prefixes = {"my-onto": "http://localhost:3333/ontology/1234/my-onto/v2"}
         assert _parse_default_permissions_overrule([file_doap], prefixes) is None
         assert "limited_view" in caplog.text

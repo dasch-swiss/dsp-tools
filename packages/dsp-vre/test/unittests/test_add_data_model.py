@@ -3,6 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre import vre_data_model
 from dsp_vre._create import writes
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import UploadProblem
@@ -11,40 +12,40 @@ from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
+from dsp_vre._data_model import operations
+from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre.clients.exceptions import DspApiRequestError
-from dsp_vre.data_model import cardinalities
-from dsp_vre.data_model import classes
-from dsp_vre.data_model import data_models
-from dsp_vre.data_model import operations
-from dsp_vre.data_model import properties
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.contexts import DataModelContext
-from dsp_vre.models.problem_types import RejectedByServer
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import ProgressEvent
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.results import StepStarted
-from dsp_vre.models.results import Success
-from dsp_vre.models.session import Session
-from dsp_vre.models.texts import Label
-from dsp_vre.names import names
-from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre.vre_data_model import names
+from dsp_vre.vre_permissions import Visibility
+from dsp_vre.vre_results import CreatedItem
+from dsp_vre.vre_results import DataModelContext
+from dsp_vre.vre_results import Failure
+from dsp_vre.vre_results import ItemDone
+from dsp_vre.vre_results import PartialSuccess
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProgressEvent
+from dsp_vre.vre_results import ProgressStep
+from dsp_vre.vre_results import RejectedByServer
+from dsp_vre.vre_results import SkippedItem
+from dsp_vre.vre_results import StepStarted
+from dsp_vre.vre_results import Success
+from dsp_vre.vre_session import Session
+from dsp_vre.vre_texts import Label
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-BIBLIO_IRI = "http://0.0.0.0:3333/ontology/0854/biblio/v2"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+BIBLIO_IRI = "http://localhost:3333/ontology/0854/biblio/v2"
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 BIBLIO = names("biblio")
 LABEL = Label(en="Label")
-BIBLIO_MODEL = data_models.data_model(BIBLIO, label="Bibliography")
-BOOK = classes.plain(BIBLIO.cls("Book"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
-NOVEL = classes.plain(BIBLIO.cls("Novel"), label=LABEL, cardinalities=[cardinalities.one(BIBLIO.prop("title"))])
-TITLE = properties.text_one_line(BIBLIO.prop("title"), label=LABEL)
-SUBTITLE = properties.text_one_line(BIBLIO.prop("subtitle"), label=LABEL)
+BIBLIO_MODEL = vre_data_model.data_model(BIBLIO, label="Bibliography")
+BOOK = vre_data_model.plain_class(
+    BIBLIO.cls("Book"), label=LABEL, cardinalities=[vre_data_model.one_cardinality(BIBLIO.prop("title"))]
+)
+NOVEL = vre_data_model.plain_class(
+    BIBLIO.cls("Novel"), label=LABEL, cardinalities=[vre_data_model.one_cardinality(BIBLIO.prop("title"))]
+)
+TITLE = vre_data_model.text_one_line_property(BIBLIO.prop("title"), label=LABEL)
+SUBTITLE = vre_data_model.text_one_line_property(BIBLIO.prop("subtitle"), label=LABEL)
 
 
 @dataclass(frozen=True)
@@ -145,7 +146,7 @@ def test_a_class_can_go_into_a_data_model_on_the_server(server: Server) -> None:
 
 
 def test_a_private_class_gets_its_overrules(server: Server) -> None:
-    diary = classes.audio(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
+    diary = vre_data_model.audio_class(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
     result = operations.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[diary])
     assert isinstance(result, Success)
     permissions = server.create_overrules.call_args.args[1]

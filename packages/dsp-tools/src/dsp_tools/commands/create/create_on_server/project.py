@@ -18,22 +18,7 @@ from dsp_vre import vre_texts
 EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
 
 
-def create_project(project_metadata: ParsedProjectMetadata, session: vre_session.Session, exit_if_exists: bool) -> None:
-    project_description = vre_texts.description(
-        en=project_metadata.descriptions.get("en"),
-        de=project_metadata.descriptions.get("de"),
-        fr=project_metadata.descriptions.get("fr"),
-        it=project_metadata.descriptions.get("it"),
-        rm=project_metadata.descriptions.get("rm"),
-    )
-    project = vre_project.project(
-        shortcode=project_metadata.shortcode,
-        shortname=project_metadata.shortname,
-        longname=project_metadata.longname,
-        description=project_description,
-        keywords=project_metadata.keywords,
-    )
-
+def create_project(project: vre_project.Project, session: vre_session.Session, exit_if_exists: bool) -> None:
     with progress_display() as (on_progress, show_result):
         creation_result = vre_project.create_project(session, project=project, on_progress=on_progress)
         show_result(creation_result)
@@ -43,7 +28,7 @@ def create_project(project_metadata: ParsedProjectMetadata, session: vre_session
             return
         case vre_results.Failure():
             if any(isinstance(x.detail, vre_results.AlreadyExists) for x in creation_result.problems):
-                _exit_if_create_should_not_continue(project_metadata.shortcode, exit_if_exists)
+                _exit_if_create_should_not_continue(project.shortcode, exit_if_exists)
             else:
                 raise UnableToCreateProjectError(f"Unable to create project:\n{creation_result.to_string()}")
         case _:

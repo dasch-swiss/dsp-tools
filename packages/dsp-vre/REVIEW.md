@@ -50,6 +50,7 @@ Paths are relative to `packages/dsp-vre/`.
 
 - [ ] Logging only with `logging`. A notice only with `notify()` ("Logging, Messages and Errors")
 - [ ] No message names a dsp-tools command ("Logging, Messages and Errors")
+- [ ] A new message type has `to_string()` and `to_dict()` ("Dataclasses and factories")
 - [ ] A new exception subclasses `DspVreUserError` or `DspVreInternalError` and ends in `Error`
       ("Logging, Messages and Errors")
 

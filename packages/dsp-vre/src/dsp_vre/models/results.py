@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from enum import Enum
 from enum import auto
 from typing import TYPE_CHECKING
+from typing import Any
+
+from dsp_vre.models import _serialisation
 
 if TYPE_CHECKING:
     from dsp_vre.models.contexts import Context
@@ -19,6 +22,12 @@ class CreatedItem:
     context: Context
     iri: str
 
+    def to_dict(self) -> dict[str, Any]:
+        return {"context": self.context.to_dict(), "iri": self.iri}
+
+    def to_string(self) -> str:
+        return f"{self.context.to_string()}: {self.iri}"
+
 
 @dataclass(frozen=True, kw_only=True)
 class UpdatedItem:
@@ -27,12 +36,24 @@ class UpdatedItem:
     context: Context
     iri: str
 
+    def to_dict(self) -> dict[str, Any]:
+        return {"context": self.context.to_dict(), "iri": self.iri}
+
+    def to_string(self) -> str:
+        return f"{self.context.to_string()}: {self.iri}"
+
 
 @dataclass(frozen=True, kw_only=True)
 class SkippedItem:
     """An item of the input that exists on the server. The run does not change it."""
 
     context: Context
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"context": self.context.to_dict()}
+
+    def to_string(self) -> str:
+        return self.context.to_string()
 
 
 class ProgressStep(Enum):
@@ -88,6 +109,14 @@ class Success:
     updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
 
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.result_to_dict(self)
+
+    def to_string(self) -> str:
+        return _serialisation.sections_to_string(
+            {"Created:": self.created, "Updated:": self.updated, "Skipped:": self.skipped}
+        )
+
 
 @dataclass(frozen=True, kw_only=True)
 class PartialSuccess:
@@ -98,12 +127,26 @@ class PartialSuccess:
     skipped: tuple[SkippedItem, ...] = ()
     failed: tuple[ProblemDetails, ...]
 
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.result_to_dict(self)
+
+    def to_string(self) -> str:
+        return _serialisation.sections_to_string(
+            {"Created:": self.created, "Updated:": self.updated, "Skipped:": self.skipped, "Failed:": self.failed}
+        )
+
 
 @dataclass(frozen=True, kw_only=True)
 class Failure:
     """Nothing was written. Invalid input, bad credentials or a rejection by the server."""
 
     problems: tuple[ProblemDetails, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.result_to_dict(self)
+
+    def to_string(self) -> str:
+        return _serialisation.sections_to_string({"Failed:": self.problems})
 
 
 type Result = Success | PartialSuccess | Failure

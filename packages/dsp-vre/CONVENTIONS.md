@@ -75,6 +75,9 @@ the private packages, which can hold mutable dataclasses and lists.
   `test/unittests/test_factory_signatures.py`.
 - Each input dataclass checks the types of its fields at runtime with `models/_type_check.py`.
   A wrong type raises `TypeError` when the user builds the item.
+- Each message type (problem, problem type, context, item of a result, result) has `to_string()` for a person
+  and `to_dict()` for JSON or a log. Build them with `models/_serialisation.py`.
+  `test/unittests/test_conventions.py` checks it. The progress events are not message types.
 
 ### Operations (ADR 0001)
 

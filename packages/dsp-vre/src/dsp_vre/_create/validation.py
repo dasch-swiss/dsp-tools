@@ -1,39 +1,51 @@
-"""The checks of the input of an operation before the first write."""
+"""The checks of the input of an operation before the first write, one function for each operation."""
 
 from __future__ import annotations
 
-from dsp_vre._complete_input import check_complete_input
+from typing import TYPE_CHECKING
+
+from dsp_vre._complete_input import controlled_vocabulary_problems
+from dsp_vre._complete_input import data_model_problems
+from dsp_vre._complete_input import group_problems
 from dsp_vre._create.unsupported import unsupported_problems
-from dsp_vre._models.complete_input import ExistingItems
-from dsp_vre._models.complete_input import ProjectInput
-from dsp_vre._models.contexts import ProjectContext
-from dsp_vre._models.problem_types import InputProblem
-from dsp_vre._models.problems import ProblemDetails
+
+if TYPE_CHECKING:
+    from dsp_vre._models.complete_input import ExistingItems
+    from dsp_vre._models.complete_input import ProjectInput
+    from dsp_vre._models.problem_types import ControlledVocabularyInputProblem
+    from dsp_vre._models.problem_types import DataModelCompleteProblem
+    from dsp_vre._models.problem_types import DataModelInputProblem
+    from dsp_vre._models.problem_types import DuplicateName
+    from dsp_vre._models.problem_types import GroupProblem
+    from dsp_vre._models.problem_types import NotSupportedYet
+    from dsp_vre._models.problems import ProblemDetails
 
 
-def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails[InputProblem], ...]:
-    """The problems of each item, the problems across the items, and the unsupported features."""
+def data_model_input_problems(
+    project_input: ProjectInput, existing: ExistingItems
+) -> tuple[ProblemDetails[DataModelInputProblem | DataModelCompleteProblem | NotSupportedYet], ...]:
+    """The problems of the data models, classes and properties: of each item, across the items, unsupported."""
+    items = (*project_input.data_models, *project_input.classes, *project_input.properties)
     return (
-        _item_problems(project_input)
-        + check_complete_input(project_input, existing=existing)
-        + unsupported_problems(project_input)
+        *(problem for item in items for problem in item.validate()),
+        *data_model_problems(project_input, existing=existing),
+        *unsupported_problems(project_input),
     )
 
 
-def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails[InputProblem], ...]:
-    context = ProjectContext(shortcode=project_input.shortcode)
-    settings = project_input.permission_settings
-    settings_problems = () if settings is None else settings.validate(context)
-    items = (
-        *project_input.controlled_vocabularies,
-        *project_input.data_models,
-        *project_input.classes,
-        *project_input.properties,
-        *project_input.groups,
-        *project_input.users,
-    )
+def controlled_vocabulary_input_problems(
+    project_input: ProjectInput, existing: ExistingItems
+) -> tuple[ProblemDetails[ControlledVocabularyInputProblem], ...]:
+    """The problems of the controlled vocabularies: of each vocabulary and across the vocabularies."""
     return (
-        settings_problems
-        + tuple(problem for item in items for problem in item.validate())
-        + tuple(problem for membership in project_input.memberships for problem in membership.validate(context))
+        *(problem for item in project_input.controlled_vocabularies for problem in item.validate()),
+        *controlled_vocabulary_problems(project_input, existing=existing),
+    )
+
+
+def group_input_problems(project_input: ProjectInput) -> tuple[ProblemDetails[GroupProblem | DuplicateName], ...]:
+    """The problems of the groups: of each group and across the groups."""
+    return (
+        *(problem for item in project_input.groups for problem in item.validate()),
+        *group_problems(project_input),
     )

@@ -413,38 +413,31 @@ type TextProblem = MissingLanguage | EmptyText
 
 type FormatProblem = InvalidFormat | EmptyValue
 
-# the problems of `validate()` of the items, one group for each domain
+# the problems of `validate()` of the items, one group for each kind of item or for each domain
 type ProjectInputProblem = InvalidShortcode | FormatProblem | TextProblem
 type LegalSettingsProblem = DataLicenseNotEnabled | EmptyValue
 type PermissionSettingsProblem = InvalidRestrictedView
-type UserInputProblem = DuplicateName | FormatProblem | TextProblem
+type UserProblem = FormatProblem
+type GroupProblem = InvalidFormat | TextProblem
+type MembershipProblem = FormatProblem | DuplicateName
 type ControlledVocabularyInputProblem = DuplicateName | EmptyValue | TextProblem
 type DataModelInputProblem = (
     FormatProblem | TextProblem | DuplicateCardinality | FileVisibilityOnPrivateClass | LimitedViewNotAllowed
 )
 
-# the problems across the items of an operation, and with the items on the server
-type CompleteInputProblem = (
+# the problems across the data models, classes and properties, and with the items on the server
+type DataModelCompleteProblem = (
     CircularInheritance
     | DuplicateName
-    | FileVisibilityInPrivateProject
     | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
     | PartOfPropertyInCardinalities
     | PartOfTargetNotPlain
     | UnresolvedReference
-    | UserMismatch
 )
 
-# the problems of the input of an operation that writes items of several domains
-type InputProblem = (
-    PermissionSettingsProblem
-    | UserInputProblem
-    | ControlledVocabularyInputProblem
-    | DataModelInputProblem
-    | CompleteInputProblem
-    | NotSupportedYet
-)
+# the problems across all items of a project, and with the items on the server
+type CompleteInputProblem = DataModelCompleteProblem | FileVisibilityInPrivateProject | UserMismatch
 
 # the problems of the writes of the memberships, for each membership
 type MembershipWriteProblem = UserMismatch | UnresolvedReference | RejectedByServer
@@ -454,10 +447,10 @@ type MembershipWriteProblem = UserMismatch | UnresolvedReference | RejectedBySer
 type ConnectProblem = BadCredentials | ServerProblem
 type CreateProjectProblem = ProjectInputProblem | ServerProblem | AlreadyExists
 type SetLegalSettingsProblem = LegalSettingsProblem | ServerProblem | NotFound
-type AddUserProblem = UserInputProblem | ServerProblem
-type AddGroupProblem = InputProblem | ServerProblem | NotFound
-type AddMembershipProblem = UserInputProblem | NotSupportedYet | ServerProblem | NotFound | MembershipWriteProblem
+type AddUserProblem = UserProblem | ServerProblem
+type AddGroupProblem = GroupProblem | DuplicateName | ServerProblem | NotFound
+type AddMembershipProblem = MembershipProblem | NotSupportedYet | ServerProblem | NotFound | MembershipWriteProblem
 type SetPermissionSettingsProblem = PermissionSettingsProblem | ServerProblem | NotFound
 type AllowedOperationsProblem = ServerProblem
-type AddControlledVocabularyProblem = InputProblem | ServerProblem | NotFound
-type AddDataModelProblem = InputProblem | ServerProblem | NotFound
+type AddControlledVocabularyProblem = ControlledVocabularyInputProblem | ServerProblem | NotFound
+type AddDataModelProblem = DataModelInputProblem | DataModelCompleteProblem | NotSupportedYet | ServerProblem | NotFound

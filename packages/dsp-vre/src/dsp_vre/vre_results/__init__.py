@@ -26,6 +26,7 @@ from dsp_vre._models.problem_types import ConnectProblem
 from dsp_vre._models.problem_types import ControlledVocabularyInputProblem
 from dsp_vre._models.problem_types import CreateProjectProblem
 from dsp_vre._models.problem_types import DataLicenseNotEnabled
+from dsp_vre._models.problem_types import DataModelCompleteProblem
 from dsp_vre._models.problem_types import DataModelInputProblem
 from dsp_vre._models.problem_types import DuplicateCardinality
 from dsp_vre._models.problem_types import DuplicateName
@@ -34,7 +35,7 @@ from dsp_vre._models.problem_types import EmptyValue
 from dsp_vre._models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre._models.problem_types import FileVisibilityOnPrivateClass
 from dsp_vre._models.problem_types import FormatProblem
-from dsp_vre._models.problem_types import InputProblem
+from dsp_vre._models.problem_types import GroupProblem
 from dsp_vre._models.problem_types import InvalidFormat
 from dsp_vre._models.problem_types import InvalidRestrictedView
 from dsp_vre._models.problem_types import InvalidShortcode
@@ -42,6 +43,7 @@ from dsp_vre._models.problem_types import IsPartOfWithSeveralTargets
 from dsp_vre._models.problem_types import LegalSettingsProblem
 from dsp_vre._models.problem_types import LimitedViewNotAllowed
 from dsp_vre._models.problem_types import LinkTargetWithoutFile
+from dsp_vre._models.problem_types import MembershipProblem
 from dsp_vre._models.problem_types import MembershipWriteProblem
 from dsp_vre._models.problem_types import MissingLanguage
 from dsp_vre._models.problem_types import MissingRight
@@ -60,8 +62,8 @@ from dsp_vre._models.problem_types import SetPermissionSettingsProblem
 from dsp_vre._models.problem_types import TextProblem
 from dsp_vre._models.problem_types import UnresolvedReference
 from dsp_vre._models.problem_types import UnsupportedByServer
-from dsp_vre._models.problem_types import UserInputProblem
 from dsp_vre._models.problem_types import UserMismatch
+from dsp_vre._models.problem_types import UserProblem
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import Failure
@@ -95,6 +97,7 @@ __all__ = [
     "CreateProjectProblem",
     "CreatedItem",
     "DataLicenseNotEnabled",
+    "DataModelCompleteProblem",
     "DataModelContext",
     "DataModelInputProblem",
     "DuplicateCardinality",
@@ -106,7 +109,7 @@ __all__ = [
     "FileVisibilityOnPrivateClass",
     "FormatProblem",
     "GroupContext",
-    "InputProblem",
+    "GroupProblem",
     "InvalidFormat",
     "InvalidRestrictedView",
     "InvalidShortcode",
@@ -118,6 +121,7 @@ __all__ = [
     "LimitedViewNotAllowed",
     "LinkTargetWithoutFile",
     "MembershipContext",
+    "MembershipProblem",
     "MembershipWriteProblem",
     "MissingLanguage",
     "MissingRight",
@@ -151,7 +155,7 @@ __all__ = [
     "UnsupportedByServer",
     "UpdatedItem",
     "UserContext",
-    "UserInputProblem",
     "UserMismatch",
+    "UserProblem",
     "sort_problems",
 ]

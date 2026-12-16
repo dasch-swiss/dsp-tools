@@ -48,7 +48,7 @@ class TestCreate:
     def test_lists_create(self, create_lists: Mock, check_docker: Mock) -> None:
         create_lists.return_value = True
         args = f"create --lists-only {PROJECT_JSON_PATH}".split()
-        creds = ServerCredentials(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        creds = ServerCredentials(server="http://localhost:3333", user="root@example.com", password="test")
         entry_point.run(args)
         create_lists.assert_called_once_with(
             project_file=PROJECT_JSON_PATH,
@@ -61,13 +61,13 @@ class TestCreate:
         validate_project_only.return_value = True
         args = f"create --validate-only {PROJECT_JSON_PATH}".split()
         entry_point.run(args)
-        validate_project_only.assert_called_once_with(PROJECT_JSON_PATH, "http://0.0.0.0:3333")
+        validate_project_only.assert_called_once_with(PROJECT_JSON_PATH, "http://localhost:3333")
 
     @patch("dsp_tools.cli.utils._check_network_health")
     @patch("dsp_tools.cli.call_action_with_network.create")
     def test_project_create(self, create: Mock, check_docker: Mock) -> None:
         args = f"create {PROJECT_JSON_PATH}".split()
-        creds = ServerCredentials(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        creds = ServerCredentials(server="http://localhost:3333", user="root@example.com", password="test")
         entry_point.run(args)
         create.assert_called_once_with(
             project_file=PROJECT_JSON_PATH,
@@ -79,7 +79,7 @@ class TestCreate:
     @patch("dsp_tools.cli.call_action_with_network.create")
     def test_project_create_exit_if_exists(self, create: Mock, check_docker: Mock) -> None:
         args = f"create {PROJECT_JSON_PATH} --exit-if-exists".split()
-        creds = ServerCredentials(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        creds = ServerCredentials(server="http://localhost:3333", user="root@example.com", password="test")
         entry_point.run(args)
         create.assert_called_once_with(
             project_file=PROJECT_JSON_PATH,
@@ -94,7 +94,7 @@ class TestGet:
     def test_project_get(self, get_project: Mock, check_docker: Mock) -> None:
         project = "shortname"
         args = f"get --project {project} {PROJECT_JSON_PATH}".split()
-        creds = ServerCredentials(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        creds = ServerCredentials(server="http://localhost:3333", user="root@example.com", password="test")
         entry_point.run(args)
         get_project.assert_called_once_with(
             project_identifier=project,
@@ -110,10 +110,10 @@ class TestXmlupload:
     def test_xmlupload_default(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload {DATA_XML_PATH}".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -145,10 +145,10 @@ class TestXmlupload:
         no_validation = "--no-iiif-uri-validation"
         args = f"xmlupload {no_validation} {DATA_XML_PATH}".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -164,10 +164,10 @@ class TestXmlupload:
         no_validation = "--skip-validation"
         args = f"xmlupload {no_validation} {DATA_XML_PATH}".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -183,10 +183,10 @@ class TestXmlupload:
         ignore_duplicate_files = "--ignore-duplicate-files-warning"
         args = f"xmlupload {ignore_duplicate_files} {DATA_XML_PATH}".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -201,10 +201,10 @@ class TestXmlupload:
     def test_xmlupload_default_validation_severity_warning(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload {DATA_XML_PATH} --validation-severity warning".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -223,10 +223,10 @@ class TestXmlupload:
     def test_xmlupload_default_validation_severity_error(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload {DATA_XML_PATH} --validation-severity error".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -245,10 +245,10 @@ class TestXmlupload:
     def test_xmlupload_skip_ontology_validation(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload {DATA_XML_PATH} --skip-ontology-validation".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -268,10 +268,10 @@ class TestXmlupload:
     def test_xmlupload_interrupt_after(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload --interrupt-after=1 {DATA_XML_PATH}".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -283,10 +283,10 @@ class TestXmlupload:
     def test_xmlupload_id2iri_file(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload --id2iri-file {ID_2_IRI_JSON_PATH} {DATA_XML_PATH}".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -301,10 +301,10 @@ class TestXmlupload:
     def test_xmlupload_do_not_request_resource_metadata_from_db(self, xmlupload: Mock, check_docker: Mock) -> None:
         args = f"xmlupload {DATA_XML_PATH} --do-not-request-resource-metadata-from-db".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         xmlupload.assert_called_once_with(
@@ -333,8 +333,8 @@ class TestValidateData:
         creds = ServerCredentials(
             user="root@example.com",
             password="test",
-            server="http://0.0.0.0:3333",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            server="http://localhost:3333",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         validate_data.assert_called_once_with(
             filepath=Path(DATA_XML_PATH),
@@ -355,8 +355,8 @@ class TestValidateData:
         creds = ServerCredentials(
             user="root@example.com",
             password="test",
-            server="http://0.0.0.0:3333",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            server="http://localhost:3333",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         validate_data.assert_called_once_with(
             filepath=Path(DATA_XML_PATH),
@@ -376,8 +376,8 @@ class TestValidateData:
         creds = ServerCredentials(
             user="root@example.com",
             password="test",
-            server="http://0.0.0.0:3333",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            server="http://localhost:3333",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         validate_data.assert_called_once_with(
             filepath=Path(DATA_XML_PATH),
@@ -439,8 +439,8 @@ class TestValidateData:
         creds = ServerCredentials(
             user="root@example.com",
             password="test",
-            server="http://0.0.0.0:3333",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            server="http://localhost:3333",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         validate_data.assert_called_once_with(
             filepath=Path(DATA_XML_PATH),
@@ -460,8 +460,8 @@ class TestValidateData:
         creds = ServerCredentials(
             user="root@example.com",
             password="test",
-            server="http://0.0.0.0:3333",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            server="http://localhost:3333",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         validate_data.assert_called_once_with(
             filepath=Path(DATA_XML_PATH),
@@ -483,8 +483,8 @@ class TestValidateData:
         creds = ServerCredentials(
             user="root@example.com",
             password="test",
-            server="http://0.0.0.0:3333",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            server="http://localhost:3333",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         validate_data.assert_called_once_with(
             filepath=Path(DATA_XML_PATH),
@@ -503,10 +503,10 @@ class TestResumeXmlupload:
     def test_resume_xmlupload_default(self, resume_xmlupload: Mock, check_input_dependencies: Mock) -> None:
         args = "resume-xmlupload".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         resume_xmlupload.assert_called_once_with(creds=creds, skip_first_resource=False)
@@ -516,10 +516,10 @@ class TestResumeXmlupload:
     def test_resume_xmlupload_skip_first_resource(self, resume_xmlupload: Mock, check_input_dependencies: Mock) -> None:
         args = "resume-xmlupload --skip-first-resource".split()
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         entry_point.run(args)
         resume_xmlupload.assert_called_once_with(creds=creds, skip_first_resource=True)
@@ -532,10 +532,10 @@ class TestIngestUploads:
         args = f"upload-files {DATA_XML_PATH}".split()
         entry_point.run(args)
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         upload_files.assert_called_once_with(xml_file=Path(DATA_XML_PATH), creds=creds, imgdir=Path("."))
 
@@ -562,10 +562,10 @@ class TestIngestUploads:
         args = f"ingest-files {shortcode}".split()
         entry_point.run(args)
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         ingest_files.assert_called_once_with(creds=creds, shortcode=shortcode)
 
@@ -592,10 +592,10 @@ class TestIngestUploads:
         args = "delete-data-import 1234 Q2h1bmtfb2ZfMTZfYnl0ZQ".split()
         entry_point.run(args)
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         delete_data_import.assert_called_once_with(shortcode="1234", import_id="Q2h1bmtfb2ZfMTZfYnl0ZQ", creds=creds)
 
@@ -616,10 +616,10 @@ class TestIngestUploads:
         args = f"ingest-xmlupload --on-behalf-of-user {ON_BEHALF_OF_USER} {DATA_XML_PATH}".split()
         entry_point.run(args)
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         ingest_xmlupload.assert_called_once_with(
             xml_file=Path(DATA_XML_PATH),
@@ -636,10 +636,10 @@ class TestIngestUploads:
         args = f"ingest-xmlupload --on-behalf-of-user {ON_BEHALF_OF_USER} --skip-validation {DATA_XML_PATH}".split()
         entry_point.run(args)
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         ingest_xmlupload.assert_called_once_with(
             xml_file=Path(DATA_XML_PATH),
@@ -658,10 +658,10 @@ class TestIngestUploads:
         )
         entry_point.run(args)
         creds = ServerCredentials(
-            server="http://0.0.0.0:3333",
+            server="http://localhost:3333",
             user="root@example.com",
             password="test",
-            dsp_ingest_url="http://0.0.0.0:3333/ingest",
+            dsp_ingest_url="http://localhost:3333/ingest",
         )
         ingest_xmlupload.assert_called_once_with(
             xml_file=Path(DATA_XML_PATH),
@@ -875,7 +875,7 @@ class TestMigrationComplete:
     @patch("dsp_tools.cli.call_action_with_network.migration")
     def test_good(self, mock_migration: Mock, check_input_deps: Mock) -> None:
         mock_migration.return_value = True
-        source = ServerInfo(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        source = ServerInfo(server="http://localhost:3333", user="root@example.com", password="test")
         target = ServerInfo(server="https://api.some-project.dasch.swiss", user="root@example.com", password="test")
         config = MigrationConfig(
             shortcode="4125",
@@ -905,7 +905,7 @@ class TestMigrationExport:
     @patch("dsp_tools.cli.call_action_with_network.export_and_download")
     def test_migration_export(self, mock_export_and_download: Mock, check_input_deps: Mock) -> None:
         mock_export_and_download.return_value = True, None
-        source = ServerInfo(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        source = ServerInfo(server="http://localhost:3333", user="root@example.com", password="test")
         target = ServerInfo(server="https://api.some-project.dasch.swiss", user="root@example.com", password="test")
         config = MigrationConfig(
             shortcode="4125",
@@ -923,7 +923,7 @@ class TestMigrationExport:
     @patch("dsp_tools.cli.call_action_with_network.download")
     def test_migration_export_download_only(self, mock_download: Mock, check_input_deps: Mock) -> None:
         mock_download.return_value = True, None
-        source = ServerInfo(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        source = ServerInfo(server="http://localhost:3333", user="root@example.com", password="test")
         config = MigrationConfig(
             shortcode="4125",
             export_savepath=MIGRATION_EXPORT_PATH,
@@ -939,7 +939,7 @@ class TestMigrationExport:
     @patch("dsp_tools.cli.call_action_with_network.export_and_download")
     def test_migration_export_keep_export(self, mock_export_and_download: Mock, check_input_deps: Mock) -> None:
         mock_export_and_download.return_value = True, None
-        source = ServerInfo(server="http://0.0.0.0:3333", user="root1@example.com", password="test1")
+        source = ServerInfo(server="http://localhost:3333", user="root1@example.com", password="test1")
         target = ServerInfo(server="https://api.some-project.dasch.swiss", user="root2@example.com", password="test2")
         config = MigrationConfig(
             shortcode="4125",
@@ -997,7 +997,7 @@ class TestMigrationCleanUp:
     @patch("dsp_tools.cli.call_action_with_network.clean_up")
     def test_migration_import(self, clean_up: Mock, check_input_deps: Mock) -> None:
         clean_up.return_value = True
-        source = ServerInfo(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+        source = ServerInfo(server="http://localhost:3333", user="root@example.com", password="test")
         target = ServerInfo(server="https://api.some-project.dasch.swiss", user="root@example.com", password="test")
         config = MigrationConfig(
             shortcode="4125",

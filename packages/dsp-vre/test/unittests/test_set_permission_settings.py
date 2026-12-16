@@ -25,7 +25,7 @@ from dsp_vre.permissions import restricted_view
 from dsp_vre.permissions.models.visibility import Visibility
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 CREATED = CreatedItem(context=PermissionSettingsContext(shortcode="0854"), iri=PROJECT_IRI)
 
 

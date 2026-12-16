@@ -40,7 +40,7 @@ from dsp_vre.permissions.models.users import UserAccount
 PARENT = ProjectContext(shortcode="0854")
 JDOE_ACCOUNT = UserAccount(username="jdoe", email="jdoe@example.com")
 MEMBERSHIP = MembershipContext(shortcode="0854", username="jdoe")
-SESSION = Session(server="http://0.0.0.0:3333", authentication=Mock())
+SESSION = Session(server="http://localhost:3333", authentication=Mock())
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
 
 

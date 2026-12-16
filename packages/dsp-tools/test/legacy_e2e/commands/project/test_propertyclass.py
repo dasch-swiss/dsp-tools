@@ -9,8 +9,8 @@ from dsp_vre.clients.authentication_client_live import AuthenticationClientLive
 
 
 def test_PropertyClass_create() -> None:
-    auth = AuthenticationClientLive("http://0.0.0.0:3333", "root@example.com", "test")
-    con = ConnectionLive("http://0.0.0.0:3333", auth)
+    auth = AuthenticationClientLive("http://localhost:3333", "root@example.com", "test")
+    con = ConnectionLive("http://localhost:3333", auth)
 
     # Create a test ontology
     onto = Ontology(

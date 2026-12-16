@@ -31,7 +31,7 @@ from dsp_tools.utils.data_formats.date_util import SingleDate
 from dsp_tools.utils.rdf_constants import KNORA_API
 from dsp_tools.utils.xml_parsing.models.parsed_resource import KnoraFileValueType
 
-ONTO_STR = "http://0.0.0.0:3333/ontology/9999/onto/v2#"
+ONTO_STR = "http://localhost:3333/ontology/9999/onto/v2#"
 PROJECT_IRI = URIRef("http://rdfh.ch/9999/project")
 RES_IRI = URIRef("http://rdfh.ch/9999/res/custom")
 MIGRATION_IRI_STR = "http://rdfh.ch/9999/res/migration"

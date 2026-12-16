@@ -25,7 +25,7 @@ from test.unittests.commands.create.constants import ONTO_NAMESPACE_STR
 
 class TestParseProject:
     def test_parse_project_success(self, project_json_systematic):
-        result = parse_project(project_json_systematic, "http://0.0.0.0:3333")
+        result = parse_project(project_json_systematic, "http://localhost:3333")
         assert isinstance(result, ParsedProject)
         assert isinstance(result.prefixes, dict)
         assert isinstance(result.project_metadata, ParsedProjectMetadata)
@@ -42,7 +42,7 @@ class TestParseProject:
         assert len(result.users) == 6
 
     def test_parse_project_failure(self, minimal_failing_project):
-        result = parse_project(minimal_failing_project, "http://0.0.0.0:3333")
+        result = parse_project(minimal_failing_project, "http://localhost:3333")
         assert isinstance(result, list)
         assert len(result) == 1
 

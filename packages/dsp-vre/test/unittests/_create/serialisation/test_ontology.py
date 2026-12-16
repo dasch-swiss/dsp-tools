@@ -110,7 +110,7 @@ class TestSerialiseCardinality:
         )
 
         # Check ontology-level properties
-        assert serialised["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2"
+        assert serialised["@id"] == "http://localhost:3333/ontology/9999/onto/v2"
         assert serialised["@type"] == ["http://www.w3.org/2002/07/owl#Ontology"]
         assert serialised["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"] == [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": "2025-10-14T13:00:00.000000Z"}
@@ -121,7 +121,7 @@ class TestSerialiseCardinality:
 
         # Find the resource and restriction nodes
         resource_node = next(
-            n for n in serialised["@graph"] if n["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2#Resource"
+            n for n in serialised["@graph"] if n["@id"] == "http://localhost:3333/ontology/9999/onto/v2#Resource"
         )
         restriction_nodes = [n for n in serialised["@graph"] if n["@id"].startswith("_:")]
 
@@ -140,7 +140,7 @@ class TestSerialiseCardinality:
             {"@type": "http://www.w3.org/2001/XMLSchema#integer", "@value": 1}
         ]
         assert restriction_node["http://www.w3.org/2002/07/owl#onProperty"] == [
-            {"@id": "http://0.0.0.0:3333/ontology/9999/onto/v2#hasText"}
+            {"@id": "http://localhost:3333/ontology/9999/onto/v2#hasText"}
         ]
 
 
@@ -270,7 +270,7 @@ class TestSerialiseProperty:
         serialised = serialise_property_graph_for_request(prop, None, ONTO_IRI, LAST_MODIFICATION_DATE)
 
         # Check ontology-level properties
-        assert serialised["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2"
+        assert serialised["@id"] == "http://localhost:3333/ontology/9999/onto/v2"
         assert serialised["@type"] == ["http://www.w3.org/2002/07/owl#Ontology"]
         assert serialised["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"] == [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": "2025-10-14T13:00:00.000000Z"}
@@ -283,7 +283,7 @@ class TestSerialiseProperty:
         prop_node = serialised["@graph"][0]
 
         # Verify property node structure
-        assert prop_node["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2#hasText"
+        assert prop_node["@id"] == "http://localhost:3333/ontology/9999/onto/v2#hasText"
         assert prop_node["@type"] == ["http://www.w3.org/2002/07/owl#ObjectProperty"]
 
         # Check objectType
@@ -312,19 +312,19 @@ class TestSerialiseProperty:
         # Check subPropertyOf
         super_props = prop_node["http://www.w3.org/2000/01/rdf-schema#subPropertyOf"]
         assert len(super_props) == 1
-        assert super_props[0]["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2#hasValue"
+        assert super_props[0]["@id"] == "http://localhost:3333/ontology/9999/onto/v2#hasValue"
 
         # Check subjectType
         subject_types = prop_node["http://api.knora.org/ontology/knora-api/v2#subjectType"]
         assert len(subject_types) == 1
-        assert subject_types[0]["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2#Resource"
+        assert subject_types[0]["@id"] == "http://localhost:3333/ontology/9999/onto/v2#Resource"
 
 
 class TestSerialiseClass:
     def test_serialise_with_multiple_supers(self, class_with_multiple_supers):
         result = serialise_class_graph_for_request(class_with_multiple_supers, ONTO_IRI, LAST_MODIFICATION_DATE)
         # Check ontology-level properties
-        assert result["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2"
+        assert result["@id"] == "http://localhost:3333/ontology/9999/onto/v2"
         assert result["@type"] == ["http://www.w3.org/2002/07/owl#Ontology"]
         assert result["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"] == [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": "2025-10-14T13:00:00.000000Z"}
@@ -334,7 +334,7 @@ class TestSerialiseClass:
         # Find the class node
         class_node = result["@graph"][0]
         # Verify class node structure
-        assert class_node["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2#Resource"
+        assert class_node["@id"] == "http://localhost:3333/ontology/9999/onto/v2#Resource"
         assert class_node["@type"] == ["http://www.w3.org/2002/07/owl#Class"]
         # Check labels
         labels = class_node["http://www.w3.org/2000/01/rdf-schema#label"]
@@ -346,14 +346,14 @@ class TestSerialiseClass:
         assert len(super_classes) == 2
         super_ids = {sc["@id"] for sc in super_classes}
         assert "http://api.knora.org/ontology/knora-api/v2#Resource" in super_ids
-        assert "http://0.0.0.0:3333/ontology/9999/onto/v2#OtherRes" in super_ids
+        assert "http://localhost:3333/ontology/9999/onto/v2#OtherRes" in super_ids
         # Check no comments
         assert "http://www.w3.org/2000/01/rdf-schema#comment" not in class_node
 
     def test_serialise_with_comment(self, class_with_comment):
         result = serialise_class_graph_for_request(class_with_comment, ONTO_IRI, LAST_MODIFICATION_DATE)
         # Check ontology-level properties
-        assert result["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2"
+        assert result["@id"] == "http://localhost:3333/ontology/9999/onto/v2"
         assert result["@type"] == ["http://www.w3.org/2002/07/owl#Ontology"]
         assert result["http://api.knora.org/ontology/knora-api/v2#lastModificationDate"] == [
             {"@type": "http://www.w3.org/2001/XMLSchema#dateTimeStamp", "@value": "2025-10-14T13:00:00.000000Z"}
@@ -363,7 +363,7 @@ class TestSerialiseClass:
         # Find the class node
         class_node = result["@graph"][0]
         # Verify class node structure
-        assert class_node["@id"] == "http://0.0.0.0:3333/ontology/9999/onto/v2#Resource"
+        assert class_node["@id"] == "http://localhost:3333/ontology/9999/onto/v2#Resource"
         assert class_node["@type"] == ["http://www.w3.org/2002/07/owl#Class"]
         # Check labels
         labels = class_node["http://www.w3.org/2000/01/rdf-schema#label"]

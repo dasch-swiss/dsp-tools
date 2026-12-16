@@ -25,7 +25,7 @@ from test.unittests.clients.constants import USER_IRI
 def mock_auth() -> Mock:
     auth = Mock(spec=AuthenticationClient)
     auth.get_token.return_value = "test-token-123"
-    auth.server = "http://0.0.0.0:3333"
+    auth.server = "http://localhost:3333"
     return auth
 
 

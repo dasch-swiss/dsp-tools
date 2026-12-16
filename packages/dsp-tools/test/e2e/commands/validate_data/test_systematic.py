@@ -17,7 +17,7 @@ def create_project_systematic(creds: ServerCredentials) -> None:
 
 @pytest.fixture(scope="module")
 def api_url(container_ports: ExternalContainerPorts) -> str:
-    return f"http://0.0.0.0:{container_ports.api}"
+    return f"http://localhost:{container_ports.api}"
 
 
 @pytest.mark.usefixtures("create_project_systematic")

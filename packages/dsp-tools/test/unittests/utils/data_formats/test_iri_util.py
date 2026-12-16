@@ -8,7 +8,7 @@ from dsp_tools.utils.data_formats.iri_util import make_dsp_ontology_prefix
 
 HTTPS_API_URL = "https://api.stage.dasch.swiss"
 HTTP_API_URL = "http://api.stage.dasch.swiss"
-LOCALHOST_URL = "http://0.0.0.0:3333"
+LOCALHOST_URL = "http://localhost:3333"
 
 
 def test_is_resource_iri() -> None:
@@ -27,7 +27,7 @@ def test_is_not_resource_iri() -> None:
 @pytest.mark.parametrize(
     "iri",
     [
-        "http://0.0.0.0:3333/ontology/482F/e2e-testonto/v2#ImageResource",
+        "http://localhost:3333/ontology/482F/e2e-testonto/v2#ImageResource",
         "http://api.dasch.swiss/ontology/4125/e2e-testonto/v2#ImageResource",
         "http://api.dasch.swiss/ontology/000F/e2e-testonto/v2#hasFile",
     ],
@@ -40,7 +40,7 @@ def test_is_dsp_project_iri_true(iri):
 @pytest.mark.parametrize(
     "iri",
     [
-        "http://0.0.0.0:3333/ontology/4125/e2e-testonto/ImageResource",  # no v2
+        "http://localhost:3333/ontology/4125/e2e-testonto/ImageResource",  # no v2
         "http://api.knora.org/ontology/knora-api/v2#Resource",
         "https://schema.org/Person",
         "http://www.cidoc-crm.org/cidoc-crm/E1_CRM_Entity",
@@ -54,9 +54,9 @@ def test_is_dsp_project_iri_false(iri):
 @pytest.mark.parametrize(
     ("iri", "expected"),
     [
-        ("http://0.0.0.0:3333/ontology/4125/e2e-testonto/v2#ImageResource", "e2e-testonto:ImageResource"),
+        ("http://localhost:3333/ontology/4125/e2e-testonto/v2#ImageResource", "e2e-testonto:ImageResource"),
         ("https://api.dasch.swiss/ontology/4125/e2e-testonto/v2#ImageResource", "e2e-testonto:ImageResource"),
-        ("http://0.0.0.0:3333/completely-unexpected", "http://0.0.0.0:3333/completely-unexpected"),
+        ("http://localhost:3333/completely-unexpected", "http://localhost:3333/completely-unexpected"),
     ],
 )
 def test_from_dsp_iri_to_prefixed_iri(iri, expected):

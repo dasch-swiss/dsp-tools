@@ -190,7 +190,7 @@ from dsp_tools.cli.utils import check_input_dependencies
 check_input_dependencies(
     network_dependencies=[
         NetworkRequirements(
-            api_url="http://0.0.0.0:3333",
+            api_url="http://localhost:3333",
             always_requires_docker=True,  # Set to True for commands that always need Docker
         )
     ]
@@ -211,7 +211,7 @@ creds = get_creds(args)  # Returns ServerCredentials dataclass
 
 The CLI automatically transforms DSP server URLs to their canonical form:
 
-- `localhost:3333` or `0.0.0.0:3333` → `http://0.0.0.0:3333` (API) + `http://0.0.0.0:3333/ingest` (ingest)
+- `localhost:3333` or `0.0.0.0:3333` → `http://localhost:3333` (API) + `http://localhost:3333/ingest` (ingest)
 - `admin.`, `api.`, `app.` or `ingest.dasch.swiss` → `https://api.dasch.swiss` (API) + `https://api.dasch.swiss/ingest`
   (ingest)
 
@@ -251,7 +251,7 @@ When testing commands that require network access (or a DSP-API Docker container
 def test_lists_create(self, create_lists: Mock, check_docker: Mock) -> None:
     create_lists.return_value = True
     args = f"create --lists-only {PROJECT_JSON_PATH}".split()
-    creds = ServerCredentials(server="http://0.0.0.0:3333", user="root@example.com", password="test")
+    creds = ServerCredentials(server="http://localhost:3333", user="root@example.com", password="test")
     entry_point.run(args)
     create_lists.assert_called_once_with(
         project_file=PROJECT_JSON_PATH,

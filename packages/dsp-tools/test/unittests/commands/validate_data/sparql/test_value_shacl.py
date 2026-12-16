@@ -247,7 +247,7 @@ class TestConstructOneListPropertyShape:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             @prefix knora-api: <http://api.knora.org/ontology/knora-api/v2#> .
             @prefix salsah-gui: <http://api.knora.org/ontology/salsah-gui/v2#> .
-            @prefix onto: <http://0.0.0.0:3333/ontology/9999/onto/v2#> .
+            @prefix onto: <http://localhost:3333/ontology/9999/onto/v2#> .
             onto:testListProp a owl:ObjectProperty ;
                 knora-api:objectType knora-api:ListValue ;
                 salsah-gui:guiAttribute "hlist=<{list_iri}>" .

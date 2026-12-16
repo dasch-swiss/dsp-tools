@@ -16,7 +16,9 @@ from dsp_vre._models.contexts import GroupContext
 from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import UserContext
 from dsp_vre._models.problem_types import DuplicateName
-from dsp_vre._models.problem_types import UserInputProblem
+from dsp_vre._models.problem_types import GroupProblem
+from dsp_vre._models.problem_types import MembershipProblem
+from dsp_vre._models.problem_types import UserProblem
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.texts import Description
 from dsp_vre._models.texts import Language
@@ -51,7 +53,7 @@ class User:
         """The context of this object."""
         return UserContext(username=self.username)
 
-    def validate(self) -> tuple[ProblemDetails[UserInputProblem], ...]:
+    def validate(self) -> tuple[ProblemDetails[UserProblem], ...]:
         context = self.as_context()
         return (
             _formats.format_problems(self.username, _formats.USERNAME, "username", context)
@@ -92,7 +94,7 @@ class Group:
         """The context of this object."""
         return GroupContext(group=self.name)
 
-    def validate(self) -> tuple[ProblemDetails[UserInputProblem], ...]:
+    def validate(self) -> tuple[ProblemDetails[GroupProblem], ...]:
         context = self.as_context()
         return (
             *_formats.format_problems(self.name, _formats.GROUP_NAME, "name", context),
@@ -127,7 +129,7 @@ class ProjectMembership:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails[UserInputProblem], ...]:
+    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails[MembershipProblem], ...]:
         """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
         context = None if parent is None else MembershipContext(shortcode=parent.shortcode, username=self.user.username)
         return (
@@ -139,7 +141,7 @@ class ProjectMembership:
 
 def _duplicate_groups(
     groups: tuple[str, ...], context: MembershipContext | None
-) -> tuple[ProblemDetails[UserInputProblem], ...]:
+) -> tuple[ProblemDetails[DuplicateName], ...]:
     """One problem for each group that occurs more than once."""
     counts = Counter(groups)
     return tuple(

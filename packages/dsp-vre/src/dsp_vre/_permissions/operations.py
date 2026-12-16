@@ -26,7 +26,7 @@ from dsp_vre._create.users import read_membership_targets
 from dsp_vre._create.users import read_server_users
 from dsp_vre._create.users import write_memberships
 from dsp_vre._create.users import write_users
-from dsp_vre._create.validation import input_problems
+from dsp_vre._create.validation import group_input_problems
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import PermissionSettingsContext
@@ -61,10 +61,10 @@ if TYPE_CHECKING:
     from dsp_vre._models.problem_types import AddMembershipProblem
     from dsp_vre._models.problem_types import AddUserProblem
     from dsp_vre._models.problem_types import AllowedOperationsProblem
+    from dsp_vre._models.problem_types import MembershipProblem
     from dsp_vre._models.problem_types import NotSupportedYet
     from dsp_vre._models.problem_types import ServerProblem
     from dsp_vre._models.problem_types import SetPermissionSettingsProblem
-    from dsp_vre._models.problem_types import UserInputProblem
     from dsp_vre._models.results import ProgressEvent
     from dsp_vre._models.results import Result
     from dsp_vre._models.session import Session
@@ -115,7 +115,7 @@ def add_group(
         existing = read_groups(session, iri)
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
-    if problems := input_problems(project_input, existing):
+    if problems := group_input_problems(project_input):
         return Failure(problems=problems)
     ctx = WriteContext(
         session=session,
@@ -168,7 +168,7 @@ def add_membership(
 
 def _input_problems(
     shortcode: str, items: tuple[ProjectMembership, ...]
-) -> tuple[ProblemDetails[UserInputProblem | NotSupportedYet], ...]:
+) -> tuple[ProblemDetails[MembershipProblem | NotSupportedYet], ...]:
     """The problems of each membership. The references to the server are checked for each membership in the writes."""
     context = ProjectContext(shortcode=shortcode)
     own = tuple(problem for item in items for problem in item.validate(context))

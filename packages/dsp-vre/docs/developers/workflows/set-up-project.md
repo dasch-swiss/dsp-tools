@@ -10,7 +10,7 @@ title: One operation on a project that exists
 stateDiagram-v2
     state "project_iri" as iri
     state "read_groups<br/>read_controlled_vocabularies<br/>read_data_models" as read
-    state "input_problems" as validate
+    state "*_input_problems" as validate
     state "Failure" as failure
     state "empty Success" as dry
     state "write step" as write
@@ -31,8 +31,11 @@ stateDiagram-v2
 - `project_iri` and the reads are in `_create/existing.py`. The other operations also use `project_iri`.
 - `ExistingItems` holds only the items that the operation reads.
   The validation uses them to resolve references, and the write step uses them to skip the items that exist.
-- `input_problems` (`_create/validation.py`) joins `validate()` of each item, `check_complete_input` and
-  `unsupported_problems`.
+- `_create/validation.py` has one function for each operation: `group_input_problems`,
+  `controlled_vocabulary_input_problems` and `data_model_input_problems`.
+  Each one joins `validate()` of its items and the checks across its items in `_complete_input.py`.
+  `data_model_input_problems` also joins `unsupported_problems`.
+  Each one checks only the kinds of items that its operation writes, thus its problem union names only their problems.
 - `WriteContext` (`_create/models/steps.py`) holds what each write step needs: the session, the project IRI, the input,
   the existing items and the receiver of the progress events.
 

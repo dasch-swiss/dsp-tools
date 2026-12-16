@@ -11,116 +11,94 @@ import inspect
 
 import pytest
 
-# the factories of these dataclass modules take the field `name` as a positional parameter
-POSITIONAL_NAME = {"data_model.models.classes", "data_model.models.properties", "data_model.models.data_model"}
-# `PartOf` is in the module of the classes, but has no name
-NO_NAME = {"PartOf"}
+from dsp_vre import vre_data_model
+
+# the factories of these dataclasses take the field `name` as a positional parameter
+POSITIONAL_NAME = {"DataModel", *(name for name in vre_data_model.__all__ if name.endswith(("Class", "Property")))}
 # the parameter for a field, where it has another name
 PARAMETER_NAMES = {("DataModel", "name"): "names"}
 
-# factory module, factory, dataclass module, dataclass
+# public module, factory, dataclass
 FACTORIES = [
-    ("data_model.classes", "plain", "data_model.models.classes", "PlainClass"),
-    ("data_model.classes", "compressed_archive", "data_model.models.classes", "CompressedArchiveClass"),
-    ("data_model.classes", "audio", "data_model.models.classes", "AudioClass"),
-    ("data_model.classes", "document", "data_model.models.classes", "DocumentClass"),
-    ("data_model.classes", "video", "data_model.models.classes", "VideoClass"),
-    ("data_model.classes", "image", "data_model.models.classes", "ImageClass"),
-    ("data_model.classes", "text", "data_model.models.classes", "TextClass"),
-    ("data_model.compound_objects", "part_of", "data_model.models.classes", "PartOf"),
-    ("data_model.compound_objects", "is_part_of", "data_model.models.properties", "IsPartOfProperty"),
-    ("data_model.compound_objects", "seqnum", "data_model.models.properties", "SeqnumProperty"),
-    ("data_model.data_models", "data_model", "data_model.models.data_model", "DataModel"),
-    ("data_model.properties", "boolean", "data_model.models.properties", "BooleanProperty"),
-    ("data_model.properties", "color", "data_model.models.properties", "ColorProperty"),
-    ("data_model.properties", "date", "data_model.models.properties", "DateProperty"),
-    ("data_model.properties", "decimal", "data_model.models.properties", "DecimalProperty"),
-    ("data_model.properties", "geolocation", "data_model.models.properties", "GeolocationProperty"),
-    ("data_model.properties", "geoname", "data_model.models.properties", "GeonameProperty"),
-    ("data_model.properties", "integer", "data_model.models.properties", "IntegerProperty"),
-    ("data_model.properties", "region_preview", "data_model.models.properties", "RegionPreviewProperty"),
-    ("data_model.properties", "text_one_line", "data_model.models.properties", "TextOneLineProperty"),
-    ("data_model.properties", "text_multi_line", "data_model.models.properties", "TextMultiLineProperty"),
-    ("data_model.properties", "text_formatted", "data_model.models.properties", "TextFormattedProperty"),
-    ("data_model.properties", "time", "data_model.models.properties", "TimeProperty"),
-    ("data_model.properties", "uri", "data_model.models.properties", "UriProperty"),
-    ("data_model.properties", "comment", "data_model.models.properties", "CommentProperty"),
-    ("data_model.properties", "link", "data_model.models.properties", "LinkProperty"),
-    ("data_model.properties", "link_to_class_with_file", "data_model.models.properties", "LinkToClassWithFileProperty"),
-    ("data_model.properties", "controlled_vocabulary", "data_model.models.properties", "ControlledVocabularyProperty"),
-    ("permissions.groups", "group", "permissions.models.users", "Group"),
-    ("permissions.memberships", "membership", "permissions.models.users", "ProjectMembership"),
-    ("permissions.users", "user_account", "permissions.models.users", "UserAccount"),
-    (
-        "permissions.project_permissions",
-        "settings",
-        "permissions.models.project_permission_settings",
-        "ProjectPermissionSettings",
-    ),
-    ("permissions.restricted_view", "percent", "permissions.models.project_permission_settings", "RestrictedPercent"),
-    ("permissions.restricted_view", "square", "permissions.models.project_permission_settings", "RestrictedSquare"),
-    ("permissions.restricted_view", "watermark", "permissions.models.project_permission_settings", "Watermark"),
-    ("permissions.users", "user", "permissions.models.users", "User"),
-    ("project.legal", "settings", "project.models.legal_settings", "ProjectLegalSettings"),
-    ("project.projects", "project", "project.models.project", "Project"),
-    ("names", "class_name", "models.names", "ClassName"),
-    ("names", "property_name", "models.names", "PropertyName"),
-    ("refs", "controlled_vocabulary_ref", "models.refs", "ControlledVocabularyRef"),
-    ("refs", "external_iri", "models.refs", "ExternalIri"),
-    ("texts", "label", "models.texts", "Label"),
-    ("texts", "comment", "models.texts", "Comment"),
-    ("texts", "description", "models.texts", "Description"),
-    (
-        "controlled_vocabularies.controlled_vocabularies",
-        "controlled_vocabulary",
-        "controlled_vocabularies.models.controlled_vocabulary",
-        "ControlledVocabulary",
-    ),
-    (
-        "controlled_vocabularies.controlled_vocabularies",
-        "node",
-        "controlled_vocabularies.models.controlled_vocabulary",
-        "ControlledVocabularyNode",
-    ),
+    ("vre_data_model", "plain_class", "PlainClass"),
+    ("vre_data_model", "compressed_archive_class", "CompressedArchiveClass"),
+    ("vre_data_model", "audio_class", "AudioClass"),
+    ("vre_data_model", "document_class", "DocumentClass"),
+    ("vre_data_model", "video_class", "VideoClass"),
+    ("vre_data_model", "image_class", "ImageClass"),
+    ("vre_data_model", "text_class", "TextClass"),
+    ("vre_data_model", "part_of", "PartOf"),
+    ("vre_data_model", "is_part_of_property", "IsPartOfProperty"),
+    ("vre_data_model", "seqnum_property", "SeqnumProperty"),
+    ("vre_data_model", "data_model", "DataModel"),
+    ("vre_data_model", "boolean_property", "BooleanProperty"),
+    ("vre_data_model", "color_property", "ColorProperty"),
+    ("vre_data_model", "date_property", "DateProperty"),
+    ("vre_data_model", "decimal_property", "DecimalProperty"),
+    ("vre_data_model", "geolocation_property", "GeolocationProperty"),
+    ("vre_data_model", "geoname_property", "GeonameProperty"),
+    ("vre_data_model", "integer_property", "IntegerProperty"),
+    ("vre_data_model", "region_preview_property", "RegionPreviewProperty"),
+    ("vre_data_model", "text_one_line_property", "TextOneLineProperty"),
+    ("vre_data_model", "text_multi_line_property", "TextMultiLineProperty"),
+    ("vre_data_model", "text_formatted_property", "TextFormattedProperty"),
+    ("vre_data_model", "time_property", "TimeProperty"),
+    ("vre_data_model", "uri_property", "UriProperty"),
+    ("vre_data_model", "comment_property", "CommentProperty"),
+    ("vre_data_model", "link_property", "LinkProperty"),
+    ("vre_data_model", "link_to_class_with_file_property", "LinkToClassWithFileProperty"),
+    ("vre_data_model", "controlled_vocabulary_property", "ControlledVocabularyProperty"),
+    ("vre_permissions", "group", "Group"),
+    ("vre_permissions", "membership", "ProjectMembership"),
+    ("vre_permissions", "user_account", "UserAccount"),
+    ("vre_permissions", "permission_settings", "ProjectPermissionSettings"),
+    ("vre_permissions", "restricted_percent", "RestrictedPercent"),
+    ("vre_permissions", "restricted_square", "RestrictedSquare"),
+    ("vre_permissions", "watermark", "Watermark"),
+    ("vre_permissions", "user", "User"),
+    ("vre_project", "legal_settings", "ProjectLegalSettings"),
+    ("vre_project", "project", "Project"),
+    ("vre_data_model", "class_name", "ClassName"),
+    ("vre_data_model", "property_name", "PropertyName"),
+    ("vre_data_model", "controlled_vocabulary_ref", "ControlledVocabularyRef"),
+    ("vre_data_model", "external_iri", "ExternalIri"),
+    ("vre_texts", "label", "Label"),
+    ("vre_texts", "comment", "Comment"),
+    ("vre_texts", "description", "Description"),
+    ("vre_controlled_vocabularies", "controlled_vocabulary", "ControlledVocabulary"),
+    ("vre_controlled_vocabularies", "node", "ControlledVocabularyNode"),
 ]
 
 
-def _load(
-    factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
-) -> tuple[inspect.Signature, type]:
-    func = getattr(importlib.import_module(f"dsp_vre.{factory_module}"), factory)
-    cls = getattr(importlib.import_module(f"dsp_vre.{dataclass_module}"), dataclass_name)
-    return inspect.signature(func), cls
+def _load(module: str, factory: str, dataclass_name: str) -> tuple[inspect.Signature, type]:
+    public_module = importlib.import_module(f"dsp_vre.{module}")
+    return inspect.signature(getattr(public_module, factory)), getattr(public_module, dataclass_name)
 
 
 def _parameter(dataclass_name: str, field: str) -> str:
     return PARAMETER_NAMES.get((dataclass_name, field), field)
 
 
-def _positional(dataclass_module: str, dataclass_name: str) -> list[str]:
-    if dataclass_module in POSITIONAL_NAME and dataclass_name not in NO_NAME:
+def _positional(dataclass_name: str) -> list[str]:
+    if dataclass_name in POSITIONAL_NAME:
         return [_parameter(dataclass_name, "name")]
     return []
 
 
-@pytest.mark.parametrize(("factory_module", "factory", "dataclass_module", "dataclass_name"), FACTORIES)
-def test_factory_parameters_match_dataclass_fields(
-    factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
-) -> None:
-    signature, cls = _load(factory_module, factory, dataclass_module, dataclass_name)
+@pytest.mark.parametrize(("module", "factory", "dataclass_name"), FACTORIES)
+def test_factory_parameters_match_dataclass_fields(module: str, factory: str, dataclass_name: str) -> None:
+    signature, cls = _load(module, factory, dataclass_name)
     parameters = signature.parameters.values()
     positional = [p.name for p in parameters if p.kind == inspect.Parameter.POSITIONAL_ONLY]
     keyword = {p.name for p in parameters if p.kind == inspect.Parameter.KEYWORD_ONLY}
-    assert positional == _positional(dataclass_module, dataclass_name)
+    assert positional == _positional(dataclass_name)
     assert len(positional) + len(keyword) == len(parameters)
     assert {*positional, *keyword} == {_parameter(dataclass_name, f.name) for f in dataclasses.fields(cls)}
 
 
-@pytest.mark.parametrize(("factory_module", "factory", "dataclass_module", "dataclass_name"), FACTORIES)
-def test_factory_defaults_match_dataclass_defaults(
-    factory_module: str, factory: str, dataclass_module: str, dataclass_name: str
-) -> None:
-    signature, cls = _load(factory_module, factory, dataclass_module, dataclass_name)
+@pytest.mark.parametrize(("module", "factory", "dataclass_name"), FACTORIES)
+def test_factory_defaults_match_dataclass_defaults(module: str, factory: str, dataclass_name: str) -> None:
+    signature, cls = _load(module, factory, dataclass_name)
     for field in dataclasses.fields(cls):
         expected = inspect.Parameter.empty if field.default is dataclasses.MISSING else field.default
         assert signature.parameters[_parameter(dataclass_name, field.name)].default == expected, field.name

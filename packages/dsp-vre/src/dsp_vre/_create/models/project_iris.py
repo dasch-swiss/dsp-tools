@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from dsp_vre._iris import make_dsp_ontology_prefix
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
+from dsp_vre._models.names import ClassName
+from dsp_vre._models.names import PropertyName
 
 
 @dataclass(frozen=True, kw_only=True)

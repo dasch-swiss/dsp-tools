@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
 
-from dsp_vre.models.results import SkippedItem
+from dsp_vre._models.results import SkippedItem
 
 if TYPE_CHECKING:
-    from dsp_vre.project.models.legal_settings import License
+    from dsp_vre._project.models.legal_settings import License
 
 
 @dataclass(frozen=True, kw_only=True)

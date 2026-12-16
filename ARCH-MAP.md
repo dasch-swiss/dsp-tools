@@ -82,7 +82,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Used by**: `error` (`exceptions.py` imports the two base classes), `create`, `get`, `validate-data`, `xmlupload`,
   `ingest-xmlupload` (incl.
   resume and `delete-data-import`), `other-commands` (mapping, migration, start_stack), `setup` (`warnings_config.py` imports
-  `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `dsp-vre` (`_create/`), `tests`
+  `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `dsp-vre`
+  (`_create/`, `_session.py`, `_project/`, `_permissions/`, `_server_errors.py`), `tests`
 - **Boundary rules**:
     - Never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`, which imports every module
@@ -623,7 +624,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `.yamlfmt.yml`, `.kodus-readiness.yml`, `codecov.yml`, `lychee.toml`, `packages/dsp-tools/CHANGELOG.md`, `LICENSE`,
   `README.md`, `SECURITY.md`, `.env.example`, `.git-blame-ignore-revs`, `packages/dsp-tools/.vulture_whitelist.py`,
   `CLAUDE.md`, `REVIEW.md`, `CONTEXT.md`, `packages/dsp-tools/CONVENTIONS.md`, `packages/dsp-tools/REVIEW.md`,
-  `packages/dsp-tools/CONTEXT.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
+  `packages/dsp-tools/CONTEXT.md`, `CONVENTIONS.md`, `eng.yaml`, `packages/dsp-tools/src/dsp_tools/__init__.py`,
   `packages/dsp-tools/src/dsp_tools/py.typed`, `packages/dsp-tools/src/dsp_tools/commands/__init__.py`, `.claude/**`,
   `.python-version`, `packages/dsp-tools/CLAUDE.md`
 - **Purpose**: Repo-level build, lint, and CI tooling — everything a developer or CI runs that isn't
@@ -685,41 +686,48 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - exclude: `packages/dsp-vre/src/dsp_vre/clients/**` (the `clients` component)
 - **Purpose**: Separate workspace package (PyPI name `dsp-vre`): the Python client library for the DSP-API of
   a DSP server. It holds the input dataclasses and factories of a project, their validation, and the operations
-  that write a project to a server. The private package `_create/` does the writes. This entry also holds the
-  package files, docs and tests.
-- **Key entities**: `connect()`, `Session`, `set_up_project()`, `add_to_project()`, `check_complete_input()`,
-  `ProjectInput`, `ExistingItems`, `Result` (`Success`, `PartialSuccess`, `Failure`), `ProblemDetails`,
-  `ProgressStep`, `ProgressEvent`, `PartOf` (`custom_properties()` in `_part_of.py`); in `_create/`:
-  `run()` (`pipeline.py`), `WriteContext` (`writes.py`),
-  `ProjectIris` (`to_parsed.py`), `unsupported_problems()`, `read_project_on_server()` (`existing.py`),
-  `to_result()`, `StepTracker`; `NullHandler` on the logger `dsp_vre`
-- **Public interface**: `session.connect()`, `set_up.set_up_project()`, `set_up.add_to_project()`,
-  `complete_input.check_complete_input()`, the `validate()` method of each input dataclass, and the factory
-  modules (`projects`, `legal`, `data_models`, `classes`, `properties`, `cardinalities`,
-  `controlled_vocabularies`, `groups`, `users`, `memberships`, `project_permissions`, `restricted_view`,
-  `rights`, `names`). `docs/create-interface.md` specifies it. It is not released yet.
-  `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
-- **Local-context kit**: `CLAUDE.md`, `docs/create-interface.md`, `docs/developers/adr/0001-public-interface.md`,
-  `src/dsp_vre/set_up.py`, `src/dsp_vre/_create/pipeline.py`, `src/dsp_vre/_create/writes.py`,
-  `src/dsp_vre/_create/to_parsed.py`
-- **Depends on**: `clients` (`_create/` uses the authentication, project, list, group, user, ontology and
-  permissions clients); true-external: `requests`, `rdflib`, `regex`, `rustworkx`
-  (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest, `requests-mock`.
+  that write a project to a server. The public modules `vre_*` re-export the names of the internal modules `_*`.
+  This entry also holds the package files, docs and tests.
+- **Key entities**: `connect()`, `Session`, `create_project()`, `set_legal_settings()`, `add_user()`, `add_group()`,
+  `add_membership()`, `set_permission_settings()`, `allowed_operations()`, `add_data_model()`,
+  `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`, `Result` (`Success`,
+  `PartialSuccess`, `Failure`), `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
+  (`custom_properties()` in `_part_of.py`); in `_create/`: `WriteContext`, `StepTracker` (`models/steps.py`),
+  `data_model_items()` (`writes.py`), `write_users()`, `write_memberships()` (`users.py`), `ProjectIris`,
+  `unsupported_problems()`, `to_result()`; `NullHandler` on the logger `dsp_vre`
+- **Public interface**: the `__all__` of the modules `vre_session`, `vre_project`, `vre_permissions`,
+  `vre_data_model`, `vre_controlled_vocabularies`, `vre_results` and `vre_texts` (ADR 0001, addendum
+  "Import Paths"), and the `validate()` method of each input dataclass. Each other top-level module starts with
+  an underscore. It is not released yet. `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
+- **Local-context kit**: `CLAUDE.md`, `CONVENTIONS.md`, `docs/developers/adr/0001-public-interface.md`,
+  `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_create/writes.py`, `src/dsp_vre/_create/to_parsed.py`,
+  `test/unittests/test_public_modules.py`
+- **Depends on**: `clients` (`_session.py`: authentication client; `_create/`, `_project/`, `_permissions/` and
+  `_server_errors.py`: the project, legal info, list, group, user, ontology and permissions clients, plus
+  `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (through `clients` only),
+  `rdflib`, `regex`, `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
+  `requests-mock`.
 - **Used by**: dsp-tools declares it as a dependency (`packages/dsp-tools/pyproject.toml`, source: the uv
-  workspace) and imports `clients`. `tests`: the e2e test `test_vre_set_up_project.py`, because the
-  testcontainers set-up is in dsp-tools.
+  workspace) and imports `clients`. `setup` configures the loggers `dsp_vre` and `dsp_vre.notices` by name.
+  `tests`: the e2e test `test_vre_set_up_project.py`, because the testcontainers set-up is in dsp-tools.
 - **Boundary rules**:
     - `dsp_vre` never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`)
+    - dsp-tools imports only `vre_*` and `clients`, never an internal module `dsp_vre._*`. (enforcement:
+    static-analysis, ruff `TID251` banned-api in `packages/dsp-tools/pyproject.toml`, one entry for each
+    top-level `_*` module; the e2e test `test_vre_set_up_project.py` is exempt, it reads the server state with
+    `_create/existing.py`)
+    - A public name is in the `__all__` of one `vre_*` module only, and each `vre_*` package holds only its
+    `__init__.py`. (enforcement: static-analysis, `test_public_modules.py`)
     - No file formats (JSON project file, XML data file, Excel). Input and output are Python objects.
-    (enforcement: docs-only, `packages/dsp-vre/CLAUDE.md`)
-    - Dataclasses and enums are in a `models/` package, factories and operations in the module above it.
-    (enforcement: docs-only, `packages/dsp-vre/CLAUDE.md`)
+    (enforcement: docs-only, `packages/dsp-vre/CONVENTIONS.md`)
+    - In a domain package, dataclasses and enums are in `models/`, factories in the module above it, operations
+    in `operations.py`. (enforcement: docs-only, `packages/dsp-vre/CONVENTIONS.md`)
     - No console output, no prompt, no `sys.exit`: an operation returns a `Result` and reports progress
     through `on_progress`. (enforcement: review)
-    - `_create/` is private. Only `set_up.py` imports it, and the e2e test in dsp-tools as an exception
-    (`existing.read_project_on_server`). Its copy of the server code of `dsp-tools create` changes only where
-    dsp-vre needs other behaviour, until dsp-tools `create` uses dsp-vre. (enforcement: docs-only)
+    - The engine package `_create/` is imported only by an `operations.py`. Its copy of the server code of
+    `dsp-tools create` changes only where dsp-vre needs other behaviour, until dsp-tools `create` uses dsp-vre.
+    (enforcement: static-analysis, `ENGINE_PACKAGES` in `test_conventions.py`; the copy rule is docs-only)
     - An input feature that the copied server code cannot write gives `NotSupportedYet`, and nothing is
     written (`_create/unsupported.py`). (enforcement: structure)
     - The tests run with `packages/dsp-vre/` as the working directory (`just vre-unittests`). The two
@@ -729,10 +737,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: writes only to the DSP server, through `_create/writes.py`: project, legal settings,
-  controlled vocabularies, groups, users, memberships, data models, classes, properties, cardinalities, DOAPs.
-  One write function for each step, in the order of `ProgressStep`.
-- **Fingerprint**: `c4e4156ce1da`
+- **Durable state**: writes only to the DSP server, through the clients. Three writers, one for each kind of
+  item: `_create/writes.py` (project, controlled vocabularies, groups, data models, classes, properties,
+  cardinalities, DOAP overrules, in the order of `ProgressStep`), `_create/users.py` (users, memberships) and
+  `_create/server/default_permissions.py` (group DOAPs). Two operations also write directly through a client:
+  `set_legal_settings` (legal info client) and `set_permission_settings` (`set_restricted_view`).
+- **Fingerprint**: `a3b2578d3d99`
 
 ## Cross-cutting concerns
 

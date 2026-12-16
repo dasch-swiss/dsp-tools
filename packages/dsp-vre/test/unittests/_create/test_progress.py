@@ -1,9 +1,9 @@
 from dsp_vre._create.models.steps import StepTracker
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import ProgressEvent
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import StepFinished
-from dsp_vre.models.results import StepStarted
+from dsp_vre._models.results import ItemDone
+from dsp_vre._models.results import ProgressEvent
+from dsp_vre._models.results import ProgressStep
+from dsp_vre._models.results import StepFinished
+from dsp_vre._models.results import StepStarted
 
 
 def test_a_step_sends_its_events_in_order() -> None:

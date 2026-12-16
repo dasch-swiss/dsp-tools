@@ -15,6 +15,13 @@ from rdflib import URIRef
 from dsp_vre._constants import KNORA_API_PREFIX
 from dsp_vre._iris import data_model_of_ontology
 from dsp_vre._iris import split_project_iri
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre._models.contexts import ProjectContext
+from dsp_vre._models.names import ClassName
+from dsp_vre._models.names import PropertyName
+from dsp_vre._models.problem_types import NotFound
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import Failure
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
 from dsp_vre.clients.exceptions import ProjectNotFoundError
@@ -23,19 +30,12 @@ from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.list_client_live import ListGetClientLive
 from dsp_vre.clients.ontology_get_client_live import OntologyGetClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import Failure
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from dsp_vre._models.session import Session
     from dsp_vre.clients.list_client import ListInfo
-    from dsp_vre.models.session import Session
 
 
 def read_project_iri(session: Session, shortcode: str) -> str | Failure:

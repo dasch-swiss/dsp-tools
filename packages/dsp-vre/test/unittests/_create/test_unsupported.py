@@ -20,7 +20,7 @@ BIBLIO = names("biblio")
 LABEL = Label(en="Label")
 
 
-def _problem(feature: str, context: Context) -> ProblemDetails:
+def _problem(feature: str, context: Context) -> ProblemDetails[NotSupportedYet]:
     return ProblemDetails(detail=NotSupportedYet(feature=feature), context=context)
 
 

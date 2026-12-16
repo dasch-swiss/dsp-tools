@@ -57,6 +57,14 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Sequence
 
+    from dsp_vre._models.problem_types import AddGroupProblem
+    from dsp_vre._models.problem_types import AddMembershipProblem
+    from dsp_vre._models.problem_types import AddUserProblem
+    from dsp_vre._models.problem_types import AllowedOperationsProblem
+    from dsp_vre._models.problem_types import NotSupportedYet
+    from dsp_vre._models.problem_types import ServerProblem
+    from dsp_vre._models.problem_types import SetPermissionSettingsProblem
+    from dsp_vre._models.problem_types import UserInputProblem
     from dsp_vre._models.results import ProgressEvent
     from dsp_vre._models.results import Result
     from dsp_vre._models.session import Session
@@ -64,7 +72,7 @@ if TYPE_CHECKING:
 
 def add_user(
     session: Session, *, users: User | Sequence[User], on_progress: Callable[[ProgressEvent], None] | None = None
-) -> Result:
+) -> Result[AddUserProblem]:
     """
     Create one or more users on the server. Validates the users first.
     An error of the server before the first write is a `Failure`, during the writes a `PartialSuccess`.
@@ -93,7 +101,7 @@ def add_group(
     shortcode: str,
     groups: Group | Sequence[Group],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[AddGroupProblem]:
     """
     Create one or more custom groups in the project. The project must exist.
     A group whose name is in the project exists: the result reports it as skipped.
@@ -116,6 +124,7 @@ def add_group(
         existing=existing,
         send=on_progress or ignore_event,
     )
+    step: StepResult[ServerProblem]
     try:
         step, _ = writes.groups(ctx)
     except SERVER_ERRORS as error:
@@ -129,7 +138,7 @@ def add_membership(
     shortcode: str,
     memberships: ProjectMembership | Sequence[ProjectMembership],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[AddMembershipProblem]:
     """
     Make one or more users members of the project, with their role and groups. The project must exist.
     A user on the server must have both the username and the email.
@@ -157,7 +166,9 @@ def add_membership(
     return to_result([step])
 
 
-def _input_problems(shortcode: str, items: tuple[ProjectMembership, ...]) -> tuple[ProblemDetails, ...]:
+def _input_problems(
+    shortcode: str, items: tuple[ProjectMembership, ...]
+) -> tuple[ProblemDetails[UserInputProblem | NotSupportedYet], ...]:
     """The problems of each membership. The references to the server are checked for each membership in the writes."""
     context = ProjectContext(shortcode=shortcode)
     own = tuple(problem for item in items for problem in item.validate(context))
@@ -165,7 +176,7 @@ def _input_problems(shortcode: str, items: tuple[ProjectMembership, ...]) -> tup
     return own + duplicates + unsupported_problems(ProjectInput(shortcode=shortcode, memberships=items))
 
 
-def _duplicate_users(shortcode: str, items: tuple[ProjectMembership, ...]) -> tuple[ProblemDetails, ...]:
+def _duplicate_users(shortcode: str, items: tuple[ProjectMembership, ...]) -> tuple[ProblemDetails[DuplicateName], ...]:
     """
     The users with more than one membership.
     The writes compare each membership with the server before the first write.
@@ -184,7 +195,7 @@ def set_permission_settings(
     shortcode: str,
     settings: ProjectPermissionSettings,
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[SetPermissionSettingsProblem]:
     """
     Set the project-wide permissions. The project must exist.
     Replaces the default permissions of the groups `ProjectAdmin` and `ProjectMember`.
@@ -215,7 +226,7 @@ def set_permission_settings(
 
 def _read_group_doaps(
     perm_client: PermissionsClientLive, server: str, context: PermissionSettingsContext
-) -> list[str] | Failure:
+) -> list[str] | Failure[ServerProblem]:
     try:
         doap_iris = read_group_doaps(perm_client)
     except SERVER_ERRORS as error:
@@ -235,7 +246,7 @@ _FOR_A_SYSTEM_ADMIN_ONLY = frozenset({Operation.CREATE_PROJECT, Operation.ADD_US
 _FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
 
 
-def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure:
+def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure[AllowedOperationsProblem]:
     """
     Return the operations that the current user can do in the project.
     A system admin can do all operations.

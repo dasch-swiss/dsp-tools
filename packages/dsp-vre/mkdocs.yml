@@ -26,6 +26,7 @@ nav:
           - Progress: user/working-with-dsp-vre/progress.md
           - Results: user/working-with-dsp-vre/results.md
           - Problems: user/working-with-dsp-vre/problems.md
+          - Problems per operation: user/working-with-dsp-vre/problems-per-operation.md
       - Project: user/project.md
       - Permissions: user/permissions.md
       - Data model: user/data-model.md

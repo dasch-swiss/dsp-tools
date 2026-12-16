@@ -7,10 +7,11 @@ from dsp_vre._create.unsupported import unsupported_problems
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.contexts import ProjectContext
+from dsp_vre._models.problem_types import InputProblem
 from dsp_vre._models.problems import ProblemDetails
 
 
-def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
+def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails[InputProblem], ...]:
     """The problems of each item, the problems across the items, and the unsupported features."""
     return (
         _item_problems(project_input)
@@ -19,7 +20,7 @@ def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tupl
     )
 
 
-def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
+def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails[InputProblem], ...]:
     context = ProjectContext(shortcode=project_input.shortcode)
     settings = project_input.permission_settings
     settings_problems = () if settings is None else settings.validate(context)

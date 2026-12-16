@@ -13,6 +13,8 @@ from dsp_vre._data_model.models.properties import Property
 from dsp_vre._data_model.models.properties import SeqnumProperty
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.complete_input import ProjectInput
+from dsp_vre._models.problem_types import ProblemType
+from dsp_vre._models.problem_types import RejectedByServer
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import ItemDone
@@ -26,13 +28,13 @@ from dsp_vre._models.session import Session
 
 
 @dataclass(frozen=True, kw_only=True)
-class StepResult:
-    """The outcome of one step of the writes."""
+class StepResult[P: ProblemType]:
+    """The outcome of one step of the writes. `P` is the union of the problem kinds of `failed`."""
 
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
-    failed: tuple[ProblemDetails, ...] = ()
+    failed: tuple[ProblemDetails[P], ...] = ()
 
 
 @dataclass(kw_only=True)
@@ -90,7 +92,7 @@ class DataModelOutcome:
     the ones that existed and the ones that the operation created. The items of a rejected data model are not written.
     """
 
-    result: StepResult
+    result: StepResult[RejectedByServer]
     onto_lookup: ProjectIriLookup
     writable: frozenset[str]
 

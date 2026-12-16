@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.names import PropertyName
+from dsp_vre._models.problem_types import DataModelInputProblem
 from dsp_vre._permissions.models.visibility import Visibility
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ class Cardinality:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: ClassName | None = None) -> tuple[ProblemDetails, ...]:  # noqa: ARG002  # same signature as the validate() of the other nested objects
+    def validate(self, parent: ClassName | None = None) -> tuple[ProblemDetails[DataModelInputProblem], ...]:  # noqa: ARG002  # same signature as the validate() of the other nested objects
         """
         A cardinality has no rules of its own. The class checks its cardinalities together.
 

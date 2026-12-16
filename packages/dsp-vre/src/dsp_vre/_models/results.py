@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from dsp_vre._models.contexts import Context
+    from dsp_vre._models.problem_types import ProblemType
     from dsp_vre._models.problems import ProblemDetails
 
 
@@ -90,20 +91,24 @@ class Success:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PartialSuccess:
-    """The run wrote some items. Others failed."""
+class PartialSuccess[P: ProblemType]:
+    """The run wrote some items. Others failed. `P` is the union of the problem kinds of `failed`."""
 
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
-    failed: tuple[ProblemDetails, ...]
+    failed: tuple[ProblemDetails[P], ...]
 
 
 @dataclass(frozen=True, kw_only=True)
-class Failure:
-    """Nothing was written. Invalid input, bad credentials or a rejection by the server."""
+class Failure[P: ProblemType]:
+    """
+    Nothing was written. Invalid input, bad credentials or a rejection by the server.
+    `P` is the union of the problem kinds of `problems`.
+    """
 
-    problems: tuple[ProblemDetails, ...]
+    problems: tuple[ProblemDetails[P], ...]
 
 
-type Result = Success | PartialSuccess | Failure
+# `P` is the union of the problem kinds that the operation can return
+type Result[P: ProblemType] = Success | PartialSuccess[P] | Failure[P]

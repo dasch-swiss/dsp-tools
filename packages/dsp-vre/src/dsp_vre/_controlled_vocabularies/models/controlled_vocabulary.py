@@ -11,6 +11,7 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import ControlledVocabularyContext
 from dsp_vre._models.contexts import NodeContext
+from dsp_vre._models.problem_types import ControlledVocabularyInputProblem
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.texts import Comment
@@ -40,7 +41,7 @@ class ControlledVocabularyNode:
         """The context of this object."""
         return NodeContext(node=self.name)
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[ControlledVocabularyInputProblem], ...]:
         """The problems of this node, then the problems of its sub-nodes."""
         context = self.as_context()
         own_problems = _formats.empty_problems(self.name, "name", context) + validate_label_and_comment(
@@ -75,7 +76,7 @@ class ControlledVocabulary:
         """The names of all nodes in the tree."""
         return frozenset(_node_names(self.nodes))
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[ControlledVocabularyInputProblem], ...]:
         """The problems of the vocabulary, of all nodes in the tree and of node names that occur more than once."""
         context = self.as_context()
         own_problems = _formats.empty_problems(self.name, "name", context) + validate_label_and_comment(
@@ -84,13 +85,15 @@ class ControlledVocabulary:
         return own_problems + _validate_nodes(self.nodes) + _duplicate_node_names(self.nodes, context)
 
 
-def _validate_nodes(nodes: tuple[ControlledVocabularyNode, ...]) -> tuple[ProblemDetails, ...]:
+def _validate_nodes(
+    nodes: tuple[ControlledVocabularyNode, ...],
+) -> tuple[ProblemDetails[ControlledVocabularyInputProblem], ...]:
     return tuple(problem for node in nodes for problem in node.validate())
 
 
 def _duplicate_node_names(
     nodes: tuple[ControlledVocabularyNode, ...], context: ControlledVocabularyContext
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[ControlledVocabularyInputProblem], ...]:
     """One problem for each node name that occurs more than once in the tree."""
     counts = Counter(_node_names(nodes))
     return tuple(

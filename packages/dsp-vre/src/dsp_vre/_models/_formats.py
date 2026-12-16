@@ -25,20 +25,22 @@ GROUP_NAME = re.compile(r"[-\w .]+")
 
 def format_problems(
     value: str, pattern: re.Pattern[str], field: str, context: Context | None
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[InvalidFormat], ...]:
     """One `InvalidFormat` if the complete `value` does not match `pattern`."""
     if pattern.fullmatch(value):
         return ()
     return (ProblemDetails(detail=InvalidFormat(field=field, value=value), context=context),)
 
 
-def empty_problems(value: str | None, field: str, context: Context | None) -> tuple[ProblemDetails, ...]:
+def empty_problems(value: str | None, field: str, context: Context | None) -> tuple[ProblemDetails[EmptyValue], ...]:
     """One `EmptyValue` if `value` has only whitespace. `None` is an absent value, not an empty one."""
     if value is None or value.strip():
         return ()
     return (ProblemDetails(detail=EmptyValue(field=field), context=context),)
 
 
-def empty_item_problems(values: tuple[str, ...], field: str, context: Context | None) -> tuple[ProblemDetails, ...]:
+def empty_item_problems(
+    values: tuple[str, ...], field: str, context: Context | None
+) -> tuple[ProblemDetails[EmptyValue], ...]:
     """One `EmptyValue` for each item of `values` that has only whitespace."""
     return tuple(problem for value in values for problem in empty_problems(value, field, context))

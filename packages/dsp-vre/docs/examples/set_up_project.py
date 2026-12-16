@@ -7,7 +7,7 @@ from dsp_vre import vre_session
 from dsp_vre import vre_texts
 
 
-def check(result: vre_results.Result) -> None:
+def check(result: vre_results.Result[vre_results.ProblemType]) -> None:
     """Print what the operation wrote. Stop at the first problem."""
     match result:
         case vre_results.Success(created=created, updated=updated, skipped=skipped):

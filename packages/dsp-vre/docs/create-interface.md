@@ -97,8 +97,8 @@ One `ProblemDetails` holds one issue of one object. An object with several issue
 
 ```python
 @dataclass(frozen=True, kw_only=True)
-class ProblemDetails:
-    detail: ProblemType  # what is wrong
+class ProblemDetails[P: ProblemType]:
+    detail: P  # what is wrong
     context: Context | None = None  # where it is
 
     def to_string(self) -> str: ...
@@ -110,6 +110,7 @@ class ProblemDetails:
 Each dataclass holds the values that describe the problem.
 Its `to_string()` gives the message, and its `to_dict()` gives the values and the name of the kind as `type`.
 A union lets `dsp-tools` check with `match` that it handles each kind.
+`P` is the union of the kinds that one operation can return, for example `Result[CreateProjectProblem]`.
 
 `Context` is a `Protocol` with `to_string()` and `to_dict()`.
 Each kind of object has its own context, for example `ProjectContext(shortcode="0854")`.

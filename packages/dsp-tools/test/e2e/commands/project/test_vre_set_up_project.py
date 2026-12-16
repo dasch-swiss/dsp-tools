@@ -140,14 +140,14 @@ PROPERTIES = [
 class SetUp:
     """The result of each operation of the set-up, in their order."""
 
-    project: vre_results.Result
-    legal_settings: vre_results.Result
-    permission_settings: vre_results.Result
-    controlled_vocabulary: vre_results.Result
-    group: vre_results.Result
-    user: vre_results.Result
-    membership: vre_results.Result
-    data_model: vre_results.Result
+    project: vre_results.Result[vre_results.CreateProjectProblem]
+    legal_settings: vre_results.Result[vre_results.SetLegalSettingsProblem]
+    permission_settings: vre_results.Result[vre_results.SetPermissionSettingsProblem]
+    controlled_vocabulary: vre_results.Result[vre_results.AddControlledVocabularyProblem]
+    group: vre_results.Result[vre_results.AddGroupProblem]
+    user: vre_results.Result[vre_results.AddUserProblem]
+    membership: vre_results.Result[vre_results.AddMembershipProblem]
+    data_model: vre_results.Result[vre_results.AddDataModelProblem]
 
 
 @pytest.fixture(scope="module")
@@ -181,7 +181,7 @@ def set_up(session: vre_session.Session) -> SetUp:
     )
 
 
-def _created(result: vre_results.Result) -> list[object]:
+def _created(result: vre_results.Result[vre_results.ProblemType]) -> list[object]:
     assert isinstance(result, vre_results.Success), result
     return [item.context for item in result.created]
 

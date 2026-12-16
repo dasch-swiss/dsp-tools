@@ -14,13 +14,13 @@ from dsp_vre._permissions.models.visibility import FileVisibility
 from dsp_vre._permissions.models.visibility import Visibility
 
 
-def unsupported_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
+def unsupported_problems(project_input: ProjectInput) -> tuple[ProblemDetails[NotSupportedYet], ...]:
     return _membership_problems(project_input) + tuple(
         problem for cls in project_input.classes for problem in _class_problems(cls)
     )
 
 
-def _membership_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
+def _membership_problems(project_input: ProjectInput) -> tuple[ProblemDetails[NotSupportedYet], ...]:
     return tuple(
         _problem("the role READ", MembershipContext(shortcode=project_input.shortcode, username=x.user.username))
         for x in project_input.memberships
@@ -28,7 +28,7 @@ def _membership_problems(project_input: ProjectInput) -> tuple[ProblemDetails, .
     )
 
 
-def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
+def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails[NotSupportedYet], ...]:
     features = [
         f"the private cardinality of {x.property_name.to_string()}"
         for x in cls.cardinalities
@@ -40,5 +40,5 @@ def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
     return tuple(_problem(feature, cls.name) for feature in features)
 
 
-def _problem(feature: str, context: Context) -> ProblemDetails:
+def _problem(feature: str, context: Context) -> ProblemDetails[NotSupportedYet]:
     return ProblemDetails(detail=NotSupportedYet(feature=feature), context=context)

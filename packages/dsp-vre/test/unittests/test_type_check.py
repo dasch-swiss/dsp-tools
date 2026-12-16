@@ -1,9 +1,9 @@
 import pytest
 
-from dsp_vre.models._type_check import frozenset_type_error
-from dsp_vre.models._type_check import raise_type_errors
-from dsp_vre.models._type_check import tuple_type_error
-from dsp_vre.models._type_check import type_error
+from dsp_vre._models._type_check import frozenset_type_error
+from dsp_vre._models._type_check import raise_type_errors
+from dsp_vre._models._type_check import tuple_type_error
+from dsp_vre._models._type_check import type_error
 
 
 def test_type_error_correct_value() -> None:

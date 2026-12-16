@@ -1,20 +1,20 @@
 import pytest
 
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import EmptyValue
-from dsp_vre.models.problem_types import InvalidFormat
-from dsp_vre.models.problem_types import InvalidShortcode
-from dsp_vre.models.problem_types import MissingLanguage
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Description
-from dsp_vre.project import projects
-from dsp_vre.project.models.project import Project
+from dsp_vre import vre_project
+from dsp_vre.vre_project import Project
+from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import InvalidFormat
+from dsp_vre.vre_results import InvalidShortcode
+from dsp_vre.vre_results import MissingLanguage
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_texts import Description
 
 CONTEXT = ProjectContext(shortcode="0854")
 
 
 def test_factory_converts_sequences() -> None:
-    result = projects.project(
+    result = vre_project.project(
         shortcode="0854",
         shortname="daschland",
         longname="Daschland",
@@ -32,7 +32,7 @@ def test_factory_converts_sequences() -> None:
 
 def test_factory_string_for_keywords_raises() -> None:
     with pytest.raises(TypeError, match="keywords expects"):
-        projects.project(
+        vre_project.project(
             shortcode="0854",
             shortname="daschland",
             longname="Daschland",

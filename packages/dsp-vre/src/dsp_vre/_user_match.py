@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dsp_vre.permissions.models.users import ProjectMembership
-    from dsp_vre.permissions.models.users import UserAccount
+    from dsp_vre._permissions.models.users import ProjectMembership
+    from dsp_vre._permissions.models.users import UserAccount
 
 
 def is_user_mismatch(membership: ProjectMembership, accounts: Iterable[UserAccount]) -> bool:

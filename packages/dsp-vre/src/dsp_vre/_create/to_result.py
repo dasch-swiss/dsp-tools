@@ -9,12 +9,12 @@ from collections.abc import Sequence
 from dsp_vre._create.models.create_problems import CollectedProblems
 from dsp_vre._create.models.create_problems import CreateProblem
 from dsp_vre._create.models.steps import StepResult
-from dsp_vre.models.contexts import Context
-from dsp_vre.models.problem_types import RejectedByServer
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import Success
+from dsp_vre._models.contexts import Context
+from dsp_vre._models.problem_types import RejectedByServer
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import CreatedItem
+from dsp_vre._models.results import PartialSuccess
+from dsp_vre._models.results import Success
 
 
 def to_result(steps: Sequence[StepResult]) -> Success | PartialSuccess:

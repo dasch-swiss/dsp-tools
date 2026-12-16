@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from dsp_vre._complete_input import check_complete_input
 from dsp_vre._create.unsupported import unsupported_problems
-from dsp_vre.complete_input import check_complete_input
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.complete_input import ProjectInput
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problems import ProblemDetails
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre._models.complete_input import ProjectInput
+from dsp_vre._models.contexts import ProjectContext
+from dsp_vre._models.problems import ProblemDetails
 
 
 def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails, ...]:

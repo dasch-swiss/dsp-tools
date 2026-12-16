@@ -1,13 +1,13 @@
 import pytest
 
-from dsp_vre.models import _formats
-from dsp_vre.models._formats import empty_item_problems
-from dsp_vre.models._formats import empty_problems
-from dsp_vre.models._formats import format_problems
-from dsp_vre.models.contexts import DataModelContext
-from dsp_vre.models.problem_types import EmptyValue
-from dsp_vre.models.problem_types import InvalidFormat
-from dsp_vre.models.problems import ProblemDetails
+from dsp_vre._models import _formats
+from dsp_vre._models._formats import empty_item_problems
+from dsp_vre._models._formats import empty_problems
+from dsp_vre._models._formats import format_problems
+from dsp_vre.vre_results import DataModelContext
+from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import InvalidFormat
+from dsp_vre.vre_results import ProblemDetails
 
 CONTEXT = DataModelContext(data_model="biblio")
 

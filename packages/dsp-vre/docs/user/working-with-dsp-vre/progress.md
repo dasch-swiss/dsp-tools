@@ -10,20 +10,20 @@ A step without items sends no events. The steps are the members of `ProgressStep
 `add_data_model` sends several steps, each other operation one step.
 
 ```python
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import ProgressEvent
+from dsp_vre import vre_permissions
+from dsp_vre import vre_results
 
 
-def print_progress(event: ProgressEvent) -> None:
-    if isinstance(event, ItemDone):
+def print_progress(event: vre_results.ProgressEvent) -> None:
+    if isinstance(event, vre_results.ItemDone):
         print(f"{event.step.name}: {event.done}/{event.total}")
 
 
-add_group(session, shortcode=..., groups=..., on_progress=print_progress)
+vre_permissions.add_group(session, shortcode=..., groups=..., on_progress=print_progress)
 ```
 
 ## Reference
 
-::: dsp_vre.models.results
+::: dsp_vre._models.results
     options:
         members: ["ProgressStep", "StepStarted", "ItemDone", "StepFinished", "ProgressEvent"]

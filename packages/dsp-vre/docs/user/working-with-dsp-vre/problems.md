@@ -12,8 +12,8 @@ Each operation also validates the references between the items. You do not need 
 
 ## Reference
 
-::: dsp_vre.models.problems
+::: dsp_vre._models.problems
 
-::: dsp_vre.models.problem_types
+::: dsp_vre._models.problem_types
 
-::: dsp_vre.models.contexts
+::: dsp_vre._models.contexts

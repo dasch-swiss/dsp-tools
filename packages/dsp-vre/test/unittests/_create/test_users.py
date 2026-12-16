@@ -8,21 +8,21 @@ from dsp_vre._create.users import read_membership_targets
 from dsp_vre._create.users import read_server_users
 from dsp_vre._create.users import write_memberships
 from dsp_vre._create.users import write_users
-from dsp_vre.models.contexts import MembershipContext
-from dsp_vre.models.contexts import UserContext
-from dsp_vre.models.problem_types import RejectedByServer
-from dsp_vre.models.problem_types import UnresolvedReference
-from dsp_vre.models.problem_types import UserMismatch
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.results import UpdatedItem
-from dsp_vre.models.texts import Language
-from dsp_vre.permissions.memberships import membership
-from dsp_vre.permissions.models.users import ProjectMembership
-from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.permissions.users import user
-from dsp_vre.permissions.users import user_account
+from dsp_vre._models.contexts import MembershipContext
+from dsp_vre._models.contexts import UserContext
+from dsp_vre._models.problem_types import RejectedByServer
+from dsp_vre._models.problem_types import UnresolvedReference
+from dsp_vre._models.problem_types import UserMismatch
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import CreatedItem
+from dsp_vre._models.results import SkippedItem
+from dsp_vre._models.results import UpdatedItem
+from dsp_vre._models.texts import Language
+from dsp_vre._permissions.memberships import membership
+from dsp_vre._permissions.models.users import ProjectMembership
+from dsp_vre._permissions.models.users import ProjectRole
+from dsp_vre._permissions.users import user
+from dsp_vre._permissions.users import user_account
 
 JDOE_IRI = "http://rdfh.ch/users/jdoe"
 PROJECT_IRI = "http://rdfh.ch/projects/0854"

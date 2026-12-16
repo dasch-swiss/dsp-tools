@@ -10,27 +10,22 @@ from dsp_tools.commands.create.exceptions import UnableToCreateProjectError
 from dsp_tools.commands.create.models.parsed_project import ParsedProject
 from dsp_tools.commands.create.models.parsed_project import ParsedProjectMetadata
 from dsp_tools.commands.create.new_create import _execute_create
-from dsp_vre import texts
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import AlreadyExists
-from dsp_vre.models.problem_types import RejectedByServer
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import Result
-from dsp_vre.models.results import Success
-from dsp_vre.project import projects
+from dsp_vre import vre_project
+from dsp_vre import vre_results
+from dsp_vre import vre_texts
 
 MODULE = "dsp_tools.commands.create.new_create"
 PROMPT_TARGET = "dsp_tools.commands.create.create_on_server.project.prompt_until_valid_answer"
 CREDS = ServerCredentials(user="root@example.com", password="test", server="http://localhost:3333")
-CONTEXT = ProjectContext(shortcode="9999")
-SUCCESS = Success(created=(CreatedItem(context=CONTEXT, iri="http://rdfh.ch/projects/9999"),))
-ALREADY_EXISTS = Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=CONTEXT),))
-REJECTED = Failure(
+CONTEXT = vre_results.ProjectContext(shortcode="9999")
+SUCCESS = vre_results.Success(created=(vre_results.CreatedItem(context=CONTEXT, iri="http://rdfh.ch/projects/9999"),))
+ALREADY_EXISTS = vre_results.Failure(
+    problems=(vre_results.ProblemDetails(detail=vre_results.AlreadyExists(), context=CONTEXT),)
+)
+REJECTED = vre_results.Failure(
     problems=(
-        ProblemDetails(detail=RejectedByServer(reason="first"), context=CONTEXT),
-        ProblemDetails(detail=RejectedByServer(reason="second"), context=CONTEXT),
+        vre_results.ProblemDetails(detail=vre_results.RejectedByServer(reason="first"), context=CONTEXT),
+        vre_results.ProblemDetails(detail=vre_results.RejectedByServer(reason="second"), context=CONTEXT),
     )
 )
 
@@ -57,7 +52,9 @@ def create_project_mock() -> Iterator[Mock]:
         yield mock
 
 
-def _run(create_project_mock: Mock, result: Result, parsed_project: ParsedProject, exit_if_exists: bool) -> bool:
+def _run(
+    create_project_mock: Mock, result: vre_results.Result, parsed_project: ParsedProject, exit_if_exists: bool
+) -> bool:
     create_project_mock.return_value = result
     return _execute_create(parsed_project, CREDS, exit_if_exists)
 
@@ -68,11 +65,11 @@ def test_success_returns_true(create_project_mock: Mock, parsed_project: ParsedP
 
 def test_the_project_has_the_metadata(create_project_mock: Mock, parsed_project: ParsedProject) -> None:
     _run(create_project_mock, SUCCESS, parsed_project, exit_if_exists=False)
-    expected = projects.project(
+    expected = vre_project.project(
         shortcode="9999",
         shortname="test-project",
         longname="Test Project",
-        description=texts.description(en="English", de="Deutsch"),
+        description=vre_texts.description(en="English", de="Deutsch"),
         keywords=["one", "two"],
     )
     assert create_project_mock.call_args.kwargs["project"] == expected
@@ -98,7 +95,7 @@ def test_already_exists_and_the_user_continues(create_project_mock: Mock, parsed
 def test_already_exists_is_found_after_another_problem(
     create_project_mock: Mock, parsed_project: ParsedProject
 ) -> None:
-    result = Failure(problems=(*REJECTED.problems, *ALREADY_EXISTS.problems))
+    result = vre_results.Failure(problems=(*REJECTED.problems, *ALREADY_EXISTS.problems))
     with pytest.raises(SystemExit):
         _run(create_project_mock, result, parsed_project, exit_if_exists=True)
 

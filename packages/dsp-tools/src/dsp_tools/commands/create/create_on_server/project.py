@@ -10,26 +10,23 @@ from dsp_tools.setup.ansi_colors import BOLD_RED
 from dsp_tools.setup.ansi_colors import RESET_TO_DEFAULT
 from dsp_tools.utils.dsp_vre.progress import progress_display
 from dsp_tools.utils.interactive import prompt_until_valid_answer
-from dsp_vre import texts
-from dsp_vre.models.problem_types import AlreadyExists
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import Success
-from dsp_vre.models.session import Session
-from dsp_vre.project import projects
-from dsp_vre.project.operations import create_project
+from dsp_vre import vre_project
+from dsp_vre import vre_results
+from dsp_vre import vre_session
+from dsp_vre import vre_texts
 
 EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
 
 
-def create_project(project_metadata: ParsedProjectMetadata, session: Session, exit_if_exists: bool) -> None:
-    project_description = texts.description(
+def create_project(project_metadata: ParsedProjectMetadata, session: vre_session.Session, exit_if_exists: bool) -> None:
+    project_description = vre_texts.description(
         en=project_metadata.descriptions.get("en"),
         de=project_metadata.descriptions.get("de"),
         fr=project_metadata.descriptions.get("fr"),
         it=project_metadata.descriptions.get("it"),
         rm=project_metadata.descriptions.get("rm"),
     )
-    vre_project = projects.project(
+    project = vre_project.project(
         shortcode=project_metadata.shortcode,
         shortname=project_metadata.shortname,
         longname=project_metadata.longname,
@@ -38,14 +35,14 @@ def create_project(project_metadata: ParsedProjectMetadata, session: Session, ex
     )
 
     with progress_display() as (on_progress, show_result):
-        creation_result = create_project(session, project=vre_project, on_progress=on_progress)
+        creation_result = vre_project.create_project(session, project=project, on_progress=on_progress)
         show_result(creation_result)
 
     match creation_result:
-        case Success():
+        case vre_results.Success():
             return
-        case Failure():
-            if any(isinstance(x.detail, AlreadyExists) for x in creation_result.problems):
+        case vre_results.Failure():
+            if any(isinstance(x.detail, vre_results.AlreadyExists) for x in creation_result.problems):
                 _exit_if_create_should_not_continue(project_metadata.shortcode, exit_if_exists)
             else:
                 raise UnableToCreateProjectError(f"Unable to create project:\n{creation_result.to_string()}")

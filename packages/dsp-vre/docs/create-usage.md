@@ -80,13 +80,15 @@ def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -
 
     with _progress_bars() as on_progress:
         first = create_project(session, project=parsed.project, on_progress=on_progress)
-        exists = _project_exists(first)
-        if exists and exit_if_exists:
-            _print_problems("The project exists. Nothing was written to the server.", first.problems)
-            return EXIT_CODE_PROJECT_ALREADY_EXISTS
-        if isinstance(first, Failure) and not exists:
+        if _project_exists(first):
+            if exit_if_exists:
+                _print_problems("The project exists. Nothing was written to the server.", first.problems)
+                return EXIT_CODE_PROJECT_ALREADY_EXISTS
+            results: list[Result[ProblemType]] = []
+        elif isinstance(first, Failure):
             return _report([first])
-        results: list[Result[ProblemType]] = [] if exists else [first]
+        else:
+            results = [first]
         results.extend(_until_first_problem(_operations(session, parsed, on_progress)))
     return _report(results)
 
@@ -205,7 +207,8 @@ def _report(results: Sequence[Result[ProblemType]]) -> int:
             return 1
 
 
-def _project_exists(result: Result[CreateProjectProblem]) -> bool:
+def _project_exists(result: Result[CreateProjectProblem]) -> TypeGuard[Failure[CreateProjectProblem]]:
+    """`TypeGuard` tells the type checker that `result` is a `Failure` if the function returns `True`."""
     match result:
         case Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=ProjectContext()),)):
             return True

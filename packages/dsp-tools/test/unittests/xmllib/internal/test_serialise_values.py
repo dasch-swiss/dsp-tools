@@ -194,6 +194,44 @@ class TestSerialiseValues:
         result = serialise_values(v)
         assert b'longitude="8.550" latitude="47.370"' in etree.tostring(result.pop(0))
 
+    def test_geolocation_with_elevation(self):
+        v: list[Value] = [
+            GeolocationValue(
+                "CRS84 8.55 47.37 412.50",
+                ":locProp",
+                CoordinateSystem.GEOGRAPHIC_CRS84,
+                {"longitude": "8.55", "latitude": "47.37"},
+                elevation="412.50",
+            )
+        ]
+        result = serialise_values(v)
+        assert b'<geolocation crs="CRS84" longitude="8.55" latitude="47.37" elevation="412.50"/>' in etree.tostring(
+            result.pop(0)
+        )
+
+    def test_geolocation_without_elevation(self):
+        v: list[Value] = [
+            GeolocationValue(
+                "CRS84 8.55 47.37",
+                ":locProp",
+                CoordinateSystem.GEOGRAPHIC_CRS84,
+                {"longitude": "8.55", "latitude": "47.37"},
+            )
+        ]
+        assert b"elevation" not in etree.tostring(serialise_values(v).pop(0))
+
+    def test_geolocation_elevation_zero(self):
+        v: list[Value] = [
+            GeolocationValue(
+                "CRS84 8.55 47.37 0",
+                ":locProp",
+                CoordinateSystem.GEOGRAPHIC_CRS84,
+                {"longitude": "8.55", "latitude": "47.37"},
+                elevation="0",
+            )
+        ]
+        assert b'elevation="0"' in etree.tostring(serialise_values(v).pop(0))
+
     def test_geoname(self):
         v: list[Value] = [GeonameValue("99", ":geonameProp", permissions=Permissions.PUBLIC)]
         result = serialise_values(v)

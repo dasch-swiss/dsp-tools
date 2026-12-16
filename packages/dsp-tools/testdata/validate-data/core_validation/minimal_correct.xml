@@ -90,6 +90,12 @@
         </geolocation-prop>
     </resource>
 
+    <resource label="geolocation_elevation" restype=":ClassWithEverything" id="geolocation_elevation">
+        <geolocation-prop name=":testGeolocation">
+            <geolocation crs="CRS84" longitude="8.540" latitude="47.378" elevation="408.50"/>
+        </geolocation-prop>
+    </resource>
+
     <resource label="integer" restype=":ClassWithEverything" id="integer">
         <integer-prop name=":testIntegerSimpleText">
             <integer>1</integer>

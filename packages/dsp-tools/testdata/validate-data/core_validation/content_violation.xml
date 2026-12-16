@@ -26,6 +26,13 @@
         </geolocation-prop>
     </resource>
 
+    <!-- the elevation must be within -12000 and 9000 metres -->
+    <resource label="Geolocation elevation out of range" restype=":ClassWithEverything" id="geolocation_elevation_out_of_range">
+        <geolocation-prop name=":testGeolocation">
+            <geolocation crs="CRS84" longitude="8.55" latitude="47.37" elevation="9000.01"/>
+        </geolocation-prop>
+    </resource>
+
     <!-- LV95 takes easting and northing, not longitude and latitude -->
     <resource label="Geolocation with the wrong pair" restype=":ClassWithEverything" id="geolocation_wrong_pair">
         <geolocation-prop name=":testGeolocation">

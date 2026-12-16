@@ -229,7 +229,9 @@ def _parse_geolocation_value(values: etree._Element, prop_name: str) -> list[Par
         parsed_values.append(
             ParsedValue(
                 prop_name=prop_name,
-                value=ParsedGeolocation(crs=val.attrib["crs"], ordinates=ordinates),
+                value=ParsedGeolocation(
+                    crs=val.attrib["crs"], ordinates=ordinates, elevation=val.attrib.get("elevation")
+                ),
                 value_type=KnoraValueType.GEOLOCATION_VALUE,
                 permissions_id=val.attrib.get("permissions"),
                 comment=val.attrib.get("comment"),

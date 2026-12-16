@@ -355,6 +355,17 @@ api-shapes:GeolocationValue_ClassShape
                     sh:maxCount 1 ;
                     sh:severity sh:Violation ;
                     sh:message  "A GeolocationValue requires exactly one coordinate pair"
+                 ] ,
+                 # The bounds and the message mirror ELEVATION_MIN/ELEVATION_MAX in src/dsp_tools/utils/geolocation_constants.py
+                 [
+                    a              sh:PropertyShape ;
+                    sh:path        api-shapes:geolocationHasElevation ;
+                    sh:datatype    xsd:decimal ;
+                    sh:maxCount    1 ;
+                    sh:minInclusive -12000.0 ;
+                    sh:maxInclusive 9000.0 ;
+                    sh:severity    sh:Violation ;
+                    sh:message     "The attribute 'elevation' must be a decimal number between -12000 and 9000 metres inclusive."
                  ] .
 
 # The geolocation shapes mirror the CRS table in src/dsp_tools/utils/geolocation_constants.py.

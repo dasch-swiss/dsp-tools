@@ -107,14 +107,14 @@ def transform_interval(input_value: InputTypes) -> IntervalFloats:
 
 
 def transform_geolocation(input_value: InputTypes) -> str:
-    """Check a geolocation against its CRS and compose its literal."""
+    """Check a geolocation against its CRS and its elevation range, and compose its literal."""
     # The check also runs in validate-data, but repeating it here means that
     # an invalid coordinate is rejected even when the upload skips validation.
     if not isinstance(input_value, ParsedGeolocation):
         raise XmlInputConversionError(f"Expected a geolocation value, but got {input_value}")
-    if problem := get_geolocation_problem(input_value.crs, input_value.ordinates):
+    if problem := get_geolocation_problem(input_value.crs, input_value.ordinates, input_value.elevation):
         raise XmlInputConversionError(problem)
-    return compose_geolocation_literal(input_value.crs, input_value.ordinates)
+    return compose_geolocation_literal(input_value.crs, input_value.ordinates, input_value.elevation)
 
 
 def transform_geometry(value: InputTypes) -> str:

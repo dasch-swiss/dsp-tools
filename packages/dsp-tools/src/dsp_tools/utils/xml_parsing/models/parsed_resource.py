@@ -40,10 +40,14 @@ class ParsedValue:
 
 @dataclass
 class ParsedGeolocation:
-    """A geolocation as written in the XML: a CRS code, and the ordinates keyed by their attribute names."""
+    """
+    A geolocation as written in the XML: a CRS code,
+    the ordinates keyed by their attribute names, and an optional elevation.
+    """
 
     crs: str
     ordinates: dict[str, str]
+    elevation: str | None = None
 
 
 @dataclass

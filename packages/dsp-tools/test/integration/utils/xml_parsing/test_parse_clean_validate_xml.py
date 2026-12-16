@@ -320,6 +320,8 @@ class TestGeolocationSchema:
                 '<geolocation crs="CRS84" longitude="8.55" latitude="47.37"/>'
                 '<geolocation crs="CRS84" longitude="7.45" latitude="46.95"/>'
             ),
+            '<geolocation crs="CRS84" longitude="8.55" latitude="47.37" elevation="-412.5"/>',
+            '<geolocation crs="LV95" easting="2600000" northing="1200000" elevation="0"/>',
             # XSD 1.0 cannot make the pair depend on the crs. validate-data and xmlupload check the pair
             '<geolocation crs="LV95" longitude="8.55" latitude="47.37"/>',
         ],
@@ -343,6 +345,13 @@ class TestGeolocationSchema:
     @pytest.mark.parametrize("ordinate", ["8,55", "1e5", "abc", "", " 8.55", "8.", "\u0668.\u0665\u0665"])
     def test_rejects_a_malformed_ordinate(self, ordinate: str) -> None:
         root = _make_root_with_geolocation(f'<geolocation crs="CRS84" longitude="{ordinate}" latitude="47.37"/>')
+        assert _validate_root_get_validation_messages(root)
+
+    @pytest.mark.parametrize("elevation", ["1e5", "8,5", ""])
+    def test_rejects_a_malformed_elevation(self, elevation: str) -> None:
+        root = _make_root_with_geolocation(
+            f'<geolocation crs="CRS84" longitude="8.55" latitude="47.37" elevation="{elevation}"/>'
+        )
         assert _validate_root_get_validation_messages(root)
 
     def test_rejects_text_content(self) -> None:

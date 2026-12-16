@@ -112,6 +112,9 @@ segment = VideoSegmentResource.create_new(
 - **Geoname**: Geographic location references, as geoname.org identifiers
 - **Geolocation**: Geographic coordinates, as one of the frozen dataclasses `GeographicCRS84`, `ProjectedLV95`
   or `ProjectedLV03` (`models/geolocation.py`). Each class sets its coordinate reference system.
+  Each class has an optional `elevation`, normalised by `internal/input_converters.elevation_to_str_or_none`
+  (empty means none, `0` is an elevation) and range-checked by the shared
+  `utils/data_formats/geolocation_util.get_geolocation_problem`.
 - **List**: Controlled vocabulary values
 - **Link**: References to other resources
 - **File**: Multimedia file attachments

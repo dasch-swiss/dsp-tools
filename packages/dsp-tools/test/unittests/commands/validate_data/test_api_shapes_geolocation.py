@@ -11,6 +11,8 @@ from rdflib.collection import Collection
 from rdflib.term import Node
 
 from dsp_tools.utils.geolocation_constants import ALL_CRS
+from dsp_tools.utils.geolocation_constants import ELEVATION_MAX
+from dsp_tools.utils.geolocation_constants import ELEVATION_MIN
 from dsp_tools.utils.geolocation_constants import Crs
 from dsp_tools.utils.rdf_constants import API_SHAPES
 
@@ -53,6 +55,11 @@ def test_bounds_match_crs_table(api_shapes: Graph, crs: Crs) -> None:
     crs_shape = API_SHAPES[f"GeolocationValue_{crs.code}_Shape"]
     assert _get_bounds(api_shapes, crs_shape, crs.x_name) == (crs.x_min, crs.x_max)
     assert _get_bounds(api_shapes, crs_shape, crs.y_name) == (crs.y_min, crs.y_max)
+
+
+def test_elevation_bounds_match_constants(api_shapes: Graph) -> None:
+    bounds = _get_bounds(api_shapes, API_SHAPES.GeolocationValue_ClassShape, "elevation")
+    assert bounds == (ELEVATION_MIN, ELEVATION_MAX)
 
 
 def test_crs_codes_match_crs_table(api_shapes: Graph) -> None:

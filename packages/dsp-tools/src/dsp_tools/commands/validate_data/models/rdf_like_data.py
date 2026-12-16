@@ -106,6 +106,7 @@ class TriplePropertyType(Enum):
     GEOLOCATION_LATITUDE = auto()
     GEOLOCATION_EASTING = auto()
     GEOLOCATION_NORTHING = auto()
+    GEOLOCATION_ELEVATION = auto()
 
 
 class TripleObjectType(Enum):

@@ -616,9 +616,25 @@ class TestValues:
         assert result.value == "<http://www.opengis.net/def/crs/EPSG/0/2056> POINT(2600000 1200000)"
 
     @pytest.mark.parametrize(
+        ("elevation", "expected_suffix"),
+        [("412.50", "POINT Z (8.550 47.37 412.50)"), ("0", "POINT Z (8.550 47.37 0)")],
+    )
+    def test_geolocation_value_with_elevation(self, lookups: XmlReferenceLookups, elevation: str, expected_suffix: str):
+        geolocation = ParsedGeolocation("CRS84", {"longitude": "8.550", "latitude": "47.37"}, elevation=elevation)
+        val = ParsedValue(HAS_PROP, geolocation, KnoraValueType.GEOLOCATION_VALUE, None, None, None, 0)
+        result = _get_one_processed_value(val, lookups)
+        assert isinstance(result, ProcessedGeolocation)
+        # the elevation is kept as written
+        assert result.value == f"<http://www.opengis.net/def/crs/OGC/1.3/CRS84> {expected_suffix}"
+
+    @pytest.mark.parametrize(
         ("geolocation", "expected_msg"),
         [
             (ParsedGeolocation("CRS84", {"longitude": "200", "latitude": "47.37"}), "The longitude '200' is outside"),
+            (
+                ParsedGeolocation("CRS84", {"longitude": "8.55", "latitude": "47.37"}, elevation="9000.01"),
+                "The elevation '9000.01' is outside the valid range: -12000 to 9000",
+            ),
             (ParsedGeolocation("LV95", {"longitude": "8.55", "latitude": "47.37"}), "expected the attributes"),
             (ParsedGeolocation("LV95", {"easting": "2600000"}), "'northing' is missing"),
         ],

@@ -545,15 +545,23 @@ class TestUserMessages:
             (
                 (
                     "This is a very, very long sentence and should be shortened, "
-                    "because it is longer than eighty characters."
+                    "because it is longer than one hundred characters."
                 ),
                 ProblemType.GENERIC,
-                "This is a very, very long sentence and should be shortened, because it is longer[...]",
+                (
+                    "This is a very, very long sentence and should be shortened, "
+                    "because it is longer than one hundred ch[...]"
+                ),
             ),
             (
                 'crs="LV95" easting="2600000.12" northing="1200000.45"',
                 ProblemType.GENERIC,
                 'crs="LV95" easting="2600000.12" northing="1200000.45"',
+            ),
+            (
+                'crs="CRS84" longitude="8.5512345678901" latitude="47.3712345678901" elevation="99999"',
+                ProblemType.GENERIC,
+                'crs="CRS84" longitude="8.5512345678901" latitude="47.3712345678901" elevation="99999"',
             ),
             ("So short, nothing happens", ProblemType.VALUE_TYPE_MISMATCH, "So short, nothing happens"),
             (None, ProblemType.GENERIC, None),

@@ -5,6 +5,7 @@ import regex
 
 from dsp_tools.utils.data_formats.geolocation_util import get_geolocation_problem
 from dsp_tools.xmllib.internal.circumvent_circular_imports import parse_richtext_as_xml
+from dsp_tools.xmllib.internal.input_converters import elevation_to_str_or_none
 from dsp_tools.xmllib.internal.input_converters import ordinate_to_str
 from dsp_tools.xmllib.internal.xmllib_warnings import MessageInfo
 from dsp_tools.xmllib.internal.xmllib_warnings_util import emit_xmllib_input_warning
@@ -196,6 +197,8 @@ def is_geolocation(value: Any) -> bool:
     Checks if coordinates form a valid geographic location:
     the value must be one of `xmllib.GeographicCRS84`, `xmllib.ProjectedLV95` or `xmllib.ProjectedLV03`,
     and both coordinates must be decimal numbers within the range of the coordinate reference system.
+    An optional elevation, if given, must be a decimal number between -12000 and 9000 metres.
+    An empty elevation counts as none.
 
     Args:
         value: the coordinates
@@ -207,6 +210,20 @@ def is_geolocation(value: Any) -> bool:
         ```python
         result = xmllib.is_geolocation(xmllib.GeographicCRS84.create_new(longitude=8.55, latitude=47.37))
         # result == True
+        ```
+
+        ```python
+        result = xmllib.is_geolocation(
+            xmllib.GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation="412.5")
+        )
+        # result == True
+        ```
+
+        ```python
+        result = xmllib.is_geolocation(
+            xmllib.GeographicCRS84.create_new(longitude="8.55", latitude="47.37", elevation=9500)
+        )
+        # result == False
         ```
 
         ```python
@@ -228,7 +245,8 @@ def is_geolocation(value: Any) -> bool:
         return False
     ordinates, crs = value.to_tuple()
     fixed_ordinates = {name: ordinate_to_str(ordinate) for name, ordinate in ordinates.items()}
-    return get_geolocation_problem(crs.value, fixed_ordinates) is None
+    fixed_elevation = elevation_to_str_or_none(value.elevation)
+    return get_geolocation_problem(crs.value, fixed_ordinates, fixed_elevation) is None
 
 
 def is_decimal(value: Any) -> bool:

@@ -1,5 +1,6 @@
 import warnings
 from decimal import Decimal
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -9,6 +10,7 @@ from dsp_tools.xmllib.internal.exceptions import XmllibInputError
 from dsp_tools.xmllib.internal.input_converters import check_and_fix_default_resource_authorship_input
 from dsp_tools.xmllib.internal.input_converters import check_and_fix_is_non_empty_string
 from dsp_tools.xmllib.internal.input_converters import check_and_fix_value_order
+from dsp_tools.xmllib.internal.input_converters import elevation_to_str_or_none
 from dsp_tools.xmllib.internal.input_converters import numeric_entities
 from dsp_tools.xmllib.internal.input_converters import ordinate_to_str
 from dsp_tools.xmllib.internal.xmllib_warnings import XmllibInputInfo
@@ -137,3 +139,22 @@ class TestOrdinateToStr:
         self, value: str | float | int | Decimal | np.float64, expected: str
     ) -> None:
         assert ordinate_to_str(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("  ", None),
+        (pd.NA, None),
+        (float("nan"), None),
+        (0, "0"),
+        ("412.50", "412.50"),
+        (412.5, "412.5"),
+        (412.0, "412.0"),
+        (np.float64(412.0), "412.0"),
+    ],
+)
+def test_elevation_to_str_or_none(value: Any, expected: str | None) -> None:
+    assert elevation_to_str_or_none(value) == expected

@@ -86,14 +86,14 @@ def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -
             return EXIT_CODE_PROJECT_ALREADY_EXISTS
         if isinstance(first, Failure) and not exists:
             return _report([first])
-        results = [] if exists else [first]
+        results: list[Result[ProblemType]] = [] if exists else [first]
         results.extend(_until_first_problem(_operations(session, parsed, on_progress)))
     return _report(results)
 
 
 def _operations(
     session: Session, parsed: ParsedProjectFile, on_progress: Callable[[ProgressEvent], None]
-) -> Iterator[Callable[[], Result]]:
+) -> Iterator[Callable[[], Result[ProblemType]]]:
     """The operations after create_project, in the order of the set-up, for each part that the file has."""
     project = {"shortcode": parsed.project.shortcode, "on_progress": on_progress}
     if parsed.legal_settings:
@@ -121,7 +121,9 @@ def _operations(
         )
 
 
-def _until_first_problem(operations: Iterable[Callable[[], Result]]) -> Iterator[Result]:
+def _until_first_problem(
+    operations: Iterable[Callable[[], Result[ProblemType]]],
+) -> Iterator[Result[ProblemType]]:
     for operation in operations:
         result = operation()
         yield result
@@ -184,10 +186,12 @@ A step with no items in the input sends no events.
 Each operation returns `Success`, `PartialSuccess` or `Failure`.
 An error of the server is also one of the three results, never an exception.
 `match` checks that `dsp-tools` handles each variant.
+A function for the results of several operations takes `Result[ProblemType]`: the union of all problem kinds.
+A function for one operation takes its own union, for example `Result[CreateProjectProblem]`.
 Each result except the last is a `Success`. Thus the last result gives the exit code:
 
 ```python
-def _report(results: Sequence[Result]) -> int:
+def _report(results: Sequence[Result[ProblemType]]) -> int:
     _print_items(results)
     match results[-1] if results else Success():
         case Success():
@@ -201,7 +205,7 @@ def _report(results: Sequence[Result]) -> int:
             return 1
 
 
-def _project_exists(result: Result) -> bool:
+def _project_exists(result: Result[CreateProjectProblem]) -> bool:
     match result:
         case Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=ProjectContext()),)):
             return True
@@ -209,14 +213,14 @@ def _project_exists(result: Result) -> bool:
             return False
 
 
-def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
+def _print_problems(header: str, problems: tuple[ProblemDetails[ProblemType], ...]) -> None:
     print(BOLD_RED + header + RESET_TO_DEFAULT)
     for problem in sort_problems(problems):
         print(f"    - {problem.to_string()}")
         logger.error(problem.to_dict())  # the log file gets the structured values
 
 
-def _print_items(results: Sequence[Result]) -> None:
+def _print_items(results: Sequence[Result[ProblemType]]) -> None:
     written = [x for x in results if isinstance(x, Success | PartialSuccess)]
     created = [item for x in written for item in x.created]
     updated = [item for x in written for item in x.updated]

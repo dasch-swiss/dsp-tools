@@ -40,5 +40,9 @@ stateDiagram-v2
 - `rejections` maps the object that the server code names (an IRI, a name, or `"class / property"` for a
   cardinality) to the public `Context`. A problem of an unknown object gets `context=None`, and its reason names the
   object.
+- Each type on the path holds the union of its problem kinds as a type parameter: `ProblemDetails[P]`,
+  `StepResult[P]`, `PartialSuccess[P]` and `Failure[P]`. A helper returns the narrowest union, for example
+  `server_problem()` returns `ProblemDetails[ServerProblem]` and `rejection()` returns
+  `ProblemDetails[RejectedByServer]`. mypy then checks that an operation returns only the kinds of its union.
 - `to_result` gives `PartialSuccess` if a step has a failed item. Otherwise it gives `Success`.
   Only the validation, the read before the writes and the project step give a `Failure`.

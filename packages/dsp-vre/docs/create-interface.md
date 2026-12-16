@@ -264,16 +264,19 @@ The result reports the skipped items (ADR principle 7).
 Each operation returns a `Result`:
 
 ```python
-type Result = Success | PartialSuccess | Failure
+type Result[P: ProblemType] = Success | PartialSuccess[P] | Failure[P]
 
 Success(
     created: tuple[CreatedItem, ...] = (),
     updated: tuple[UpdatedItem, ...] = (),
     skipped: tuple[SkippedItem, ...] = (),
 )
-PartialSuccess(created: ..., updated: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
-Failure(problems: tuple[ProblemDetails, ...])
+PartialSuccess[P](created: ..., updated: ..., skipped: ..., failed: tuple[ProblemDetails[P], ...])
+Failure[P](problems: tuple[ProblemDetails[P], ...])
 ```
+
+`P` is the union of the problem kinds of the operation, for example `CreateProjectProblem`.
+`Success` has no problems, thus it has no `P`.
 
 `CreatedItem`, `UpdatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
 An `UpdatedItem` is an item on the server that the operation added parts to. It also has the `iri`:

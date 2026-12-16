@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dsp_vre._models.contexts import ServerContext
 from dsp_vre._models.problem_types import BadCredentials
+from dsp_vre._models.problem_types import ConnectProblem
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import Failure
 from dsp_vre._models.session import Connected
@@ -14,7 +15,7 @@ from dsp_vre.clients.authentication_client_live import AuthenticationClientLive
 from dsp_vre.clients.exceptions import BadCredentialsError
 
 
-def connect(*, server: str, email: str, password: str) -> Connected | Failure:
+def connect(*, server: str, email: str, password: str) -> Connected | Failure[ConnectProblem]:
     """Log in. Bad credentials or an unreachable server return a `Failure`."""
     authentication = AuthenticationClientLive(server, email, password)
     try:

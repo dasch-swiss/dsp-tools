@@ -19,6 +19,7 @@ from dsp_vre._data_model.models.properties import LinkToClassWithFileProperty
 from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.problem_types import CircularInheritance
+from dsp_vre._models.problem_types import CompleteInputProblem
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre._models.problem_types import IsPartOfWithSeveralTargets
@@ -52,7 +53,9 @@ if TYPE_CHECKING:
 _OPEN_FILE_VISIBILITIES = frozenset({FileVisibility.PUBLIC, FileVisibility.LIMITED_VIEW})
 
 
-def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
+def check_complete_input(
+    project_input: ProjectInput, *, existing: ExistingItems
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """All problems across the items of the input. `existing` holds the items of the project on the server."""
     known = _known_items(project_input, existing)
     part_properties = custom_properties(project_input.classes)
@@ -104,7 +107,9 @@ def _created_accounts(project_input: ProjectInput, existing: ExistingItems) -> s
     }
 
 
-def _class_reference_problems(cls: ResourceClass, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+def _class_reference_problems(
+    cls: ResourceClass, known: ExistingItems
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """The references of a class that do not resolve: data model, super classes, `part_of`, cardinalities."""
     context = cls.name
     known_classes = known.plain_classes | known.classes_with_file
@@ -117,7 +122,7 @@ def _class_reference_problems(cls: ResourceClass, known: ExistingItems) -> tuple
     )
 
 
-def _private_project_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
+def _private_project_problems(project_input: ProjectInput) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """In a private project, no class has the file visibility `PUBLIC` or `LIMITED_VIEW`."""
     settings = project_input.permission_settings
     if settings is None or settings.visibility != Visibility.PRIVATE:
@@ -129,7 +134,9 @@ def _private_project_problems(project_input: ProjectInput) -> tuple[ProblemDetai
     )
 
 
-def _property_reference_problems(prop: Property, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+def _property_reference_problems(
+    prop: Property, known: ExistingItems
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """
     The references of a property that do not resolve:
     data model, subject class, super properties, target restriction, controlled vocabulary.
@@ -146,14 +153,14 @@ def _property_reference_problems(prop: Property, known: ExistingItems) -> tuple[
     )
 
 
-def _part_of_problems(cls: ResourceClass, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+def _part_of_problems(cls: ResourceClass, known: ExistingItems) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """The target of `part_of` is a known class with a file. A target that does not resolve is not a problem here."""
     if not isinstance(cls, ImageClass) or cls.part_of is None or cls.part_of.target not in known.classes_with_file:
         return ()
     return (ProblemDetails(detail=PartOfTargetNotPlain(target=cls.part_of.target.to_string()), context=cls.name),)
 
 
-def _several_targets_problems(classes: Iterable[ResourceClass]) -> tuple[ProblemDetails, ...]:
+def _several_targets_problems(classes: Iterable[ResourceClass]) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """A custom `is_part_of` property has one target, because its object on the server is one class."""
     return tuple(
         ProblemDetails(
@@ -169,7 +176,7 @@ def _several_targets_problems(classes: Iterable[ResourceClass]) -> tuple[Problem
 
 def _part_of_cardinality_problems(
     cls: ResourceClass, part_names: frozenset[PropertyName]
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """`part_of` adds the cardinality of its properties, always `ONE`. No class names them in its cardinalities."""
     return tuple(
         ProblemDetails(detail=PartOfPropertyInCardinalities(property=c.property_name.to_string()), context=cls.name)
@@ -178,7 +185,7 @@ def _part_of_cardinality_problems(
     )
 
 
-def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[ProblemDetails, ...]:
+def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """The target is a known class without a file. A target that does not resolve is not a problem here."""
     if not isinstance(prop, LinkToClassWithFileProperty) or prop.target_restriction not in known.plain_classes:
         return ()
@@ -189,7 +196,7 @@ def _link_target_problems(prop: Property, known: ExistingItems) -> tuple[Problem
 
 def _membership_reference_problems(
     membership: ProjectMembership, shortcode: str, known: ExistingItems
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """A user with only the username or only the email of the membership, and the references that do not resolve."""
     context = MembershipContext(shortcode=shortcode, username=membership.user.username)
     return _user_problems(membership, known.users, context) + _unresolved_strings(
@@ -199,14 +206,14 @@ def _membership_reference_problems(
 
 def _user_problems(
     membership: ProjectMembership, accounts: frozenset[UserAccount], context: MembershipContext
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     if is_user_mismatch(membership, accounts):
         mismatch = UserMismatch(username=membership.user.username, email=membership.user.email)
         return (ProblemDetails(detail=mismatch, context=context),)
     return _unresolved_strings([membership.user.username], {x.username for x in accounts}, context)
 
 
-def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
+def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """One problem for each name that two items of the same kind share."""
     named_groups: tuple[list[tuple[str, Context]], ...] = (
         [(data_model.name, data_model.as_context()) for data_model in project_input.data_models],
@@ -222,7 +229,7 @@ def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetail
     return tuple(problem for named_items in named_groups for problem in _duplicate_names(named_items))
 
 
-def _duplicate_names(named_items: list[tuple[str, Context]]) -> tuple[ProblemDetails, ...]:
+def _duplicate_names(named_items: list[tuple[str, Context]]) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """One problem for each pair of name and context that occurs more than once."""
     counts = Counter(named_items)
     return tuple(
@@ -232,7 +239,9 @@ def _duplicate_names(named_items: list[tuple[str, Context]]) -> tuple[ProblemDet
     )
 
 
-def _duplicate_node_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
+def _duplicate_node_problems(
+    project_input: ProjectInput, existing: ExistingItems
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """
     A node name is unique in the project.
     A vocabulary of the input that is on the server is skipped, thus its nodes are only in `existing`.
@@ -253,7 +262,9 @@ def _vocabulary_refs(prop: Property) -> tuple[str, ...]:
     return (prop.controlled_vocabulary.name,) if isinstance(prop, ControlledVocabularyProperty) else ()
 
 
-def _unresolved_strings(refs: Iterable[str], known: Container[str], context: Context) -> tuple[ProblemDetails, ...]:
+def _unresolved_strings(
+    refs: Iterable[str], known: Container[str], context: Context
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """One problem for each name of a data model, vocabulary, user or group that is not known."""
     return tuple(
         ProblemDetails(detail=UnresolvedReference(target=ref), context=context) for ref in refs if ref not in known
@@ -262,7 +273,7 @@ def _unresolved_strings(refs: Iterable[str], known: Container[str], context: Con
 
 def _unresolved_names(
     refs: Iterable[ClassName | PropertyName], known: Container[ClassName | PropertyName], context: Context
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """One problem for each class or property name that is not known."""
     return tuple(
         ProblemDetails(detail=UnresolvedReference(target=ref.to_string()), context=context)
@@ -273,7 +284,7 @@ def _unresolved_names(
 
 def _circular_inheritance_problems[N: (ClassName, PropertyName)](
     supers: Mapping[N, tuple[N, ...]],
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[CompleteInputProblem], ...]:
     """One problem for each inheritance of the input that is part of a cycle. Items on the server have no cycle."""
     return tuple(
         ProblemDetails(detail=CircularInheritance(super_name=super_name), context=item)

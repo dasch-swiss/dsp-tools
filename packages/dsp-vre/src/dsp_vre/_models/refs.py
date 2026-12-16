@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 from dsp_vre._models import _formats
 from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
+from dsp_vre._models.problem_types import EmptyValue
+from dsp_vre._models.problem_types import InvalidFormat
 
 if TYPE_CHECKING:
     from dsp_vre._models.contexts import Context
@@ -26,7 +28,7 @@ class ControlledVocabularyRef:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[EmptyValue], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _formats.empty_problems(self.name, "name", parent)
 
@@ -43,6 +45,6 @@ class ExternalIri:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[InvalidFormat], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _formats.format_problems(self.iri, _formats.IRI, "iri", parent)

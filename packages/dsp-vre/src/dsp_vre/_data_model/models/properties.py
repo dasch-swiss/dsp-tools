@@ -10,6 +10,7 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
+from dsp_vre._models.problem_types import DataModelInputProblem
 from dsp_vre._models.refs import ControlledVocabularyRef
 from dsp_vre._models.refs import ExternalIri
 from dsp_vre._models.texts import Comment
@@ -40,7 +41,7 @@ class BooleanProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -63,7 +64,7 @@ class ColorProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -86,7 +87,7 @@ class CommentProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -114,7 +115,7 @@ class ControlledVocabularyProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -137,7 +138,7 @@ class DateProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -160,7 +161,7 @@ class DecimalProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -183,7 +184,7 @@ class GeolocationProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -206,7 +207,7 @@ class GeonameProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -229,7 +230,7 @@ class IntegerProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -257,7 +258,7 @@ class LinkProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -285,7 +286,7 @@ class LinkToClassWithFileProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -308,7 +309,7 @@ class RegionPreviewProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -331,7 +332,7 @@ class TextFormattedProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -354,7 +355,7 @@ class TextMultiLineProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -377,7 +378,7 @@ class TextOneLineProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -400,7 +401,7 @@ class TimeProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -423,7 +424,7 @@ class UriProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -446,7 +447,7 @@ class IsPartOfProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -469,7 +470,7 @@ class SeqnumProperty:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -518,7 +519,9 @@ def _part_type_errors(prop: IsPartOfProperty | SeqnumProperty) -> list[str | Non
     ]
 
 
-def _validate_shared(prop: Property | IsPartOfProperty | SeqnumProperty) -> tuple[ProblemDetails, ...]:
+def _validate_shared(
+    prop: Property | IsPartOfProperty | SeqnumProperty,
+) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
     """The problems of the own name, the texts and the external mappings, with the name as context."""
     context = prop.as_context()
     mapping_problems = tuple(problem for iri in prop.external_mappings for problem in iri.validate(context))

@@ -45,7 +45,7 @@ def test_a_problem_of_an_unknown_item_names_the_item_in_the_reason() -> None:
 
 
 def test_steps_without_problems_give_success_in_their_order() -> None:
-    steps = [
+    steps: list[StepResult[RejectedByServer]] = [
         StepResult(created=(CreatedItem(context=EDITORS, iri="http://rdfh.ch/groups/1"),)),
         StepResult(skipped=(SkippedItem(context=JDOE),)),
     ]
@@ -61,5 +61,5 @@ def test_a_step_with_a_problem_gives_partial_success() -> None:
 
 
 def test_the_updated_items_of_the_steps_are_in_the_result() -> None:
-    steps = [StepResult(updated=(UpdatedItem(context=JDOE, iri="u"),))]
+    steps: list[StepResult[RejectedByServer]] = [StepResult(updated=(UpdatedItem(context=JDOE, iri="u"),))]
     assert to_result(steps) == Success(updated=(UpdatedItem(context=JDOE, iri="u"),))

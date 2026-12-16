@@ -13,6 +13,8 @@ from dsp_vre._create.models.server_project_info import ServerUser
 from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.to_result import rejection
 from dsp_vre._models.contexts import MembershipContext
+from dsp_vre._models.problem_types import MembershipWriteProblem
+from dsp_vre._models.problem_types import RejectedByServer
 from dsp_vre._models.problem_types import UnresolvedReference
 from dsp_vre._models.problem_types import UserMismatch
 from dsp_vre._models.problems import ProblemDetails
@@ -60,13 +62,13 @@ def read_server_users(client: UserClient) -> tuple[ServerUser, ...]:
 
 def write_users(
     users: Sequence[User], client: UserClient, *, on_server: Sequence[ServerUser], on_done: Callable[[], None]
-) -> StepResult:
+) -> StepResult[RejectedByServer]:
     """A user whose username or email is on the server exists: it is skipped."""
     usernames = {x.username for x in on_server}
     emails = {x.email for x in on_server}
     created: list[CreatedItem] = []
     skipped: list[SkippedItem] = []
-    failed = []
+    failed: list[ProblemDetails[RejectedByServer]] = []
     for user in users:
         if user.username in usernames or user.email in emails:
             skipped.append(SkippedItem(context=user.as_context()))
@@ -98,7 +100,7 @@ def write_memberships(
     client: UserClient,
     targets: MembershipTargets,
     on_done: Callable[[], None],
-) -> StepResult:
+) -> StepResult[MembershipWriteProblem]:
     """
     The user and the groups of a membership must be on the server.
     The user on the server must have both the username and the email of the membership.
@@ -108,7 +110,7 @@ def write_memberships(
     created: list[CreatedItem] = []
     updated: list[UpdatedItem] = []
     skipped: list[SkippedItem] = []
-    failed: list[ProblemDetails] = []
+    failed: list[ProblemDetails[MembershipWriteProblem]] = []
     for item in memberships:
         context = MembershipContext(shortcode=targets.shortcode, username=item.user.username)
         if mismatch := _user_mismatch(item, targets, context):
@@ -139,7 +141,7 @@ def _missing_parts(item: ProjectMembership, targets: MembershipTargets) -> Membe
 
 def _user_mismatch(
     item: ProjectMembership, targets: MembershipTargets, context: MembershipContext
-) -> ProblemDetails | None:
+) -> ProblemDetails[UserMismatch] | None:
     """A server user has the username or the email of the membership, but not both."""
     accounts = (UserAccount(username=x.username, email=x.email) for x in targets.users.values())
     if is_user_mismatch(item, accounts):
@@ -149,7 +151,7 @@ def _user_mismatch(
 
 def _unresolved(
     item: ProjectMembership, targets: MembershipTargets, context: MembershipContext
-) -> list[ProblemDetails]:
+) -> list[ProblemDetails[UnresolvedReference]]:
     names = [item.user.username] if item.user.username not in targets.users else []
     names += [x for x in item.groups if x not in targets.group_iris]
     return [ProblemDetails(detail=UnresolvedReference(target=x), context=context) for x in names]
@@ -157,7 +159,7 @@ def _unresolved(
 
 def _add_parts(
     parts: MembershipParts, user_iri: str, client: UserClient, targets: MembershipTargets, context: MembershipContext
-) -> list[ProblemDetails]:
+) -> list[ProblemDetails[RejectedByServer]]:
     """One problem for each request that the server refuses."""
     reasons = []
     if parts.member and not client.add_user_as_project_member(user_iri, targets.project_iri):

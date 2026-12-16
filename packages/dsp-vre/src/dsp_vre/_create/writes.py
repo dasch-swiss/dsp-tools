@@ -40,6 +40,7 @@ from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.problem_types import AlreadyExists
+from dsp_vre._models.problem_types import RejectedByServer
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import Failure
@@ -56,7 +57,7 @@ from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 
 def new_project(
     project: Project, session: Session, send: Callable[[ProgressEvent], None]
-) -> tuple[str, StepResult] | Failure:
+) -> tuple[str, StepResult[RejectedByServer]] | Failure[RejectedByServer | AlreadyExists]:
     """The project. A rejection is a `Failure`, because nothing is written."""
     tracker = StepTracker(send=send, step=ProgressStep.PROJECT, total=1)
     tracker.start()
@@ -71,7 +72,7 @@ def new_project(
     return outcome.iri, StepResult(created=(CreatedItem(context=context, iri=outcome.iri),))
 
 
-def controlled_vocabularies(ctx: WriteContext) -> tuple[StepResult, ListNameToIriLookup]:
+def controlled_vocabularies(ctx: WriteContext) -> tuple[StepResult[RejectedByServer], ListNameToIriLookup]:
     vocabularies = ctx.project_input.controlled_vocabularies
     tracker = ctx.tracker(ProgressStep.CONTROLLED_VOCABULARIES, len(vocabularies))
     lookup, problems = create_lists(
@@ -91,7 +92,7 @@ def controlled_vocabularies(ctx: WriteContext) -> tuple[StepResult, ListNameToIr
     return result, lookup
 
 
-def groups(ctx: WriteContext) -> tuple[StepResult, GroupNameToIriLookup]:
+def groups(ctx: WriteContext) -> tuple[StepResult[RejectedByServer], GroupNameToIriLookup]:
     items = ctx.project_input.groups
     tracker = ctx.tracker(ProgressStep.GROUPS, len(items))
     client = GroupClientLive(ctx.session.server, ctx.session.authentication)
@@ -130,7 +131,7 @@ def data_models(ctx: WriteContext) -> DataModelOutcome:
     return DataModelOutcome(result=result, onto_lookup=onto_lookup, writable=writable)
 
 
-def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult, CreatedIriCollection]:
+def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult[RejectedByServer], CreatedIriCollection]:
     """The properties of the server count as created, because the cardinalities of new classes can use them."""
     items = ctx.project_input.classes
     tracker = ctx.tracker(ProgressStep.CLASSES, len(items))
@@ -157,7 +158,7 @@ def classes(ctx: WriteContext, models: DataModelOutcome) -> tuple[StepResult, Cr
 
 def properties(
     ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection, list_lookup: ListNameToIriLookup
-) -> StepResult:
+) -> StepResult[RejectedByServer]:
     items = _properties_to_write(ctx)
     tracker = ctx.tracker(ProgressStep.PROPERTIES, len(items))
     to_write = _new_items(items, ctx, models, tracker)
@@ -196,7 +197,9 @@ def _parsed_properties(ctx: WriteContext, to_write: Sequence[WrittenProperty]) -
     return own + parts
 
 
-def cardinalities(ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection) -> StepResult:
+def cardinalities(
+    ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection
+) -> StepResult[RejectedByServer]:
     """One item for each class with cardinalities. A created class is the created item of its cardinalities."""
     items = [x for x in ctx.project_input.classes if to_parsed.has_cardinalities(x)]
     tracker = ctx.tracker(ProgressStep.CARDINALITIES, len(items))
@@ -213,7 +216,9 @@ def cardinalities(ctx: WriteContext, models: DataModelOutcome, created_iris: Cre
     return StepResult(failed=rejections(listed(problems), contexts))
 
 
-def overrules(ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection) -> StepResult:
+def overrules(
+    ctx: WriteContext, models: DataModelOutcome, created_iris: CreatedIriCollection
+) -> StepResult[RejectedByServer]:
     """The overrules of the new private items and files. A step with no overrules sends no events."""
     permissions = to_parsed.overrules(*_written_items(ctx, models), iris=ctx.iris)
     has_overrules = (
@@ -231,7 +236,7 @@ def overrules(ctx: WriteContext, models: DataModelOutcome, created_iris: Created
     return StepResult(failed=(rejection("The default permissions of the new items could not be created.", context),))
 
 
-def data_model_items(ctx: WriteContext) -> Iterator[StepResult]:
+def data_model_items(ctx: WriteContext) -> Iterator[StepResult[RejectedByServer]]:
     """
     The data models, classes, properties and cardinalities of the input, each step when it is complete.
     Then the overrules of the new private items and files. The properties find the vocabularies on the server.

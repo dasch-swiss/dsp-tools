@@ -14,6 +14,7 @@ from dsp_vre._models import _formats
 from dsp_vre._models import _serialisation
 from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
+from dsp_vre._models.problem_types import InvalidFormat
 
 if TYPE_CHECKING:
     from dsp_vre._models.contexts import Context
@@ -41,7 +42,7 @@ class ClassName:
         """The prefixed name, for example `biblio:Book`."""
         return f"{self.data_model}:{self.name}"
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[InvalidFormat], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _validate_name(self, parent)
 
@@ -67,7 +68,7 @@ class PropertyName:
         """The prefixed name, for example `biblio:Book`."""
         return f"{self.data_model}:{self.name}"
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[InvalidFormat], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _validate_name(self, parent)
 
@@ -91,6 +92,6 @@ class DataModelNames:
         return PropertyName(data_model=self.data_model, name=name)
 
 
-def _validate_name(name: ClassName | PropertyName, parent: Context | None) -> tuple[ProblemDetails, ...]:
+def _validate_name(name: ClassName | PropertyName, parent: Context | None) -> tuple[ProblemDetails[InvalidFormat], ...]:
     data_model_problems = _formats.format_problems(name.data_model, _formats.NCNAME, "data_model", parent)
     return data_model_problems + _formats.format_problems(name.name, _formats.NCNAME, "name", parent)

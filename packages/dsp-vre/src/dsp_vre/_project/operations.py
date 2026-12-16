@@ -28,6 +28,8 @@ from dsp_vre.clients.legal_info_client_live import LegalInfoClientLive
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from dsp_vre._models.problem_types import CreateProjectProblem
+    from dsp_vre._models.problem_types import SetLegalSettingsProblem
     from dsp_vre._models.results import ProgressEvent
     from dsp_vre._models.results import Result
     from dsp_vre._models.session import Session
@@ -35,7 +37,7 @@ if TYPE_CHECKING:
 
 def create_project(
     session: Session, *, project: Project, on_progress: Callable[[ProgressEvent], None] | None = None
-) -> Result:
+) -> Result[CreateProjectProblem]:
     """
     Create the project on the server. Needs a system admin.
     Writes no legal settings and no permission settings: the server defaults stay.
@@ -67,7 +69,7 @@ def set_legal_settings(
     shortcode: str,
     settings: ProjectLegalSettings,
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[SetLegalSettingsProblem]:
     """
     Set the legal settings of the project. The project must exist.
     Each setting that the server has is skipped: the result reports it, the server keeps its value.

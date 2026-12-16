@@ -93,6 +93,12 @@ check-xmllib-docstring-links:
     uv run python scripts/validate_xmllib_docstring_links.py
 
 
+# Write the docs page that lists the problem kinds of each operation of dsp-vre
+[no-exit-message]
+vre-problem-table:
+    uv run python scripts/vre_problem_table.py
+
+
 # Check the docs for ambiguous Markdown syntax that could be wrongly rendered
 [no-exit-message]
 markdownlint:

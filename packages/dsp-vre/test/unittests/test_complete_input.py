@@ -60,7 +60,7 @@ TITLE = vre_data_model.text_one_line_property(BIBLIO.prop("title"), label=LABEL)
 BOOK = vre_data_model.plain_class(BIBLIO.cls("Book"), label=LABEL)
 
 
-def _unresolved(target: str, context: Context) -> ProblemDetails:
+def _unresolved(target: str, context: Context) -> ProblemDetails[UnresolvedReference]:
     return ProblemDetails(detail=UnresolvedReference(target=target), context=context)
 
 
@@ -263,7 +263,7 @@ def _vocabulary(name: str, *node_names: str) -> ControlledVocabulary:
     )
 
 
-def _duplicate(name: str, context: Context) -> ProblemDetails:
+def _duplicate(name: str, context: Context) -> ProblemDetails[DuplicateName]:
     return ProblemDetails(detail=DuplicateName(name=name), context=context)
 
 
@@ -345,7 +345,7 @@ def _user(username: str, email: str) -> User:
     return vre_permissions.user(username=username, email=email, given_name="J", family_name="D", password="p")
 
 
-def _mismatch(username: str, email: str) -> ProblemDetails:
+def _mismatch(username: str, email: str) -> ProblemDetails[UserMismatch]:
     context = MembershipContext(shortcode="0854", username=username)
     return ProblemDetails(detail=UserMismatch(username=username, email=email), context=context)
 
@@ -395,7 +395,9 @@ def test_membership_references_do_not_resolve() -> None:
     assert result == (_unresolved("jdoe", context), _unresolved("editors", context))
 
 
-def _circular(item: ClassName | PropertyName, super_name: ClassName | PropertyName) -> ProblemDetails:
+def _circular(
+    item: ClassName | PropertyName, super_name: ClassName | PropertyName
+) -> ProblemDetails[CircularInheritance]:
     return ProblemDetails(detail=CircularInheritance(super_name=super_name), context=item)
 
 

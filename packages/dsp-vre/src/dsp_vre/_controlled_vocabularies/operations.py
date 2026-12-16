@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Sequence
 
+    from dsp_vre._models.problem_types import AddControlledVocabularyProblem
+    from dsp_vre._models.problem_types import ServerProblem
     from dsp_vre._models.results import ProgressEvent
     from dsp_vre._models.results import Result
     from dsp_vre._models.session import Session
@@ -34,7 +36,7 @@ def add_controlled_vocabulary(
     shortcode: str,
     controlled_vocabularies: ControlledVocabulary | Sequence[ControlledVocabulary],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[AddControlledVocabularyProblem]:
     """
     Add one or more controlled vocabularies to the project. The project must exist.
     A vocabulary whose name is in the project exists: the result reports it as skipped. Its nodes are not compared.
@@ -61,6 +63,7 @@ def add_controlled_vocabulary(
         existing=existing,
         send=on_progress or ignore_event,
     )
+    step: StepResult[ServerProblem]
     try:
         step, _ = writes.controlled_vocabularies(ctx)
     except SERVER_ERRORS as error:

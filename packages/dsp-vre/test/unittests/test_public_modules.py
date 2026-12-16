@@ -105,6 +105,32 @@ PROBLEM_TYPES = [
     "LinkTargetWithoutFile",
 ]
 
+# the groups of problem kinds, and the problem kinds of each operation
+PROBLEM_UNIONS = [
+    "ServerProblem",
+    "TextProblem",
+    "FormatProblem",
+    "ProjectInputProblem",
+    "LegalSettingsProblem",
+    "PermissionSettingsProblem",
+    "UserInputProblem",
+    "ControlledVocabularyInputProblem",
+    "DataModelInputProblem",
+    "CompleteInputProblem",
+    "InputProblem",
+    "MembershipWriteProblem",
+    "ConnectProblem",
+    "CreateProjectProblem",
+    "SetLegalSettingsProblem",
+    "AddUserProblem",
+    "AddGroupProblem",
+    "AddMembershipProblem",
+    "SetPermissionSettingsProblem",
+    "AllowedOperationsProblem",
+    "AddControlledVocabularyProblem",
+    "AddDataModelProblem",
+]
+
 EXPECTED_NAMES = {
     "vre_session": ["connect", "Session", "Connected"],
     "vre_project": [
@@ -195,6 +221,7 @@ EXPECTED_NAMES = {
         "sort_problems",
         *CONTEXTS,
         *PROBLEM_TYPES,
+        *PROBLEM_UNIONS,
     ],
     "vre_texts": ["Language", "Label", "Comment", "Description", "label", "comment", "description"],
 }

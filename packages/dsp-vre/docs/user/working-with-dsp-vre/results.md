@@ -19,6 +19,6 @@ Use `match` on the result. See the [example](../workflows/set-up-project.md#exam
 
 ## Reference
 
-::: dsp_vre.models.results
+::: dsp_vre._models.results
     options:
         members: ["CreatedItem", "SkippedItem", "Success", "PartialSuccess", "Failure", "Result"]

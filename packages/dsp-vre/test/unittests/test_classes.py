@@ -3,25 +3,23 @@ from typing import Any
 
 import pytest
 
-from dsp_vre.data_model import cardinalities
-from dsp_vre.data_model import classes
-from dsp_vre.data_model import compound_objects
-from dsp_vre.data_model.models import classes as models
-from dsp_vre.data_model.models.classes import ResourceClass
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
-from dsp_vre.models.problem_types import DuplicateCardinality
-from dsp_vre.models.problem_types import FileVisibilityOnPrivateClass
-from dsp_vre.models.problem_types import InvalidFormat
-from dsp_vre.models.problem_types import LimitedViewNotAllowed
-from dsp_vre.models.problem_types import MissingLanguage
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.refs import ExternalIri
-from dsp_vre.models.texts import Comment
-from dsp_vre.models.texts import Label
-from dsp_vre.names import names
-from dsp_vre.permissions.models.visibility import FileVisibility
-from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre import vre_data_model
+from dsp_vre._data_model.models import classes as models
+from dsp_vre.vre_data_model import ClassName
+from dsp_vre.vre_data_model import ExternalIri
+from dsp_vre.vre_data_model import PropertyName
+from dsp_vre.vre_data_model import ResourceClass
+from dsp_vre.vre_data_model import names
+from dsp_vre.vre_permissions import FileVisibility
+from dsp_vre.vre_permissions import Visibility
+from dsp_vre.vre_results import DuplicateCardinality
+from dsp_vre.vre_results import FileVisibilityOnPrivateClass
+from dsp_vre.vre_results import InvalidFormat
+from dsp_vre.vre_results import LimitedViewNotAllowed
+from dsp_vre.vre_results import MissingLanguage
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_texts import Comment
+from dsp_vre.vre_texts import Label
 
 NAME = ClassName(data_model="biblio", name="Letter")
 BOOK = ClassName(data_model="biblio", name="Book")
@@ -31,17 +29,21 @@ CRM_DOCUMENT = ExternalIri(iri="http://www.cidoc-crm.org/cidoc-crm/E31_Document"
 
 # factory, dataclass, the fields that only this kind has
 FACTORIES: list[tuple[Callable[..., ResourceClass], type[ResourceClass], dict[str, Any]]] = [
-    (classes.audio, models.AudioClass, {"file_visibility": FileVisibility.PRIVATE}),
-    (classes.compressed_archive, models.CompressedArchiveClass, {"file_visibility": FileVisibility.PRIVATE}),
-    (classes.document, models.DocumentClass, {"file_visibility": FileVisibility.PRIVATE}),
+    (vre_data_model.audio_class, models.AudioClass, {"file_visibility": FileVisibility.PRIVATE}),
     (
-        classes.image,
-        models.ImageClass,
-        {"file_visibility": FileVisibility.PRIVATE, "part_of": compound_objects.part_of(target=BOOK)},
+        vre_data_model.compressed_archive_class,
+        models.CompressedArchiveClass,
+        {"file_visibility": FileVisibility.PRIVATE},
     ),
-    (classes.plain, models.PlainClass, {}),
-    (classes.text, models.TextClass, {"file_visibility": FileVisibility.PRIVATE}),
-    (classes.video, models.VideoClass, {"file_visibility": FileVisibility.PRIVATE}),
+    (vre_data_model.document_class, models.DocumentClass, {"file_visibility": FileVisibility.PRIVATE}),
+    (
+        vre_data_model.image_class,
+        models.ImageClass,
+        {"file_visibility": FileVisibility.PRIVATE, "part_of": vre_data_model.part_of(target=BOOK)},
+    ),
+    (vre_data_model.plain_class, models.PlainClass, {}),
+    (vre_data_model.text_class, models.TextClass, {"file_visibility": FileVisibility.PRIVATE}),
+    (vre_data_model.video_class, models.VideoClass, {"file_visibility": FileVisibility.PRIVATE}),
 ]
 DATACLASSES = [dataclass for _, dataclass, _ in FACTORIES]
 FILE_CLASSES = [dataclass for dataclass in DATACLASSES if dataclass is not models.PlainClass]
@@ -59,7 +61,7 @@ def test_factory_builds_name_and_converts_sequences(
         comment=Comment(en="A letter."),
         project_super_classes=[BOOK],
         external_mappings=[CRM_DOCUMENT],
-        cardinalities=[cardinalities.one(TITLE)],
+        cardinalities=[vre_data_model.one_cardinality(TITLE)],
         visibility=Visibility.PRIVATE,
         **own_fields,
     )
@@ -69,7 +71,7 @@ def test_factory_builds_name_and_converts_sequences(
         comment=Comment(en="A letter."),
         project_super_classes=(BOOK,),
         external_mappings=(CRM_DOCUMENT,),
-        cardinalities=(cardinalities.one(TITLE),),
+        cardinalities=(vre_data_model.one_cardinality(TITLE),),
         visibility=Visibility.PRIVATE,
         **own_fields,
     )
@@ -118,7 +120,7 @@ def test_valid_class_has_no_problems(dataclass: type[ResourceClass], own_fields:
         comment=Comment(en="A letter."),
         project_super_classes=(BOOK,),
         external_mappings=(CRM_DOCUMENT,),
-        cardinalities=(cardinalities.one(TITLE), cardinalities.one(NOTE)),
+        cardinalities=(vre_data_model.one_cardinality(TITLE), vre_data_model.one_cardinality(NOTE)),
         **own_fields,
     )
     assert cls.validate() == ()
@@ -131,7 +133,7 @@ def test_problems_get_the_name_as_context(dataclass: type[ResourceClass]) -> Non
         name=name,
         label=Label(),
         external_mappings=(ExternalIri(iri="crm:E31"),),
-        cardinalities=(cardinalities.one(TITLE),) * 3,
+        cardinalities=(vre_data_model.one_cardinality(TITLE),) * 3,
     )
     expected = (
         ProblemDetails(detail=InvalidFormat(field="name", value="1Letter"), context=name),
@@ -167,13 +169,13 @@ def test_file_visibility_on_private_class(dataclass: type[ResourceClass]) -> Non
 
 class TestPartOf:
     def test_factory_builds_the_dataclass(self) -> None:
-        seqnum = compound_objects.seqnum(names("biblio").prop("pageNumber"), label=Label(en="Page number"))
-        is_part_of = compound_objects.is_part_of(names("biblio").prop("isPartOfBook"), label=Label(en="Book"))
-        result = compound_objects.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
+        seqnum = vre_data_model.seqnum_property(names("biblio").prop("pageNumber"), label=Label(en="Page number"))
+        is_part_of = vre_data_model.is_part_of_property(names("biblio").prop("isPartOfBook"), label=Label(en="Book"))
+        result = vre_data_model.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
         assert result == models.PartOf(target=BOOK, is_part_of=is_part_of, seqnum=seqnum)
 
     def test_without_custom_properties_has_no_problems(self) -> None:
-        assert compound_objects.part_of(target=BOOK).validate() == ()
+        assert vre_data_model.part_of(target=BOOK).validate() == ()
 
     @pytest.mark.parametrize("field", ["target", "is_part_of", "seqnum"])
     def test_wrong_type_raises(self, field: str) -> None:
@@ -182,12 +184,12 @@ class TestPartOf:
 
     def test_the_image_class_reports_the_problems_of_its_part_properties(self) -> None:
         bad_name = PropertyName(data_model="biblio", name="1position")
-        seqnum = compound_objects.seqnum(names("biblio").prop("1position"), label=Label(en="Position"))
-        is_part_of = compound_objects.is_part_of(names("biblio").prop("isPartOfBook"), label=Label())
-        page = classes.image(
+        seqnum = vre_data_model.seqnum_property(names("biblio").prop("1position"), label=Label(en="Position"))
+        is_part_of = vre_data_model.is_part_of_property(names("biblio").prop("isPartOfBook"), label=Label())
+        page = vre_data_model.image_class(
             names("biblio").cls("Page"),
             label=Label(en="Page"),
-            part_of=compound_objects.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
+            part_of=vre_data_model.part_of(target=BOOK, is_part_of=is_part_of, seqnum=seqnum),
         )
         problems = page.validate()
         assert [(type(p.detail), p.context) for p in problems] == [

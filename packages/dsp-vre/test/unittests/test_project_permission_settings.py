@@ -1,29 +1,28 @@
 import pytest
 
-from dsp_vre.models.contexts import PermissionSettingsContext
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import InvalidRestrictedView
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.permissions import project_permissions
-from dsp_vre.permissions import restricted_view
-from dsp_vre.permissions.models.project_permission_settings import ProjectPermissionSettings
-from dsp_vre.permissions.models.project_permission_settings import RestrictedPercent
-from dsp_vre.permissions.models.project_permission_settings import RestrictedSquare
-from dsp_vre.permissions.models.project_permission_settings import Watermark
-from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre import vre_permissions
+from dsp_vre.vre_permissions import ProjectPermissionSettings
+from dsp_vre.vre_permissions import RestrictedPercent
+from dsp_vre.vre_permissions import RestrictedSquare
+from dsp_vre.vre_permissions import Visibility
+from dsp_vre.vre_permissions import Watermark
+from dsp_vre.vre_results import InvalidRestrictedView
+from dsp_vre.vre_results import PermissionSettingsContext
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProjectContext
 
 PARENT = ProjectContext(shortcode="0854")
 CONTEXT = PermissionSettingsContext(shortcode="0854")
 
 
 def test_restricted_view_factories() -> None:
-    assert restricted_view.percent(percent=10) == RestrictedPercent(percent=10)
-    assert restricted_view.square(max_pixels=512) == RestrictedSquare(max_pixels=512)
-    assert restricted_view.watermark() == Watermark()
+    assert vre_permissions.restricted_percent(percent=10) == RestrictedPercent(percent=10)
+    assert vre_permissions.restricted_square(max_pixels=512) == RestrictedSquare(max_pixels=512)
+    assert vre_permissions.watermark() == Watermark()
 
 
 def test_settings_factory() -> None:
-    result = project_permissions.settings(visibility=Visibility.PRIVATE, restricted_view=Watermark())
+    result = vre_permissions.permission_settings(visibility=Visibility.PRIVATE, restricted_view=Watermark())
     assert result == ProjectPermissionSettings(visibility=Visibility.PRIVATE, restricted_view=Watermark())
 
 

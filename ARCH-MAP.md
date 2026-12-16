@@ -693,12 +693,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `run()` (`pipeline.py`), `WriteContext` (`writes.py`),
   `ProjectIris` (`to_parsed.py`), `unsupported_problems()`, `read_project_on_server()` (`existing.py`),
   `to_result()`, `StepTracker`; `NullHandler` on the logger `dsp_vre`
-- **Public interface**: `session.connect()`, `set_up.set_up_project()`, `set_up.add_to_project()`,
-  `complete_input.check_complete_input()`, the `validate()` method of each input dataclass, and the factory
-  modules (`projects`, `legal`, `data_models`, `classes`, `properties`, `cardinalities`,
-  `controlled_vocabularies`, `groups`, `users`, `memberships`, `project_permissions`, `restricted_view`,
-  `rights`, `names`). `docs/create-interface.md` specifies it. It is not released yet.
-  `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
+- **Public interface**: the `__all__` of the modules `vre_session`, `vre_project`, `vre_permissions`,
+  `vre_data_model`, `vre_controlled_vocabularies`, `vre_results` and `vre_texts` (ADR 0001, addendum
+  "Import Paths"), and the `validate()` method of each input dataclass. Each other module starts with an
+  underscore. It is not released yet. `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
 - **Local-context kit**: `CLAUDE.md`, `docs/create-interface.md`, `docs/developers/adr/0001-public-interface.md`,
   `src/dsp_vre/set_up.py`, `src/dsp_vre/_create/pipeline.py`, `src/dsp_vre/_create/writes.py`,
   `src/dsp_vre/_create/to_parsed.py`
@@ -711,6 +709,9 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Boundary rules**:
     - `dsp_vre` never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`)
+    - dsp-tools imports only `vre_*` and `clients`, never an internal module `dsp_vre._*`. (enforcement:
+    static-analysis, ruff `TID251` banned-api in `packages/dsp-tools/pyproject.toml`; the e2e test
+    `test_vre_set_up_project.py` is exempt)
     - No file formats (JSON project file, XML data file, Excel). Input and output are Python objects.
     (enforcement: docs-only, `packages/dsp-vre/CLAUDE.md`)
     - Dataclasses and enums are in a `models/` package, factories and operations in the module above it.

@@ -1,20 +1,20 @@
 import pytest
 
-from dsp_vre.models.contexts import LegalSettingsContext
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import DataLicenseNotEnabled
-from dsp_vre.models.problem_types import EmptyValue
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.project import legal
-from dsp_vre.project.models.legal_settings import License
-from dsp_vre.project.models.legal_settings import ProjectLegalSettings
+from dsp_vre import vre_project
+from dsp_vre.vre_project import License
+from dsp_vre.vre_project import ProjectLegalSettings
+from dsp_vre.vre_results import DataLicenseNotEnabled
+from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import LegalSettingsContext
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProjectContext
 
 PARENT = ProjectContext(shortcode="0854")
 CONTEXT = LegalSettingsContext(shortcode="0854")
 
 
 def test_factory_converts_sequences() -> None:
-    result = legal.settings(
+    result = vre_project.legal_settings(
         enabled_media_licenses=[License.CC_BY_4_0],
         data_license=License.CC_BY_4_0,
         data_copyright_holder="University of Basel",
@@ -31,7 +31,7 @@ def test_factory_converts_sequences() -> None:
 
 def test_factory_string_for_authorship_raises() -> None:
     with pytest.raises(TypeError, match="default_data_authorship expects"):
-        legal.settings(default_data_authorship="Hilma af Klint")
+        vre_project.legal_settings(default_data_authorship="Hilma af Klint")
 
 
 def test_wrong_types_raise() -> None:

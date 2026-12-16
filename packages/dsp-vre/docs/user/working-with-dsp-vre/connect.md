@@ -18,11 +18,11 @@ The rights depend on the operation:
 `add_user` and `add_membership` read all users of the server, to find the users that exist.
 The server gives the usernames and emails of other users only to a system admin.
 
-`allowed_operations(session, shortcode=...)` in `dsp_vre.permissions.operations` returns the operations that the
+`allowed_operations(session, shortcode=...)` in `vre_permissions` returns the operations that the
 user can do in a project, as in the table.
 
 ## Reference
 
-::: dsp_vre.session
+::: dsp_vre._session
 
-::: dsp_vre.models.session
+::: dsp_vre._models.session

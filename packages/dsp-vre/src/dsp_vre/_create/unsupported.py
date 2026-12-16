@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from dsp_vre.data_model.models.classes import PlainClass
-from dsp_vre.data_model.models.classes import ResourceClass
-from dsp_vre.models.complete_input import ProjectInput
-from dsp_vre.models.contexts import Context
-from dsp_vre.models.contexts import MembershipContext
-from dsp_vre.models.problem_types import NotSupportedYet
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.permissions.models.users import ProjectRole
-from dsp_vre.permissions.models.visibility import FileVisibility
-from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre._data_model.models.classes import PlainClass
+from dsp_vre._data_model.models.classes import ResourceClass
+from dsp_vre._models.complete_input import ProjectInput
+from dsp_vre._models.contexts import Context
+from dsp_vre._models.contexts import MembershipContext
+from dsp_vre._models.problem_types import NotSupportedYet
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._permissions.models.users import ProjectRole
+from dsp_vre._permissions.models.visibility import FileVisibility
+from dsp_vre._permissions.models.visibility import Visibility
 
 
 def unsupported_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:

@@ -1,15 +1,15 @@
 import pytest
 
-from dsp_vre import texts
-from dsp_vre.models.contexts import DataModelContext
-from dsp_vre.models.problem_types import EmptyText
-from dsp_vre.models.problem_types import MissingLanguage
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Comment
-from dsp_vre.models.texts import Description
-from dsp_vre.models.texts import Label
-from dsp_vre.models.texts import Language
-from dsp_vre.models.texts import validate_label_and_comment
+from dsp_vre import vre_texts
+from dsp_vre._models.texts import validate_label_and_comment
+from dsp_vre.vre_results import DataModelContext
+from dsp_vre.vre_results import EmptyText
+from dsp_vre.vre_results import MissingLanguage
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_texts import Comment
+from dsp_vre.vre_texts import Description
+from dsp_vre.vre_texts import Label
+from dsp_vre.vre_texts import Language
 
 
 def test_labels_with_one_language_are_valid() -> None:
@@ -75,12 +75,12 @@ def test_descriptions_wrong_type_raises() -> None:
 
 
 def test_labels_factory() -> None:
-    assert texts.label(en="Book", de="Buch") == Label(en="Book", de="Buch")
+    assert vre_texts.label(en="Book", de="Buch") == Label(en="Book", de="Buch")
 
 
 def test_comments_factory() -> None:
-    assert texts.comment(fr="Livre") == Comment(fr="Livre")
+    assert vre_texts.comment(fr="Livre") == Comment(fr="Livre")
 
 
 def test_descriptions_factory() -> None:
-    assert texts.description(rm="Cudesch") == Description(rm="Cudesch")
+    assert vre_texts.description(rm="Cudesch") == Description(rm="Cudesch")

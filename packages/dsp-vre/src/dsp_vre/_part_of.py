@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dsp_vre.data_model.models.classes import ImageClass
+from dsp_vre._data_model.models.classes import ImageClass
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dsp_vre.data_model.models.classes import PartOf
-    from dsp_vre.data_model.models.classes import ResourceClass
-    from dsp_vre.data_model.models.properties import IsPartOfProperty
-    from dsp_vre.data_model.models.properties import SeqnumProperty
-    from dsp_vre.models.names import ClassName
+    from dsp_vre._data_model.models.classes import PartOf
+    from dsp_vre._data_model.models.classes import ResourceClass
+    from dsp_vre._data_model.models.properties import IsPartOfProperty
+    from dsp_vre._data_model.models.properties import SeqnumProperty
+    from dsp_vre._models.names import ClassName
 
 
 def custom_properties(classes: Iterable[ResourceClass]) -> tuple[IsPartOfProperty | SeqnumProperty, ...]:

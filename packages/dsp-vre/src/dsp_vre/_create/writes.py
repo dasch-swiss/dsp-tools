@@ -33,25 +33,25 @@ from dsp_vre._create.to_result import created_items
 from dsp_vre._create.to_result import listed
 from dsp_vre._create.to_result import rejection
 from dsp_vre._create.to_result import rejections
+from dsp_vre._data_model.models.classes import ResourceClass
+from dsp_vre._data_model.models.properties import IsPartOfProperty
+from dsp_vre._data_model.models.properties import SeqnumProperty
+from dsp_vre._models.contexts import NodeContext
+from dsp_vre._models.contexts import PermissionSettingsContext
+from dsp_vre._models.contexts import ProjectContext
+from dsp_vre._models.problem_types import AlreadyExists
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import CreatedItem
+from dsp_vre._models.results import Failure
+from dsp_vre._models.results import ProgressEvent
+from dsp_vre._models.results import ProgressStep
+from dsp_vre._models.results import SkippedItem
+from dsp_vre._models.session import Session
 from dsp_vre._part_of import custom_properties
+from dsp_vre._project.models.project import Project
 from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
-from dsp_vre.data_model.models.classes import ResourceClass
-from dsp_vre.data_model.models.properties import IsPartOfProperty
-from dsp_vre.data_model.models.properties import SeqnumProperty
-from dsp_vre.models.contexts import NodeContext
-from dsp_vre.models.contexts import PermissionSettingsContext
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.problem_types import AlreadyExists
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import ProgressEvent
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.session import Session
-from dsp_vre.project.models.project import Project
 
 
 def new_project(

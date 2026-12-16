@@ -1,18 +1,18 @@
 import pytest
 
-from dsp_vre.controlled_vocabularies import controlled_vocabularies
-from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
-from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
-from dsp_vre.models.contexts import ControlledVocabularyContext
-from dsp_vre.models.contexts import NodeContext
-from dsp_vre.models.problem_types import DuplicateName
-from dsp_vre.models.problem_types import EmptyText
-from dsp_vre.models.problem_types import EmptyValue
-from dsp_vre.models.problem_types import MissingLanguage
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.texts import Comment
-from dsp_vre.models.texts import Label
-from dsp_vre.models.texts import Language
+from dsp_vre import vre_controlled_vocabularies
+from dsp_vre.vre_controlled_vocabularies import ControlledVocabulary
+from dsp_vre.vre_controlled_vocabularies import ControlledVocabularyNode
+from dsp_vre.vre_results import ControlledVocabularyContext
+from dsp_vre.vre_results import DuplicateName
+from dsp_vre.vre_results import EmptyText
+from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import MissingLanguage
+from dsp_vre.vre_results import NodeContext
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_texts import Comment
+from dsp_vre.vre_texts import Label
+from dsp_vre.vre_texts import Language
 
 CONTEXT = ControlledVocabularyContext(controlled_vocabulary="colours")
 
@@ -26,12 +26,12 @@ def _vocabulary(*nodes: ControlledVocabularyNode) -> ControlledVocabulary:
 
 
 def test_node_factory_converts_sequences() -> None:
-    result = controlled_vocabularies.node(name="warm", label=Label(en="Warm"), nodes=[_node("red")])
+    result = vre_controlled_vocabularies.node(name="warm", label=Label(en="Warm"), nodes=[_node("red")])
     assert result == ControlledVocabularyNode(name="warm", label=Label(en="Warm"), nodes=(_node("red"),))
 
 
 def test_vocabulary_factory_converts_sequences() -> None:
-    result = controlled_vocabularies.controlled_vocabulary(
+    result = vre_controlled_vocabularies.controlled_vocabulary(
         name="colours", label=Label(en="Colours"), comment=Comment(en="Colours"), nodes=[_node("red")]
     )
     assert result == _vocabulary(_node("red"))

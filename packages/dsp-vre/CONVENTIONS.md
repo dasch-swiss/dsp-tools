@@ -29,8 +29,8 @@ The docs are of three classes:
 1. The nav docs (`docs/user/`, `docs/developers/`, `docs/index.md`) show the code as it is.
     - Do not write history: no "previously", "now", "was changed to".
     - Show a planned feature only in a "Not Supported Yet" section or a "Planned" note.
-    - Update them in the same change as the public interface or a private package.
-    - The user docs follow the domains. The developer docs hold the diagrams of the private packages.
+    - Update them in the same change as the public interface or an engine package.
+    - The user docs follow the domains. The developer docs hold the diagrams of the engine packages.
 2. The ADRs (`docs/developers/adr/`) record decisions. Change or retire a record per the dune ADR lifecycle.
 3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
    When the design is implemented, delete the design doc or fold it into the nav docs.
@@ -44,28 +44,31 @@ No test runs it.
 - `dsp_vre` never imports `dsp_tools` (ruff `TID251`, `test/unittests/test_no_dsp_tools_import.py`).
 - The package has no file formats: it does not parse or write JSON project files, XML data files or Excel files.
   Input and output are Python objects.
-- A domain package has three kinds of modules. A module never mixes these kinds:
-    - The dataclasses and enums are in its `models/` package, for example `ClassName` in `models/names.py`.
-    - The factories are in the module above it, for example `class_name` in `names.py`.
-    - The operations are in its `operations.py`, for example `add_group` in `permissions/operations.py`.
-- A private package `_<name>/` implements operations, for example `_create/` writes the items to the server.
-  Only the `operations.py` modules import a private package.
-- Each class of a private package is in its `models/` package, for example `_create/models/`.
-  The other modules of a private package hold functions.
+- The public modules are the packages `vre_*` (ADR 0001, addendum "Import Paths").
+  Each holds only an `__init__.py` that re-exports names from the internal modules and lists them in `__all__`.
+  A name is in one public module only. `test/unittests/test_public_modules.py` checks the names.
+- Each other module starts with an underscore, at the top level of `dsp_vre`. The files below it keep plain names.
+- An internal domain package has three kinds of modules. A module never mixes these kinds:
+    - The dataclasses and enums are in its `models/` package, for example `ClassName` in `_models/names.py`.
+    - The factories are in the module above it, for example `class_name` in `_names.py`.
+    - The operations are in its `operations.py`, for example `add_group` in `_permissions/operations.py`.
+- An engine package implements operations, for example `_create/` writes the items to the server.
+  Only the `operations.py` modules import an engine package (`ENGINE_PACKAGES` in `test/unittests/test_conventions.py`).
+- Each class of an engine package is in its `models/` package, for example `_create/models/`.
+  The other modules of an engine package hold functions.
 - The fixed IRIs and prefixes of the server (built-in groups, licenses, `knora-api`) are in `src/dsp_vre/_constants.py`.
   Import them from there.
-- Each function or regex that builds or parses an IRI is in `src/dsp_vre/_iris.py`, for all private packages.
+- Each function or regex that builds or parses an IRI is in `src/dsp_vre/_iris.py`, for all internal modules.
 
 ## Public Interface
 
 The public interface is:
 
-- The domain packages `project`, `permissions`, `data_model` and `controlled_vocabularies`.
-- The modules `names`, `refs`, `texts`, `problems`, `session` and `complete_input`.
-- The package `models/`.
+- The modules `vre_session`, `vre_project`, `vre_permissions`, `vre_data_model`, `vre_controlled_vocabularies`,
+  `vre_results` and `vre_texts`, and the names in their `__all__`.
 
 `clients/` is not public: only dsp-tools uses it. The rules of this section do not apply to `clients/` and
-the private packages, which can hold mutable dataclasses and lists.
+the engine packages, which can hold mutable dataclasses and lists.
 
 ### Dataclasses and factories
 
@@ -73,7 +76,7 @@ the private packages, which can hold mutable dataclasses and lists.
 - The user builds input only with factories. The parameters of a factory are keyword-only and mirror the fields
   of its dataclass, with the same defaults. Add each factory to `FACTORIES` in
   `test/unittests/test_factory_signatures.py`.
-- Each input dataclass checks the types of its fields at runtime with `models/_type_check.py`.
+- Each input dataclass checks the types of its fields at runtime with `_models/_type_check.py`.
   A wrong type raises `TypeError` when the user builds the item.
 
 ### Operations (ADR 0001)
@@ -105,12 +108,13 @@ Do not use the terms of the DSP-API that it lists under _Avoid_, for example "on
 mkdocstrings renders the docstrings of the public interface as user docs.
 
 - Each public module, factory, operation, dataclass and enum has a docstring.
-  Ruff `D100`, `D101` and `D103` check it. `clients/` and `_create/` are exempt.
+  Ruff `D100`, `D101` and `D103` check it. `clients/` and the internal modules are exempt.
 - A docstring uses only user terms. It does not name IRIs, routes, JSON-LD, DSP-API classes or dsp-tools
   commands.
 - The docstring of an operation states the precondition (for example "The project must exist"), what counts as
   an existing item, and that the operation skips existing items.
-- Each public module has a `:::` directive on the page of its domain in `docs/user/`.
+- Each internal module that a public module re-exports from has a `:::` directive on the page of its domain in
+  `docs/user/`. The rendered headings show only the names, not the internal path.
 
 ## Logging, Messages and Errors
 

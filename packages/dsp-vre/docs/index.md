@@ -15,6 +15,28 @@ The interface has these properties:
 - **Results instead of exceptions**: each operation returns a result that holds what it created, what it skipped
   and what failed. Invalid input and errors of the server do not raise an exception.
 
+## Import
+
+Import the public modules, not the names. Each name is in one module only:
+
+```python
+from dsp_vre import vre_project
+
+vre_project.create_project(session, project=project)
+```
+
+| Module                        | Content                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `vre_session`                 | `connect`, `Session`, `Connected`                                         |
+| `vre_project`                 | The project and its legal settings                                        |
+| `vre_permissions`             | Users, groups, memberships, visibility, permission settings               |
+| `vre_data_model`              | Names and references, data models, classes, properties, cardinalities     |
+| `vre_controlled_vocabularies` | Controlled vocabularies and their nodes                                   |
+| `vre_results`                 | Results, created and skipped items, progress events, contexts, problems   |
+| `vre_texts`                   | `Language`, `Label`, `Comment`, `Description` and their factories         |
+
+All other modules start with an underscore. They are internal and can change in each release.
+
 The package is in an early stage. The interface can change in each release before 1.0.
 
 ## Contents

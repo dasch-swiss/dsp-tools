@@ -7,22 +7,22 @@ from dataclasses import dataclass
 
 from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._create.models.server_project_info import ProjectIriLookup
-from dsp_vre.data_model.models.classes import ResourceClass
-from dsp_vre.data_model.models.properties import IsPartOfProperty
-from dsp_vre.data_model.models.properties import Property
-from dsp_vre.data_model.models.properties import SeqnumProperty
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.complete_input import ProjectInput
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import ProgressEvent
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.results import StepFinished
-from dsp_vre.models.results import StepStarted
-from dsp_vre.models.results import UpdatedItem
-from dsp_vre.models.session import Session
+from dsp_vre._data_model.models.classes import ResourceClass
+from dsp_vre._data_model.models.properties import IsPartOfProperty
+from dsp_vre._data_model.models.properties import Property
+from dsp_vre._data_model.models.properties import SeqnumProperty
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre._models.complete_input import ProjectInput
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import CreatedItem
+from dsp_vre._models.results import ItemDone
+from dsp_vre._models.results import ProgressEvent
+from dsp_vre._models.results import ProgressStep
+from dsp_vre._models.results import SkippedItem
+from dsp_vre._models.results import StepFinished
+from dsp_vre._models.results import StepStarted
+from dsp_vre._models.results import UpdatedItem
+from dsp_vre._models.session import Session
 
 
 @dataclass(frozen=True, kw_only=True)

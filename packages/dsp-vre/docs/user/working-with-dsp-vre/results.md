@@ -22,6 +22,6 @@ and `to_dict()`, which gives a dict for JSON or for a log.
 
 ## Reference
 
-::: dsp_vre.models.results
+::: dsp_vre._models.results
     options:
         members: ["CreatedItem", "UpdatedItem", "SkippedItem", "Success", "PartialSuccess", "Failure", "Result"]

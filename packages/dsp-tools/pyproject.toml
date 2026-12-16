@@ -124,6 +124,32 @@ extend = "../../pyproject.toml"
     "PLW"
 ]
 "!src/dsp_tools/xmllib/**.py" = ["D103", "DOC501"]  # Ignore everywhere except for the `src/dsp_tools/xmllib/` directory.
+# The e2e test reads the items on the server with the internal functions of dsp-vre.
+"test/e2e/commands/project/test_vre_set_up_project.py" = [
+    "TID251", # flake8-tidy-imports: banned-api
+]
+
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# dsp-tools imports only the public modules of dsp-vre (`vre_*` and `clients`), never an internal module `_*`.
+"dsp_vre._complete_input".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._constants".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._controlled_vocabularies".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._create".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._data_model".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._iris".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._models".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._names".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._part_of".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._permissions".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._problems".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._project".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._refs".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._sequences".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._server_errors".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._session".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._texts".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
+"dsp_vre._user_match".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
 
 
 [tool.vulture]

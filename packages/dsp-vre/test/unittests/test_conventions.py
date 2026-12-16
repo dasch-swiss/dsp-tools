@@ -8,18 +8,20 @@ from types import ModuleType
 
 import regex
 
-from dsp_vre.models import contexts
-from dsp_vre.models import problem_types
-from dsp_vre.models import problems
-from dsp_vre.models import results
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import StepFinished
-from dsp_vre.models.results import StepStarted
+from dsp_vre._models import contexts
+from dsp_vre._models import problem_types
+from dsp_vre._models import problems
+from dsp_vre._models import results
+from dsp_vre.vre_data_model import ClassName
+from dsp_vre.vre_data_model import PropertyName
+from dsp_vre.vre_results import ItemDone
+from dsp_vre.vre_results import StepFinished
+from dsp_vre.vre_results import StepStarted
 
 PACKAGE = Path("src/dsp_vre")
 DEPRECATION = regex.compile(r"deprecat", regex.IGNORECASE)
+# the internal packages that implement the operations; the internal domain packages are not in it
+ENGINE_PACKAGES = ("_create",)
 
 
 def _imported_modules(path: Path) -> set[str]:
@@ -28,11 +30,7 @@ def _imported_modules(path: Path) -> set[str]:
     return imported | {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
 
 
-def _private_packages() -> list[str]:
-    return sorted(d.name for d in PACKAGE.iterdir() if d.name.startswith("_") and (d / "__init__.py").is_file())
-
-
-def _imports_private_package(path: Path, package: str) -> bool:
+def _imports_engine_package(path: Path, package: str) -> bool:
     name = f"dsp_vre.{package}"
     return any(module == name or module.startswith(f"{name}.") for module in _imported_modules(path))
 
@@ -62,16 +60,16 @@ def _nav_docs() -> list[Path]:
     return [Path("docs/index.md"), *sorted(Path("docs/user").rglob("*.md")), *sorted(developer_docs)]
 
 
-def test_there_is_a_private_package() -> None:
-    assert "_create" in _private_packages()
+def test_the_engine_packages_exist() -> None:
+    assert [package for package in ENGINE_PACKAGES if not (PACKAGE / package / "__init__.py").is_file()] == []
 
 
-def test_only_the_operations_import_a_private_package() -> None:
+def test_only_the_operations_import_an_engine_package() -> None:
     offenders = [
         f"{path} imports {package}"
-        for package in _private_packages()
+        for package in ENGINE_PACKAGES
         for path in sorted(PACKAGE.rglob("*.py"))
-        if not _may_import(path, package) and _imports_private_package(path, package)
+        if not _may_import(path, package) and _imports_engine_package(path, package)
     ]
     assert offenders == []
 

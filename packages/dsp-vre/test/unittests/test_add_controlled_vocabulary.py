@@ -2,22 +2,22 @@ from unittest.mock import Mock
 
 import pytest
 
+from dsp_vre._controlled_vocabularies import operations
 from dsp_vre._create import writes
 from dsp_vre._create.models.parsed_project import ParsedList
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
-from dsp_vre.controlled_vocabularies import operations
-from dsp_vre.controlled_vocabularies.controlled_vocabularies import controlled_vocabulary
-from dsp_vre.controlled_vocabularies.controlled_vocabularies import node
-from dsp_vre.controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.contexts import ControlledVocabularyContext
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.results import Success
-from dsp_vre.models.session import Session
-from dsp_vre.models.texts import Comment
-from dsp_vre.models.texts import Label
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre.vre_controlled_vocabularies import ControlledVocabulary
+from dsp_vre.vre_controlled_vocabularies import controlled_vocabulary
+from dsp_vre.vre_controlled_vocabularies import node
+from dsp_vre.vre_results import ControlledVocabularyContext
+from dsp_vre.vre_results import CreatedItem
+from dsp_vre.vre_results import Failure
+from dsp_vre.vre_results import SkippedItem
+from dsp_vre.vre_results import Success
+from dsp_vre.vre_session import Session
+from dsp_vre.vre_texts import Comment
+from dsp_vre.vre_texts import Label
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 SESSION = Session(server="http://localhost:3333", authentication=Mock())

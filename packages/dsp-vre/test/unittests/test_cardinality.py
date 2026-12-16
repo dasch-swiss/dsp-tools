@@ -2,21 +2,21 @@ from collections.abc import Callable
 
 import pytest
 
-from dsp_vre.data_model import cardinalities
-from dsp_vre.data_model.models.cardinality import Cardinality
-from dsp_vre.data_model.models.cardinality import CardinalityNumber
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
-from dsp_vre.permissions.models.visibility import Visibility
+from dsp_vre import vre_data_model
+from dsp_vre.vre_data_model import Cardinality
+from dsp_vre.vre_data_model import CardinalityNumber
+from dsp_vre.vre_data_model import ClassName
+from dsp_vre.vre_data_model import PropertyName
+from dsp_vre.vre_permissions import Visibility
 
 TITLE = PropertyName(data_model="biblio", name="title")
 BOOK = ClassName(data_model="biblio", name="Book")
 
 FACTORIES = [
-    (cardinalities.zero_or_one, CardinalityNumber.ZERO_OR_ONE),
-    (cardinalities.one, CardinalityNumber.ONE),
-    (cardinalities.zero_or_more, CardinalityNumber.ZERO_OR_MORE),
-    (cardinalities.one_or_more, CardinalityNumber.ONE_OR_MORE),
+    (vre_data_model.zero_or_one_cardinality, CardinalityNumber.ZERO_OR_ONE),
+    (vre_data_model.one_cardinality, CardinalityNumber.ONE),
+    (vre_data_model.zero_or_more_cardinality, CardinalityNumber.ZERO_OR_MORE),
+    (vre_data_model.one_or_more_cardinality, CardinalityNumber.ONE_OR_MORE),
 ]
 
 
@@ -35,13 +35,13 @@ def test_factory_passes_visibility(factory: Callable[..., Cardinality]) -> None:
 
 def test_property_name_as_string_raises() -> None:
     with pytest.raises(TypeError, match="property_name expects"):
-        cardinalities.one("biblio:title")  # type: ignore[arg-type]
+        vre_data_model.one_cardinality("biblio:title")  # type: ignore[arg-type]
 
 
 def test_class_name_for_property_name_raises() -> None:
     with pytest.raises(TypeError, match="property_name expects"):
-        cardinalities.one(ClassName(data_model="biblio", name="title"))  # type: ignore[arg-type]
+        vre_data_model.one_cardinality(ClassName(data_model="biblio", name="title"))  # type: ignore[arg-type]
 
 
 def test_cardinality_has_no_problems_of_its_own() -> None:
-    assert cardinalities.zero_or_more(TITLE).validate(BOOK) == ()
+    assert vre_data_model.zero_or_more_cardinality(TITLE).validate(BOOK) == ()

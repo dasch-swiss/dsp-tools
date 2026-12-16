@@ -1,7 +1,8 @@
 # Architecture
 
-The public modules hold the dataclasses, the factories and the operations.
-The private package `_create/` writes the items to the server.
+The public modules `vre_*` re-export the dataclasses, the factories and the operations of the internal domain
+packages, for example `_project/`.
+The engine package `_create/` writes the items to the server.
 Only the `operations.py` module of each domain imports it.
 The boundaries are in `ARCH-MAP.md` at the root of the repository.
 

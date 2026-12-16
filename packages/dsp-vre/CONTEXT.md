@@ -64,7 +64,7 @@ The logged-in connection to one server, which each operation takes as its first 
 A public function that writes or reads one kind of item on the server, for example `add_group`.
 
 **Factory**:
-A public function that builds one input dataclass, for example `groups.group`.
+A public function that builds one input dataclass, for example `vre_permissions.group`.
 
 **Name**:
 The identifier that the user gives an item, which other items use to refer to it.

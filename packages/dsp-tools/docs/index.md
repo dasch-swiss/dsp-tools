@@ -22,13 +22,21 @@ On Windows, run:
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
+Then install Python with uv:
+
+```bash
+uv python install 3.13
+```
+
+Do this even if Python is already on your computer.
+If you skip it, uvx might use an old Python version.
+Then uvx runs an old version of DSP-TOOLS and does not tell you.
+
 Then run DSP-TOOLS with `uvx`:
 
 ```bash
 uvx dsp-tools --version
 ```
-
-uv downloads the Python version that DSP-TOOLS requires, if your computer does not have it.
 
 `uvx` keeps using the version of DSP-TOOLS that it downloaded first.
 To update to the latest version, run:

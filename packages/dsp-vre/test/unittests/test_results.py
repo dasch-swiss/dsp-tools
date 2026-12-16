@@ -1,19 +1,19 @@
 from dataclasses import fields
 
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import CreatedItem
-from dsp_vre.models.results import Failure
-from dsp_vre.models.results import ItemDone
-from dsp_vre.models.results import PartialSuccess
-from dsp_vre.models.results import ProgressStep
-from dsp_vre.models.results import SkippedItem
-from dsp_vre.models.results import StepFinished
-from dsp_vre.models.results import StepStarted
-from dsp_vre.models.results import Success
-from dsp_vre.models.results import UpdatedItem
+from dsp_vre.vre_data_model import ClassName
+from dsp_vre.vre_results import CreatedItem
+from dsp_vre.vre_results import Failure
+from dsp_vre.vre_results import ItemDone
+from dsp_vre.vre_results import NotFound
+from dsp_vre.vre_results import PartialSuccess
+from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProgressStep
+from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import SkippedItem
+from dsp_vre.vre_results import StepFinished
+from dsp_vre.vre_results import StepStarted
+from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import UpdatedItem
 
 
 def test_skipped_item_is_identified_by_its_context() -> None:

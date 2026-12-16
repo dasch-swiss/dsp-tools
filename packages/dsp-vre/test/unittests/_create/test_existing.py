@@ -8,18 +8,18 @@ from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_groups
 from dsp_vre._create.existing import read_project_iri
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre._models.contexts import ProjectContext
+from dsp_vre._models.names import ClassName
+from dsp_vre._models.names import PropertyName
+from dsp_vre._models.problem_types import NotFound
+from dsp_vre._models.problems import ProblemDetails
+from dsp_vre._models.results import Failure
+from dsp_vre._models.session import Session
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
 from dsp_vre.clients.list_client import ListInfo
-from dsp_vre.models.complete_input import ExistingItems
-from dsp_vre.models.contexts import ProjectContext
-from dsp_vre.models.names import ClassName
-from dsp_vre.models.names import PropertyName
-from dsp_vre.models.problem_types import NotFound
-from dsp_vre.models.problems import ProblemDetails
-from dsp_vre.models.results import Failure
-from dsp_vre.models.session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 

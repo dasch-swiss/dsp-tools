@@ -1,5 +1,47 @@
 # Changelog
 
+## [22.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v21.0.0...v22.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dsp-vre:** import the public names from the modules vre_* ([#2566](https://github.com/dasch-swiss/dsp-tools/issues/2566))
+* use localhost instead of 0.0.0.0 for the local stack, so that DSP-APP works in Safari ([#2562](https://github.com/dasch-swiss/dsp-tools/issues/2562))
+* **dsp-vre:** replace set_up_project with one operation for each kind of item (DEV-8550) ([#2547](https://github.com/dasch-swiss/dsp-tools/issues/2547))
+* **dsp-vre:** add a membership only for a user with the same username and email (DEV-8544) ([#2545](https://github.com/dasch-swiss/dsp-tools/issues/2545))
+* **dsp-vre:** write a project, users and memberships to the server (DEV-7975) ([#2534](https://github.com/dasch-swiss/dsp-tools/issues/2534))
+
+### Enhancements
+
+* **dsp-vre:** add a membership only for a user with the same username and email (DEV-8544) ([#2545](https://github.com/dasch-swiss/dsp-tools/issues/2545)) ([3deb9f4](https://github.com/dasch-swiss/dsp-tools/commit/3deb9f4cdef312480efb511a6a39e8d89f22a1f2))
+* **dsp-vre:** replace set_up_project with one operation for each kind of item (DEV-8550) ([#2547](https://github.com/dasch-swiss/dsp-tools/issues/2547)) ([c0d5037](https://github.com/dasch-swiss/dsp-tools/commit/c0d50371c74a305193e0e1f7699904f2dc428744))
+* **dsp-vre:** write a project, users and memberships to the server (DEV-7975) ([#2534](https://github.com/dasch-swiss/dsp-tools/issues/2534)) ([c03cfec](https://github.com/dasch-swiss/dsp-tools/commit/c03cfec27eff6565540f39e2ae88e7afe5424eb1))
+* **geolocation:** import and write an elevation (DEV-8500) ([#2540](https://github.com/dasch-swiss/dsp-tools/issues/2540)) ([70920dc](https://github.com/dasch-swiss/dsp-tools/commit/70920dc0a8be30d017eff9c17615b5edb1472a57))
+* **mapping:** accept prefixed names in the class and property columns (DEV-8570) ([#2553](https://github.com/dasch-swiss/dsp-tools/issues/2553)) ([7413ae6](https://github.com/dasch-swiss/dsp-tools/commit/7413ae6b7650481f719e19bfc80795f86103bcd6))
+* show the error ID, code and message when the ingest service rejects a file (DEV-8114) ([#2554](https://github.com/dasch-swiss/dsp-tools/issues/2554)) ([0f2bd8b](https://github.com/dasch-swiss/dsp-tools/commit/0f2bd8b42637c25408a45b7ab781d455868528bd))
+
+
+### Bug Fixes
+
+* **ingest-xmlupload:** ignore placeholder bitstreams when the file paths are replaced (DEV-8058) ([#2541](https://github.com/dasch-swiss/dsp-tools/issues/2541)) ([43ac2a0](https://github.com/dasch-swiss/dsp-tools/commit/43ac2a08673132f81133bdee1d03b1540cf6a42f))
+* **ingest-xmlupload:** tell files that failed on the server apart from missing uploads ([#2557](https://github.com/dasch-swiss/dsp-tools/issues/2557)) ([eb88ce7](https://github.com/dasch-swiss/dsp-tools/commit/eb88ce7ee0a499b2840c4da67f0d44a3fe5b5505))
+* use localhost instead of 0.0.0.0 for the local stack, so that DSP-APP works in Safari ([#2562](https://github.com/dasch-swiss/dsp-tools/issues/2562)) ([8a382e7](https://github.com/dasch-swiss/dsp-tools/commit/8a382e7136082f92806e7d09c3758930768d8850))
+
+
+### Maintenance
+
+* **dsp-vre:** import the public names from the modules vre_* ([#2566](https://github.com/dasch-swiss/dsp-tools/issues/2566)) ([5357c39](https://github.com/dasch-swiss/dsp-tools/commit/5357c3921bbaf41b581dd6b201f3c976003570bd))
+* **start-stack:** bump versions to 2026.12.04 ([#2568](https://github.com/dasch-swiss/dsp-tools/issues/2568)) ([e0792de](https://github.com/dasch-swiss/dsp-tools/commit/e0792deaab20e1c601a4ffd32eb8204e15cc8f8a))
+
+
+### Documentation
+
+* **conventions:** cover resume-xmlupload and ingest-xmlupload in the inventory and the boundary rule ([#2556](https://github.com/dasch-swiss/dsp-tools/issues/2556)) ([833cb3a](https://github.com/dasch-swiss/dsp-tools/commit/833cb3aec8d697749f6b41341ea246ab8d8f6d76))
+* **dsp-vre:** add user guide and create pipeline diagrams (DEV-7975) ([#2542](https://github.com/dasch-swiss/dsp-tools/issues/2542)) ([8abf522](https://github.com/dasch-swiss/dsp-tools/commit/8abf5229cdd6c99b7203d88d5bf69f0324ee5f4e))
+* move CONVENTIONS.md and REVIEW.md into the dsp-tools package ([#2548](https://github.com/dasch-swiss/dsp-tools/issues/2548)) ([f482d11](https://github.com/dasch-swiss/dsp-tools/commit/f482d11cd478cfb981072810edcc4e083ff11ee6))
+* split CONTEXT.md into one glossary per package ([#2549](https://github.com/dasch-swiss/dsp-tools/issues/2549)) ([629e3bf](https://github.com/dasch-swiss/dsp-tools/commit/629e3bf540cc44ed27cb698e4115355f77046324))
+* tell users to install a managed Python before uvx dsp-tools ([#2564](https://github.com/dasch-swiss/dsp-tools/issues/2564)) ([a93807a](https://github.com/dasch-swiss/dsp-tools/commit/a93807a341e376dd484af8da210c21ee0da1530f))
+
 ## [21.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v20.0.0...v21.0.0) (2026-12-09)
 
 

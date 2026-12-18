@@ -17,10 +17,13 @@ Use `match` on the result. See the [example](../workflows/set-up-project.md#exam
 - `SkippedItem` holds the `context` of an item that exists on the server.
 - `failed` and `problems` hold `ProblemDetails`. See [Problems](problems.md).
 
-`P` is the union of the problem kinds that the operation can return, for example
-`create_project()` returns `Result[CreateProjectProblem]`.
-[Problems per operation](problems-per-operation.md) lists the kinds of each operation.
-A function that takes the results of several operations uses `Result[ProblemType]`.
+`Result` in the reference below says what `P` is.
+
+## Example
+
+```python
+{% include "../../examples/handle_problems.py" %}
+```
 
 ## Reference
 

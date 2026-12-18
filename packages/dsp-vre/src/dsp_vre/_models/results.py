@@ -110,5 +110,11 @@ class Failure[P: ProblemType]:
     problems: tuple[ProblemDetails[P], ...]
 
 
-# `P` is the union of the problem kinds that the operation can return
 type Result[P: ProblemType] = Success | PartialSuccess[P] | Failure[P]
+"""
+The result of an operation.
+
+`P` is the union of the problem kinds that the operation can return, for example
+`create_project()` returns `Result[CreateProjectProblem]`. mypy rejects other problem kinds.
+A function for the results of several operations takes `Result[ProblemType]`: the union of all problem kinds.
+"""

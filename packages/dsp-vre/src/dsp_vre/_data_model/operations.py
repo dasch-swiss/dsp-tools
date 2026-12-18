@@ -1,4 +1,7 @@
-"""The server operations of the data models with their classes and properties."""
+"""
+One operation writes the data models, the classes, the properties and the cardinalities together.
+Write the controlled vocabularies first: a property can refer to them.
+"""
 
 from __future__ import annotations
 
@@ -49,7 +52,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
     A class or a property can be in a new data model or in one on the server.
     Validates the input together with the data models and controlled vocabularies on the server first.
     `dry_run=True` only validates and writes nothing.
-    An item whose name is on the server exists: the result reports it as skipped.
+    An item exists if an item of the same kind in the project has its name. A class that exists gets no cardinalities.
     Writes the default permissions of the new private classes and properties, and of the files of the new classes.
     """
     models = (data_models,) if isinstance(data_models, DataModel) else to_tuple(data_models, "data_models")

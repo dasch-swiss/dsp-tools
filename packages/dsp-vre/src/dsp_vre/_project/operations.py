@@ -1,4 +1,7 @@
-"""The server operations of the project and its legal settings."""
+"""
+The operations create the project and write its legal settings.
+`set_permission_settings` in `vre_permissions` writes the permission settings of the project.
+"""
 
 from __future__ import annotations
 
@@ -72,8 +75,8 @@ def set_legal_settings(
 ) -> Result[SetLegalSettingsProblem]:
     """
     Set the legal settings of the project. The project must exist.
-    Each setting that the server has is skipped: the result reports it, the server keeps its value.
-    An enabled license is skipped. Adds a new copyright holder to the allowed ones first.
+    A setting that the server has exists, and the server keeps its value. An enabled license exists.
+    Adds a new copyright holder to the allowed ones first.
     `Success` lists only the skipped settings.
     """
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):

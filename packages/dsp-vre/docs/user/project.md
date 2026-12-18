@@ -23,12 +23,6 @@ Without them, the project keeps the default legal settings of the server.
 
 ## Server Operations
 
-- `create_project` creates the project. Only a system admin can create a project.
-  If the project exists, the result is a `Failure` with `AlreadyExists`.
-- `set_legal_settings` sets the legal settings of a project that exists.
-  A setting that the server has is skipped, and an enabled license is skipped.
-  The result lists each one in `skipped`.
-
 ::: dsp_vre._project.operations
 
 ## Dataclasses

@@ -12,9 +12,6 @@ A node can hold other nodes. The name of a node must be unique in the project.
 
 ## Server Operations
 
-`add_controlled_vocabulary` writes controlled vocabularies to a project.
-A vocabulary whose name is in the project exists. The result lists it in `skipped`. Its nodes are not compared.
-
 ::: dsp_vre._controlled_vocabularies.operations
 
 ## Dataclasses

@@ -1,4 +1,7 @@
-"""The server operations of the permissions: users, groups, memberships and settings."""
+"""
+The operations write users, custom groups, memberships and the permission settings of a project.
+`add_data_model` writes the default permissions of its new private classes and properties, and of their files.
+"""
 
 from __future__ import annotations
 
@@ -74,9 +77,8 @@ def add_user(
     session: Session, *, users: User | Sequence[User], on_progress: Callable[[ProgressEvent], None] | None = None
 ) -> Result[AddUserProblem]:
     """
-    Create one or more users on the server. Validates the users first.
-    An error of the server before the first write is a `Failure`, during the writes a `PartialSuccess`.
-    A user whose username or email is on the server exists: the result reports it as skipped.
+    Create one or more users on the server, without a project. Validates each user alone.
+    A user exists if a user on the server has its username or its email.
     """
     items = (users,) if isinstance(users, User) else to_tuple(users, "users")
     if problems := tuple(problem for item in items for problem in item.validate()):
@@ -104,7 +106,7 @@ def add_group(
 ) -> Result[AddGroupProblem]:
     """
     Create one or more custom groups in the project. The project must exist.
-    A group whose name is in the project exists: the result reports it as skipped.
+    A group exists if a group of the project has its name.
     """
     items = (groups,) if isinstance(groups, Group) else to_tuple(groups, "groups")
     project_input = ProjectInput(shortcode=shortcode, groups=items)
@@ -143,8 +145,9 @@ def add_membership(
     Make one or more users members of the project, with their role and groups. The project must exist.
     A user on the server must have both the username and the email.
     A user or a group that is not on the server is a problem of its membership. The other memberships are written.
-    A member of the project gets the missing admin role and groups: the result reports it as updated.
-    No role or group is removed. A membership with no missing part is skipped.
+    Two memberships of one user in one call give a `Failure`.
+    A member of the project gets the missing admin role and groups: the result lists it in `updated`.
+    No role or group is removed. A membership with no missing part exists.
     """
     items = (memberships,) if isinstance(memberships, ProjectMembership) else to_tuple(memberships, "memberships")
     if problems := _input_problems(shortcode, items):
@@ -247,13 +250,7 @@ _FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
 
 
 def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure[AllowedOperationsProblem]:
-    """
-    Return the operations that the current user can do in the project.
-    A system admin can do all operations.
-    A project admin can do all except `CREATE_PROJECT`, `ADD_USER` and `ADD_MEMBERSHIP`. Other users can do none.
-    If the project does not exist, a system admin can do the operations that need no project:
-    `CREATE_PROJECT` and `ADD_USER`.
-    """
+    """Return the operations that the user of the session can do in the project. The rights are in the docs."""
     auth = session.authentication
     try:
         user = UserClientLive(session.server, auth).get_user_by_email(auth.email)

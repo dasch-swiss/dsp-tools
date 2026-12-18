@@ -82,6 +82,7 @@ Each problem kind is a subclass of one category. The category says what the call
 Its message says that dsp-vre is the cause, not the input.
 No category exists for it, because the kind goes away when dsp-vre supports all features of its interface.
 `UnsupportedByServer` is deleted: no operation returns it.
+`BadCredentials` and `MissingRight` stay in `ServerProblem`: the caller checks the access, then runs again.
 
 ```python
 @dataclass(frozen=True)
@@ -365,7 +366,3 @@ Cons:
 - The categories of an operation are written by hand in its docstring. A review must keep them correct.
 - Each new kind needs a decision about its category.
 - The kinds are in several modules. A generic handler imports the categories from `vre_results` only.
-
-## Open Questions
-
-1. `BadCredentials` and `MissingRight`: in `ServerProblem`, or in a sixth category `AccessProblem`?

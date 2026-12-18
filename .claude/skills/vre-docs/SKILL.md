@@ -50,6 +50,7 @@ The docstring is the reference. mkdocstrings renders it on the user page.
 3. A new page: add it to the `nav` of `mkdocs.yml`. The strict build fails on a page that is not in the nav.
 4. Prose on a page: write only what applies to more than one name, for example the rules of all operations on the
    Results page. Link to the name, do not explain it again.
+   Link each mention of a public name, also in a docstring. See "Docs" in `CONVENTIONS.md`.
 5. A code block: write a script in `docs/examples/` and include it with `{% include %}`.
 6. A risk of incomplete or wrong data: write `!!! attention`. Extra information: write `!!! note`.
 7. A new workflow page in `docs/user/workflows/`: add a mermaid diagram and a minimal example script.

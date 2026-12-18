@@ -57,17 +57,22 @@ class ProgressStep(Enum):
     The steps of the operations, in the order of a set-up of a project.
 
     Attributes:
-        PROJECT: `create_project` writes the project.
-        LEGAL_SETTINGS: `set_legal_settings` writes the legal settings.
-        CONTROLLED_VOCABULARIES: `add_controlled_vocabulary` writes the controlled vocabularies.
-        GROUPS: `add_group` writes the custom groups.
-        USERS: `add_user` writes the users.
-        MEMBERSHIPS: `add_membership` writes the memberships.
-        DATA_MODELS: `add_data_model` writes the data models.
-        CLASSES: `add_data_model` writes the classes.
-        PROPERTIES: `add_data_model` writes the properties.
-        CARDINALITIES: `add_data_model` writes the cardinalities of the classes.
-        PERMISSIONS: `set_permission_settings` or `add_data_model` writes default permissions.
+        PROJECT: [`create_project`][dsp_vre._project.operations.create_project] writes the project.
+        LEGAL_SETTINGS: [`set_legal_settings`][dsp_vre._project.operations.set_legal_settings] writes the legal
+            settings.
+        CONTROLLED_VOCABULARIES:
+            [`add_controlled_vocabulary`][dsp_vre._controlled_vocabularies.operations.add_controlled_vocabulary] writes
+            the controlled vocabularies.
+        GROUPS: [`add_group`][dsp_vre._permissions.operations.add_group] writes the custom groups.
+        USERS: [`add_user`][dsp_vre._permissions.operations.add_user] writes the users.
+        MEMBERSHIPS: [`add_membership`][dsp_vre._permissions.operations.add_membership] writes the memberships.
+        DATA_MODELS: [`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes the data models.
+        CLASSES: [`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes the classes.
+        PROPERTIES: [`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes the properties.
+        CARDINALITIES: [`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes the cardinalities of the
+            classes.
+        PERMISSIONS: [`set_permission_settings`][dsp_vre._permissions.operations.set_permission_settings] or
+            [`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes default permissions.
     """
 
     PROJECT = auto()
@@ -116,7 +121,8 @@ class ItemDone:
 @dataclass(frozen=True, kw_only=True)
 class StepFinished:
     """
-    Sent after the last item of a step. A caller can ignore it and use `done == total` of `ItemDone`.
+    Sent after the last item of a step. A caller can ignore it and use `done == total` of
+    [`ItemDone`][dsp_vre._models.results.ItemDone].
 
     Attributes:
         step: The step.

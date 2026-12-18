@@ -108,7 +108,8 @@ class Watermark:
 
 
 type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
-"""The restriction of a file with `FileVisibility.LIMITED_VIEW`."""
+"""The restriction of a file with
+[`FileVisibility.LIMITED_VIEW`][dsp_vre._permissions.models.visibility.FileVisibility]."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -118,7 +119,9 @@ class ProjectPermissionSettings:
 
     Attributes:
         visibility: Who can see the data of the project.
-        restricted_view: How a file with `FileVisibility.LIMITED_VIEW` is shown. `None` keeps the server default.
+        restricted_view: How a file with
+            [`FileVisibility.LIMITED_VIEW`][dsp_vre._permissions.models.visibility.FileVisibility] is shown. `None`
+            keeps the server default.
     """
 
     visibility: Visibility = Visibility.PUBLIC

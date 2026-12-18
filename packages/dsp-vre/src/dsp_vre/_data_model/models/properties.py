@@ -807,9 +807,11 @@ class UriProperty:
 @dataclass(frozen=True, kw_only=True)
 class IsPartOfProperty:
     """
-    The link of an image to its compound object, for `PartOf`. On the server, a sub-property of `isPartOf`.
+    The link of an image to its compound object, for [`PartOf`][dsp_vre._data_model.models.classes.PartOf]. On the
+    server, a sub-property of `isPartOf`.
 
-    It has no subject class and no project super properties: `PartOf` sets both.
+    It has no subject class and no project super properties: [`PartOf`][dsp_vre._data_model.models.classes.PartOf] sets
+    both.
 
     Attributes:
         name: The name of the property in its data model.
@@ -850,9 +852,11 @@ class IsPartOfProperty:
 @dataclass(frozen=True, kw_only=True)
 class SeqnumProperty:
     """
-    The position of an image in its compound object, for `PartOf`. On the server, a sub-property of `seqnum`.
+    The position of an image in its compound object, for [`PartOf`][dsp_vre._data_model.models.classes.PartOf]. On the
+    server, a sub-property of `seqnum`.
 
-    It has no subject class and no project super properties: `PartOf` sets both.
+    It has no subject class and no project super properties: [`PartOf`][dsp_vre._data_model.models.classes.PartOf] sets
+    both.
 
     Attributes:
         name: The name of the property in its data model.
@@ -926,7 +930,7 @@ def _shared_type_errors(prop: Property) -> list[str | None]:
 
 
 def _part_type_errors(prop: IsPartOfProperty | SeqnumProperty) -> list[str | None]:
-    """The type errors of the fields of the two properties of `PartOf`."""
+    """The type errors of the fields of the two properties of [`PartOf`][dsp_vre._data_model.models.classes.PartOf]."""
     return [
         type_error(prop.name, PropertyName, "name"),
         type_error(prop.label, Label, "label"),

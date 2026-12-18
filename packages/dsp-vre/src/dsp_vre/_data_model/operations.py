@@ -53,7 +53,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
     Writes the default permissions of the new private classes and properties, and of the files of the new classes.
 
     Args:
-        session: The session from `connect`.
+        session: The session from [`connect`][dsp_vre._session.connect].
         shortcode: The shortcode of the project.
         data_models: The data models to add.
         classes: The classes to add.

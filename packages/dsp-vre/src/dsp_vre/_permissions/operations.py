@@ -1,6 +1,7 @@
 """
 The operations write users, custom groups, memberships and the permission settings of a project.
-`add_data_model` writes the default permissions of its new private classes and properties, and of their files.
+[`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes the default permissions of its new private
+classes and properties, and of their files.
 """
 
 from __future__ import annotations
@@ -73,7 +74,7 @@ def add_user(
     A user exists if a user on the server has its username or its email.
 
     Args:
-        session: The session from `connect`.
+        session: The session from [`connect`][dsp_vre._session.connect].
         users: The users to create.
         on_progress: A function that gets each progress event. `None` sends no events.
 
@@ -109,7 +110,7 @@ def add_group(
     A group exists if a group of the project has its name.
 
     Args:
-        session: The session from `connect`.
+        session: The session from [`connect`][dsp_vre._session.connect].
         shortcode: The shortcode of the project.
         groups: The custom groups to create.
         on_progress: A function that gets each progress event. `None` sends no events.
@@ -153,12 +154,12 @@ def add_membership(
     Make one or more users members of the project, with their role and groups. The project must exist.
     A user on the server must have both the username and the email.
     A user or a group that is not on the server is a problem of its membership. The other memberships are written.
-    Two memberships of one user in one call give a `Failure`.
+    Two memberships of one user in one call give a [`Failure`][dsp_vre._models.results.Failure].
     A member of the project gets the missing admin role and groups: the result lists it in `updated`.
     No role or group is removed. A membership with no missing part exists.
 
     Args:
-        session: The session from `connect`.
+        session: The session from [`connect`][dsp_vre._session.connect].
         shortcode: The shortcode of the project.
         memberships: The memberships to write.
         on_progress: A function that gets each progress event. `None` sends no events.
@@ -221,7 +222,7 @@ def set_permission_settings(
     Sets the restricted view if `settings` has one, else the server keeps its own.
 
     Args:
-        session: The session from `connect`.
+        session: The session from [`connect`][dsp_vre._session.connect].
         shortcode: The shortcode of the project.
         settings: The permission settings of the project.
         on_progress: A function that gets each progress event. `None` sends no events.
@@ -278,11 +279,11 @@ def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operati
     Return the operations that the user of the session can do in the project. The rights are in the docs.
 
     Args:
-        session: The session from `connect`.
+        session: The session from [`connect`][dsp_vre._session.connect].
         shortcode: The shortcode of the project.
 
     Returns:
-        The operations, or a `Failure` if the server gives an error.
+        The operations, or a [`Failure`][dsp_vre._models.results.Failure] if the server gives an error.
     """
     auth = session.authentication
     try:

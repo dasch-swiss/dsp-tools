@@ -2,7 +2,8 @@
 The kinds of problems. Each kind holds the values that describe it.
 
 `to_string()` gives the message. `to_dict()` gives all values and the name of the kind as `type`.
-The context of the `ProblemDetails` says where the problem is, not the problem type.
+The context of the [`ProblemDetails`][dsp_vre._models.problems.ProblemDetails] says where the problem is, not the
+problem type.
 """
 
 from __future__ import annotations

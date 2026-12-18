@@ -47,7 +47,14 @@ Explain a public name one time, in its docstring. A `:::` directive renders it. 
 - A docstring has no `Examples:` section. An example is a checked script in `docs/examples/`.
 - Link to a page with a relative Markdown link, for example `[Results](results.md)`.
   Link to a public name with autorefs, for example `` [`Failure`][dsp_vre._models.results.Failure] ``.
+  The identifier is the path of the rendered object, not of the `vre_*` module.
   The strict build fails on a link that does not resolve.
+- Mandatory: each mention of a public name links to its reference, on each page and in each rendered docstring.
+  This includes a call (`` `part_of(target=...)` ``), an enum member (`` `Visibility.PUBLIC` ``) and
+  a name with its module (`` `vre_texts.label` ``). Exceptions: the heading of the object, a self-reference in its
+  own docstring, and a code block.
+  A public name that is also the name of a parameter or a field, for example `label` or `project`,
+  links only as a call or with its module.
 - Use `!!! note` for extra information. Use `!!! attention` if the user can get incomplete or wrong data.
 
 A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.

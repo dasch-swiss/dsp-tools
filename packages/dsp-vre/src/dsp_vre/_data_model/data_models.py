@@ -18,7 +18,7 @@ def data_model(
     Build a data model.
 
     Args:
-        names: The names that bind the name of the data model, for example `names("biblio")`.
+        names: The names that bind the name of the data model, for example [`names("biblio")`][dsp_vre._names.names].
         label: The label of the data model.
         comment: The comment of the data model.
 
@@ -26,7 +26,7 @@ def data_model(
         The data model.
 
     Raises:
-        TypeError: If `names` is not a `DataModelNames`.
+        TypeError: If `names` is not a [`DataModelNames`][dsp_vre._models.names.DataModelNames].
     """
     if error := type_error(names, DataModelNames, "names"):
         raise TypeError(error)

@@ -1,7 +1,7 @@
 # Problems
 
 The server code reports problems in three ways: exceptions of the clients, `CollectedProblems`, and a `bool`.
-Each step converts them into `ProblemDetails` in a `StepResult`.
+Each step converts them into [`ProblemDetails`][dsp_vre._models.problems.ProblemDetails] in a `StepResult`.
 
 ```mermaid
 ---
@@ -38,7 +38,10 @@ stateDiagram-v2
 ```
 
 - `rejections` maps the object that the server code names (an IRI, a name, or `"class / property"` for a
-  cardinality) to the public `Context`. A problem of an unknown object gets `context=None`, and its reason names the
+  cardinality) to the public [`Context`][dsp_vre._models.contexts.Context]. A problem of an unknown object gets
+  `context=None`, and its reason names the
   object.
-- `to_result` gives `PartialSuccess` if a step has a failed item. Otherwise it gives `Success`.
-  Only the validation, the read before the writes and the project step give a `Failure`.
+- `to_result` gives [`PartialSuccess`][dsp_vre._models.results.PartialSuccess] if a step has a failed item. Otherwise it
+  gives [`Success`][dsp_vre._models.results.Success].
+  Only the validation, the read before the writes and the project step give a
+  [`Failure`][dsp_vre._models.results.Failure].

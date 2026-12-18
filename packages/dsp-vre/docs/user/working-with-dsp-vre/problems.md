@@ -7,8 +7,7 @@
 
 `to_string()` gives a message for a person. `to_dict()` gives a dict for JSON or for a log.
 
-[Problems per operation](problems-per-operation.md) lists the problem kinds of each operation.
-The reference of each operation lists them too.
+The reference of each operation lists the problem kinds that it can return.
 
 Each item has a `validate()` method. It returns the problems of the item alone.
 Each operation also validates the references between the items. You do not need to call `validate()` before it.

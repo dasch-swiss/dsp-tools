@@ -56,8 +56,7 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] No message names a dsp-tools command ("Logging, Messages and Errors")
 - [ ] A new exception subclasses `DspVreUserError` or `DspVreInternalError` and ends in `Error`
       ("Logging, Messages and Errors")
-- [ ] A new problem kind is in the union of each operation that returns it.
-      `problems-per-operation.md` is generated again ("Logging, Messages and Errors")
+- [ ] A new problem kind is in the union of each operation that returns it ("Logging, Messages and Errors")
 
 ### Code
 

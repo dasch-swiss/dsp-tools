@@ -109,6 +109,7 @@ class Watermark:
 
 
 type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
+"""The restriction of a file with `FileVisibility.LIMITED_VIEW`."""
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -444,6 +444,7 @@ class VideoClass:
 type ResourceClass = (
     AudioClass | CompressedArchiveClass | DocumentClass | ImageClass | PlainClass | TextClass | VideoClass
 )
+"""All kinds of classes."""
 
 
 def _shared_type_errors(cls: ResourceClass) -> list[str | None]:

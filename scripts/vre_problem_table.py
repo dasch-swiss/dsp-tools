@@ -6,18 +6,22 @@ mypy checks that the operation returns no other problem kind. Thus the page is c
 """
 
 import inspect
-import re
 from collections.abc import Callable
 from collections.abc import Mapping
 from collections.abc import Sequence
 from pathlib import Path
 from types import ModuleType
-from typing import TypeAliasType
-from typing import get_args
+
+from dsp_vre import vre_controlled_vocabularies
+from dsp_vre import vre_data_model
+from dsp_vre import vre_permissions
+from dsp_vre import vre_project
+from dsp_vre import vre_results
+from dsp_vre import vre_session
+from scripts.vre_problem_kinds import problem_kinds
+from scripts.vre_problem_kinds import union_name
 
 DOCS_PAGE = Path(__file__).parents[1] / "packages/dsp-vre/docs/user/working-with-dsp-vre/problems-per-operation.md"
-
-_UNION_IN_ANNOTATION = re.compile(r"\b(?:Result|Failure)\[(\w+)\]")
 
 _HEADER = """\
 # Problems per operation
@@ -32,25 +36,12 @@ The type of the result names the union, for example `Result[CreateProjectProblem
 """
 
 
-def problem_kinds(kind: object) -> list[str]:
-    """The names of the problem kinds in a union, sorted. Nested aliases are resolved."""
-    return sorted(set(_leaves(kind)))
-
-
-def _leaves(kind: object) -> list[str]:
-    if isinstance(kind, TypeAliasType):
-        return _leaves(kind.__value__)
-    if args := get_args(kind):
-        return [leaf for arg in args for leaf in _leaves(arg)]
-    return [getattr(kind, "__name__", str(kind))]
-
-
 def operation_problems(func: Callable[..., object], aliases: Mapping[str, object]) -> list[str] | None:
     """The problem kinds of an operation. `None` if the return annotation names no problem union."""
     annotation = inspect.get_annotations(func).get("return")
-    if not isinstance(annotation, str) or not (found := _UNION_IN_ANNOTATION.search(annotation)):
+    if not isinstance(annotation, str) or not (name := union_name(annotation)):
         return None
-    return problem_kinds(aliases[found.group(1)])
+    return problem_kinds(aliases[name])
 
 
 def table(modules: Sequence[ModuleType], aliases: Mapping[str, object]) -> str:
@@ -70,13 +61,6 @@ def _row(module: ModuleType, name: str, kinds: list[str]) -> str:
 
 def current_table() -> str:
     """The table of the operations of the installed dsp-vre."""
-    from dsp_vre import vre_controlled_vocabularies  # noqa: PLC0415  # the tests of the helpers need no dsp-vre
-    from dsp_vre import vre_data_model  # noqa: PLC0415
-    from dsp_vre import vre_permissions  # noqa: PLC0415
-    from dsp_vre import vre_project  # noqa: PLC0415
-    from dsp_vre import vre_results  # noqa: PLC0415
-    from dsp_vre import vre_session  # noqa: PLC0415
-
     modules = [vre_session, vre_project, vre_permissions, vre_controlled_vocabularies, vre_data_model]
     aliases = {name: getattr(vre_results, name) for name in vre_results.__all__}
     return table(modules, aliases)

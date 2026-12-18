@@ -71,6 +71,9 @@ plugins:
           # configuration options are documented at https://mkdocstrings.github.io/python/usage/#configuration
           paths: [src]
           options:
+            # adds the problem kinds of each operation to its docstring; the path is relative to this file
+            extensions:
+              - ../../scripts/vre_problem_kinds.py:ProblemKindsExtension
             heading_level: 3
             show_labels: false
             show_root_toc_entry: false

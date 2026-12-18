@@ -8,7 +8,7 @@ date: 2026-12-18
 ## Summary
 
 Each operation returns a `Result`. Its problems are one flat list of 27 kinds.
-This document proposes five problem categories, the problems of a result grouped by category,
+This document proposes five problem categories, one `Result` class with the problems grouped by category,
 and problem kinds sorted by domain.
 The decision: adopt this proposal, or keep the flat list.
 
@@ -35,6 +35,7 @@ The decision: adopt this proposal, or keep the flat list.
 | R8  | The docs stay short. A static check that a caller handles all kinds is not necessary.                 |
 | R9  | One structure serves to show the problems and to react to them.                                       |
 | R10 | The caller decides if a problem stops the run. The same problem can stop a run on a prod server only. |
+| R11 | A caller knows if the operation wrote nothing.                                                        |
 
 ## Mixed Problems in dsp-tools
 
@@ -94,13 +95,13 @@ class InvalidFormat(InputProblem):
 
 ### Problems Grouped by Category
 
-`Failure.problems` and `PartialSuccess.failed` are a `ProblemGroups`: one fixed field for each category.
-A caller reacts to a field. A loop over `ProblemGroups` gives all problems: category, then item.
+`ProblemGroups` has one fixed field for each category. A caller reacts to a field.
+A loop over `ProblemGroups` gives all problems: category, then item. An empty `ProblemGroups` is false.
 
 ```python
 @dataclass(frozen=True)
 class ProblemGroups:
-    """The problems of a result, one field for each category. Each field is sorted by item."""
+    """The problems of a result, one field for each category. Each field is sorted with `sort_problems()`."""
 
     input: tuple[ProblemDetails, ...] = ()
     conflict: tuple[ProblemDetails, ...] = ()
@@ -110,7 +111,43 @@ class ProblemGroups:
 
     def __iter__(self) -> Iterator[ProblemDetails]:
         return chain(self.input, self.conflict, self.not_found, self.server, self.not_supported)
+
+    def __len__(self) -> int:
+        return sum(1 for _ in self)
 ```
+
+A specific kind is in one small field, for example
+`any(isinstance(problem.detail, AlreadyExists) for problem in result.problems.conflict)` (R2).
+
+### One Result Class
+
+`Result` is one class. It replaces `Success`, `PartialSuccess` and `Failure`.
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class Result:
+    """The outcome of one operation. `problems` is empty if all items are written or exist."""
+
+    created: tuple[CreatedItem, ...] = ()
+    updated: tuple[UpdatedItem, ...] = ()
+    skipped: tuple[SkippedItem, ...] = ()
+    problems: ProblemGroups = ProblemGroups()
+
+    @property
+    def wrote_nothing(self) -> bool:
+        return not self.created and not self.updated
+```
+
+The three old classes map to the fields:
+
+| Old class        | One `Result`                                       |
+| ---------------- | -------------------------------------------------- |
+| `Success`        | `problems` is empty.                               |
+| `PartialSuccess` | `problems` is not empty, `wrote_nothing` is false. |
+| `Failure`        | `problems` is not empty, `wrote_nothing` is true.  |
+
+A caller reacts with `if` statements. Thus it can react to more than one category of one result.
+`wrote_nothing` keeps the information of `Failure` (R11).
 
 `to_string()` of a result (PR #2560) prints one section for each category that has problems:
 
@@ -120,9 +157,6 @@ Input:
 Conflict:
     Project '0801': the project exists.
 ```
-
-A specific kind is in one small field, for example
-`any(isinstance(problem.detail, AlreadyExists) for problem in problems.conflict)` (R2).
 
 ### Kinds Sorted by Domain
 
@@ -144,12 +178,12 @@ The docstring of each operation names its categories (R6).
 
 ### One Handler: Today Compared With the Proposal
 
-Today, a handler of `add_data_model` that reacts to the problems needs one case for each kind:
+Today, a handler of `add_data_model` that reacts to the problems must know each kind:
 
 ```python
 def handle(result: vre_results.Result) -> None:
     match result:
-        case vre_results.Failure(problems=problems):
+        case vre_results.Failure(problems=problems) | vre_results.PartialSuccess(failed=problems):
             for problem in problems:
                 match problem.detail:
                     case vre_results.InvalidFormat() | vre_results.EmptyValue() | vre_results.MissingLanguage():
@@ -163,72 +197,90 @@ def handle(result: vre_results.Result) -> None:
                         create_project_first()
 ```
 
-With the proposal, the same handler needs three cases:
+With the proposal, the same handler checks one field for each category:
 
 ```python
 def handle(result: vre_results.Result) -> None:
-    match result:
-        case vre_results.Failure(problems=problems) if problems.input:
-            fix_input(problems.input)
-        case vre_results.Failure(problems=problems) if problems.not_found:
-            create_project_first()
-        case vre_results.Failure() | vre_results.PartialSuccess():
-            retry_later(result)
+    if result.problems.input:
+        fix_input(result.problems.input)
+    if result.problems.not_found:
+        create_project_first()
+    if result.problems.server:
+        retry_later(result.problems.server)
 ```
 
 ### dsp-tools: `create`
 
-`create` stops on an input problem, asks the user if the project exists, and shows the other problems:
+Today `create` calls the project client directly. With dsp-vre, `create` asks the user if the project exists,
+and stops on all other problems:
 
 ```python
-match vre_project.create_project(session, project=project, on_progress=on_progress):
-    case vre_results.Success():
-        return
-    case vre_results.Failure(problems=problems) if problems.conflict:
-        _exit_if_create_should_not_continue(project.shortcode, exit_if_exists)
-    case vre_results.Failure() as failure:
-        raise UnableToCreateProjectError(f"Unable to create project:\n{failure.to_string()}")
+result = vre_project.create_project(session, project=project, on_progress=on_progress)
+if result.problems.conflict:
+    _exit_if_create_should_not_continue(project.shortcode, exit_if_exists)
+elif result.problems:
+    raise UnableToCreateProjectError(f"Unable to create project:\n{result.to_string()}")
 ```
 
 For `create_project`, the only conflict is `AlreadyExists`.
-Today the same check is `any(isinstance(x.detail, vre_results.AlreadyExists) for x in creation_result.problems)`.
 
 ### Set-Up Workflow: One Handler for All Operations
 
 A script that runs several operations uses one function for all results.
-The script decides the severity: on a test server, items that fail on the server do not stop it (R10):
+The script decides the severity: on a test server, items that fail on the server do not stop it (R10).
+An operation that wrote nothing always stops it (R11):
 
 ```python
 def check(result: vre_results.Result, *, on_prod: bool) -> None:
-    match result:
-        case vre_results.Success(created=created, skipped=skipped):
-            print(f"Created {len(created)}, skipped {len(skipped)}.")
-        case vre_results.PartialSuccess(failed=problems) as partial if not on_prod and not problems.input:
-            print(f"Some items failed:\n{partial.to_string()}")
-        case vre_results.Failure() | vre_results.PartialSuccess() as failed:
-            sys.exit(failed.to_string())
+    if not result.problems:
+        print(f"Created {len(result.created)}, skipped {len(result.skipped)}.")
+    elif on_prod or result.wrote_nothing:
+        sys.exit(result.to_string())
+    else:
+        print(f"Some items failed:\n{result.to_string()}")
 ```
 
 ## Docs Mock-Up
 
+The docs show which kinds belong to which category on three levels.
+The code generates the first two, thus they cannot drift.
+
 ### Problems Page
 
-The page has a short introduction and the category table. The reference renders the kinds.
+The page has a short introduction and a table of the categories and their kinds.
+A script reads the subclasses of each category (`InputProblem.__subclasses__()`) and writes the table.
+A test checks that the page is up to date, the same as `scripts/vre_problem_table.py` on the branch
+`vre/problem-unions`.
 
 > **Problems**
 >
-> A `Failure` or a `PartialSuccess` holds `ProblemDetails`. `detail` says what is wrong, `context` says where.
+> A `Result` holds `ProblemDetails`. `detail` says what is wrong, `context` says where.
 > Each kind belongs to one category. The category says what you can do.
 > `problems` has one field for each category. React to a field, or loop over `problems` to show them all.
-> `to_string()` gives a message for a person.
+> `wrote_nothing` says if the operation wrote nothing. `to_string()` gives a message for a person.
 >
-> | Category | What you can do |
-> | -------- | --------------- |
-> | ...      | ...             |
+> <!-- Generated by `just vre-problem-categories`. Do not edit. -->
+>
+> | Category          | What you can do                       | Kinds                                                    |
+> | ----------------- | ------------------------------------- | -------------------------------------------------------- |
+> | `InputProblem`    | Correct the input and run again.      | `CircularInheritance`, `DuplicateName`, `EmptyText`, ... |
+> | `ConflictProblem` | Keep the item on the server, or stop. | `AlreadyExists`, `UserMismatch`                          |
+> | ...               | ...                                   | ...                                                      |
 >
 > **Reference** (`:::` directives: the categories, then the shared kinds)
 
-The kinds of a domain are on the page of that domain, under `## Problems`.
+Each kind in the table links to its reference.
+
+### Reference of One Kind
+
+The mkdocstrings option `show_bases: true` shows the category of each kind.
+The kinds of a domain are on the page of that domain, under `## Problems`, with one heading for each category.
+
+> **InvalidShortcode**
+>
+> Bases: `InputProblem`
+>
+> A shortcode is not valid.
 
 ### Reference of One Operation
 
@@ -241,28 +293,33 @@ The kinds of a domain are on the page of that domain, under `## Problems`.
 >
 > Problem categories: `InputProblem`, `ServerProblem`, `NotFoundProblem`.
 
+The categories of an operation are the only level that can drift (open question 3).
+
 ## Changes
 
-| Stays                                           | Changes                                                            | New                             |
-| ----------------------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
-| `ProblemDetails`, the 27 kinds and their fields | `Failure.problems` and `PartialSuccess.failed` are `ProblemGroups` | The 5 category base classes     |
-| `validate()` of each item                       | `to_string()` prints one section for each category                 | `ProblemGroups`                 |
-| `Result`, `PartialSuccess` and `Failure`        |                                                                    | The kinds in the domain modules |
+| Stays                                           | Changes                                                                | New                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------- |
+| `ProblemDetails`, the 27 kinds and their fields | `Result` is one class. `Success`, `PartialSuccess`, `Failure` go away. | The 5 category base classes           |
+| `validate()` of each item                       | `to_string()` prints one section for each category                     | `ProblemGroups`, `wrote_nothing`      |
+|                                                 |                                                                        | The kinds in the domain modules       |
+|                                                 |                                                                        | The generated table of the categories |
 
 ## Pros and Cons
 
 Pros:
 
-- A caller needs about 3 to 5 cases (R1).
+- A caller needs about 3 to 5 checks (R1). It can react to more than one category of one result.
 - One structure serves to show and to react (R9). dsp-tools knows the pattern from `validate-data`.
+- The docs explain one result class and 5 categories, not 3 classes and 27 kinds (R8).
+- The generated table shows the kinds of each category. The categories are not a black box.
 - dsp-vre does not decide the severity. Each caller decides it for its context (R10).
 - A new kind is a new subclass. No signature and no caller changes (R4).
 - A user of the project operations does not see the data-model kinds (R7).
-- The docs explain 5 categories, not 27 kinds for each operation (R8).
 
 Cons:
 
-- `Failure.problems` and `PartialSuccess.failed` change their type. Callers must change (dsp-vre is at 0.4).
+- `Result` changes from 3 classes to 1. Callers must change (dsp-vre is at 0.4).
+- mypy does not force a caller to check `problems`. With 3 classes, mypy blocks `created` on a `Failure`.
 - A specific kind needs a search in its field, not one call (R2).
 - mypy does not check that a caller handles all kinds of an operation.
 - The categories of an operation are in its docstring. A test or a declaration must keep them correct.

@@ -59,11 +59,12 @@ class License(Enum):
 @dataclass(frozen=True, kw_only=True)
 class ProjectLegalSettings:
     """
-    The legal settings of a project. A project admin sets them.
+    The legal settings for [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]. Build them with
+    [`legal_settings`][dsp_vre.vre_project.legal_settings], which gives the rules of the fields.
 
     Attributes:
-        enabled_media_licenses: The licenses that the project enables for its files.
-        data_license: The license of the data of the project. It must be in `enabled_media_licenses`, if they are given.
+        enabled_media_licenses: The licenses to enable for the files of the project.
+        data_license: The license of the data of the project.
         data_copyright_holder: The copyright holder of the data of the project.
         default_data_authorship: The default authors of the data of the project.
     """
@@ -84,10 +85,12 @@ class ProjectLegalSettings:
 
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
         """
-        Check the legal settings.
+        Check the legal settings. [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] runs the same check
+        before it calls the server.
 
         Args:
-            parent: The context of the project. The context of the problems has its shortcode. Without it, it is `None`.
+            parent: The context of the project. If you give `parent`, the context of each problem has the shortcode.
+                If not, the context of each problem is `None`.
 
         Returns:
             The problems of the legal settings. Empty if the legal settings are valid.

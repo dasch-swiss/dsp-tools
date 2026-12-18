@@ -17,12 +17,13 @@ from dsp_vre._models.texts import Description
 @dataclass(frozen=True, kw_only=True)
 class Project:
     """
-    The identity and description of a project. A system admin creates it.
+    A project for [`create_project`][dsp_vre.vre_project.create_project]. Build it with
+    [`vre_project.project`][dsp_vre.vre_project.project], which gives the rules of the fields.
 
     Attributes:
-        shortcode: The shortcode of the project: four characters from 0-9 and A-F.
-        shortname: The short name of the project. It must be a valid XML name without a colon (NCName).
-        longname: The long name of the project.
+        shortcode: The shortcode of the project.
+        shortname: The short name of the project.
+        longname: The full name of the project.
         description: The description of the project.
         keywords: The keywords of the project.
     """
@@ -54,7 +55,8 @@ class Project:
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         """
-        Check the project.
+        Check the project. [`create_project`][dsp_vre.vre_project.create_project] runs the same check before it calls
+        the server.
 
         Returns:
             The problems of the project. Empty if the project is valid.

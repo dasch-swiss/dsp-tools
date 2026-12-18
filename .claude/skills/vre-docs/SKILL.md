@@ -12,7 +12,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Bash
 
 # Write the docs of dsp-vre
 
-The rules are in `packages/dsp-vre/CONVENTIONS.md`, sections "Docs" and "Docstrings".
+The rules are in `packages/dsp-vre/CONVENTIONS.md`, sections "Docs", "Writing Style" and "Docstrings".
 This skill gives the order of the steps. It does not repeat the rules.
 Paths are relative to `packages/dsp-vre/`.
 
@@ -35,7 +35,7 @@ The docstring is the reference. mkdocstrings renders it on the user page.
 
 1. Write a summary line. Write the details of the name in the docstring, not on a page.
 2. Add the `Args:`, `Returns:` and `Attributes:` sections. Write no types: the docs take them from the signature.
-3. Use only the terms of `CONTEXT.md`.
+3. Use only the terms of `CONTEXT.md`. Write in the style of "Writing Style" in `CONVENTIONS.md`.
 4. Write no `Examples:` section.
 5. For an operation: state the precondition and what counts as an existing item.
    Add its problem union to `_models/problem_types.py`. The docs list its problem kinds from the return annotation.

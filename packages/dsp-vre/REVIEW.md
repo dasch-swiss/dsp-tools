@@ -23,6 +23,8 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] A Python code block of a nav doc is an included script in `docs/examples/` ("Docs")
 - [ ] A public name is explained one time, in its docstring. Other pages link to it ("Docs")
 - [ ] A docstring has no `Examples:` section ("Docs")
+- [ ] The docs, docstrings and user messages follow ASD-STE100: short sentences, simple tenses, active voice,
+      one term for one concept ("Writing Style")
 - [ ] A workflow page has a mermaid diagram and a minimal example script ("Docs")
 - [ ] `!!! attention` marks each risk of incomplete or wrong data. `!!! note` holds only extra information ("Docs")
 - [ ] `## Factory Functions` renders only factory functions. A function that calls the server is under

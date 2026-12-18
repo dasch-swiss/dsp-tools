@@ -4,7 +4,7 @@ A controlled vocabulary is a tree of nodes. A property of `controlled_vocabulary
 The property refers to the controlled vocabulary with `controlled_vocabulary_ref(name=...)`.
 See the [example](workflows/set-up-project.md#example).
 
-## Build the Input
+## Factory Functions
 
 A node can hold other nodes. The name of a node must be unique in the project.
 

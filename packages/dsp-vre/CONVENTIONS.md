@@ -45,6 +45,12 @@ Explain a public name one time, in its docstring. A `:::` directive renders it. 
 A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.
 `toc_depth: 4` lists the functions and classes in the sidebar, but not their methods and fields.
 
+A user page puts the public names under these h2 headings:
+
+- `## Factory Functions`: only the functions that build and return one input object. They do not call the server.
+- `## Server Operations`: the functions that call the server.
+- `## Dataclasses`: the dataclasses, the enums and the type aliases.
+
 ## Structure
 
 - `dsp_vre` never imports `dsp_tools` (ruff `TID251`, `test/unittests/test_no_dsp_tools_import.py`).

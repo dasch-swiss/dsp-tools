@@ -21,8 +21,10 @@ The server gives the usernames and emails of other users only to a system admin.
 `allowed_operations(session, shortcode=...)` in `vre_permissions` returns the operations that the
 user can do in a project, as in the table.
 
-## Reference
+## Functions
 
 ::: dsp_vre._session
+
+## Dataclasses
 
 ::: dsp_vre._models.session

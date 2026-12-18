@@ -42,6 +42,9 @@ A Python code block of a nav doc is a script in `docs/examples/`. The page embed
 
 Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
 
+A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.
+`toc_depth: 4` lists the functions and classes in the sidebar, but not their methods and fields.
+
 ## Structure
 
 - `dsp_vre` never imports `dsp_tools` (ruff `TID251`, `test/unittests/test_no_dsp_tools_import.py`).

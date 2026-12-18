@@ -516,30 +516,43 @@ type ProblemType = (
     | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
 )
+"""All problem kinds. A function for the results of several operations takes `Result[ProblemType]`."""
 
-
-# The groups of problem kinds. A group is the union of the kinds that one part of the code can return.
-
-# an error of the server or of the connection to it
 type ServerProblem = ServerUnreachable | RejectedByServer
+"""An error of the server or of the connection to it."""
 
 type TextProblem = MissingLanguage | EmptyText
+"""The problems of a label, a comment or a description."""
 
 type FormatProblem = InvalidFormat | EmptyValue
+"""The problems of a value with a wrong format or no value."""
 
-# the problems of `validate()` of the items, one group for each kind of item or for each domain
 type ProjectInputProblem = InvalidShortcode | FormatProblem | TextProblem
+"""The problems of `Project.validate()`."""
+
 type LegalSettingsProblem = DataLicenseNotEnabled | EmptyValue
+"""The problems of `ProjectLegalSettings.validate()`."""
+
 type PermissionSettingsProblem = InvalidRestrictedView
+"""The problems of `ProjectPermissionSettings.validate()`."""
+
 type UserProblem = FormatProblem
+"""The problems of `User.validate()`."""
+
 type GroupProblem = InvalidFormat | TextProblem
+"""The problems of `Group.validate()`."""
+
 type MembershipProblem = FormatProblem | DuplicateName
+"""The problems of `ProjectMembership.validate()`."""
+
 type ControlledVocabularyInputProblem = DuplicateName | EmptyValue | TextProblem
+"""The problems of `ControlledVocabulary.validate()`."""
+
 type DataModelInputProblem = (
     FormatProblem | TextProblem | DuplicateCardinality | FileVisibilityOnPrivateClass | LimitedViewNotAllowed
 )
+"""The problems of `validate()` of a data model, a class or a property."""
 
-# the problems across the data models, classes and properties, and with the items on the server
 type DataModelCompleteProblem = (
     CircularInheritance
     | DuplicateName
@@ -549,22 +562,40 @@ type DataModelCompleteProblem = (
     | PartOfTargetNotPlain
     | UnresolvedReference
 )
+"""The problems across the data models, classes and properties, and with the items on the server."""
 
-# the problems across all items of a project, and with the items on the server
 type CompleteInputProblem = DataModelCompleteProblem | FileVisibilityInPrivateProject | UserMismatch
+"""The problems across all items of a project, and with the items on the server."""
 
-# the problems of the writes of the memberships, for each membership
 type MembershipWriteProblem = UserMismatch | UnresolvedReference | RejectedByServer
-
-# The problem kinds of each operation. The reference of each operation lists their leaf kinds.
+"""The problems of the write of one membership."""
 
 type ConnectProblem = BadCredentials | ServerProblem
+"""The problem kinds of `connect`."""
+
 type CreateProjectProblem = ProjectInputProblem | ServerProblem | AlreadyExists
+"""The problem kinds of `create_project`."""
+
 type SetLegalSettingsProblem = LegalSettingsProblem | ServerProblem | NotFound
+"""The problem kinds of `set_legal_settings`."""
+
 type AddUserProblem = UserProblem | ServerProblem
+"""The problem kinds of `add_user`."""
+
 type AddGroupProblem = GroupProblem | DuplicateName | ServerProblem | NotFound
+"""The problem kinds of `add_group`."""
+
 type AddMembershipProblem = MembershipProblem | NotSupportedYet | ServerProblem | NotFound | MembershipWriteProblem
+"""The problem kinds of `add_membership`."""
+
 type SetPermissionSettingsProblem = PermissionSettingsProblem | ServerProblem | NotFound
+"""The problem kinds of `set_permission_settings`."""
+
 type AllowedOperationsProblem = ServerProblem
+"""The problem kinds of `allowed_operations`."""
+
 type AddControlledVocabularyProblem = ControlledVocabularyInputProblem | ServerProblem | NotFound
+"""The problem kinds of `add_controlled_vocabulary`."""
+
 type AddDataModelProblem = DataModelInputProblem | DataModelCompleteProblem | NotSupportedYet | ServerProblem | NotFound
+"""The problem kinds of `add_data_model`."""

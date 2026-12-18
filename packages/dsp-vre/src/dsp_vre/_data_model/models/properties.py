@@ -910,6 +910,7 @@ type Property = (
     | TimeProperty
     | UriProperty
 )
+"""All kinds of properties."""
 
 
 def _shared_type_errors(prop: Property) -> list[str | None]:

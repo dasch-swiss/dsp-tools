@@ -17,5 +17,16 @@ Each operation also validates the references between the items. You do not need 
 ::: dsp_vre._models.problems
 
 ::: dsp_vre._models.problem_types
+    options:
+        filters: ["!^_", "!Problem(Type)?$"]
 
 ::: dsp_vre._models.contexts
+
+### Problem Unions
+
+A union names the problem kinds that one operation or one `validate()` method can return.
+
+::: dsp_vre._models.problem_types
+    options:
+        filters: ["Problem(Type)?$"]
+        heading_level: 5

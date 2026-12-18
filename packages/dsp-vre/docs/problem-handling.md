@@ -74,7 +74,7 @@ Each problem kind is a subclass of one category. The category says what the call
 | Category              | Reaction of the caller                        | Kinds                                                                                                |
 | --------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `InputProblem`        | Correct the input and run again.              | 18 kinds, for example `InvalidFormat`, `DuplicateName`, `CircularInheritance`, `UnresolvedReference` |
-| `ConflictProblem`     | Decide: keep the item on the server, or stop. | `AlreadyExists`, `UserMismatch`                                                                      |
+| `ConflictProblem`     | Decide: keep the item on the server, or stop. | `AlreadyExists`, `DiffersFromServer`, `UserMismatch`                                                 |
 | `NotFoundProblem`     | Create the missing item first.                | `NotFound`                                                                                           |
 | `ServerProblem`       | Try again later, or check the access.         | `ServerUnreachable`, `RejectedByServer`, `BadCredentials`, `MissingRight`                            |
 | `NotSupportedProblem` | Do the step in another way.                   | `NotSupportedYet`, `UnsupportedByServer`                                                             |
@@ -126,7 +126,7 @@ A specific kind is in one small field, for example
 ```python
 @dataclass(frozen=True, kw_only=True)
 class Result:
-    """The outcome of one operation. `problems` is empty if all items are written or exist."""
+    """The outcome of one operation. `problems` is empty if all items are written or exist with the same values."""
 
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
@@ -149,6 +149,31 @@ The three old classes map to the fields:
 A caller reacts with `if` statements. Thus it can react to more than one category of one result.
 `wrote_nothing` keeps the information of `Failure` (R11).
 
+### Skipped Items and Conflicts
+
+An item that exists on the server is in `skipped` or in `problems.conflict`, never in both:
+
+- `SkippedItem`: the item exists with the same values. The operation continues without a decision.
+- `ConflictProblem`: the item exists, and the caller must decide. For example, `create` asks the user
+  if it adds to the existing project (`AlreadyExists`).
+
+`skipped` is not a problem. A run after a partial write skips the items of the first run.
+If `skipped` were in `problems`, each such run would have problems, and each caller would filter them out.
+
+A `SkippedItem` today does not say if the values on the server are the same as the input.
+`DiffersFromServer` closes this gap. The operation does not change the item:
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class DiffersFromServer(ConflictProblem):
+    """The item exists on the server, but `fields` have other values than the input."""
+
+    fields: tuple[str, ...]
+
+    def to_string(self) -> str:
+        return f"The item exists on the server with other values for: {', '.join(self.fields)}."
+```
+
 `to_string()` of a result (PR #2560) prints one section for each category that has problems:
 
 ```text
@@ -164,7 +189,7 @@ The categories and the shared kinds stay in `vre_results`. Each domain module ex
 
 | Module            | Kinds                                                                                                                                                                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vre_results`     | The 5 categories, `AlreadyExists`, `NotFound`, `DuplicateName`, `UnresolvedReference`, `NotSupportedYet`, `UnsupportedByServer`, the server kinds                                                                                                        |
+| `vre_results`     | The 5 categories, `AlreadyExists`, `DiffersFromServer`, `NotFound`, `DuplicateName`, `UnresolvedReference`, `NotSupportedYet`, `UnsupportedByServer`, the server kinds                                                                                   |
 | `vre_texts`       | `MissingLanguage`, `EmptyText`                                                                                                                                                                                                                           |
 | `vre_project`     | `InvalidShortcode`, `DataLicenseNotEnabled`                                                                                                                                                                                                              |
 | `vre_permissions` | `UserMismatch`, `InvalidRestrictedView`                                                                                                                                                                                                                  |
@@ -264,7 +289,7 @@ A test checks that the page is up to date, the same as `scripts/vre_problem_tabl
 > | Category          | What you can do                       | Kinds                                                    |
 > | ----------------- | ------------------------------------- | -------------------------------------------------------- |
 > | `InputProblem`    | Correct the input and run again.      | `CircularInheritance`, `DuplicateName`, `EmptyText`, ... |
-> | `ConflictProblem` | Keep the item on the server, or stop. | `AlreadyExists`, `UserMismatch`                          |
+> | `ConflictProblem` | Keep the item on the server, or stop. | `AlreadyExists`, `DiffersFromServer`, `UserMismatch`     |
 > | ...               | ...                                   | ...                                                      |
 >
 > **Reference** (`:::` directives: the categories, then the shared kinds)
@@ -303,6 +328,7 @@ The categories of an operation are the only level that can drift (open question 
 | `validate()` of each item                       | `to_string()` prints one section for each category                     | `ProblemGroups`, `wrote_nothing`      |
 |                                                 |                                                                        | The kinds in the domain modules       |
 |                                                 |                                                                        | The generated table of the categories |
+|                                                 |                                                                        | `DiffersFromServer`                   |
 
 ## Pros and Cons
 
@@ -324,6 +350,7 @@ Cons:
 - mypy does not check that a caller handles all kinds of an operation.
 - The categories of an operation are in its docstring. A test or a declaration must keep them correct.
 - Each new kind needs a decision about its category.
+- `DiffersFromServer` needs the values of the items on the server. This can add requests.
 - The kinds are in several modules. A generic handler imports the categories from `vre_results` only.
 
 ## Open Questions
@@ -331,3 +358,5 @@ Cons:
 1. `BadCredentials` and `MissingRight`: in `ServerProblem`, or in a sixth category `AccessProblem`?
 2. `DuplicateName` against an item on the server: `InputProblem` or `ConflictProblem`?
 3. R6: write the categories in the docstring by hand, or declare them in the code so that the docs read them?
+4. `DiffersFromServer`: which fields does each kind of item compare? For example, the descriptions of a group,
+   or the labels of a class.

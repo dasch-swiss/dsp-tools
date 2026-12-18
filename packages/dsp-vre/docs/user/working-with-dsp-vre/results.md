@@ -4,8 +4,8 @@ Each operation returns a result. It does not raise an exception for invalid inpu
 A wrong type of an argument raises a `TypeError` when you build the item.
 Use `match` on the result. See the [example](../workflows/set-up-project.md#example).
 
-[`Result`][dsp_vre._models.results.Result] is a [`Success`][dsp_vre._models.results.Success], a [`PartialSuccess`][dsp_vre._models.results.PartialSuccess]
-or a [`Failure`][dsp_vre._models.results.Failure]:
+[`Result`][dsp_vre._models.results.Result] is a [`Success`][dsp_vre._models.results.Success],
+a [`PartialSuccess`][dsp_vre._models.results.PartialSuccess] or a [`Failure`][dsp_vre._models.results.Failure]:
 
 | Type                                                       | Meaning                                  | Fields                                    |
 | ---------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- |

@@ -55,6 +55,7 @@ Explain a public name one time, in its docstring. A `:::` directive renders it. 
   own docstring, and a code block.
   A public name that is also the name of a parameter or a field, for example `label` or `project`,
   links only as a call or with its module.
+  `just vre-docs-links` adds the links. `just vre-docs-links-check` checks them, in `just lint` and in CI.
 - Use `!!! note` for extra information. Use `!!! attention` if the user can get incomplete or wrong data.
 
 A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.

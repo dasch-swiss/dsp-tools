@@ -60,12 +60,13 @@ The docstring is the reference. mkdocstrings renders it on the user page.
 
 Run from the repository root:
 
-1. `just vre-pydoclint`: each argument, attribute and return value has an entry.
-2. `just vre-docs-build`: the strict build passes. A link that does not resolve fails it.
-3. Each type in the new tables links: `site/` has no `<span title="dsp_vre....">` for a class or a type alias.
+1. `just vre-docs-links`: links each mention of a public name. Read the diff: the script wraps long lines.
+2. `just vre-pydoclint`: each argument, attribute and return value has an entry.
+3. `just vre-docs-build`: the strict build passes. A link that does not resolve fails it.
+4. Each type in the new tables links: `site/` has no `<span title="dsp_vre....">` for a class or a type alias.
    Exceptions: a type parameter such as `P`, and the clients of `dsp_vre.clients`.
-4. `just markdownlint`, `just ruff-check` and `just mypy-vre`.
-5. Read the rendered page with `just vre-docs-serve`.
+5. `just markdownlint`, `just ruff-check` and `just mypy-vre`.
+6. Read the rendered page with `just vre-docs-serve`.
 
 ## Keep this skill current
 

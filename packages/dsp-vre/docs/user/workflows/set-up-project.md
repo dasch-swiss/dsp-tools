@@ -43,8 +43,9 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-Each operation returns a [`Success`][dsp_vre._models.results.Success], a [`PartialSuccess`][dsp_vre._models.results.PartialSuccess]
-or a [`Failure`][dsp_vre._models.results.Failure]. The `match` statement covers all cases.
+Each operation returns a [`Success`][dsp_vre._models.results.Success],
+a [`PartialSuccess`][dsp_vre._models.results.PartialSuccess] or a [`Failure`][dsp_vre._models.results.Failure].
+The `match` statement covers all cases.
 
 ## Items That Exist
 

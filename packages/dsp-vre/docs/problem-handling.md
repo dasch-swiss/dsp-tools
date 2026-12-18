@@ -157,6 +157,10 @@ An item that exists on the server is in `skipped` or in `problems.conflict`, nev
 - `ConflictProblem`: the item exists, and the caller must decide. For example, `create` asks the user
   if it adds to the existing project (`AlreadyExists`).
 
+A name of the input that exists on the server is `AlreadyExists`, a `ConflictProblem`.
+`DuplicateName` stays an `InputProblem`: the name occurs more than once in the input.
+Each kind has one category, thus one kind cannot mean both.
+
 `skipped` is not a problem. A run after a partial write skips the items of the first run.
 If `skipped` were in `problems`, each such run would have problems, and each caller would filter them out.
 
@@ -362,4 +366,3 @@ Cons:
 ## Open Questions
 
 1. `BadCredentials` and `MissingRight`: in `ServerProblem`, or in a sixth category `AccessProblem`?
-2. `DuplicateName` against an item on the server: `InputProblem` or `ConflictProblem`?

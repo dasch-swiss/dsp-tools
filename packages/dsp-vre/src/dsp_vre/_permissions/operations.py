@@ -79,6 +79,14 @@ def add_user(
     """
     Create one or more users on the server, without a project. Validates each user alone.
     A user exists if a user on the server has its username or its email.
+
+    Args:
+        session: The session from `connect`.
+        users: The users to create.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     items = (users,) if isinstance(users, User) else to_tuple(users, "users")
     if problems := tuple(problem for item in items for problem in item.validate()):
@@ -107,6 +115,15 @@ def add_group(
     """
     Create one or more custom groups in the project. The project must exist.
     A group exists if a group of the project has its name.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+        groups: The custom groups to create.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     items = (groups,) if isinstance(groups, Group) else to_tuple(groups, "groups")
     project_input = ProjectInput(shortcode=shortcode, groups=items)
@@ -148,6 +165,15 @@ def add_membership(
     Two memberships of one user in one call give a `Failure`.
     A member of the project gets the missing admin role and groups: the result lists it in `updated`.
     No role or group is removed. A membership with no missing part exists.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+        memberships: The memberships to write.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     items = (memberships,) if isinstance(memberships, ProjectMembership) else to_tuple(memberships, "memberships")
     if problems := _input_problems(shortcode, items):
@@ -204,6 +230,15 @@ def set_permission_settings(
     Replaces the default permissions of the groups `ProjectAdmin` and `ProjectMember`.
     The default permissions of classes and properties stay.
     Sets the restricted view if `settings` has one, else the server keeps its own.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+        settings: The permission settings of the project.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     context = PermissionSettingsContext(shortcode=shortcode)
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
@@ -250,7 +285,16 @@ _FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
 
 
 def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure[AllowedOperationsProblem]:
-    """Return the operations that the user of the session can do in the project. The rights are in the docs."""
+    """
+    Return the operations that the user of the session can do in the project. The rights are in the docs.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+
+    Returns:
+        The operations, or a `Failure` if the server gives an error.
+    """
     auth = session.authentication
     try:
         user = UserClientLive(session.server, auth).get_user_by_email(auth.email)

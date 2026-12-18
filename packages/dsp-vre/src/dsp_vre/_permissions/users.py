@@ -8,7 +8,16 @@ from dsp_vre._permissions.models.users import UserAccount
 
 
 def user_account(*, username: str, email: str) -> UserAccount:
-    """Refer to a user on the server by username and email."""
+    """
+    Refer to a user on the server by username and email.
+
+    Args:
+        username: The username of the user on the server.
+        email: The email of the user on the server.
+
+    Returns:
+        The user account.
+    """
     return UserAccount(username=username, email=email)
 
 
@@ -21,7 +30,20 @@ def user(
     password: str,
     language: Language = Language.EN,
 ) -> User:
-    """Build a user."""
+    """
+    Build a user.
+
+    Args:
+        username: The username of the user.
+        email: The email of the user.
+        given_name: The given name of the user.
+        family_name: The family name of the user.
+        password: The password of the user.
+        language: The preferred language of the user.
+
+    Returns:
+        The user.
+    """
     return User(
         username=username,
         email=email,

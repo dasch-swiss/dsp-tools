@@ -29,7 +29,17 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class User:
-    """A person who can log in. A user exists without a project."""
+    """
+    A person who can log in. A user exists without a project.
+
+    Attributes:
+        username: The username of the user.
+        email: The email of the user.
+        given_name: The given name of the user.
+        family_name: The family name of the user.
+        password: The password of the user.
+        language: The preferred language of the user.
+    """
 
     username: str
     email: str
@@ -50,10 +60,21 @@ class User:
         raise_type_errors(self, errors)
 
     def as_context(self) -> UserContext:
-        """The context of this object."""
+        """
+        The context of this object.
+
+        Returns:
+            The context of the user in a problem or a result.
+        """
         return UserContext(username=self.username)
 
     def validate(self) -> tuple[ProblemDetails[UserProblem], ...]:
+        """
+        Check the user.
+
+        Returns:
+            The problems of the user. Empty if the user is valid.
+        """
         context = self.as_context()
         return (
             _formats.format_problems(self.username, _formats.USERNAME, "username", context)
@@ -66,7 +87,13 @@ class User:
 
 @dataclass(frozen=True, kw_only=True)
 class UserAccount:
-    """A user on the server, by username and email."""
+    """
+    A user on the server, by username and email.
+
+    Attributes:
+        username: The username of the user on the server.
+        email: The email of the user on the server.
+    """
 
     username: str
     email: str
@@ -78,7 +105,13 @@ class UserAccount:
 
 @dataclass(frozen=True, kw_only=True)
 class Group:
-    """A custom group of the project. It has members only."""
+    """
+    A custom group of the project. It has members only.
+
+    Attributes:
+        name: The name of the group in its project.
+        description: The description of the group.
+    """
 
     name: str
     description: Description
@@ -91,10 +124,21 @@ class Group:
         raise_type_errors(self, errors)
 
     def as_context(self) -> GroupContext:
-        """The context of this object."""
+        """
+        The context of this object.
+
+        Returns:
+            The context of the group in a problem or a result.
+        """
         return GroupContext(group=self.name)
 
     def validate(self) -> tuple[ProblemDetails[GroupProblem], ...]:
+        """
+        Check the group.
+
+        Returns:
+            The problems of the group. Empty if the group is valid.
+        """
         context = self.as_context()
         return (
             *_formats.format_problems(self.name, _formats.GROUP_NAME, "name", context),
@@ -103,7 +147,14 @@ class Group:
 
 
 class ProjectRole(Enum):
-    """The level of work that a member can do in a project."""
+    """
+    The level of work that a member can do in a project.
+
+    Attributes:
+        READ: The member can see the private data of the project. `dsp-vre` does not support it yet.
+        WRITE: The member can create, change and delete data, but cannot change its permissions.
+        ADMIN: The member can also change the permissions, the data model, the users and the legal settings.
+    """
 
     READ = auto()
     WRITE = auto()
@@ -115,6 +166,11 @@ class ProjectMembership:
     """
     Connects a user to the project, with one project role and custom groups.
     The user on the server must have both the username and the email of `user`.
+
+    Attributes:
+        user: The user on the server.
+        role: The project role of the user.
+        groups: The names of the custom groups of the project that the user joins.
     """
 
     user: UserAccount
@@ -130,7 +186,17 @@ class ProjectMembership:
         raise_type_errors(self, errors)
 
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails[MembershipProblem], ...]:
-        """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
+        """
+        Check the membership.
+
+        The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`.
+
+        Args:
+            parent: The context of the project.
+
+        Returns:
+            The problems of the membership. Empty if the membership is valid.
+        """
         context = None if parent is None else MembershipContext(shortcode=parent.shortcode, username=self.user.username)
         return (
             _formats.format_problems(self.user.email, _formats.EMAIL, "email", context)

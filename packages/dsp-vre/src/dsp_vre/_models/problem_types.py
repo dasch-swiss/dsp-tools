@@ -46,7 +46,12 @@ class ServerUnreachable:
 
 @dataclass(frozen=True, kw_only=True)
 class RejectedByServer:
-    """The server rejected the input. `reason` holds the answer of the server."""
+    """
+    The server rejected the input.
+
+    Attributes:
+        reason: The answer of the server.
+    """
 
     reason: str
 
@@ -59,7 +64,12 @@ class RejectedByServer:
 
 @dataclass(frozen=True, kw_only=True)
 class MissingRight:
-    """The user has no right for the operation."""
+    """
+    The user has no right for the operation.
+
+    Attributes:
+        operation: The operation that the user cannot do.
+    """
 
     operation: Operation
 
@@ -72,7 +82,12 @@ class MissingRight:
 
 @dataclass(frozen=True, kw_only=True)
 class UnsupportedByServer:
-    """The server does not support a feature of the input."""
+    """
+    The server does not support a feature of the input.
+
+    Attributes:
+        feature: The feature that the server does not support.
+    """
 
     feature: str
 
@@ -107,7 +122,12 @@ class NotFound:
 
 @dataclass(frozen=True, kw_only=True)
 class NotSupportedYet:
-    """The input uses a feature that the interface has, but that dsp-vre cannot write yet."""
+    """
+    The input uses a feature that the interface has, but that dsp-vre cannot write yet.
+
+    Attributes:
+        feature: The feature that dsp-vre cannot write yet.
+    """
 
     feature: str
 
@@ -120,7 +140,12 @@ class NotSupportedYet:
 
 @dataclass(frozen=True, kw_only=True)
 class CircularInheritance:
-    """The item inherits from `super_name`, and `super_name` inherits from the item, directly or not."""
+    """
+    The item inherits from `super_name`, and `super_name` inherits from the item, directly or not.
+
+    Attributes:
+        super_name: The name of the class or property that the item inherits from.
+    """
 
     super_name: ClassName | PropertyName
 
@@ -133,7 +158,12 @@ class CircularInheritance:
 
 @dataclass(frozen=True, kw_only=True)
 class DuplicateName:
-    """A name occurs more than once."""
+    """
+    A name occurs more than once.
+
+    Attributes:
+        name: The name that occurs more than once.
+    """
 
     name: str
 
@@ -146,7 +176,12 @@ class DuplicateName:
 
 @dataclass(frozen=True, kw_only=True)
 class UnresolvedReference:
-    """A reference names an item that is not in the input or on the server."""
+    """
+    A reference names an item that is not in the input or on the server.
+
+    Attributes:
+        target: The name in the reference. A class or property name is prefixed, for example `biblio:Book`.
+    """
 
     target: str
 
@@ -159,7 +194,13 @@ class UnresolvedReference:
 
 @dataclass(frozen=True, kw_only=True)
 class UserMismatch:
-    """A user on the server has the username or the email, but not both."""
+    """
+    A user on the server has the username or the email, but not both.
+
+    Attributes:
+        username: The username of the user in the input.
+        email: The email of the user in the input.
+    """
 
     username: str
     email: str
@@ -173,7 +214,12 @@ class UserMismatch:
 
 @dataclass(frozen=True, kw_only=True)
 class MissingLanguage:
-    """A text has no language."""
+    """
+    A text has no language.
+
+    Attributes:
+        field: The name of the field with the text.
+    """
 
     field: str
 
@@ -186,7 +232,13 @@ class MissingLanguage:
 
 @dataclass(frozen=True, kw_only=True)
 class EmptyText:
-    """A text is empty in one language."""
+    """
+    A text is empty in one language.
+
+    Attributes:
+        field: The name of the field with the text.
+        language: The language in which the text is empty.
+    """
 
     field: str
     language: Language
@@ -200,7 +252,13 @@ class EmptyText:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidFormat:
-    """A value has an invalid format."""
+    """
+    A value has an invalid format.
+
+    Attributes:
+        field: The name of the field with the value.
+        value: The value with the invalid format.
+    """
 
     field: str
     value: str
@@ -214,7 +272,12 @@ class InvalidFormat:
 
 @dataclass(frozen=True, kw_only=True)
 class EmptyValue:
-    """A value is empty."""
+    """
+    A value is empty.
+
+    Attributes:
+        field: The name of the field with the value.
+    """
 
     field: str
 
@@ -227,7 +290,12 @@ class EmptyValue:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidShortcode:
-    """A shortcode is not valid."""
+    """
+    A shortcode is not valid.
+
+    Attributes:
+        shortcode: The shortcode that is not valid.
+    """
 
     shortcode: str
 
@@ -240,7 +308,12 @@ class InvalidShortcode:
 
 @dataclass(frozen=True, kw_only=True)
 class DataLicenseNotEnabled:
-    """The data license is not one of the enabled media licenses."""
+    """
+    The data license is not one of the enabled media licenses.
+
+    Attributes:
+        data_license: The data license of the project.
+    """
 
     data_license: License
 
@@ -253,7 +326,12 @@ class DataLicenseNotEnabled:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidRestrictedView:
-    """A value of the restricted view is out of range."""
+    """
+    A value of the restricted view is out of range.
+
+    Attributes:
+        value: The value that is out of range.
+    """
 
     value: int
 
@@ -266,7 +344,12 @@ class InvalidRestrictedView:
 
 @dataclass(frozen=True, kw_only=True)
 class FileVisibilityOnPrivateClass:
-    """A private class has a file visibility other than PRIVATE."""
+    """
+    A private class has a file visibility other than PRIVATE.
+
+    Attributes:
+        file_visibility: The file visibility of the class.
+    """
 
     file_visibility: FileVisibility
 
@@ -279,7 +362,12 @@ class FileVisibilityOnPrivateClass:
 
 @dataclass(frozen=True, kw_only=True)
 class FileVisibilityInPrivateProject:
-    """A file visibility is not PRIVATE, but the project is private."""
+    """
+    A file visibility is not PRIVATE, but the project is private.
+
+    Attributes:
+        file_visibility: The file visibility of the class.
+    """
 
     file_visibility: FileVisibility
 
@@ -292,7 +380,12 @@ class FileVisibilityInPrivateProject:
 
 @dataclass(frozen=True, kw_only=True)
 class DuplicateCardinality:
-    """A class has more than one cardinality on one property."""
+    """
+    A class has more than one cardinality on one property.
+
+    Attributes:
+        property_name: The property with more than one cardinality.
+    """
 
     property_name: PropertyName
 
@@ -316,7 +409,13 @@ class LimitedViewNotAllowed:
 
 @dataclass(frozen=True, kw_only=True)
 class IsPartOfWithSeveralTargets:
-    """One is_part_of property has more than one target class."""
+    """
+    One is_part_of property has more than one target class.
+
+    Attributes:
+        property: The prefixed name of the is_part_of property.
+        targets: The prefixed names of the target classes, separated by commas.
+    """
 
     property: str
     targets: str
@@ -333,7 +432,12 @@ class IsPartOfWithSeveralTargets:
 
 @dataclass(frozen=True, kw_only=True)
 class PartOfPropertyInCardinalities:
-    """A class names a property of part_of in its cardinalities."""
+    """
+    A class names a property of part_of in its cardinalities.
+
+    Attributes:
+        property: The prefixed name of the property.
+    """
 
     property: str
 
@@ -349,7 +453,12 @@ class PartOfPropertyInCardinalities:
 
 @dataclass(frozen=True, kw_only=True)
 class PartOfTargetNotPlain:
-    """The target of part_of is not a plain class."""
+    """
+    The target of part_of is not a plain class.
+
+    Attributes:
+        target: The prefixed name of the target class.
+    """
 
     target: str
 
@@ -362,7 +471,12 @@ class PartOfTargetNotPlain:
 
 @dataclass(frozen=True, kw_only=True)
 class LinkTargetWithoutFile:
-    """The target class of a link to a class with a file has no file."""
+    """
+    The target class of a link to a class with a file has no file.
+
+    Attributes:
+        target: The prefixed name of the target class.
+    """
 
     target: str
 

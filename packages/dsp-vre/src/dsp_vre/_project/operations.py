@@ -45,6 +45,14 @@ def create_project(
     Create the project on the server. Needs a system admin.
     Writes no legal settings and no permission settings: the server defaults stay.
     A project with the shortcode on the server is a `Failure` with `AlreadyExists`.
+
+    Args:
+        session: The session from `connect`.
+        project: The project to create.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     if problems := project.validate():
         return Failure(problems=problems)
@@ -78,6 +86,15 @@ def set_legal_settings(
     A setting that the server has exists, and the server keeps its value. An enabled license exists.
     Adds a new copyright holder to the allowed ones first.
     `Success` lists only the skipped settings.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+        settings: The legal settings to set.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
         return Failure(problems=problems)

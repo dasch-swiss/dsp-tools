@@ -46,7 +46,21 @@ def boolean_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> BooleanProperty:
-    """Build a property for a yes or no value."""
+    """
+    Build a property for a yes or no value.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return BooleanProperty(
         name=name,
         label=label,
@@ -69,7 +83,21 @@ def color_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> ColorProperty:
-    """Build a property for a color."""
+    """
+    Build a property for a color.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return ColorProperty(
         name=name,
         label=label,
@@ -92,7 +120,21 @@ def comment_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> CommentProperty:
-    """Build a property for a comment."""
+    """
+    Build a property for a comment.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return CommentProperty(
         name=name,
         label=label,
@@ -116,7 +158,22 @@ def controlled_vocabulary_property(
     visibility: Visibility = Visibility.PUBLIC,
     controlled_vocabulary: ControlledVocabularyRef,
 ) -> ControlledVocabularyProperty:
-    """Build a property for a node of a controlled vocabulary."""
+    """
+    Build a property for a node of a controlled vocabulary.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+        controlled_vocabulary: The controlled vocabulary of the nodes.
+
+    Returns:
+        The property.
+    """
     return ControlledVocabularyProperty(
         name=name,
         label=label,
@@ -140,7 +197,21 @@ def date_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> DateProperty:
-    """Build a property for a date."""
+    """
+    Build a property for a date.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return DateProperty(
         name=name,
         label=label,
@@ -163,7 +234,21 @@ def decimal_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> DecimalProperty:
-    """Build a property for a decimal number."""
+    """
+    Build a property for a decimal number.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return DecimalProperty(
         name=name,
         label=label,
@@ -186,7 +271,21 @@ def geolocation_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> GeolocationProperty:
-    """Build a property for a geolocation."""
+    """
+    Build a property for a geolocation.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return GeolocationProperty(
         name=name,
         label=label,
@@ -209,7 +308,21 @@ def geoname_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> GeonameProperty:
-    """Build a property for a place from GeoNames."""
+    """
+    Build a property for a place from GeoNames.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return GeonameProperty(
         name=name,
         label=label,
@@ -232,7 +345,21 @@ def integer_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> IntegerProperty:
-    """Build a property for an integer."""
+    """
+    Build a property for an integer.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return IntegerProperty(
         name=name,
         label=label,
@@ -256,7 +383,22 @@ def link_property(
     visibility: Visibility = Visibility.PUBLIC,
     target_restriction: ClassName | None = None,
 ) -> LinkProperty:
-    """Build a property for a link to a resource."""
+    """
+    Build a property for a link to a resource.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+        target_restriction: The class of the resources that the link can target. `None` allows any resource.
+
+    Returns:
+        The property.
+    """
     return LinkProperty(
         name=name,
         label=label,
@@ -281,7 +423,22 @@ def link_to_class_with_file_property(
     visibility: Visibility = Visibility.PUBLIC,
     target_restriction: ClassName | None = None,
 ) -> LinkToClassWithFileProperty:
-    """Build a property for a link to a resource with a file."""
+    """
+    Build a property for a link to a resource with a file.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+        target_restriction: The class of the resources that the link can target. `None` allows any resource with a file.
+
+    Returns:
+        The property.
+    """
     return LinkToClassWithFileProperty(
         name=name,
         label=label,
@@ -305,7 +462,21 @@ def region_preview_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> RegionPreviewProperty:
-    """Build a property for the preview of a region."""
+    """
+    Build a property for the preview of a region.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return RegionPreviewProperty(
         name=name,
         label=label,
@@ -328,7 +499,21 @@ def text_formatted_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextFormattedProperty:
-    """Build a property for a formatted text."""
+    """
+    Build a property for a formatted text.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return TextFormattedProperty(
         name=name,
         label=label,
@@ -351,7 +536,21 @@ def text_multi_line_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextMultiLineProperty:
-    """Build a property for a text with many lines."""
+    """
+    Build a property for a text with many lines.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return TextMultiLineProperty(
         name=name,
         label=label,
@@ -374,7 +573,21 @@ def text_one_line_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextOneLineProperty:
-    """Build a property for a text in one line."""
+    """
+    Build a property for a text in one line.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return TextOneLineProperty(
         name=name,
         label=label,
@@ -397,7 +610,21 @@ def time_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TimeProperty:
-    """Build a property for a time stamp."""
+    """
+    Build a property for a time stamp.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return TimeProperty(
         name=name,
         label=label,
@@ -420,7 +647,21 @@ def uri_property(
     external_mappings: Sequence[ExternalIri] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> UriProperty:
-    """Build a property for a URI."""
+    """
+    Build a property for a URI.
+
+    Args:
+        name: The name of the property in its data model.
+        label: The label of the property.
+        comment: The comment of the property.
+        subject_class: The class that can have values of the property.
+        project_super_properties: The properties of the project that the property is a sub-property of.
+        external_mappings: The IRIs of properties outside DSP that match the property.
+        visibility: Who can see the values of the property.
+
+    Returns:
+        The property.
+    """
     return UriProperty(
         name=name,
         label=label,

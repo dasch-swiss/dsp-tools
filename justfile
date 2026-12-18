@@ -28,6 +28,7 @@ lint: uv-sync
     just markdownlint
     just mypy
     just vulture
+    just vre-pydoclint
     just check-xmllib-docstring-links
     just check-schema-copy
 
@@ -133,6 +134,13 @@ vulture-dsp-tools:
 [working-directory: 'packages/dsp-vre']
 vulture-vre:
     uv run vulture
+
+
+# Check the docstrings of the dsp-vre modules that the docs render (`::: module` in docs/)
+[no-exit-message]
+[working-directory: 'packages/dsp-vre']
+vre-pydoclint:
+    uv run pydoclint --config=pyproject.toml $(grep -rhoE '^::: dsp_vre[._a-z]+' docs | sort -u | sed -E 's|^::: ||; s|\.|/|g; s|^|src/|; s|$|.py|')
 
 
 # Run the unit tests

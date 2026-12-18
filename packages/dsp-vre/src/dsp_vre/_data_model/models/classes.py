@@ -27,7 +27,19 @@ from dsp_vre._permissions.models.visibility import Visibility
 
 @dataclass(frozen=True, kw_only=True)
 class AudioClass:
-    """A class of the data model. On the server, a sub-class of `AudioRepresentation`."""
+    """
+    A class of the data model. On the server, a sub-class of `AudioRepresentation`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+    """
 
     name: ClassName
     label: Label
@@ -46,10 +58,21 @@ class AudioClass:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
         )
@@ -57,7 +80,19 @@ class AudioClass:
 
 @dataclass(frozen=True, kw_only=True)
 class CompressedArchiveClass:
-    """A class of the data model. On the server, a sub-class of `ArchiveRepresentation`."""
+    """
+    A class of the data model. On the server, a sub-class of `ArchiveRepresentation`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+    """
 
     name: ClassName
     label: Label
@@ -76,10 +111,21 @@ class CompressedArchiveClass:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
         )
@@ -87,7 +133,19 @@ class CompressedArchiveClass:
 
 @dataclass(frozen=True, kw_only=True)
 class DocumentClass:
-    """A class of the data model. On the server, a sub-class of `DocumentRepresentation`."""
+    """
+    A class of the data model. On the server, a sub-class of `DocumentRepresentation`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+    """
 
     name: ClassName
     label: Label
@@ -106,10 +164,21 @@ class DocumentClass:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
         )
@@ -123,6 +192,11 @@ class PartOf:
     Without `is_part_of` and `seqnum`, the class uses `knora-api:isPartOf` and `knora-api:seqnum`.
     A custom property is a sub-property of them, with its own name, texts and mappings.
     The class gets the cardinality `ONE` for both properties.
+
+    Attributes:
+        target: The class of the compound object.
+        is_part_of: The custom link of the image to its compound object.
+        seqnum: The custom property for the position of the image in its compound object.
     """
 
     target: ClassName
@@ -138,17 +212,42 @@ class PartOf:
         raise_type_errors(self, errors)
 
     def custom_properties(self) -> tuple[IsPartOfProperty | SeqnumProperty, ...]:
-        """The custom properties, without the ones of `knora-api`."""
+        """
+        The custom properties, without the ones of `knora-api`.
+
+        Returns:
+            `is_part_of` and `seqnum`, if they are not `None`.
+        """
         return tuple(prop for prop in (self.is_part_of, self.seqnum) if prop is not None)
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
-        """The problems of the custom properties, each with its own name as context."""
+        """
+        Check the part-of relation.
+
+        The problems of the custom properties, each with its own name as context.
+
+        Returns:
+            The problems of the custom properties. Empty if the custom properties are valid.
+        """
         return tuple(problem for prop in self.custom_properties() for problem in prop.validate())
 
 
 @dataclass(frozen=True, kw_only=True)
 class ImageClass:
-    """A class of the data model. On the server, a sub-class of `StillImageRepresentation`."""
+    """
+    A class of the data model. On the server, a sub-class of `StillImageRepresentation`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+        part_of: The compound object that the images of the class are a part of.
+    """
 
     name: ClassName
     label: Label
@@ -169,10 +268,21 @@ class ImageClass:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         part_of_problems = () if self.part_of is None else self.part_of.validate()
         file_problems = _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
@@ -182,7 +292,18 @@ class ImageClass:
 
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
-    """A class of the data model. On the server, a sub-class of `Resource`."""
+    """
+    A class of the data model. On the server, a sub-class of `Resource`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+    """
 
     name: ClassName
     label: Label
@@ -196,16 +317,39 @@ class PlainClass:
         raise_type_errors(self, _shared_type_errors(self))
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         return _validate_shared(self)
 
 
 @dataclass(frozen=True, kw_only=True)
 class TextClass:
-    """A class of the data model. On the server, a sub-class of `TextRepresentation`."""
+    """
+    A class of the data model. On the server, a sub-class of `TextRepresentation`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+    """
 
     name: ClassName
     label: Label
@@ -224,10 +368,21 @@ class TextClass:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
         )
@@ -235,7 +390,19 @@ class TextClass:
 
 @dataclass(frozen=True, kw_only=True)
 class VideoClass:
-    """A class of the data model. On the server, a sub-class of `MovingImageRepresentation`."""
+    """
+    A class of the data model. On the server, a sub-class of `MovingImageRepresentation`.
+
+    Attributes:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+    """
 
     name: ClassName
     label: Label
@@ -254,10 +421,21 @@ class VideoClass:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ClassName:
-        """The name is the context of this object."""
+        """
+        The name is the context of this object.
+
+        Returns:
+            The context of the class in a problem or a result.
+        """
         return self.name
 
     def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+        """
+        Check the class.
+
+        Returns:
+            The problems of the class. Empty if the class is valid.
+        """
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
         )

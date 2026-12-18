@@ -21,7 +21,19 @@ def project(
     description: Description,
     keywords: Sequence[str] = (),
 ) -> Project:
-    """Build a project."""
+    """
+    Build a project.
+
+    Args:
+        shortcode: The shortcode of the project: four characters from 0-9 and A-F.
+        shortname: The short name of the project. It must be a valid XML name without a colon (NCName).
+        longname: The long name of the project.
+        description: The description of the project.
+        keywords: The keywords of the project.
+
+    Returns:
+        The project.
+    """
     return Project(
         shortcode=shortcode,
         shortname=shortname,

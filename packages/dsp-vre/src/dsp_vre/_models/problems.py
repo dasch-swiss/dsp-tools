@@ -16,9 +16,12 @@ class ProblemDetails[P: ProblemType]:
     """
     One issue of one object. An object with several issues has several `ProblemDetails` objects.
 
-    `detail` says what is wrong. `context` says where.
     `P` is the union of the problem kinds that `detail` can be.
-    `context` is `None` if the object does not know its owner, for example `Label`. `validate()` of the owner sets it.
+
+    Attributes:
+        detail: What is wrong.
+        context: Where the problem is. `None` if the object does not know its owner, for example `Label`.
+            `validate()` of the owner sets it.
     """
 
     detail: P

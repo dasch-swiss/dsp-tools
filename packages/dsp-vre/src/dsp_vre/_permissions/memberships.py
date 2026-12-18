@@ -15,5 +15,15 @@ if TYPE_CHECKING:
 
 
 def membership(*, user: UserAccount, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
-    """Build a project membership."""
+    """
+    Build a project membership.
+
+    Args:
+        user: The user on the server.
+        role: The project role of the user.
+        groups: The names of the custom groups of the project that the user joins.
+
+    Returns:
+        The membership.
+    """
     return ProjectMembership(user=user, role=role, groups=to_tuple(groups, "groups"))

@@ -41,6 +41,7 @@ dev = [
     "yamllint",
     "pytest-order",
     "packaging>=26.3",
+    "pydoclint>=0.12.0",
 ]
 
 

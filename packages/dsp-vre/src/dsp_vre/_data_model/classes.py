@@ -38,7 +38,22 @@ def audio_class(
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
 ) -> AudioClass:
-    """Build a class with the super-class `AudioRepresentation`."""
+    """
+    Build a class with the super-class `AudioRepresentation`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+
+    Returns:
+        The class.
+    """
     return AudioClass(
         name=name,
         label=label,
@@ -63,7 +78,22 @@ def compressed_archive_class(
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
 ) -> CompressedArchiveClass:
-    """Build a class with the super-class `ArchiveRepresentation`."""
+    """
+    Build a class with the super-class `ArchiveRepresentation`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+
+    Returns:
+        The class.
+    """
     return CompressedArchiveClass(
         name=name,
         label=label,
@@ -88,7 +118,22 @@ def document_class(
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
 ) -> DocumentClass:
-    """Build a class with the super-class `DocumentRepresentation`."""
+    """
+    Build a class with the super-class `DocumentRepresentation`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+
+    Returns:
+        The class.
+    """
     return DocumentClass(
         name=name,
         label=label,
@@ -114,7 +159,23 @@ def image_class(  # noqa: PLR0913  # one parameter for each field of the datacla
     file_visibility: FileVisibility | None = None,
     part_of: PartOf | None = None,
 ) -> ImageClass:
-    """Build a class with the super-class `StillImageRepresentation`."""
+    """
+    Build a class with the super-class `StillImageRepresentation`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+        part_of: The compound object that the images of the class are a part of.
+
+    Returns:
+        The class.
+    """
     return ImageClass(
         name=name,
         label=label,
@@ -139,7 +200,21 @@ def plain_class(
     cardinalities: Sequence[Cardinality] = (),
     visibility: Visibility = Visibility.PUBLIC,
 ) -> PlainClass:
-    """Build a class with the super-class `Resource`."""
+    """
+    Build a class with the super-class `Resource`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+
+    Returns:
+        The class.
+    """
     return PlainClass(
         name=name,
         label=label,
@@ -163,7 +238,22 @@ def text_class(
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
 ) -> TextClass:
-    """Build a class with the super-class `TextRepresentation`."""
+    """
+    Build a class with the super-class `TextRepresentation`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+
+    Returns:
+        The class.
+    """
     return TextClass(
         name=name,
         label=label,
@@ -188,7 +278,22 @@ def video_class(
     visibility: Visibility = Visibility.PUBLIC,
     file_visibility: FileVisibility | None = None,
 ) -> VideoClass:
-    """Build a class with the super-class `MovingImageRepresentation`."""
+    """
+    Build a class with the super-class `MovingImageRepresentation`.
+
+    Args:
+        name: The name of the class in its data model.
+        label: The label of the class.
+        comment: The comment of the class.
+        project_super_classes: The classes of the project that the class is a sub-class of.
+        external_mappings: The IRIs of classes outside DSP that match the class.
+        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        visibility: Who can see the resources of the class.
+        file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+
+    Returns:
+        The class.
+    """
     return VideoClass(
         name=name,
         label=label,

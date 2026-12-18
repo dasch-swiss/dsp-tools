@@ -70,16 +70,12 @@ plugins:
           # configuration options are documented at https://mkdocstrings.github.io/python/usage/#configuration
           paths: [src]
           options:
-            extensions:
-              # lists the members of each enum in its docstring
-              - ../../scripts/vre_enum_members.py:EnumMembersExtension
             # the objects are h4, their members h5: `toc_depth` keeps the members out of the sidebar
             heading_level: 4
             show_labels: false
             show_root_toc_entry: false
             show_docstring_raises: false
-            show_signature_annotations: true
-            separate_signature: true
+            show_signature: false
             members_order: source
 
 markdown_extensions:

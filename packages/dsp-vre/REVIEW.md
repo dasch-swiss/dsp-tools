@@ -46,8 +46,10 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] The input has no IRI, route or JSON-LD. Items refer to each other by name ("Operations")
 - [ ] A planned option returns `NotSupportedYet`. A planned operation has no stub ("Operations")
 - [ ] Public names, docstrings, docs and messages use only the terms of `CONTEXT.md` ("Vocabulary")
-- [ ] Each public name has a docstring in user terms. An operation docstring states the precondition and the
-      skip rule ("Docstrings")
+- [ ] Each public name has a docstring in user terms. An operation docstring states the precondition and what
+      counts as an existing item ("Docstrings")
+- [ ] The `Args:`, `Returns:` and `Attributes:` sections describe the parameter, the field or the member,
+      not only repeat its name ("Docstrings")
 - [ ] A new public module has a `:::` directive in `docs/user/` ("Docstrings")
 
 ### Logging, messages and errors

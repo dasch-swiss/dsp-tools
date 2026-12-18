@@ -16,7 +16,16 @@ from dsp_vre._models.texts import Description
 
 @dataclass(frozen=True, kw_only=True)
 class Project:
-    """The identity and description of a project. A system admin creates it."""
+    """
+    The identity and description of a project. A system admin creates it.
+
+    Attributes:
+        shortcode: The shortcode of the project: four characters from 0-9 and A-F.
+        shortname: The short name of the project. It must be a valid XML name without a colon (NCName).
+        longname: The long name of the project.
+        description: The description of the project.
+        keywords: The keywords of the project.
+    """
 
     shortcode: str
     shortname: str
@@ -35,10 +44,21 @@ class Project:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ProjectContext:
-        """The context of this object."""
+        """
+        The context of this object.
+
+        Returns:
+            The context of the project in a problem or a result.
+        """
         return ProjectContext(shortcode=self.shortcode)
 
     def validate(self) -> tuple[ProblemDetails, ...]:
+        """
+        Check the project.
+
+        Returns:
+            The problems of the project. Empty if the project is valid.
+        """
         context = self.as_context()
         return (
             _shortcode_problems(self.shortcode, context)

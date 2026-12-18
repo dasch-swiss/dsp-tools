@@ -20,7 +20,15 @@ from dsp_vre._models.texts import validate_label_and_comment
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyNode:
-    """A node of a controlled vocabulary. Its sub-nodes make a tree with many levels."""
+    """
+    A node of a controlled vocabulary. Its sub-nodes make a tree with many levels.
+
+    Attributes:
+        name: The name of the node. It must be unique in its controlled vocabulary.
+        label: The label of the node.
+        comment: The comment of the node.
+        nodes: The sub-nodes of the node.
+    """
 
     name: str
     label: Label
@@ -37,11 +45,23 @@ class ControlledVocabularyNode:
         raise_type_errors(self, errors)
 
     def as_context(self) -> NodeContext:
-        """The context of this object."""
+        """
+        The context of this object.
+
+        Returns:
+            The context of the node in a problem or a result.
+        """
         return NodeContext(node=self.name)
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        """The problems of this node, then the problems of its sub-nodes."""
+        """
+        Check the node.
+
+        The problems of this node, then the problems of its sub-nodes.
+
+        Returns:
+            The problems of the node. Empty if the node is valid.
+        """
         context = self.as_context()
         own_problems = _formats.empty_problems(self.name, "name", context) + validate_label_and_comment(
             self.label, self.comment, context
@@ -51,7 +71,15 @@ class ControlledVocabularyNode:
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabulary:
-    """A tree of nodes. The JSON project file calls it a list. DSP-API requires its comment."""
+    """
+    A tree of nodes. The JSON project file calls it a list. DSP-API requires its comment.
+
+    Attributes:
+        name: The name of the controlled vocabulary in its project.
+        label: The label of the controlled vocabulary.
+        comment: The comment of the controlled vocabulary.
+        nodes: The top-level nodes of the controlled vocabulary.
+    """
 
     name: str
     label: Label
@@ -68,15 +96,32 @@ class ControlledVocabulary:
         raise_type_errors(self, errors)
 
     def as_context(self) -> ControlledVocabularyContext:
-        """The context of this object."""
+        """
+        The context of this object.
+
+        Returns:
+            The context of the controlled vocabulary in a problem or a result.
+        """
         return ControlledVocabularyContext(controlled_vocabulary=self.name)
 
     def node_names(self) -> frozenset[str]:
-        """The names of all nodes in the tree."""
+        """
+        Collect the names of all nodes in the tree.
+
+        Returns:
+            The names of the nodes, at all levels.
+        """
         return frozenset(_node_names(self.nodes))
 
     def validate(self) -> tuple[ProblemDetails, ...]:
-        """The problems of the vocabulary, of all nodes in the tree and of node names that occur more than once."""
+        """
+        Check the controlled vocabulary.
+
+        The problems of the vocabulary, of all nodes in the tree and of node names that occur more than once.
+
+        Returns:
+            The problems of the controlled vocabulary. Empty if the controlled vocabulary is valid.
+        """
         context = self.as_context()
         own_problems = _formats.empty_problems(self.name, "name", context) + validate_label_and_comment(
             self.label, self.comment, context

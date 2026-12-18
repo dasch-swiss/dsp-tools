@@ -22,7 +22,18 @@ def controlled_vocabulary(
     comment: Comment,
     nodes: Sequence[ControlledVocabularyNode],
 ) -> ControlledVocabulary:
-    """Build a controlled vocabulary."""
+    """
+    Build a controlled vocabulary.
+
+    Args:
+        name: The name of the controlled vocabulary in its project.
+        label: The label of the controlled vocabulary.
+        comment: The comment of the controlled vocabulary.
+        nodes: The top-level nodes of the controlled vocabulary.
+
+    Returns:
+        The controlled vocabulary.
+    """
     return ControlledVocabulary(name=name, label=label, comment=comment, nodes=to_tuple(nodes, "nodes"))
 
 
@@ -33,5 +44,16 @@ def node(
     comment: Comment | None = None,
     nodes: Sequence[ControlledVocabularyNode] = (),
 ) -> ControlledVocabularyNode:
-    """Build a node of a controlled vocabulary."""
+    """
+    Build a node of a controlled vocabulary.
+
+    Args:
+        name: The name of the node. It must be unique in its controlled vocabulary.
+        label: The label of the node.
+        comment: The comment of the node.
+        nodes: The sub-nodes of the node.
+
+    Returns:
+        The node.
+    """
     return ControlledVocabularyNode(name=name, label=label, comment=comment, nodes=to_tuple(nodes, "nodes"))

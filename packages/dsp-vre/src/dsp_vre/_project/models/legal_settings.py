@@ -20,7 +20,25 @@ if TYPE_CHECKING:
 
 
 class License(Enum):
-    """The licenses that the server supports."""
+    """
+    The licenses that the server supports.
+
+    Attributes:
+        CC_BY_4_0: Creative Commons Attribution 4.0.
+        CC_BY_SA_4_0: Creative Commons Attribution-ShareAlike 4.0.
+        CC_BY_NC_4_0: Creative Commons Attribution-NonCommercial 4.0.
+        CC_BY_NC_SA_4_0: Creative Commons Attribution-NonCommercial-ShareAlike 4.0.
+        CC_BY_ND_4_0: Creative Commons Attribution-NoDerivatives 4.0.
+        CC_BY_NC_ND_4_0: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0.
+        CC_0_1_0: CC0 1.0 Universal.
+        CC_PDM_1_0: Public Domain Mark 1.0 Universal.
+        AI_GENERATED: AI-generated content, not protected by copyright.
+        UNKNOWN: Unknown license. Ask the copyright holder for permission.
+        PUBLIC_DOMAIN: Public domain, not protected by copyright.
+        BORIS: BORIS Standard License.
+        OPEN_LICENCE_2_0: Licence Ouverte 2.0.
+        NOC_NC_1_0: Rightsstatements.org: No Copyright - Non-Commercial Use Only.
+    """
 
     CC_BY_4_0 = auto()
     CC_BY_SA_4_0 = auto()
@@ -40,7 +58,15 @@ class License(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectLegalSettings:
-    """The legal settings of a project. A project admin sets them."""
+    """
+    The legal settings of a project. A project admin sets them.
+
+    Attributes:
+        enabled_media_licenses: The licenses that the project enables for its files.
+        data_license: The license of the data of the project. It must be in `enabled_media_licenses`, if they are given.
+        data_copyright_holder: The copyright holder of the data of the project.
+        default_data_authorship: The default authors of the data of the project.
+    """
 
     enabled_media_licenses: tuple[License, ...] = ()
     data_license: License | None = None
@@ -57,7 +83,15 @@ class ProjectLegalSettings:
         raise_type_errors(self, errors)
 
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
-        """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
+        """
+        Check the legal settings.
+
+        Args:
+            parent: The context of the project. The context of the problems has its shortcode. Without it, it is `None`.
+
+        Returns:
+            The problems of the legal settings. Empty if the legal settings are valid.
+        """
         context = None if parent is None else LegalSettingsContext(shortcode=parent.shortcode)
         return (
             _data_license_problems(self.enabled_media_licenses, self.data_license, context)

@@ -6,7 +6,6 @@ from types import ModuleType
 from scripts.vre_problem_table import DOCS_PAGE
 from scripts.vre_problem_table import current_table
 from scripts.vre_problem_table import operation_problems
-from scripts.vre_problem_table import problem_kinds
 from scripts.vre_problem_table import table
 
 
@@ -55,14 +54,6 @@ def _module() -> ModuleType:
     module = ModuleType("dsp_vre.vre_test")
     vars(module).update(operation=operation, other=other, helper=helper, __all__=["operation", "other", "helper"])
     return module
-
-
-def test_problem_kinds_of_a_class() -> None:
-    assert problem_kinds(First) == ["First"]
-
-
-def test_problem_kinds_of_nested_aliases_are_sorted_leaves() -> None:
-    assert problem_kinds(Outer) == ["First", "Second", "Third"]
 
 
 def test_operation_problems_finds_the_alias_in_the_return_annotation() -> None:

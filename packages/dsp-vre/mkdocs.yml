@@ -74,7 +74,9 @@ plugins:
             # the objects are h4, their members h5: `toc_depth` keeps the members out of the sidebar
             heading_level: 4
             show_labels: false
-            show_root_toc_entry: false
+            # one directive for each public name, `::: dsp_vre.vre_x.name`: the name is the root and shows its heading
+            show_root_heading: true
+            show_root_full_path: false
             show_docstring_raises: false
             show_signature: false
             members_order: source

@@ -1,6 +1,6 @@
 """
 The operations create the project and write its legal settings.
-[`set_permission_settings`][dsp_vre._permissions.operations.set_permission_settings] in `vre_permissions` writes the
+[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] in `vre_permissions` writes the
 permission settings of the project.
 """
 
@@ -43,11 +43,11 @@ def create_project(
     """
     Create the project on the server. Needs a system admin.
     Writes no legal settings and no permission settings: the server defaults stay.
-    A project with the shortcode on the server is a [`Failure`][dsp_vre._models.results.Failure] with
-    [`AlreadyExists`][dsp_vre._models.problem_types.AlreadyExists].
+    A project with the shortcode on the server is a [`Failure`][dsp_vre.vre_results.Failure] with
+    [`AlreadyExists`][dsp_vre.vre_results.AlreadyExists].
 
     Args:
-        session: The session from [`connect`][dsp_vre._session.connect].
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
         project: The project to create.
         on_progress: A function that gets each progress event. `None` sends no events.
 
@@ -85,10 +85,10 @@ def set_legal_settings(
     Set the legal settings of the project. The project must exist.
     A setting that the server has exists, and the server keeps its value. An enabled license exists.
     Adds a new copyright holder to the allowed ones first.
-    [`Success`][dsp_vre._models.results.Success] lists only the skipped settings.
+    [`Success`][dsp_vre.vre_results.Success] lists only the skipped settings.
 
     Args:
-        session: The session from [`connect`][dsp_vre._session.connect].
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
         shortcode: The shortcode of the project.
         settings: The legal settings to set.
         on_progress: A function that gets each progress event. `None` sends no events.

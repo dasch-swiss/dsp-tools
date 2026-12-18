@@ -43,11 +43,12 @@ A Python code block of a nav doc is a script in `docs/examples/`. The page embed
 `just ruff-check` and `just mypy-vre` check the script. No test runs it.
 
 Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
+The directive names the public path, one directive for each name, for example `::: dsp_vre.vre_permissions.add_user`.
 
 - A docstring has no `Examples:` section. An example is a checked script in `docs/examples/`.
 - Link to a page with a relative Markdown link, for example `[Results](results.md)`.
-  Link to a public name with autorefs, for example `` [`Failure`][dsp_vre._models.results.Failure] ``.
-  The identifier is the path of the rendered object, not of the `vre_*` module.
+  Link to a public name with autorefs, for example `` [`Failure`][dsp_vre.vre_results.Failure] ``.
+  The identifier is the public path, in the `vre_*` module that exports the name.
   The strict build fails on a link that does not resolve.
 - Mandatory: each mention of a public name links to its reference, on each page and in each rendered docstring.
   This includes a call (`` `part_of(target=...)` ``), an enum member (`` `Visibility.PUBLIC` ``) and
@@ -161,11 +162,10 @@ mkdocstrings renders the docstrings of the public interface as user docs.
 - The docstring of a function or a method in a rendered module has an `Args:` section for each parameter
   and a `Returns:` section. The docstring of a class has an `Attributes:` section for each dataclass field
   or enum member. No types in these sections: the signature has them. `just vre-pydoclint` checks it.
-  It checks each module with a `:::` directive in `docs/`, and skips the private functions.
+  It checks each module that defines a name with a `:::` directive in `docs/`, and skips the private functions.
 - The docstring of an operation states the precondition (for example "The project must exist") and what counts as
   an existing item. The Results page states the rules of all operations.
-- Each internal module that a public module re-exports from has a `:::` directive on the page of its domain in
-  `docs/user/`. The rendered headings show only the names, not the internal path.
+- Each name in the `__all__` of a `vre_*` module has a `:::` directive on the page of its domain in `docs/user/`.
 - Mandatory: each type in a rendered `Args:`, `Returns:` or `Attributes:` table links to its docs.
   A type links only if a page renders it: a class, an enum or a `type` alias with a docstring.
   After `just vre-docs-build`, `site/` has no `<span title="dsp_vre....">` for a class or a type alias.

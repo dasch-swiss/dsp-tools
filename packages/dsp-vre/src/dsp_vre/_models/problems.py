@@ -1,4 +1,4 @@
-"""Problems of the input or of the server. One [`ProblemDetails`][dsp_vre._models.problems.ProblemDetails] holds one
+"""Problems of the input or of the server. One [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] holds one
 issue of one object."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class ProblemDetails:
     Attributes:
         detail: What is wrong.
         context: Where the problem is. `None` if the object does not know its owner, for example
-            [`Label`][dsp_vre._models.texts.Label].
+            [`Label`][dsp_vre.vre_texts.Label].
             `validate()` of the owner sets it.
     """
 

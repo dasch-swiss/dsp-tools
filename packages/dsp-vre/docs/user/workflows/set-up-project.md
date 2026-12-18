@@ -31,8 +31,8 @@ flowchart LR
     project --> datamodel
 ```
 
-[`add_user`][dsp_vre._permissions.operations.add_user] needs no project.
-[`add_data_model`][dsp_vre._data_model.operations.add_data_model] writes the data models, their properties and classes
+[`add_user`][dsp_vre.vre_permissions.add_user] needs no project.
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the data models, their properties and classes
 together.
 
 ## Example
@@ -43,8 +43,8 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-Each operation returns a [`Success`][dsp_vre._models.results.Success],
-a [`PartialSuccess`][dsp_vre._models.results.PartialSuccess] or a [`Failure`][dsp_vre._models.results.Failure].
+Each operation returns a [`Success`][dsp_vre.vre_results.Success],
+a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`Failure`][dsp_vre.vre_results.Failure].
 The `match` statement covers all cases.
 
 ## Items That Exist
@@ -54,38 +54,38 @@ The section "Server Operations" of each domain page says when an item exists.
 
 ## Errors
 
-Each operation validates its input first. A problem gives a [`Failure`][dsp_vre._models.results.Failure], and the
+Each operation validates its input first. A problem gives a [`Failure`][dsp_vre.vre_results.Failure], and the
 operation writes nothing.
-An operation on a project that does not exist gives a [`Failure`][dsp_vre._models.results.Failure] with
-[`NotFound`][dsp_vre._models.problem_types.NotFound].
+An operation on a project that does not exist gives a [`Failure`][dsp_vre.vre_results.Failure] with
+[`NotFound`][dsp_vre.vre_results.NotFound].
 
-An error of the server before the first write gives a [`Failure`][dsp_vre._models.results.Failure].
+An error of the server before the first write gives a [`Failure`][dsp_vre.vre_results.Failure].
 An error during the writes stops the operation. The result is a
-[`PartialSuccess`][dsp_vre._models.results.PartialSuccess].
+[`PartialSuccess`][dsp_vre.vre_results.PartialSuccess].
 It holds the items of the complete steps and the problem of the server.
 Call the operation with the same input to add the rest. The items that exist are skipped.
 
-[`add_membership`][dsp_vre._permissions.operations.add_membership] writes the other memberships if a user or a group of
+[`add_membership`][dsp_vre.vre_permissions.add_membership] writes the other memberships if a user or a group of
 one membership is not on the server.
 The problem of that membership is in `failed`.
 
-[`add_data_model`][dsp_vre._data_model.operations.add_data_model] takes `dry_run=True`: it validates the input against
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] takes `dry_run=True`: it validates the input against
 the server and writes nothing.
 
 !!! attention
 
-    If the server stops [`add_data_model`][dsp_vre._data_model.operations.add_data_model] during the classes, the
+    If the server stops [`add_data_model`][dsp_vre.vre_data_model.add_data_model] during the classes, the
     classes that it created get no cardinalities
     on the next call.
 
 ## Not Supported Yet
 
 The input can describe some features that the operations cannot write yet.
-The validation reports them as [`NotSupportedYet`][dsp_vre._models.problem_types.NotSupportedYet], and the result is a
-[`Failure`][dsp_vre._models.results.Failure]:
+The validation reports them as [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet], and the result is a
+[`Failure`][dsp_vre.vre_results.Failure]:
 
-| Feature                                                                             | Context of the problem                                            |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`ProjectRole.READ`][dsp_vre._permissions.models.users.ProjectRole] in a membership | [`MembershipContext`][dsp_vre._models.contexts.MembershipContext] |
-| A cardinality with `visibility=PRIVATE`                                             | The class                                                         |
-| `file_visibility=PRIVATE` on a class with a file                                    | The class                                                         |
+| Feature                                                                   | Context of the problem                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`ProjectRole.READ`][dsp_vre.vre_permissions.ProjectRole] in a membership | [`MembershipContext`][dsp_vre.vre_results.MembershipContext] |
+| A cardinality with `visibility=PRIVATE`                                   | The class                                                    |
+| `file_visibility=PRIVATE` on a class with a file                          | The class                                                    |

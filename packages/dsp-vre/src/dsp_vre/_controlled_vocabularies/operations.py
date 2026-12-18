@@ -40,7 +40,7 @@ def add_controlled_vocabulary(
     A vocabulary exists if a vocabulary of the project has its name. Its nodes are not compared.
 
     Args:
-        session: The session from [`connect`][dsp_vre._session.connect].
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
         shortcode: The shortcode of the project.
         controlled_vocabularies: The controlled vocabularies to add.
         on_progress: A function that gets each progress event. `None` sends no events.

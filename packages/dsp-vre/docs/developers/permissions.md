@@ -33,7 +33,7 @@ stateDiagram-v2
 ```
 
 `write_users` skips a user whose username or email is on the server (`read_server_users`).
-[`add_user`][dsp_vre._permissions.operations.add_user] calls it directly, without the workflow.
+[`add_user`][dsp_vre.vre_permissions.add_user] calls it directly, without the workflow.
 
 ## Memberships
 
@@ -63,13 +63,13 @@ stateDiagram-v2
     pe_parsed --> pe_req: create_overrules
 ```
 
-[`add_data_model`][dsp_vre._data_model.operations.add_data_model] calls `create_overrules` for its new private items and
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] calls `create_overrules` for its new private items and
 files.
-[`set_permission_settings`][dsp_vre._permissions.operations.set_permission_settings] calls `read_group_doaps`, then
+[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] calls `read_group_doaps`, then
 `replace_group_doaps`.
 They delete the DOAPs of the groups `ProjectAdmin` and `ProjectMember`, and write one DOAP for `ProjectMember`.
 The DOAPs of classes and properties stay.
 
-| Public value                                                                                                                                 | Server value                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`Visibility`][dsp_vre._permissions.models.visibility.Visibility], [`FileVisibility`][dsp_vre._permissions.models.visibility.FileVisibility] | `ParsedPermissions`: overrules of private items, limited view, private file values |
+| Public value                                                                                                   | Server value                                                                       |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`Visibility`][dsp_vre.vre_permissions.Visibility], [`FileVisibility`][dsp_vre.vre_permissions.FileVisibility] | `ParsedPermissions`: overrules of private items, limited view, private file values |

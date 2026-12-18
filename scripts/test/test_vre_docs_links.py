@@ -9,6 +9,8 @@ from scripts.vre_docs_links import find_ambiguous
 from scripts.vre_docs_links import link_docstrings
 from scripts.vre_docs_links import link_page
 from scripts.vre_docs_links import link_text
+from scripts.vre_docs_links import public_targets
+from scripts.vre_docs_links import source_module
 from scripts.vre_docs_links import wrap_line
 
 NAMES = Names(
@@ -43,6 +45,17 @@ class TestLinkText:
 
     def test_keeps_a_link(self) -> None:
         text = "[`Failure`][pkg.results.Failure]"
+        assert link_text(text, NAMES) == text
+
+    def test_updates_the_target_of_a_link(self) -> None:
+        assert link_text("[`Failure`][old.Failure]", NAMES) == "[`Failure`][pkg.results.Failure]"
+
+    def test_updates_the_target_of_a_link_with_module_and_call(self) -> None:
+        text = "[`vre_x.add_user(a)`][old.add_user]"
+        assert link_text(text, NAMES) == "[`vre_x.add_user(a)`][pkg.operations.add_user]"
+
+    def test_keeps_a_link_to_an_unknown_name(self) -> None:
+        text = "[`Unknown`][old.Unknown]"
         assert link_text(text, NAMES) == text
 
     def test_keeps_an_unknown_name(self) -> None:
@@ -118,6 +131,21 @@ def test_align_tables_keeps_other_lines() -> None:
     assert align_tables(["text", "| a | bb |", "| - | - |", "more"]) == ["text", "| a | bb |", "| - | -- |", "more"]
 
 
+def test_public_targets() -> None:
+    result = public_targets({"vre_texts": ["label", "Label"]})
+    assert result == {"label": "dsp_vre.vre_texts.label", "Label": "dsp_vre.vre_texts.Label"}
+
+
+class TestSourceModule:
+    INIT = "from dsp_vre._texts import label\nfrom dsp_vre._models.texts import Label\n"
+
+    def test_finds_the_module_of_a_name(self) -> None:
+        assert source_module(self.INIT, "Label") == "dsp_vre._models.texts"
+
+    def test_returns_none_for_an_unknown_name(self) -> None:
+        assert source_module(self.INIT, "Comment") is None
+
+
 def test_find_ambiguous(tmp_path: Path) -> None:
     (tmp_path / "m.py").write_text("def f(label: str) -> None: ...\nclass C:\n    add_user: int\n")
     assert find_ambiguous(tmp_path, {"label", "add_user", "Failure"}) == frozenset({"label", "add_user"})
@@ -146,3 +174,11 @@ class TestMain:
         assert vre_docs_links.main([]) == 0
         assert page.read_text() == "A [`Failure`][pkg.results.Failure].\n"
         assert str(page) in capsys.readouterr().out
+
+    def test_sources_prints_only_the_modules(
+        self, page: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        module = page.with_suffix(".py")
+        monkeypatch.setattr(vre_docs_links, "target_files", lambda: [module, page])
+        assert vre_docs_links.main(["--sources"]) == 0
+        assert capsys.readouterr().out == f"{module}\n"

@@ -6,27 +6,31 @@ A project holds all other items. See the [example](workflows/set-up-project.md#e
 
 ### Project Metadata
 
-[`vre_project.project`][dsp_vre._project.projects.project] builds a project.
+[`vre_project.project`][dsp_vre.vre_project.project] builds a project.
 
-::: dsp_vre._project.projects
+::: dsp_vre.vre_project.project
 
 ### Legal Settings
 
-The legal settings are optional. [`vre_project.legal_settings`][dsp_vre._project.legal.legal_settings] builds them.
+The legal settings are optional. [`vre_project.legal_settings`][dsp_vre.vre_project.legal_settings] builds them.
 Without them, the project keeps the default legal settings of the server.
 
 ```python
 {% include "../examples/legal_settings.py" %}
 ```
 
-::: dsp_vre._project.legal
+::: dsp_vre.vre_project.legal_settings
 
 ## Server Operations
 
-::: dsp_vre._project.operations
+::: dsp_vre.vre_project.create_project
+
+::: dsp_vre.vre_project.set_legal_settings
 
 ## Dataclasses
 
-::: dsp_vre._project.models.project
+::: dsp_vre.vre_project.Project
 
-::: dsp_vre._project.models.legal_settings
+::: dsp_vre.vre_project.License
+
+::: dsp_vre.vre_project.ProjectLegalSettings

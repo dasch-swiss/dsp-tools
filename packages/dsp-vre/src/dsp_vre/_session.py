@@ -16,7 +16,7 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 
 def connect(*, server: str, email: str, password: str) -> Connected | Failure:
     """
-    Log in. Bad credentials or an unreachable server return a [`Failure`][dsp_vre._models.results.Failure].
+    Log in. Bad credentials or an unreachable server return a [`Failure`][dsp_vre.vre_results.Failure].
 
     Args:
         server: The URL of the server.

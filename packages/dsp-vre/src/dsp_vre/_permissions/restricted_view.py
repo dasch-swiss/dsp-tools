@@ -1,5 +1,5 @@
 """Factories for the restricted view: how a file with
-[`FileVisibility.LIMITED_VIEW`][dsp_vre._permissions.models.visibility.FileVisibility] is shown."""
+[`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] is shown."""
 
 from __future__ import annotations
 

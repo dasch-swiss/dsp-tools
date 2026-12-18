@@ -3,9 +3,10 @@ Link each mention of a public dsp-vre name to its reference, with autorefs.
 
 The script edits the pages of the dsp-vre docs and the docstrings of the modules that the docs render.
 With `--check`, it changes nothing and exits with 1 if a file needs a link.
+With `--sources`, it changes nothing and prints the modules that define the rendered names.
 
 Usage, from the repository root:
-    uv run python scripts/vre_docs_links.py [--check]
+    uv run python scripts/vre_docs_links.py [--check | --sources]
 """
 
 import ast
@@ -23,6 +24,8 @@ VRE = Path("packages/dsp-vre")
 # optional call arguments and optional chained calls. The arguments have no parentheses and no backticks:
 # so the parts cannot overlap, and the regex cannot backtrack exponentially.
 _SPAN = re.compile(r"(?<!\[)`((?:vre_\w+\.)?(\w+)(\.[A-Z_]+)?(?:\([^()`]*\))?(?:\.\w+\([^()`]*\))*)`(?!\])")
+# a link to a public name: its target changes if the name moves to another module
+_LINK = re.compile(r"\[`((?:vre_\w+\.)?(\w+)(?:[^\w`][^`]*)?)`\]\[([\w.]+)\]")
 _SECTION = re.compile(r"(Args|Attributes|Returns|Raises):")
 _ENTRY = re.compile(r"[\w*]+: ")
 
@@ -37,7 +40,13 @@ class Names:
 
 
 def link_text(text: str, names: Names, skip: str | None = None) -> str:
-    """Link each code span in the text that names a public name, except `skip`."""
+    """Link each code span in the text that names a public name, except `skip`, and update the target of each link."""
+
+    def update(match: re.Match[str]) -> str:
+        span, name = match.group(1), match.group(2)
+        if name not in names.targets or name == skip:
+            return match.group(0)
+        return f"[`{span}`][{names.targets[name]}]"
 
     def replace(match: re.Match[str]) -> str:
         span, name = match.group(1), match.group(2)
@@ -47,7 +56,7 @@ def link_text(text: str, names: Names, skip: str | None = None) -> str:
             return match.group(0)
         return f"[`{span}`][{names.targets[name]}]"
 
-    return _SPAN.sub(replace, text)
+    return _SPAN.sub(replace, _LINK.sub(update, text))
 
 
 def wrap_line(line: str, continuation: int) -> list[str]:
@@ -188,14 +197,26 @@ def load_names() -> Names:
     """Read the public names from the `__all__` of each `vre_*` module."""
     import dsp_vre  # noqa: PLC0415  # imported here, so that the tests run without the package
 
-    targets = {}
-    for info in pkgutil.iter_modules(dsp_vre.__path__):
-        if info.name.startswith("vre_"):
-            module = importlib.import_module(f"dsp_vre.{info.name}")
-            for name in module.__all__:
-                obj = getattr(module, name)
-                targets[name] = f"{obj.__module__}.{getattr(obj, '__qualname__', name)}"
+    exports = {
+        info.name: importlib.import_module(f"dsp_vre.{info.name}").__all__
+        for info in pkgutil.iter_modules(dsp_vre.__path__)
+        if info.name.startswith("vre_")
+    }
+    targets = public_targets(exports)
     return Names(targets=targets, ambiguous=find_ambiguous(VRE / "src" / "dsp_vre", set(targets)))
+
+
+def public_targets(exports: dict[str, list[str]]) -> dict[str, str]:
+    """The link target of each public name: its path in the `vre_*` module that exports it."""
+    return {name: f"dsp_vre.{module}.{name}" for module, names in exports.items() for name in names}
+
+
+def source_module(init_source: str, name: str) -> str | None:
+    """The module that defines a name, from the imports in the `__init__.py` of a `vre_*` module."""
+    for node in ast.parse(init_source).body:
+        if isinstance(node, ast.ImportFrom) and any(alias.name == name for alias in node.names):
+            return node.module
+    return None
 
 
 def target_files() -> list[Path]:
@@ -203,12 +224,22 @@ def target_files() -> list[Path]:
     docs = VRE / "docs"
     pages = [docs / "index.md", *sorted((docs / "user").rglob("*.md"))]
     pages += sorted(path for path in (docs / "developers").rglob("*.md") if "adr" not in path.parts)
-    directives = {m for page in docs.rglob("*.md") for m in re.findall(r"^::: (dsp_vre[\w.]+)", page.read_text(), re.M)}
-    modules = sorted(VRE / "src" / Path(*module.split(".")).with_suffix(".py") for module in directives)
-    return [*modules, *pages]
+    directives = {
+        m for page in docs.rglob("*.md") for m in re.findall(r"^::: dsp_vre\.(vre_\w+)\.(\w+)$", page.read_text(), re.M)
+    }
+    modules = set()
+    for public, name in directives:
+        module = source_module((VRE / "src" / "dsp_vre" / public / "__init__.py").read_text(), name)
+        if module is None:
+            raise ValueError(f"dsp_vre.{public} does not import {name}")
+        modules.add(VRE / "src" / Path(*module.split(".")).with_suffix(".py"))
+    return [*sorted(modules), *pages]
 
 
 def main(argv: list[str]) -> int:
+    if "--sources" in argv:
+        print("\n".join(str(path) for path in target_files() if path.suffix == ".py"))
+        return 0
     check = "--check" in argv
     names = load_names()
     changed = []

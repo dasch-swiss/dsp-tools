@@ -38,16 +38,16 @@ stateDiagram-v2
 
 ## The Steps of Each Operation
 
-| Operation                                                                                            | Steps in `_create/writes.py` or its own code                                        |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`create_project`][dsp_vre._project.operations.create_project]                                       | `new_project`                                                                       |
-| [`set_legal_settings`][dsp_vre._project.operations.set_legal_settings]                               | Its own code in `project/legal.py`                                                  |
-| [`set_permission_settings`][dsp_vre._permissions.operations.set_permission_settings]                 | `read_group_doaps`, `replace_group_doaps` (`_create/server/default_permissions.py`) |
-| [`add_controlled_vocabulary`][dsp_vre._controlled_vocabularies.operations.add_controlled_vocabulary] | `controlled_vocabularies`                                                           |
-| [`add_group`][dsp_vre._permissions.operations.add_group]                                             | `groups`                                                                            |
-| [`add_user`][dsp_vre._permissions.operations.add_user]                                               | `write_users` (`_create/users.py`)                                                  |
-| [`add_membership`][dsp_vre._permissions.operations.add_membership]                                   | `read_membership_targets`, `write_memberships` (`_create/users.py`)                 |
-| [`add_data_model`][dsp_vre._data_model.operations.add_data_model]                                    | `data_model_items`: data models, classes, properties, cardinalities, overrules      |
+| Operation                                                                                    | Steps in `_create/writes.py` or its own code                                        |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`create_project`][dsp_vre.vre_project.create_project]                                       | `new_project`                                                                       |
+| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                               | Its own code in `project/legal.py`                                                  |
+| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | `read_group_doaps`, `replace_group_doaps` (`_create/server/default_permissions.py`) |
+| [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | `controlled_vocabularies`                                                           |
+| [`add_group`][dsp_vre.vre_permissions.add_group]                                             | `groups`                                                                            |
+| [`add_user`][dsp_vre.vre_permissions.add_user]                                               | `write_users` (`_create/users.py`)                                                  |
+| [`add_membership`][dsp_vre.vre_permissions.add_membership]                                   | `read_membership_targets`, `write_memberships` (`_create/users.py`)                 |
+| [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | `data_model_items`: data models, classes, properties, cardinalities, overrules      |
 
 The domain pages show the conversions of each step:
 [Project](../project.md), [Permissions](../permissions.md), [Data model](../data-model.md) and

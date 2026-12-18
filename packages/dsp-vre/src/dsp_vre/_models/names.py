@@ -113,7 +113,7 @@ class PropertyName:
 @dataclass(frozen=True, kw_only=True)
 class DataModelNames:
     """
-    Names with a bound data model, for example [`names("biblio").cls("Book")`][dsp_vre._names.names].
+    Names with a bound data model, for example [`names("biblio").cls("Book")`][dsp_vre.vre_data_model.names].
 
     Attributes:
         data_model: The name of the data model.

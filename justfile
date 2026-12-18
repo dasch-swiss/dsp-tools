@@ -137,11 +137,10 @@ vulture-vre:
     uv run vulture
 
 
-# Check the docstrings of the dsp-vre modules that the docs render (`::: module` in docs/)
+# Check the docstrings of the dsp-vre modules that define the names that the docs render (`::: name` in docs/)
 [no-exit-message]
-[working-directory: 'packages/dsp-vre']
 vre-pydoclint:
-    uv run pydoclint --config=pyproject.toml $(grep -rhoE '^::: dsp_vre[._a-z]+' docs | sort -u | sed -E 's|^::: ||; s|\.|/|g; s|^|src/|; s|$|.py|')
+    uv run pydoclint --config=packages/dsp-vre/pyproject.toml $(uv run python scripts/vre_docs_links.py --sources)
 
 
 # Link each mention of a public dsp-vre name in the docs and the rendered docstrings to its reference

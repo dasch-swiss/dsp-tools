@@ -22,7 +22,7 @@ def permission_settings(
     Args:
         visibility: Who can see the data of the project.
         restricted_view: How a file with
-            [`FileVisibility.LIMITED_VIEW`][dsp_vre._permissions.models.visibility.FileVisibility] is shown. `None`
+            [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] is shown. `None`
             keeps the server default.
 
     Returns:

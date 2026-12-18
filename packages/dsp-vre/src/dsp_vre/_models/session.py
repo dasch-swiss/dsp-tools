@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, kw_only=True)
 class Session:
     """
-    A logged-in session. Every operation needs one. [`connect()`][dsp_vre._session.connect] builds it.
+    A logged-in session. Every operation needs one. [`connect()`][dsp_vre.vre_session.connect] builds it.
 
     Attributes:
         server: The URL of the server.

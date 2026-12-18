@@ -44,7 +44,6 @@ Explain a public name one time, in its docstring. A `:::` directive renders it. 
 
 A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.
 `toc_depth: 4` lists the functions and classes in the sidebar, but not their methods and fields.
-The griffe extension `scripts/vre_enum_members.py` lists the members of each enum in its docstring.
 
 ## Structure
 
@@ -118,8 +117,12 @@ mkdocstrings renders the docstrings of the public interface as user docs.
   Ruff `D100`, `D101` and `D103` check it. `clients/` and the internal modules are exempt.
 - A docstring uses only user terms. It does not name IRIs, routes, JSON-LD, DSP-API classes or dsp-tools
   commands.
-- The docstring of an operation states the precondition (for example "The project must exist"), what counts as
-  an existing item, and that the operation skips existing items.
+- The docstring of a function or a method in a rendered module has an `Args:` section for each parameter
+  and a `Returns:` section. The docstring of a class has an `Attributes:` section for each dataclass field
+  or enum member. No types in these sections: the signature has them. `just vre-pydoclint` checks it.
+  It checks each module with a `:::` directive in `docs/`, and skips the private functions.
+- The docstring of an operation states the precondition (for example "The project must exist") and what counts as
+  an existing item. The Results page states the rules of all operations.
 - Each internal module that a public module re-exports from has a `:::` directive on the page of its domain in
   `docs/user/`. The rendered headings show only the names, not the internal path.
 

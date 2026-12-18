@@ -14,7 +14,20 @@ def data_model(
     label: str,
     comment: str | None = None,
 ) -> DataModel:
-    """Build a data model. `names` binds its name, for example `names("biblio")`."""
+    """
+    Build a data model.
+
+    Args:
+        names: The names that bind the name of the data model, for example `names("biblio")`.
+        label: The label of the data model.
+        comment: The comment of the data model.
+
+    Returns:
+        The data model.
+
+    Raises:
+        TypeError: If `names` is not a `DataModelNames`.
+    """
     if error := type_error(names, DataModelNames, "names"):
         raise TypeError(error)
     return DataModel(name=names.data_model, label=label, comment=comment)

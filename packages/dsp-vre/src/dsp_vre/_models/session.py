@@ -12,7 +12,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class Session:
-    """A logged-in session. Every operation needs one. `connect()` builds it."""
+    """
+    A logged-in session. Every operation needs one. `connect()` builds it.
+
+    Attributes:
+        server: The URL of the server.
+        authentication: The client that gets a token from the server.
+    """
 
     server: str
     authentication: AuthenticationClient = field(repr=False, compare=False)
@@ -20,6 +26,11 @@ class Session:
 
 @dataclass(frozen=True, kw_only=True)
 class Connected:
-    """The result of a successful login. `session` goes to each operation."""
+    """
+    The result of a successful login.
+
+    Attributes:
+        session: The session for each operation.
+    """
 
     session: Session

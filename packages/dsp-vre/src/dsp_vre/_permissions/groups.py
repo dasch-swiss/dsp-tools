@@ -11,5 +11,14 @@ if TYPE_CHECKING:
 
 
 def group(*, name: str, description: Description) -> Group:
-    """Build a custom group."""
+    """
+    Build a custom group.
+
+    Args:
+        name: The name of the group in its project.
+        description: The description of the group.
+
+    Returns:
+        The group.
+    """
     return Group(name=name, description=description)

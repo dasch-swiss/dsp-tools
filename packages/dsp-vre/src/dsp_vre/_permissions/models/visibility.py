@@ -5,14 +5,28 @@ from enum import auto
 
 
 class Visibility(Enum):
-    """Who can see a project, a class or a property."""
+    """
+    Who can see a project, a class or a property.
+
+    Attributes:
+        PUBLIC: All users can see the data.
+        PRIVATE: Only the members of the project can see the data.
+    """
 
     PUBLIC = auto()
     PRIVATE = auto()
 
 
 class FileVisibility(Enum):
-    """Who can see a file. LIMITED_VIEW shows a file with a restriction, for example a smaller image."""
+    """
+    Who can see a file.
+
+    Attributes:
+        PUBLIC: All users can see the file.
+        PRIVATE: Only the members of the project can see the file.
+        LIMITED_VIEW: The members of the project see the file. Other users see the restricted view of the project,
+            for example a smaller image.
+    """
 
     PUBLIC = auto()
     PRIVATE = auto()

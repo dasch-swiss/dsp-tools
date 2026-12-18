@@ -15,7 +15,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class CreatedItem:
-    """An item that the run wrote to the server. `iri` is the IRI of the item on the server."""
+    """
+    An item that the run wrote to the server.
+
+    Attributes:
+        context: The context of the item.
+        iri: The IRI of the item on the server.
+    """
 
     context: Context
     iri: str
@@ -23,7 +29,13 @@ class CreatedItem:
 
 @dataclass(frozen=True, kw_only=True)
 class UpdatedItem:
-    """An item on the server that the run added parts to. `iri` is the IRI of the item on the server."""
+    """
+    An item on the server that the run added parts to.
+
+    Attributes:
+        context: The context of the item.
+        iri: The IRI of the item on the server.
+    """
 
     context: Context
     iri: str
@@ -31,7 +43,12 @@ class UpdatedItem:
 
 @dataclass(frozen=True, kw_only=True)
 class SkippedItem:
-    """An item of the input that exists on the server. The run does not change it."""
+    """
+    An item of the input that exists on the server. The run does not change it.
+
+    Attributes:
+        context: The context of the item.
+    """
 
     context: Context
 
@@ -39,6 +56,19 @@ class SkippedItem:
 class ProgressStep(Enum):
     """
     The steps of the operations, in the order of a set-up of a project.
+
+    Attributes:
+        PROJECT: `create_project` writes the project.
+        LEGAL_SETTINGS: `set_legal_settings` writes the legal settings.
+        CONTROLLED_VOCABULARIES: `add_controlled_vocabulary` writes the controlled vocabularies.
+        GROUPS: `add_group` writes the custom groups.
+        USERS: `add_user` writes the users.
+        MEMBERSHIPS: `add_membership` writes the memberships.
+        DATA_MODELS: `add_data_model` writes the data models.
+        CLASSES: `add_data_model` writes the classes.
+        PROPERTIES: `add_data_model` writes the properties.
+        CARDINALITIES: `add_data_model` writes the cardinalities of the classes.
+        PERMISSIONS: `set_permission_settings` or `add_data_model` writes default permissions.
     """
 
     PROJECT = auto()
@@ -56,7 +86,13 @@ class ProgressStep(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class StepStarted:
-    """Sent before the first item of a step."""
+    """
+    Sent before the first item of a step.
+
+    Attributes:
+        step: The step.
+        total: The number of items of the step.
+    """
 
     step: ProgressStep
     total: int
@@ -64,7 +100,14 @@ class StepStarted:
 
 @dataclass(frozen=True, kw_only=True)
 class ItemDone:
-    """Sent after each item of a step."""
+    """
+    Sent after each item of a step.
+
+    Attributes:
+        step: The step.
+        done: The number of items of the step that are done.
+        total: The number of items of the step.
+    """
 
     step: ProgressStep
     done: int
@@ -73,7 +116,12 @@ class ItemDone:
 
 @dataclass(frozen=True, kw_only=True)
 class StepFinished:
-    """Sent after the last item of a step. A caller can ignore it and use `done == total` of `ItemDone`."""
+    """
+    Sent after the last item of a step. A caller can ignore it and use `done == total` of `ItemDone`.
+
+    Attributes:
+        step: The step.
+    """
 
     step: ProgressStep
 
@@ -83,7 +131,14 @@ type ProgressEvent = StepStarted | ItemDone | StepFinished
 
 @dataclass(frozen=True, kw_only=True)
 class Success:
-    """All items are written or exist on the server."""
+    """
+    All items are written or exist on the server.
+
+    Attributes:
+        created: The items that the run wrote to the server.
+        updated: The items on the server that the run added parts to.
+        skipped: The items of the input that exist on the server.
+    """
 
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
@@ -92,7 +147,15 @@ class Success:
 
 @dataclass(frozen=True, kw_only=True)
 class PartialSuccess[P: ProblemType]:
-    """The run wrote some items. Others failed. `P` is the union of the problem kinds of `failed`."""
+    """
+    The run wrote some items. Others failed. `P` is the union of the problem kinds of `failed`.
+
+    Attributes:
+        created: The items that the run wrote to the server.
+        updated: The items on the server that the run added parts to.
+        skipped: The items of the input that exist on the server.
+        failed: The problems of the items that failed.
+    """
 
     created: tuple[CreatedItem, ...] = ()
     updated: tuple[UpdatedItem, ...] = ()
@@ -105,6 +168,9 @@ class Failure[P: ProblemType]:
     """
     Nothing was written. Invalid input, bad credentials or a rejection by the server.
     `P` is the union of the problem kinds of `problems`.
+
+    Attributes:
+        problems: The problems that stopped the run.
     """
 
     problems: tuple[ProblemDetails[P], ...]

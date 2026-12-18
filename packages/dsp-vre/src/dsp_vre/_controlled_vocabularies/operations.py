@@ -40,6 +40,15 @@ def add_controlled_vocabulary(
     """
     Add one or more controlled vocabularies to the project. The project must exist.
     A vocabulary exists if a vocabulary of the project has its name. Its nodes are not compared.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+        controlled_vocabularies: The controlled vocabularies to add.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     items = (
         (controlled_vocabularies,)

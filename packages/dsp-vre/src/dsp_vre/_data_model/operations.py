@@ -51,9 +51,20 @@ def add_data_model(  # one parameter for each kind of item, and the options
 
     A class or a property can be in a new data model or in one on the server.
     Validates the input together with the data models and controlled vocabularies on the server first.
-    `dry_run=True` only validates and writes nothing.
     An item exists if an item of the same kind in the project has its name. A class that exists gets no cardinalities.
     Writes the default permissions of the new private classes and properties, and of the files of the new classes.
+
+    Args:
+        session: The session from `connect`.
+        shortcode: The shortcode of the project.
+        data_models: The data models to add.
+        classes: The classes to add.
+        properties: The properties to add.
+        dry_run: `True` only validates the input and writes nothing.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     models = (data_models,) if isinstance(data_models, DataModel) else to_tuple(data_models, "data_models")
     project_input = ProjectInput(

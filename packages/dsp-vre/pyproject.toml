@@ -96,6 +96,19 @@ extend-select = [
 "loguru".msg = "dsp_vre logs with the standard logging module (ADR 0001)"
 
 
+
+# `just vre-pydoclint` checks the modules that the docs render: their docstrings must name each argument,
+# each attribute and the return value. The type hints are in the signatures, thus not in the docstrings.
+[tool.pydoclint]
+style = "google"
+skip-checking-short-docstrings = false
+skip-checking-private-functions = true
+check-class-attributes = true
+arg-type-hints-in-docstring = false
+check-return-types = false
+quiet = true
+
+
 [tool.vulture]
 # the tests are the callers of the public API, because nothing in the package calls it
 paths = ["src/dsp_vre", "test", ".vulture_whitelist.py"]

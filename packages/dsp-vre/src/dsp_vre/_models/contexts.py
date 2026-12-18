@@ -24,17 +24,32 @@ class Context(Protocol):
     """Where a problem is: the item of the input or the server."""
 
     def to_dict(self) -> dict[str, Any]:
-        """All fields. An enum becomes its name."""
+        """
+        All fields. An enum becomes its name.
+
+        Returns:
+            The context as a dict for JSON or for a log.
+        """
         ...
 
     def to_string(self) -> str:
-        """Serialise the fields as text, in the order of the dataclass."""
+        """
+        Serialise the fields as text, in the order of the dataclass.
+
+        Returns:
+            The fields as text.
+        """
         ...
 
 
 @dataclass(frozen=True, kw_only=True)
 class ServerContext:
-    """The server as a whole, for example when it cannot be reached."""
+    """
+    The server as a whole, for example when it cannot be reached.
+
+    Attributes:
+        server: The URL of the server.
+    """
 
     server: str
 
@@ -47,7 +62,12 @@ class ServerContext:
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectContext:
-    """A project."""
+    """
+    A project.
+
+    Attributes:
+        shortcode: The shortcode of the project.
+    """
 
     shortcode: str
 
@@ -59,7 +79,15 @@ class ProjectContext:
 
 
 class LegalSetting(Enum):
-    """One setting of the legal settings of a project."""
+    """
+    One setting of the legal settings of a project.
+
+    Attributes:
+        ENABLED_MEDIA_LICENSE: The licenses that the project enables for its files.
+        DATA_LICENSE: The license of the data of the project.
+        DATA_COPYRIGHT_HOLDER: The copyright holder of the data of the project.
+        DEFAULT_DATA_AUTHORSHIP: The default authors of the data of the project.
+    """
 
     ENABLED_MEDIA_LICENSE = auto()
     DATA_LICENSE = auto()
@@ -69,7 +97,14 @@ class LegalSetting(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class LegalSettingsContext:
-    """`setting` names one setting, `media_license` one license of `ENABLED_MEDIA_LICENSE`. `None`: all settings."""
+    """
+    The legal settings of a project, or one setting of them.
+
+    Attributes:
+        shortcode: The shortcode of the project.
+        setting: The setting. `None` means all settings.
+        media_license: One license of `ENABLED_MEDIA_LICENSE`. `None` if `setting` is not `ENABLED_MEDIA_LICENSE`.
+    """
 
     shortcode: str
     setting: LegalSetting | None = None
@@ -84,7 +119,12 @@ class LegalSettingsContext:
 
 @dataclass(frozen=True, kw_only=True)
 class PermissionSettingsContext:
-    """The permission settings of a project."""
+    """
+    The permission settings of a project.
+
+    Attributes:
+        shortcode: The shortcode of the project.
+    """
 
     shortcode: str
 
@@ -97,7 +137,12 @@ class PermissionSettingsContext:
 
 @dataclass(frozen=True, kw_only=True)
 class UserContext:
-    """A user account."""
+    """
+    A user account.
+
+    Attributes:
+        username: The username of the user.
+    """
 
     username: str
 
@@ -110,7 +155,12 @@ class UserContext:
 
 @dataclass(frozen=True, kw_only=True)
 class GroupContext:
-    """A custom group."""
+    """
+    A custom group.
+
+    Attributes:
+        group: The name of the group.
+    """
 
     group: str
 
@@ -123,7 +173,13 @@ class GroupContext:
 
 @dataclass(frozen=True, kw_only=True)
 class MembershipContext:
-    """A membership is a user in one project."""
+    """
+    A membership is a user in one project.
+
+    Attributes:
+        shortcode: The shortcode of the project.
+        username: The username of the user.
+    """
 
     shortcode: str
     username: str
@@ -137,7 +193,12 @@ class MembershipContext:
 
 @dataclass(frozen=True, kw_only=True)
 class DataModelContext:
-    """A data model."""
+    """
+    A data model.
+
+    Attributes:
+        data_model: The name of the data model.
+    """
 
     data_model: str
 
@@ -150,7 +211,12 @@ class DataModelContext:
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyContext:
-    """A controlled vocabulary."""
+    """
+    A controlled vocabulary.
+
+    Attributes:
+        controlled_vocabulary: The name of the controlled vocabulary.
+    """
 
     controlled_vocabulary: str
 
@@ -163,7 +229,12 @@ class ControlledVocabularyContext:
 
 @dataclass(frozen=True, kw_only=True)
 class NodeContext:
-    """The name of a node is unique in the project."""
+    """
+    A node of a controlled vocabulary.
+
+    Attributes:
+        node: The name of the node. It is unique in the project.
+    """
 
     node: str
 

@@ -16,5 +16,14 @@ def permission_settings(
     visibility: Visibility = Visibility.PUBLIC,
     restricted_view: RestrictedView | None = None,
 ) -> ProjectPermissionSettings:
-    """Build the project-wide permissions."""
+    """
+    Build the project-wide permissions.
+
+    Args:
+        visibility: Who can see the data of the project.
+        restricted_view: How a file with `FileVisibility.LIMITED_VIEW` is shown. `None` keeps the server default.
+
+    Returns:
+        The permission settings.
+    """
     return ProjectPermissionSettings(visibility=visibility, restricted_view=restricted_view)

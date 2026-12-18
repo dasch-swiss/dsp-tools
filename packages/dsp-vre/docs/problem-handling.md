@@ -8,7 +8,7 @@ date: 2026-12-18
 ## Summary
 
 Each operation returns a `Result`. Its problems are one flat list of 27 kinds.
-This document proposes five problem categories, one `Result` class with the problems grouped by category,
+This document proposes four problem categories, one `Result` class with the problems grouped by category,
 and problem kinds sorted by domain.
 The decision: adopt this proposal, or keep the flat list.
 
@@ -25,7 +25,7 @@ The decision: adopt this proposal, or keep the flat list.
 
 | ID  | Requirement                                                                                           |
 | --- | ----------------------------------------------------------------------------------------------------- |
-| R1  | A caller decides the reaction with a maximum of about 5 cases.                                        |
+| R1  | A caller decides the reaction with a maximum of about 4 cases.                                        |
 | R2  | A caller can find one specific kind, for example `AlreadyExists`.                                     |
 | R3  | The kinds keep their typed fields for messages (`to_string()`, `to_dict()`).                          |
 | R4  | A new kind does not change a signature and does not break a caller.                                   |
@@ -67,17 +67,21 @@ Two findings:
 
 ## Proposal
 
-### Five Categories
+### Four Categories
 
 Each problem kind is a subclass of one category. The category says what the caller can do.
 
 | Category              | Reaction of the caller                        | Kinds                                                                                                |
 | --------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `InputProblem`        | Correct the input and run again.              | 18 kinds, for example `InvalidFormat`, `DuplicateName`, `CircularInheritance`, `UnresolvedReference` |
+| `InputProblem`        | Correct the input and run again.              | 19 kinds, for example `InvalidFormat`, `DuplicateName`, `NotSupportedYet`, `UnresolvedReference`     |
 | `ConflictProblem`     | Decide: keep the item on the server, or stop. | `AlreadyExists`, `UserMismatch`                                                                      |
 | `NotFoundProblem`     | Create the missing item first.                | `NotFound`                                                                                           |
 | `ServerProblem`       | Try again later, or check the access.         | `ServerUnreachable`, `RejectedByServer`, `BadCredentials`, `MissingRight`                            |
-| `NotSupportedProblem` | Do the step in another way.                   | `NotSupportedYet`, `UnsupportedByServer`                                                             |
+
+`NotSupportedYet` is an `InputProblem`: the caller removes the feature from the input.
+Its message says that dsp-vre is the cause, not the input.
+No category exists for it, because the kind goes away when dsp-vre supports all features of its interface.
+`UnsupportedByServer` is deleted: no operation returns it.
 
 ```python
 @dataclass(frozen=True)
@@ -107,10 +111,9 @@ class ProblemGroups:
     conflict: tuple[ProblemDetails, ...] = ()
     not_found: tuple[ProblemDetails, ...] = ()
     server: tuple[ProblemDetails, ...] = ()
-    not_supported: tuple[ProblemDetails, ...] = ()
 
     def __iter__(self) -> Iterator[ProblemDetails]:
-        return chain(self.input, self.conflict, self.not_found, self.server, self.not_supported)
+        return chain(self.input, self.conflict, self.not_found, self.server)
 
     def __len__(self) -> int:
         return sum(1 for _ in self)
@@ -199,7 +202,7 @@ The categories and the shared kinds stay in `vre_results`. Each domain module ex
 
 | Module            | Kinds                                                                                                                                                                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vre_results`     | The 5 categories, `AlreadyExists`, `NotFound`, `DuplicateName`, `UnresolvedReference`, `NotSupportedYet`, `UnsupportedByServer`, the server kinds                                                                                                        |
+| `vre_results`     | The 4 categories, `AlreadyExists`, `NotFound`, `DuplicateName`, `UnresolvedReference`, `NotSupportedYet`, the server kinds                                                                                                                               |
 | `vre_texts`       | `MissingLanguage`, `EmptyText`                                                                                                                                                                                                                           |
 | `vre_project`     | `InvalidShortcode`, `DataLicenseNotEnabled`                                                                                                                                                                                                              |
 | `vre_permissions` | `UserMismatch`, `InvalidRestrictedView`                                                                                                                                                                                                                  |
@@ -336,18 +339,18 @@ The categories of an operation are written by hand in its docstring. This is the
 
 | Stays                                           | Changes                                                                | New                                   |
 | ----------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------- |
-| `ProblemDetails`, the 27 kinds and their fields | `Result` is one class. `Success`, `PartialSuccess`, `Failure` go away. | The 5 category base classes           |
+| `ProblemDetails`, 26 kinds and their fields     | `Result` is one class. `Success`, `PartialSuccess`, `Failure` go away. | The 4 category base classes           |
 | `validate()` of each item                       | `to_string()` prints one section for each category and for `skipped`   | `ProblemGroups`, `wrote_nothing`      |
 |                                                 | The docstring of `SkippedItem` says that it is not compared            | The kinds in the domain modules       |
-|                                                 |                                                                        | The generated table of the categories |
+|                                                 | `UnsupportedByServer` is deleted                                       | The generated table of the categories |
 
 ## Pros and Cons
 
 Pros:
 
-- A caller needs about 3 to 5 checks (R1). It can react to more than one category of one result.
+- A caller needs about 3 to 4 checks (R1). It can react to more than one category of one result.
 - One structure serves to show and to react (R9). dsp-tools knows the pattern from `validate-data`.
-- The docs explain one result class and 5 categories, not 3 classes and 27 kinds (R8).
+- The docs explain one result class and 4 categories, not 3 classes and 27 kinds (R8).
 - The generated table shows the kinds of each category. The categories are not a black box.
 - dsp-vre does not decide the severity. Each caller decides it for its context (R10).
 - A new kind is a new subclass. No signature and no caller changes (R4).

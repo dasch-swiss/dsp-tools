@@ -44,6 +44,8 @@ A Python code block of a nav doc is a script in `docs/examples/`. The page embed
 
 Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
 The directive names the public path, one directive for each name, for example `::: dsp_vre.vre_permissions.add_user`.
+The prose of a page states only what applies to more than one name.
+A name that all domains use is on a page in `docs/user/working-with-dsp-vre/`.
 
 - A docstring has no `Examples:` section. An example is a checked script in `docs/examples/`.
 - Link to a page with a relative Markdown link, for example `[Results](results.md)`.
@@ -167,7 +169,7 @@ mkdocstrings renders the docstrings of the public interface as user docs.
   an existing item. The Results page states the rules of all operations.
 - Each name in the `__all__` of a `vre_*` module has a `:::` directive on the page of its domain in `docs/user/`.
 - Mandatory: each type in a rendered `Args:`, `Returns:` or `Attributes:` table links to its docs.
-  A type links only if a page renders it: a class, an enum or a `type` alias with a docstring.
+  A type links only if a page renders it: a class, an enum or a `type` alias with a docstring below it.
   After `just vre-docs-build`, `site/` has no `<span title="dsp_vre....">` for a class or a type alias.
   Exceptions: a type parameter such as `P`, and the clients of `dsp_vre.clients`.
 

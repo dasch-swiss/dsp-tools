@@ -21,13 +21,13 @@ from dsp_vre._models.texts import validate_label_and_comment
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyNode:
     """
-    A node of a controlled vocabulary. Its sub-nodes make a tree with many levels.
+    A node of a controlled vocabulary. Build it with `node`.
 
     Attributes:
-        name: The name of the node. It must be unique in its controlled vocabulary.
+        name: Unique in the project. No other node of a controlled vocabulary of the project can have this name.
         label: The label of the node.
-        comment: The comment of the node.
-        nodes: The sub-nodes of the node.
+        comment: `None` if the node has no comment.
+        nodes: The sub-nodes. A sub-node can have sub-nodes, to any depth.
     """
 
     name: str
@@ -55,9 +55,7 @@ class ControlledVocabularyNode:
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         """
-        Check the node.
-
-        The problems of this node, then the problems of its sub-nodes.
+        Check the node and its sub-nodes. The check finds empty names and problems of the label and the comment.
 
         Returns:
             The problems of the node. Empty if the node is valid.
@@ -72,13 +70,14 @@ class ControlledVocabularyNode:
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabulary:
     """
-    A tree of nodes. The JSON project file calls it a list. DSP-API requires its comment.
+    A tree of nodes. Build it with `controlled_vocabulary`. Write it with
+    [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary].
 
     Attributes:
-        name: The name of the controlled vocabulary in its project.
+        name: Unique in the project. A property refers to the controlled vocabulary by this name.
         label: The label of the controlled vocabulary.
-        comment: The comment of the controlled vocabulary.
-        nodes: The top-level nodes of the controlled vocabulary.
+        comment: Required for a controlled vocabulary. A node does not require a comment.
+        nodes: The top-level nodes.
     """
 
     name: str
@@ -115,9 +114,11 @@ class ControlledVocabulary:
 
     def validate(self) -> tuple[ProblemDetails, ...]:
         """
-        Check the controlled vocabulary.
+        Check the controlled vocabulary and all its nodes.
 
-        The problems of the vocabulary, of all nodes in the tree and of node names that occur more than once.
+        The check finds a node name that occurs more than once in this controlled vocabulary.
+        [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] also checks the
+        node names against the other controlled vocabularies of the project.
 
         Returns:
             The problems of the controlled vocabulary. Empty if the controlled vocabulary is valid.

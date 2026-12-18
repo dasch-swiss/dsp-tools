@@ -23,13 +23,15 @@ def controlled_vocabulary(
     nodes: Sequence[ControlledVocabularyNode],
 ) -> ControlledVocabulary:
     """
-    Build a controlled vocabulary.
+    Build a controlled vocabulary for
+    [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary].
 
     Args:
-        name: The name of the controlled vocabulary in its project.
+        name: Unique in the project. A property refers to the controlled vocabulary by this name,
+            with [`controlled_vocabulary_ref(name=...)`][dsp_vre.vre_data_model.controlled_vocabulary_ref].
         label: The label of the controlled vocabulary.
-        comment: The comment of the controlled vocabulary.
-        nodes: The top-level nodes of the controlled vocabulary.
+        comment: Required for a controlled vocabulary. A node does not require a comment.
+        nodes: The top-level nodes. Build them with `node`.
 
     Returns:
         The controlled vocabulary.
@@ -48,10 +50,10 @@ def node(
     Build a node of a controlled vocabulary.
 
     Args:
-        name: The name of the node. It must be unique in its controlled vocabulary.
+        name: Unique in the project. No other node of a controlled vocabulary of the project can have this name.
         label: The label of the node.
-        comment: The comment of the node.
-        nodes: The sub-nodes of the node.
+        comment: `None` gives a node without a comment.
+        nodes: The sub-nodes. A sub-node can have sub-nodes, to any depth.
 
     Returns:
         The node.

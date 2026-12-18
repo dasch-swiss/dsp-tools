@@ -37,12 +37,18 @@ def add_controlled_vocabulary(
 ) -> Result:
     """
     Add one or more controlled vocabularies to the project. The project must exist.
-    A vocabulary exists if a vocabulary of the project has its name. Its nodes are not compared.
+
+    A controlled vocabulary exists if a controlled vocabulary of the project has its name.
+    The operation does not compare or add the nodes of an existing controlled vocabulary.
+    If a node name is already in the project, the result is a [`Failure`][dsp_vre.vre_results.Failure].
+
+    If a node fails, its controlled vocabulary is on the server without that node.
+    The same call again skips the controlled vocabulary and does not add the missing node.
 
     Args:
         session: The session from [`connect`][dsp_vre.vre_session.connect].
         shortcode: The shortcode of the project.
-        controlled_vocabularies: The controlled vocabularies to add.
+        controlled_vocabularies: The controlled vocabularies to add. Build them with `controlled_vocabulary`.
         on_progress: A function that gets each progress event. `None` sends no events.
 
     Returns:

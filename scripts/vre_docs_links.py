@@ -20,8 +20,9 @@ LIMIT = 120
 VRE = Path("packages/dsp-vre")
 
 # a code span that is not a link: an optional `vre_*.` prefix, the name, an optional enum member,
-# optional call arguments and optional chained calls
-_SPAN = re.compile(r"(?<!\[)`((?:vre_\w+\.)?(\w+)(\.[A-Z_]+)?(?:\(.*?\))?(?:\.\w+\(.*?\))*)`(?!\])")
+# optional call arguments and optional chained calls. The arguments have no parentheses and no backticks:
+# so the parts cannot overlap, and the regex cannot backtrack exponentially.
+_SPAN = re.compile(r"(?<!\[)`((?:vre_\w+\.)?(\w+)(\.[A-Z_]+)?(?:\([^()`]*\))?(?:\.\w+\([^()`]*\))*)`(?!\])")
 _SECTION = re.compile(r"(Args|Attributes|Returns|Raises):")
 _ENTRY = re.compile(r"[\w*]+: ")
 

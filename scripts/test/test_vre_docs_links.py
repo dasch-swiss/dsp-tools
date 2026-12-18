@@ -51,6 +51,13 @@ class TestLinkText:
     def test_keeps_an_attribute_path(self) -> None:
         assert link_text("`self.Failure`", NAMES) == "`self.Failure`"
 
+    def test_links_a_chained_call(self) -> None:
+        assert link_text('`add_user("a").cls("b")`', NAMES) == '[`add_user("a").cls("b")`][pkg.operations.add_user]'
+
+    def test_ends_fast_on_many_chained_calls_without_a_closing_backtick(self) -> None:
+        text = "`add_user(" + ").a(" * 40
+        assert link_text(text, NAMES) == text
+
     def test_keeps_a_self_reference(self) -> None:
         assert link_text("`Failure`", NAMES, skip="Failure") == "`Failure`"
 

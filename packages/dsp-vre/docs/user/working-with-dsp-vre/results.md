@@ -17,6 +17,12 @@ Use `match` on the result. See the [example](../workflows/set-up-project.md#exam
 - `SkippedItem` holds the `context` of an item that exists on the server.
 - `failed` and `problems` hold `ProblemDetails`. See [Problems](problems.md).
 
+## Example
+
+```python
+{% include "../../examples/handle_problems.py" %}
+```
+
 ## Reference
 
 ::: dsp_vre._models.results

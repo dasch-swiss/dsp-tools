@@ -14,16 +14,7 @@ A class or a property has a name and the name of its data model.
 The factories of a data model, a class and a property take the bound name as the first parameter:
 
 ```python
-from dsp_vre import vre_data_model
-from dsp_vre import vre_texts
-
-biblio = vre_data_model.names("biblio")
-biblio.cls("Book")  # ClassName(data_model="biblio", name="Book")
-biblio.prop("title")  # PropertyName(data_model="biblio", name="title")
-
-vre_data_model.data_model(biblio, label="Bibliography")
-vre_data_model.text_one_line_property(biblio.prop("title"), label=vre_texts.label(en="Title"))
-vre_data_model.plain_class(biblio.cls("Book"), label=vre_texts.label(en="Book"))
+{% include "../examples/data_model_names.py" %}
 ```
 
 A class or a property can refer to an item of another data model of the project.

@@ -20,6 +20,7 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] The nav docs show the code as it is, with no history ("Docs")
 - [ ] A change of the public interface or of an engine package updates the nav docs in the same PR ("Docs")
 - [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
+- [ ] A Python code block of a nav doc is an included script in `docs/examples/` ("Docs")
 
 ### Structure
 

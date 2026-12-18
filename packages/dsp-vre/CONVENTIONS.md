@@ -35,9 +35,12 @@ The docs are of three classes:
 3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
    When the design is implemented, delete the design doc or fold it into the nav docs.
 
-A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script in `docs/examples/`.
-The page embeds the script with `{% include %}`. `just ruff-check` and `just mypy-vre` check the script.
-No test runs it.
+A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script.
+
+A Python code block of a nav doc is a script in `docs/examples/`. The page embeds it with `{% include %}`.
+`just ruff-check` and `just mypy-vre` check the script. No test runs it.
+
+Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
 
 ## Structure
 

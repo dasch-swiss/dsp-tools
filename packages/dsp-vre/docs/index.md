@@ -20,9 +20,7 @@ The interface has these properties:
 Import the public modules, not the names. Each name is in one module only:
 
 ```python
-from dsp_vre import vre_project
-
-vre_project.create_project(session, project=project)
+{% include "examples/create_project.py" %}
 ```
 
 | Module                        | Content                                                                   |

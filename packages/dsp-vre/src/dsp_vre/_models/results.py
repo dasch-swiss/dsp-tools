@@ -107,3 +107,4 @@ class Failure:
 
 
 type Result = Success | PartialSuccess | Failure
+"""The result of an operation."""

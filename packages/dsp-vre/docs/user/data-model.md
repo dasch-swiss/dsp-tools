@@ -83,13 +83,6 @@ The order in the list of the class is the order in the user interface.
 
 ## Server Operations
 
-`add_data_model` writes data models, classes and properties to a project.
-A class or a property can go into a new data model or into one on the server.
-
-- An item whose name is in the project exists. The result lists it in `skipped`.
-- A class that exists gets no cardinalities.
-- `dry_run=True` validates the input against the server and writes nothing.
-
 ::: dsp_vre._data_model.operations
 
 ## Dataclasses

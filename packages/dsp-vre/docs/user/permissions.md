@@ -37,23 +37,6 @@ The default visibility is `Visibility.PUBLIC`. These items have a visibility:
 
 ## Server Operations
 
-- `add_user` creates users without a project. It validates each user alone.
-  A user whose username or email is on the server exists. The result lists it in `skipped`.
-- `add_group` creates custom groups in a project.
-  A group whose name is in the project exists. The result lists it in `skipped`.
-- `add_membership` makes users members of a project.
-  A member gets the missing admin role and the missing groups. The result lists the membership in `updated`.
-  It never removes a role or a group. A membership with no missing part is in `skipped`.
-  The membership fails if a user on the server has the username or the email, but not both.
-  Two memberships of one user in one call give a `Failure`.
-- `set_permission_settings` replaces the default permissions of the groups `ProjectAdmin` and `ProjectMember`.
-  It keeps the default permissions of the private classes and properties.
-  It also sets `restricted_view`, if the settings have one.
-- `allowed_operations` returns the operations that the user of the session can do in a project.
-  See [Rights](working-with-dsp-vre/connect.md#rights).
-
-`add_data_model` adds the default permissions of its new private items and of their files.
-
 ::: dsp_vre._permissions.operations
 
 ## Dataclasses

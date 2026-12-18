@@ -1,4 +1,4 @@
-"""The server operations of the controlled vocabularies."""
+"""The operation writes controlled vocabularies. Write them before the properties that refer to them."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def add_controlled_vocabulary(
 ) -> Result:
     """
     Add one or more controlled vocabularies to the project. The project must exist.
-    A vocabulary whose name is in the project exists: the result reports it as skipped. Its nodes are not compared.
+    A vocabulary exists if a vocabulary of the project has its name. Its nodes are not compared.
     """
     items = (
         (controlled_vocabularies,)

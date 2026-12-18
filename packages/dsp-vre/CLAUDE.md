@@ -9,6 +9,8 @@ The decisions about its interface are in `docs/developers/adr/` of this package,
 - `CONVENTIONS.md`: the rules for the work phase.
 - `REVIEW.md`: the checklist for the review phase.
 - `CONTEXT.md`: the vocabulary of the public interface.
+- The skill `vre-docs` (`.claude/skills/vre-docs/SKILL.md` at the repository root): when the docs need a change,
+  and when the change is complete.
 
 ## Commands
 

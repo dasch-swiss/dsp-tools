@@ -74,12 +74,12 @@ stateDiagram-v2
 
 ## Conversions of `to_parsed`
 
-| Public value                                    | Server value                                                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `ClassName`, `PropertyName`                     | `http://<server>/ontology/<shortcode>/<data_model>/v2#<name>` (`ProjectIris.name`)                      |
-| `DataModel.name`                                | The same IRI without `#<name>` (`ProjectIris.data_model`)                                               |
-| Factory of the class, for example `image_class` | Super-class of `knora-api`, for example `StillImageRepresentation`. `project_super_classes` replace it. |
-| Factory of the property                         | Super-property, object type and GUI element (`_VALUE_PROPERTIES`, `_knora_super_object_and_gui`)        |
-| `ControlledVocabularyRef`                       | `node_name` of the `ParsedProperty`. `create_all_properties` resolves it with `ListNameToIriLookup`.    |
-| `CardinalityNumber`                             | `Cardinality` (`C_0_1`, `C_1`, `C_0_N`, `C_1_N`). The position in the list is the `gui_order`.          |
-| `part_of` of an image class                     | Cardinalities `C_1` of `isPartOf` and `seqnum`, after the other cardinalities                           |
+| Public value                                                                                           | Server value                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [`ClassName`][dsp_vre.vre_data_model.ClassName], [`PropertyName`][dsp_vre.vre_data_model.PropertyName] | `http://<server>/ontology/<shortcode>/<data_model>/v2#<name>` (`ProjectIris.name`)                                                   |
+| `DataModel.name`                                                                                       | The same IRI without `#<name>` (`ProjectIris.data_model`)                                                                            |
+| Factory of the class, for example [`image_class`][dsp_vre.vre_data_model.image_class]                  | Super-class of `knora-api`, for example `StillImageRepresentation`. `project_super_classes` replace it.                              |
+| Factory of the property                                                                                | Super-property, object type and GUI element (`_VALUE_PROPERTIES`, `_knora_super_object_and_gui`)                                     |
+| [`ControlledVocabularyRef`][dsp_vre.vre_data_model.ControlledVocabularyRef]                            | `node_name` of the `ParsedProperty`. `create_all_properties` resolves it with `ListNameToIriLookup`.                                 |
+| [`CardinalityNumber`][dsp_vre.vre_data_model.CardinalityNumber]                                        | [`Cardinality`][dsp_vre.vre_data_model.Cardinality] (`C_0_1`, `C_1`, `C_0_N`, `C_1_N`). The position in the list is the `gui_order`. |
+| `part_of` of an image class                                                                            | Cardinalities `C_1` of `isPartOf` and `seqnum`, after the other cardinalities                                                        |

@@ -28,6 +28,8 @@ lint: uv-sync
     just markdownlint
     just mypy
     just vulture
+    just vre-pydoclint
+    just vre-docs-links-check
     just check-xmllib-docstring-links
     just check-schema-copy
 
@@ -133,6 +135,24 @@ vulture-dsp-tools:
 [working-directory: 'packages/dsp-vre']
 vulture-vre:
     uv run vulture
+
+
+# Check the docstrings of the dsp-vre modules that define the names that the docs render (`::: name` in docs/)
+[no-exit-message]
+vre-pydoclint:
+    uv run pydoclint --config=packages/dsp-vre/pyproject.toml $(uv run python scripts/vre_docs_links.py --sources)
+
+
+# Link each mention of a public dsp-vre name in the docs and the rendered docstrings to its reference
+[no-exit-message]
+vre-docs-links:
+    uv run python scripts/vre_docs_links.py
+
+
+# Check that each mention of a public dsp-vre name in the docs and the rendered docstrings links to its reference
+[no-exit-message]
+vre-docs-links-check:
+    uv run python scripts/vre_docs_links.py --check
 
 
 # Run the unit tests

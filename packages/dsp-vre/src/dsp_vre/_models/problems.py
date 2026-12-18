@@ -1,4 +1,5 @@
-"""Problems of the input or of the server. One `ProblemDetails` holds one issue of one object."""
+"""Problems of the input or of the server. One [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] holds one
+issue of one object."""
 
 from __future__ import annotations
 
@@ -16,8 +17,11 @@ class ProblemDetails:
     """
     One issue of one object. An object with several issues has several `ProblemDetails` objects.
 
-    `detail` says what is wrong. `context` says where.
-    `context` is `None` if the object does not know its owner, for example `Label`. `validate()` of the owner sets it.
+    Attributes:
+        detail: What is wrong.
+        context: Where the problem is. `None` if the object does not know its owner, for example
+            [`Label`][dsp_vre.vre_texts.Label].
+            `validate()` of the owner sets it.
     """
 
     detail: ProblemType

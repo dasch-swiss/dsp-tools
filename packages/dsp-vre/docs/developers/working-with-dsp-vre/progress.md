@@ -22,7 +22,9 @@ stateDiagram-v2
 
 Each operation sends the events of its step: `PROJECT`, `LEGAL_SETTINGS`, `PERMISSIONS`,
 `CONTROLLED_VOCABULARIES`, `GROUPS`, `USERS` or `MEMBERSHIPS`.
-`add_data_model` sends `DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES`, then `PERMISSIONS` for the overrules.
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] sends `DATA_MODELS`, `CLASSES`, `PROPERTIES`,
+`CARDINALITIES`, then `PERMISSIONS` for the overrules.
 Its `PERMISSIONS` has one item, or none if the input has no overrules.
-`PROJECT` and the `PERMISSIONS` of `set_permission_settings` have one item.
+`PROJECT` and the `PERMISSIONS` of [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]
+have one item.
 `LEGAL_SETTINGS` has one item for each license and each setting of the input.

@@ -21,7 +21,19 @@ def project(
     description: Description,
     keywords: Sequence[str] = (),
 ) -> Project:
-    """Build a project."""
+    """
+    Build a project for [`create_project`][dsp_vre.vre_project.create_project].
+
+    Args:
+        shortcode: Four characters from 0-9 and A-F, in upper case. The shortcode identifies the project on the server.
+        shortname: A name that no other project on the server has. Use a valid XML name without a colon (NCName).
+        longname: The full name of the project.
+        description: The description of the project. Give the text in one or more languages.
+        keywords: Optional.
+
+    Returns:
+        The project.
+    """
     return Project(
         shortcode=shortcode,
         shortname=shortname,

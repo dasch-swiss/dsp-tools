@@ -12,7 +12,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class Session:
-    """A logged-in session. Every operation needs one. `connect()` builds it."""
+    """
+    A logged-in session. Every operation needs one. [`connect()`][dsp_vre.vre_session.connect] builds it.
+
+    Attributes:
+        server: The URL that [`connect`][dsp_vre.vre_session.connect] got.
+        authentication: The login of the session. Only the operations use it.
+    """
 
     server: str
     authentication: AuthenticationClient = field(repr=False, compare=False)
@@ -20,6 +26,12 @@ class Session:
 
 @dataclass(frozen=True, kw_only=True)
 class Connected:
-    """The result of a successful login. `session` goes to each operation."""
+    """
+    The result of a successful login. [`connect`][dsp_vre.vre_session.connect] returns it or a
+    [`Failure`][dsp_vre.vre_results.Failure].
+
+    Attributes:
+        session: The session for each operation.
+    """
 
     session: Session

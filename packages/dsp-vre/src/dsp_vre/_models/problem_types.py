@@ -2,7 +2,8 @@
 The kinds of problems. Each kind holds the values that describe it.
 
 `to_string()` gives the message. `to_dict()` gives all values and the name of the kind as `type`.
-The context of the `ProblemDetails` says where the problem is, not the problem type.
+The context of the [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] says where the problem is, not the
+problem type.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class BadCredentials:
-    """The server rejected the credentials."""
+    """[`connect`][dsp_vre.vre_session.connect] got an email or a password that the server rejected."""
 
     def to_string(self) -> str:
         return "The server rejected the credentials."
@@ -46,7 +47,12 @@ class ServerUnreachable:
 
 @dataclass(frozen=True, kw_only=True)
 class RejectedByServer:
-    """The server rejected the input. `reason` holds the answer of the server."""
+    """
+    The server rejected the input.
+
+    Attributes:
+        reason: The message of the server.
+    """
 
     reason: str
 
@@ -59,7 +65,12 @@ class RejectedByServer:
 
 @dataclass(frozen=True, kw_only=True)
 class MissingRight:
-    """The user has no right for the operation."""
+    """
+    The user has no right for the operation.
+
+    Attributes:
+        operation: The operation that the user cannot do.
+    """
 
     operation: Operation
 
@@ -72,7 +83,12 @@ class MissingRight:
 
 @dataclass(frozen=True, kw_only=True)
 class UnsupportedByServer:
-    """The server does not support a feature of the input."""
+    """
+    The server does not support a feature of the input.
+
+    Attributes:
+        feature: The feature that the server does not support.
+    """
 
     feature: str
 
@@ -85,7 +101,12 @@ class UnsupportedByServer:
 
 @dataclass(frozen=True, kw_only=True)
 class AlreadyExists:
-    """The item exists on the server."""
+    """
+    The project exists on the server.
+
+    Only [`create_project`][dsp_vre.vre_project.create_project] gives this problem. An `add_*` operation skips an item
+    that exists.
+    """
 
     def to_string(self) -> str:
         return "The item already exists on the server."
@@ -96,7 +117,11 @@ class AlreadyExists:
 
 @dataclass(frozen=True, kw_only=True)
 class NotFound:
-    """The item does not exist on the server."""
+    """
+    The project of the shortcode does not exist on the server.
+
+    Create the project with [`create_project`][dsp_vre.vre_project.create_project] first.
+    """
 
     def to_string(self) -> str:
         return "The item does not exist on the server."
@@ -107,7 +132,12 @@ class NotFound:
 
 @dataclass(frozen=True, kw_only=True)
 class NotSupportedYet:
-    """The input uses a feature that the interface has, but that dsp-vre cannot write yet."""
+    """
+    The input uses a feature that the interface has, but that dsp-vre cannot write yet.
+
+    Attributes:
+        feature: The feature that dsp-vre cannot write yet.
+    """
 
     feature: str
 
@@ -120,7 +150,12 @@ class NotSupportedYet:
 
 @dataclass(frozen=True, kw_only=True)
 class CircularInheritance:
-    """The item inherits from `super_name`, and `super_name` inherits from the item, directly or not."""
+    """
+    The item inherits from `super_name`, and `super_name` inherits from the item, directly or not.
+
+    Attributes:
+        super_name: The name of the class or property that the item inherits from.
+    """
 
     super_name: ClassName | PropertyName
 
@@ -133,7 +168,13 @@ class CircularInheritance:
 
 @dataclass(frozen=True, kw_only=True)
 class DuplicateName:
-    """A name occurs more than once."""
+    """
+    A name occurs more than once where it must be unique.
+    The name of a node must also differ from the names of the nodes of the project on the server.
+
+    Attributes:
+        name: The name that occurs more than once.
+    """
 
     name: str
 
@@ -146,7 +187,13 @@ class DuplicateName:
 
 @dataclass(frozen=True, kw_only=True)
 class UnresolvedReference:
-    """A reference names an item that is not in the input or on the server."""
+    """
+    A reference names an item that is not in the input or on the server.
+    Add the item to the input, or add the item to the server first.
+
+    Attributes:
+        target: The name in the reference. A class or property name is prefixed, for example `biblio:Book`.
+    """
 
     target: str
 
@@ -159,7 +206,13 @@ class UnresolvedReference:
 
 @dataclass(frozen=True, kw_only=True)
 class UserMismatch:
-    """A user on the server has the username or the email, but not both."""
+    """
+    A user on the server has the username or the email, but not both.
+
+    Attributes:
+        username: The username of the user in the input.
+        email: The email of the user in the input.
+    """
 
     username: str
     email: str
@@ -173,7 +226,12 @@ class UserMismatch:
 
 @dataclass(frozen=True, kw_only=True)
 class MissingLanguage:
-    """A text has no language."""
+    """
+    A label, a comment or a description has no text in any language.
+
+    Attributes:
+        field: The name of the field with the text, for example `label`.
+    """
 
     field: str
 
@@ -186,7 +244,13 @@ class MissingLanguage:
 
 @dataclass(frozen=True, kw_only=True)
 class EmptyText:
-    """A text is empty in one language."""
+    """
+    A text has only whitespace in one language.
+
+    Attributes:
+        field: The name of the field with the text.
+        language: The language in which the text is empty.
+    """
 
     field: str
     language: Language
@@ -200,7 +264,13 @@ class EmptyText:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidFormat:
-    """A value has an invalid format."""
+    """
+    A value has an invalid format.
+
+    Attributes:
+        field: The name of the field with the value.
+        value: The value with the invalid format.
+    """
 
     field: str
     value: str
@@ -214,7 +284,12 @@ class InvalidFormat:
 
 @dataclass(frozen=True, kw_only=True)
 class EmptyValue:
-    """A value is empty."""
+    """
+    A value has only whitespace.
+
+    Attributes:
+        field: The name of the field with the value.
+    """
 
     field: str
 
@@ -227,7 +302,12 @@ class EmptyValue:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidShortcode:
-    """A shortcode is not valid."""
+    """
+    A shortcode is not four characters of `0`-`9` and `A`-`F`. Lowercase letters are not valid.
+
+    Attributes:
+        shortcode: The shortcode that is not valid.
+    """
 
     shortcode: str
 
@@ -240,7 +320,13 @@ class InvalidShortcode:
 
 @dataclass(frozen=True, kw_only=True)
 class DataLicenseNotEnabled:
-    """The data license is not one of the enabled media licenses."""
+    """
+    The data license is not one of the enabled media licenses.
+    Add the data license to `enabled_media_licenses`.
+
+    Attributes:
+        data_license: The data license of the project.
+    """
 
     data_license: License
 
@@ -253,7 +339,13 @@ class DataLicenseNotEnabled:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidRestrictedView:
-    """A value of the restricted view is out of range."""
+    """
+    A value of the restricted view is out of range.
+    The percent is from 1 to 99. The maximum of pixels is greater than 0.
+
+    Attributes:
+        value: The value that is out of range.
+    """
 
     value: int
 
@@ -266,7 +358,12 @@ class InvalidRestrictedView:
 
 @dataclass(frozen=True, kw_only=True)
 class FileVisibilityOnPrivateClass:
-    """A private class has a file visibility other than PRIVATE."""
+    """
+    A private class has a file visibility. A private class takes no file visibility: its files are private.
+
+    Attributes:
+        file_visibility: The file visibility of the class.
+    """
 
     file_visibility: FileVisibility
 
@@ -279,7 +376,12 @@ class FileVisibilityOnPrivateClass:
 
 @dataclass(frozen=True, kw_only=True)
 class FileVisibilityInPrivateProject:
-    """A file visibility is not PRIVATE, but the project is private."""
+    """
+    A file visibility is not PRIVATE, but the project is private.
+
+    Attributes:
+        file_visibility: The file visibility of the class.
+    """
 
     file_visibility: FileVisibility
 
@@ -292,7 +394,12 @@ class FileVisibilityInPrivateProject:
 
 @dataclass(frozen=True, kw_only=True)
 class DuplicateCardinality:
-    """A class has more than one cardinality on one property."""
+    """
+    A class has more than one cardinality on one property.
+
+    Attributes:
+        property_name: The property with more than one cardinality.
+    """
 
     property_name: PropertyName
 
@@ -316,7 +423,13 @@ class LimitedViewNotAllowed:
 
 @dataclass(frozen=True, kw_only=True)
 class IsPartOfWithSeveralTargets:
-    """One is_part_of property has more than one target class."""
+    """
+    One is_part_of property has more than one target class.
+
+    Attributes:
+        property: The prefixed name of the is_part_of property.
+        targets: The prefixed names of the target classes, separated by commas.
+    """
 
     property: str
     targets: str
@@ -333,7 +446,12 @@ class IsPartOfWithSeveralTargets:
 
 @dataclass(frozen=True, kw_only=True)
 class PartOfPropertyInCardinalities:
-    """A class names a property of part_of in its cardinalities."""
+    """
+    A class names a property of part_of in its cardinalities.
+
+    Attributes:
+        property: The prefixed name of the property.
+    """
 
     property: str
 
@@ -349,7 +467,12 @@ class PartOfPropertyInCardinalities:
 
 @dataclass(frozen=True, kw_only=True)
 class PartOfTargetNotPlain:
-    """The target of part_of is not a plain class."""
+    """
+    The target of part_of is not a plain class.
+
+    Attributes:
+        target: The prefixed name of the target class.
+    """
 
     target: str
 
@@ -362,7 +485,12 @@ class PartOfTargetNotPlain:
 
 @dataclass(frozen=True, kw_only=True)
 class LinkTargetWithoutFile:
-    """The target class of a link to a class with a file has no file."""
+    """
+    The target class of a link to a class with a file has no file.
+
+    Attributes:
+        target: The prefixed name of the target class.
+    """
 
     target: str
 
@@ -402,3 +530,4 @@ type ProblemType = (
     | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
 )
+"""All problem kinds."""

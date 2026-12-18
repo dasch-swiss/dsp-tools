@@ -20,6 +20,15 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] The nav docs show the code as it is, with no history ("Docs")
 - [ ] A change of the public interface or of an engine package updates the nav docs in the same PR ("Docs")
 - [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
+- [ ] A Python code block of a nav doc is an included script in `docs/examples/` ("Docs")
+- [ ] A public name is explained one time, in its docstring. Other pages link to it ("Docs")
+- [ ] A docstring has no `Examples:` section ("Docs")
+- [ ] The docs, docstrings and user messages follow ASD-STE100: short sentences, simple tenses, active voice,
+      one term for one concept ("Writing Style")
+- [ ] A workflow page has a mermaid diagram and a minimal example script ("Docs")
+- [ ] `!!! attention` marks each risk of incomplete or wrong data. `!!! note` holds only extra information ("Docs")
+- [ ] `## Factory Functions` renders only factory functions. A function that calls the server is under
+      `## Server Operations` ("Docs")
 
 ### Structure
 
@@ -45,9 +54,14 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] The input has no IRI, route or JSON-LD. Items refer to each other by name ("Operations")
 - [ ] A planned option returns `NotSupportedYet`. A planned operation has no stub ("Operations")
 - [ ] Public names, docstrings, docs and messages use only the terms of `CONTEXT.md` ("Vocabulary")
-- [ ] Each public name has a docstring in user terms. An operation docstring states the precondition and the
-      skip rule ("Docstrings")
-- [ ] A new public module has a `:::` directive in `docs/user/` ("Docstrings")
+- [ ] Each public name has a docstring in user terms. An operation docstring states the precondition and what
+      counts as an existing item ("Docstrings")
+- [ ] The `Args:`, `Returns:` and `Attributes:` sections describe the parameter, the field or the member,
+      not only repeat its name ("Docstrings")
+- [ ] A new public name has a `:::` directive with its public path in `docs/user/` ("Docstrings")
+- [ ] Mandatory: each mention of a public name, in a page or a rendered docstring, links to its reference ("Docs")
+- [ ] Mandatory: each type in the rendered docs links to its docs. A new class, enum or `type` alias is rendered
+      and has a docstring ("Docstrings")
 
 ### Logging, messages and errors
 

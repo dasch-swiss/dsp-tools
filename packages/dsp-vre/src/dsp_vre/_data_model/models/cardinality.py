@@ -43,6 +43,8 @@ class Cardinality:
         property_name: The property that the class has values of.
         cardinality: The number of values of the property that a resource of the class has.
         visibility: Who can see the values of the property on this class. It does not apply on other classes.
+            [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility] gives a
+            [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet] problem.
     """
 
     property_name: PropertyName

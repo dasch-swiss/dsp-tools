@@ -53,13 +53,15 @@ def boolean_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return BooleanProperty(
         name=name,
@@ -90,13 +92,15 @@ def color_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return ColorProperty(
         name=name,
@@ -121,19 +125,21 @@ def comment_property(
     visibility: Visibility = Visibility.PUBLIC,
 ) -> CommentProperty:
     """
-    Build a property for a comment.
+    Build a property for a comment on the resource, in a text with formatting.
 
     Args:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return CommentProperty(
         name=name,
@@ -165,14 +171,17 @@ def controlled_vocabulary_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
-        controlled_vocabulary: The controlled vocabulary of the nodes.
+        controlled_vocabulary: The controlled vocabulary that the values come from.
+            Build the reference with [`controlled_vocabulary_ref`][dsp_vre.vre_data_model.controlled_vocabulary_ref].
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return ControlledVocabularyProperty(
         name=name,
@@ -204,13 +213,15 @@ def date_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return DateProperty(
         name=name,
@@ -241,13 +252,15 @@ def decimal_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return DecimalProperty(
         name=name,
@@ -278,13 +291,15 @@ def geolocation_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return GeolocationProperty(
         name=name,
@@ -315,13 +330,15 @@ def geoname_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return GeonameProperty(
         name=name,
@@ -352,13 +369,15 @@ def integer_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return IntegerProperty(
         name=name,
@@ -390,14 +409,16 @@ def link_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
         target_restriction: The class of the resources that the link can target. `None` allows any resource.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return LinkProperty(
         name=name,
@@ -430,14 +451,18 @@ def link_to_class_with_file_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
-        target_restriction: The class of the resources that the link can target. `None` allows any resource with a file.
+        target_restriction: The class of the resources that the link can target.
+            `None` allows any resource with a file. A plain class gives a
+            [`LinkTargetWithoutFile`][dsp_vre.vre_results.LinkTargetWithoutFile] problem.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return LinkToClassWithFileProperty(
         name=name,
@@ -469,13 +494,15 @@ def region_preview_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return RegionPreviewProperty(
         name=name,
@@ -500,19 +527,21 @@ def text_formatted_property(
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextFormattedProperty:
     """
-    Build a property for a formatted text.
+    Build a property for a text with formatting.
 
     Args:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return TextFormattedProperty(
         name=name,
@@ -537,19 +566,21 @@ def text_multi_line_property(
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextMultiLineProperty:
     """
-    Build a property for a text with many lines.
+    Build a property for a text without formatting, in a field of many lines.
 
     Args:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return TextMultiLineProperty(
         name=name,
@@ -574,19 +605,21 @@ def text_one_line_property(
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TextOneLineProperty:
     """
-    Build a property for a text in one line.
+    Build a property for a text without formatting, in a field of one line.
 
     Args:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return TextOneLineProperty(
         name=name,
@@ -611,19 +644,21 @@ def time_property(
     visibility: Visibility = Visibility.PUBLIC,
 ) -> TimeProperty:
     """
-    Build a property for a time stamp.
+    Build a property for a time stamp: a date and a time.
 
     Args:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return TimeProperty(
         name=name,
@@ -654,13 +689,15 @@ def uri_property(
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
     """
     return UriProperty(
         name=name,

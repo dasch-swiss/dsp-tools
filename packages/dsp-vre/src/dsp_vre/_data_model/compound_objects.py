@@ -27,15 +27,17 @@ def part_of(
     seqnum: SeqnumProperty | None = None,
 ) -> PartOf:
     """
-    Build the `part_of` of an image class. Without custom properties, it uses the ones of `knora-api`.
+    Build the `part_of` of an image class: each image links to one resource of `target`, at one position.
+    Without custom properties, it uses the ones of `knora-api`.
 
     Args:
-        target: The class of the compound object.
-        is_part_of: The custom link of the image to its compound object.
+        target: The class of the compound object. It must be a plain class.
+        is_part_of: The custom link of the image to its compound object. Two image classes can share one custom
+            link only if they have the same `target`.
         seqnum: The custom property for the position of the image in its compound object.
 
     Returns:
-        The `part_of`.
+        The `part_of`. Give it to [`image_class`][dsp_vre.vre_data_model.image_class] in `part_of`.
     """
     return PartOf(target=target, is_part_of=is_part_of, seqnum=seqnum)
 
@@ -51,7 +53,7 @@ def is_part_of_property(
 ) -> IsPartOfProperty:
     """
     Build a custom link of an image to its compound object, with your own name.
-    Use it only in `part_of`, not as a standalone property.
+    Use it only in `part_of`, not as a standalone property. Do not give it in the `cardinalities` of a class.
 
     Args:
         name: The name of the property in its data model.
@@ -61,7 +63,7 @@ def is_part_of_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`part_of(target=...)`][dsp_vre.vre_data_model.part_of].
     """
     return IsPartOfProperty(
         name=name,
@@ -83,7 +85,7 @@ def seqnum_property(
 ) -> SeqnumProperty:
     """
     Build a custom property for the order of the images in their compound object, with your own name.
-    Use it only in `part_of`, not as a standalone property.
+    Use it only in `part_of`, not as a standalone property. Do not give it in the `cardinalities` of a class.
 
     Args:
         name: The name of the property in its data model.
@@ -93,7 +95,7 @@ def seqnum_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property.
+        The property. Give it to [`part_of(target=...)`][dsp_vre.vre_data_model.part_of].
     """
     return SeqnumProperty(
         name=name,

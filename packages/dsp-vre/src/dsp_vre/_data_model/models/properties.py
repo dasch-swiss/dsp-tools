@@ -30,8 +30,10 @@ class BooleanProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -75,8 +77,10 @@ class ColorProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -114,14 +118,16 @@ class ColorProperty:
 @dataclass(frozen=True, kw_only=True)
 class CommentProperty:
     """
-    A property for a comment.
+    A property for a comment on the resource, in a text with formatting.
 
     Attributes:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -165,11 +171,14 @@ class ControlledVocabularyProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
-        controlled_vocabulary: The controlled vocabulary of the nodes.
+        controlled_vocabulary: The controlled vocabulary that the values come from.
+            Build the reference with [`controlled_vocabulary_ref`][dsp_vre.vre_data_model.controlled_vocabulary_ref].
     """
 
     name: PropertyName
@@ -216,8 +225,10 @@ class DateProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -261,8 +272,10 @@ class DecimalProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -306,8 +319,10 @@ class GeolocationProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -351,8 +366,10 @@ class GeonameProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -396,8 +413,10 @@ class IntegerProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -441,8 +460,10 @@ class LinkProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
         target_restriction: The class of the resources that the link can target. `None` allows any resource.
@@ -492,11 +513,15 @@ class LinkToClassWithFileProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
-        target_restriction: The class of the resources that the link can target. `None` allows any resource with a file.
+        target_restriction: The class of the resources that the link can target.
+            `None` allows any resource with a file. A plain class gives a
+            [`LinkTargetWithoutFile`][dsp_vre.vre_results.LinkTargetWithoutFile] problem.
     """
 
     name: PropertyName
@@ -543,8 +568,10 @@ class RegionPreviewProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -582,14 +609,16 @@ class RegionPreviewProperty:
 @dataclass(frozen=True, kw_only=True)
 class TextFormattedProperty:
     """
-    A property for a formatted text.
+    A property for a text with formatting.
 
     Attributes:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -627,14 +656,16 @@ class TextFormattedProperty:
 @dataclass(frozen=True, kw_only=True)
 class TextMultiLineProperty:
     """
-    A property for a text with many lines.
+    A property for a text without formatting, in a field of many lines.
 
     Attributes:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -672,14 +703,16 @@ class TextMultiLineProperty:
 @dataclass(frozen=True, kw_only=True)
 class TextOneLineProperty:
     """
-    A property for a text in one line.
+    A property for a text without formatting, in a field of one line.
 
     Attributes:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -717,14 +750,16 @@ class TextOneLineProperty:
 @dataclass(frozen=True, kw_only=True)
 class TimeProperty:
     """
-    A property for a time stamp.
+    A property for a time stamp: a date and a time.
 
     Attributes:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -768,8 +803,10 @@ class UriProperty:
         name: The name of the property in its data model.
         label: The label of the property.
         comment: The comment of the property.
-        subject_class: The class that can have values of the property.
-        project_super_properties: The properties of the project that the property is a sub-property of.
+        subject_class: Only this class and its sub-classes can have a cardinality of the property.
+            `None` allows each class.
+        project_super_properties: The properties of the project that the property inherits from.
+            Give properties with the same type of value.
         external_mappings: The IRIs of properties outside DSP that match the property.
         visibility: Who can see the values of the property.
     """
@@ -810,8 +847,8 @@ class IsPartOfProperty:
     The link of an image to its compound object, for [`PartOf`][dsp_vre.vre_data_model.PartOf]. On the
     server, a sub-property of `isPartOf`.
 
-    It has no subject class and no project super properties: [`PartOf`][dsp_vre.vre_data_model.PartOf] sets
-    both.
+    It has no subject class and no project super properties.
+    The image class with the `part_of` gets the cardinality `ONE` of the property.
 
     Attributes:
         name: The name of the property in its data model.
@@ -855,8 +892,8 @@ class SeqnumProperty:
     The position of an image in its compound object, for [`PartOf`][dsp_vre.vre_data_model.PartOf]. On the
     server, a sub-property of `seqnum`.
 
-    It has no subject class and no project super properties: [`PartOf`][dsp_vre.vre_data_model.PartOf] sets
-    both.
+    It has no subject class and no project super properties.
+    The image class with the `part_of` gets the cardinality `ONE` of the property.
 
     Attributes:
         name: The name of the property in its data model.
@@ -913,7 +950,12 @@ type Property = (
     | TimeProperty
     | UriProperty
 )
-"""All kinds of properties."""
+"""
+All kinds of properties, for `properties` of [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
+[`IsPartOfProperty`][dsp_vre.vre_data_model.IsPartOfProperty] and
+[`SeqnumProperty`][dsp_vre.vre_data_model.SeqnumProperty] are not part of it: give them to
+[`part_of(target=...)`][dsp_vre.vre_data_model.part_of].
+"""
 
 
 def _shared_type_errors(prop: Property) -> list[str | None]:

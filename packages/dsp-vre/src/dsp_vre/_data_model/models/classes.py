@@ -27,17 +27,22 @@ from dsp_vre._permissions.models.visibility import Visibility
 @dataclass(frozen=True, kw_only=True)
 class AudioClass:
     """
-    A class of the data model. On the server, a sub-class of `AudioRepresentation`.
+    A class for resources with an audio file. [`audio_class`][dsp_vre.vre_data_model.audio_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
-        visibility: Who can see the resources of the class.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
+        visibility: Who can see the resources of the class. [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility]
+            also applies to the files.
         file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+            Give `None` for a private class. [`FileVisibility.PRIVATE`][dsp_vre.vre_permissions.FileVisibility] gives a
+            [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet] problem.
     """
 
     name: ClassName
@@ -80,17 +85,23 @@ class AudioClass:
 @dataclass(frozen=True, kw_only=True)
 class CompressedArchiveClass:
     """
-    A class of the data model. On the server, a sub-class of `ArchiveRepresentation`.
+    A class for resources with a compressed archive.
+    [`compressed_archive_class`][dsp_vre.vre_data_model.compressed_archive_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
-        visibility: Who can see the resources of the class.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
+        visibility: Who can see the resources of the class. [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility]
+            also applies to the files.
         file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+            Give `None` or [`FileVisibility.PUBLIC`][dsp_vre.vre_permissions.FileVisibility], and `None` for a private
+            class. Other values give a problem.
     """
 
     name: ClassName
@@ -133,17 +144,22 @@ class CompressedArchiveClass:
 @dataclass(frozen=True, kw_only=True)
 class DocumentClass:
     """
-    A class of the data model. On the server, a sub-class of `DocumentRepresentation`.
+    A class for resources with a document file. [`document_class`][dsp_vre.vre_data_model.document_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
-        visibility: Who can see the resources of the class.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
+        visibility: Who can see the resources of the class. [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility]
+            also applies to the files.
         file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+            Give `None` or [`FileVisibility.PUBLIC`][dsp_vre.vre_permissions.FileVisibility], and `None` for a private
+            class. Other values give a problem.
     """
 
     name: ClassName
@@ -186,15 +202,17 @@ class DocumentClass:
 @dataclass(frozen=True, kw_only=True)
 class PartOf:
     """
-    The image is a part of a compound object, for example a page of a book. `target` is the compound object.
+    The image is a part of a compound object, for example a page of a book.
+    [`part_of(target=...)`][dsp_vre.vre_data_model.part_of] builds it.
 
     Without `is_part_of` and `seqnum`, the class uses `knora-api:isPartOf` and `knora-api:seqnum`.
     A custom property is a sub-property of them, with its own name, texts and mappings.
-    The class gets the cardinality `ONE` for both properties.
+    The class gets the cardinality `ONE` for both properties, after its own cardinalities.
 
     Attributes:
-        target: The class of the compound object.
-        is_part_of: The custom link of the image to its compound object.
+        target: The class of the compound object. It must be a plain class.
+        is_part_of: The custom link of the image to its compound object. Two image classes can share one custom
+            link only if they have the same `target`.
         seqnum: The custom property for the position of the image in its compound object.
     """
 
@@ -234,18 +252,25 @@ class PartOf:
 @dataclass(frozen=True, kw_only=True)
 class ImageClass:
     """
-    A class of the data model. On the server, a sub-class of `StillImageRepresentation`.
+    A class for resources with an image file. [`image_class`][dsp_vre.vre_data_model.image_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
-        visibility: Who can see the resources of the class.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
+        visibility: Who can see the resources of the class. [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility]
+            also applies to the files.
         file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
-        part_of: The compound object that the images of the class are a part of.
+            Give `None` for a private class. [`FileVisibility.PRIVATE`][dsp_vre.vre_permissions.FileVisibility] gives a
+            [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet] problem.
+        part_of: The compound object that the images of the class are a part of. Build it with
+            [`part_of(target=...)`][dsp_vre.vre_data_model.part_of].
+            It adds the cardinalities of its two properties. Do not give them in `cardinalities`.
     """
 
     name: ClassName
@@ -292,15 +317,17 @@ class ImageClass:
 @dataclass(frozen=True, kw_only=True)
 class PlainClass:
     """
-    A class of the data model. On the server, a sub-class of `Resource`.
+    A class for resources without a file. [`plain_class`][dsp_vre.vre_data_model.plain_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
         visibility: Who can see the resources of the class.
     """
 
@@ -337,17 +364,22 @@ class PlainClass:
 @dataclass(frozen=True, kw_only=True)
 class TextClass:
     """
-    A class of the data model. On the server, a sub-class of `TextRepresentation`.
+    A class for resources with a text file. [`text_class`][dsp_vre.vre_data_model.text_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
-        visibility: Who can see the resources of the class.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
+        visibility: Who can see the resources of the class. [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility]
+            also applies to the files.
         file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+            Give `None` or [`FileVisibility.PUBLIC`][dsp_vre.vre_permissions.FileVisibility], and `None` for a private
+            class. Other values give a problem.
     """
 
     name: ClassName
@@ -390,17 +422,22 @@ class TextClass:
 @dataclass(frozen=True, kw_only=True)
 class VideoClass:
     """
-    A class of the data model. On the server, a sub-class of `MovingImageRepresentation`.
+    A class for resources with a video file. [`video_class`][dsp_vre.vre_data_model.video_class] builds it.
 
     Attributes:
         name: The name of the class in its data model.
         label: The label of the class.
         comment: The comment of the class.
-        project_super_classes: The classes of the project that the class is a sub-class of.
+        project_super_classes: The classes of the project that the class inherits from.
+            They replace the super-class of the factory. Give classes with the same type of file.
         external_mappings: The IRIs of classes outside DSP that match the class.
-        cardinalities: The properties of the class, with the number of their values. The order is the display order.
-        visibility: Who can see the resources of the class.
+        cardinalities: The properties of the class, each with the number of its values. Give each property one time.
+            The order is the display order.
+        visibility: Who can see the resources of the class. [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility]
+            also applies to the files.
         file_visibility: Who can see the files of the class. `None` gives them the visibility of the class.
+            Give `None` for a private class. [`FileVisibility.PRIVATE`][dsp_vre.vre_permissions.FileVisibility] gives a
+            [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet] problem.
     """
 
     name: ClassName
@@ -443,7 +480,7 @@ class VideoClass:
 type ResourceClass = (
     AudioClass | CompressedArchiveClass | DocumentClass | ImageClass | PlainClass | TextClass | VideoClass
 )
-"""All kinds of classes."""
+"""All kinds of classes, for `classes` of [`add_data_model`][dsp_vre.vre_data_model.add_data_model]."""
 
 
 def _shared_type_errors(cls: ResourceClass) -> list[str | None]:

@@ -20,11 +20,12 @@ def data_model(
     Args:
         names: The names that bind the name of the data model, for example
             [`names("biblio")`][dsp_vre.vre_data_model.names].
-        label: The label of the data model.
-        comment: The comment of the data model.
+        label: The label of the data model, a text in one language.
+            Unlike the label of a class, it is not a [`vre_texts.label`][dsp_vre.vre_texts.label].
+        comment: The comment of the data model, a text in one language.
 
     Returns:
-        The data model.
+        The data model. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `data_models`.
 
     Raises:
         TypeError: If `names` is not a [`DataModelNames`][dsp_vre.vre_data_model.DataModelNames].

@@ -70,7 +70,8 @@ plugins:
           # configuration options are documented at https://mkdocstrings.github.io/python/usage/#configuration
           paths: [src]
           options:
-            heading_level: 3
+            # the objects are h4, their members h5: `toc_depth` keeps the members out of the sidebar
+            heading_level: 4
             show_labels: false
             show_root_toc_entry: false
             show_docstring_raises: false
@@ -79,6 +80,8 @@ plugins:
             members_order: source
 
 markdown_extensions:
+  - toc:
+      toc_depth: 4
   - admonition
   - pymdownx.details
   - pymdownx.superfences:

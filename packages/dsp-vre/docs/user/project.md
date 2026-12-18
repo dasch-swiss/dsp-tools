@@ -9,8 +9,6 @@ A project holds all other items. See the [example](workflows/set-up-project.md#e
 `vre_project.project` builds a project.
 
 ::: dsp_vre._project.projects
-    options:
-        heading_level: 4
 
 ### Legal Settings
 
@@ -22,8 +20,6 @@ Without them, the project keeps the default legal settings of the server.
 ```
 
 ::: dsp_vre._project.legal
-    options:
-        heading_level: 4
 
 ## Server Operations
 

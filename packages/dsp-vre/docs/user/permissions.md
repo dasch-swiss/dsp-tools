@@ -15,16 +15,10 @@ See the [example](workflows/set-up-project.md#example).
   `vre_permissions.user_account()` builds the `UserAccount`.
 
 ::: dsp_vre._permissions.users
-    options:
-        heading_level: 4
 
 ::: dsp_vre._permissions.groups
-    options:
-        heading_level: 4
 
 ::: dsp_vre._permissions.memberships
-    options:
-        heading_level: 4
 
 ### Visibility and Permission Settings
 
@@ -38,12 +32,8 @@ The default visibility is `Visibility.PUBLIC`. These items have a visibility:
   `restricted_percent`, `restricted_square` or `watermark`.
 
 ::: dsp_vre._permissions.project_permissions
-    options:
-        heading_level: 4
 
 ::: dsp_vre._permissions.restricted_view
-    options:
-        heading_level: 4
 
 ## Server Operations
 

@@ -21,6 +21,10 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] A change of the public interface or of an engine package updates the nav docs in the same PR ("Docs")
 - [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
 - [ ] A Python code block of a nav doc is an included script in `docs/examples/` ("Docs")
+- [ ] A public name is explained one time, in its docstring. Other pages link to it ("Docs")
+- [ ] A docstring has no `Examples:` section ("Docs")
+- [ ] A workflow page has a mermaid diagram and a minimal example script ("Docs")
+- [ ] `!!! attention` marks each risk of incomplete or wrong data. `!!! note` holds only extra information ("Docs")
 - [ ] `## Factory Functions` renders only factory functions. A function that calls the server is under
       `## Server Operations` ("Docs")
 

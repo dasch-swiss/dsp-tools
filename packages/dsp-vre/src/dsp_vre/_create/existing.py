@@ -20,6 +20,7 @@ from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
 from dsp_vre._models.problem_types import NotFound
+from dsp_vre._models.problem_types import ServerProblem
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import Failure
 from dsp_vre._server_errors import SERVER_ERRORS
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from dsp_vre.clients.list_client import ListInfo
 
 
-def read_project_iri(session: Session, shortcode: str) -> str | Failure:
+def read_project_iri(session: Session, shortcode: str) -> str | Failure[ServerProblem | NotFound]:
     """A project that does not exist and a server error are a `Failure`."""
     try:
         return ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)

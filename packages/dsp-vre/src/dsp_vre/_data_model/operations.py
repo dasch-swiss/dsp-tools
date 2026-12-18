@@ -11,7 +11,7 @@ from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.models.steps import WriteContext
 from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.to_result import to_result
-from dsp_vre._create.validation import input_problems
+from dsp_vre._create.validation import data_model_input_problems
 from dsp_vre._data_model.models.data_model import DataModel
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.results import Failure
@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 
     from dsp_vre._data_model.models.classes import ResourceClass
     from dsp_vre._data_model.models.properties import Property
+    from dsp_vre._models.problem_types import AddDataModelProblem
+    from dsp_vre._models.problem_types import ServerProblem
     from dsp_vre._models.results import ProgressEvent
     from dsp_vre._models.results import Result
     from dsp_vre._models.session import Session
@@ -40,7 +42,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
     properties: Sequence[Property] = (),
     dry_run: bool = False,
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[AddDataModelProblem]:
     """
     Add data models, classes and properties to the project. The project must exist.
 
@@ -64,7 +66,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
         existing = read_data_models(session, shortcode)
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
-    if problems := input_problems(project_input, existing):
+    if problems := data_model_input_problems(project_input, existing):
         return Failure(problems=problems)
     if dry_run:
         return Success()
@@ -75,7 +77,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
         existing=existing,
         send=on_progress or ignore_event,
     )
-    done: list[StepResult] = []
+    done: list[StepResult[ServerProblem]] = []
     try:
         for step in writes.data_model_items(ctx):
             done.append(step)

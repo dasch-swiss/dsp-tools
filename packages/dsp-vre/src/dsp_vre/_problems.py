@@ -20,6 +20,7 @@ from dsp_vre._models.names import PropertyName
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dsp_vre._models.problem_types import ProblemType
     from dsp_vre._models.problems import ProblemDetails
 
 # the kinds of contexts in the order of the steps of the set-up of a project
@@ -39,7 +40,7 @@ _CONTEXT_ORDER: tuple[type, ...] = (
 )
 
 
-def sort_problems(problems: Sequence[ProblemDetails]) -> tuple[ProblemDetails, ...]:
+def sort_problems[P: ProblemType](problems: Sequence[ProblemDetails[P]]) -> tuple[ProblemDetails[P], ...]:
     """
     Sort by the context, then by the detail. A problem without context comes first.
 
@@ -48,7 +49,7 @@ def sort_problems(problems: Sequence[ProblemDetails]) -> tuple[ProblemDetails, .
     return tuple(sorted(problems, key=_sort_key))
 
 
-def _sort_key(problem: ProblemDetails) -> tuple[int, str, str]:
+def _sort_key(problem: ProblemDetails[ProblemType]) -> tuple[int, str, str]:
     if problem.context is None:
         return -1, "", problem.detail.to_string()
     kind = _CONTEXT_ORDER.index(type(problem.context))

@@ -125,6 +125,12 @@ mkdocstrings renders the docstrings of the public interface as user docs.
 - Messages and exceptions do not name dsp-tools commands. dsp-tools adds such hints where it catches the exception.
 - Each exception subclasses `DspVreUserError` (the user can solve the problem) or `DspVreInternalError`
   (the user cannot). Both subclass `DspVreBaseError`. Do not import the exceptions of dsp-tools.
+- The return type of each operation names its problem union, for example `Result[CreateProjectProblem]`.
+  The unions are in `src/dsp_vre/_models/problem_types.py`. mypy rejects a problem kind outside the union.
+- A helper returns the narrowest problem kinds, for example `ProblemDetails[RejectedByServer]`.
+- Add a new problem kind to its group and to the union of each operation that can return it.
+- After a change of a union, run `just vre-problem-table`. A test in `scripts/test/` fails if the page is old.
+  Run `dmypy restart` first: the daemon does not see a change to the value of a `type` alias.
 
 ## Code
 

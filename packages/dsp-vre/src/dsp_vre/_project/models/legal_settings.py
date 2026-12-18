@@ -13,6 +13,7 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._models.problem_types import DataLicenseNotEnabled
+from dsp_vre._models.problem_types import LegalSettingsProblem
 from dsp_vre._models.problems import ProblemDetails
 
 if TYPE_CHECKING:
@@ -56,7 +57,7 @@ class ProjectLegalSettings:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails[LegalSettingsProblem], ...]:
         """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
         context = None if parent is None else LegalSettingsContext(shortcode=parent.shortcode)
         return (
@@ -68,7 +69,7 @@ class ProjectLegalSettings:
 
 def _data_license_problems(
     enabled_media_licenses: tuple[License, ...], data_license: License | None, context: LegalSettingsContext | None
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[LegalSettingsProblem], ...]:
     """Without `enabled_media_licenses`, the server enables its recommended licenses, thus it decides."""
     if data_license is None or not enabled_media_licenses or data_license in enabled_media_licenses:
         return ()

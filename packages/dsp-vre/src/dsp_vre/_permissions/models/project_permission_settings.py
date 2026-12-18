@@ -9,6 +9,7 @@ from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.problem_types import InvalidRestrictedView
+from dsp_vre._models.problem_types import PermissionSettingsProblem
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._permissions.models.visibility import Visibility
 
@@ -32,7 +33,7 @@ class RestrictedPercent:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[PermissionSettingsProblem], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         if MIN_PERCENT <= self.percent <= MAX_PERCENT:
             return ()
@@ -51,7 +52,7 @@ class RestrictedSquare:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[PermissionSettingsProblem], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         if self.max_pixels > 0:
             return ()
@@ -62,7 +63,7 @@ class RestrictedSquare:
 class Watermark:
     """A limited view shows the image with a watermark."""
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:  # noqa: ARG002  # same signature as the other restricted views
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[PermissionSettingsProblem], ...]:  # noqa: ARG002  # same signature as the other restricted views
         """A watermark has no values, thus it has no problems."""
         return ()
 
@@ -86,7 +87,7 @@ class ProjectPermissionSettings:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails[PermissionSettingsProblem], ...]:
         """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
         context = None if parent is None else PermissionSettingsContext(shortcode=parent.shortcode)
         return () if self.restricted_view is None else self.restricted_view.validate(context)

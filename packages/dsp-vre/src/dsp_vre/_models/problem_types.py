@@ -402,3 +402,55 @@ type ProblemType = (
     | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
 )
+
+
+# The groups of problem kinds. A group is the union of the kinds that one part of the code can return.
+
+# an error of the server or of the connection to it
+type ServerProblem = ServerUnreachable | RejectedByServer
+
+type TextProblem = MissingLanguage | EmptyText
+
+type FormatProblem = InvalidFormat | EmptyValue
+
+# the problems of `validate()` of the items, one group for each kind of item or for each domain
+type ProjectInputProblem = InvalidShortcode | FormatProblem | TextProblem
+type LegalSettingsProblem = DataLicenseNotEnabled | EmptyValue
+type PermissionSettingsProblem = InvalidRestrictedView
+type UserProblem = FormatProblem
+type GroupProblem = InvalidFormat | TextProblem
+type MembershipProblem = FormatProblem | DuplicateName
+type ControlledVocabularyInputProblem = DuplicateName | EmptyValue | TextProblem
+type DataModelInputProblem = (
+    FormatProblem | TextProblem | DuplicateCardinality | FileVisibilityOnPrivateClass | LimitedViewNotAllowed
+)
+
+# the problems across the data models, classes and properties, and with the items on the server
+type DataModelCompleteProblem = (
+    CircularInheritance
+    | DuplicateName
+    | IsPartOfWithSeveralTargets
+    | LinkTargetWithoutFile
+    | PartOfPropertyInCardinalities
+    | PartOfTargetNotPlain
+    | UnresolvedReference
+)
+
+# the problems across all items of a project, and with the items on the server
+type CompleteInputProblem = DataModelCompleteProblem | FileVisibilityInPrivateProject | UserMismatch
+
+# the problems of the writes of the memberships, for each membership
+type MembershipWriteProblem = UserMismatch | UnresolvedReference | RejectedByServer
+
+# The problem kinds of each operation. The table in the docs lists their leaf kinds.
+
+type ConnectProblem = BadCredentials | ServerProblem
+type CreateProjectProblem = ProjectInputProblem | ServerProblem | AlreadyExists
+type SetLegalSettingsProblem = LegalSettingsProblem | ServerProblem | NotFound
+type AddUserProblem = UserProblem | ServerProblem
+type AddGroupProblem = GroupProblem | DuplicateName | ServerProblem | NotFound
+type AddMembershipProblem = MembershipProblem | NotSupportedYet | ServerProblem | NotFound | MembershipWriteProblem
+type SetPermissionSettingsProblem = PermissionSettingsProblem | ServerProblem | NotFound
+type AllowedOperationsProblem = ServerProblem
+type AddControlledVocabularyProblem = ControlledVocabularyInputProblem | ServerProblem | NotFound
+type AddDataModelProblem = DataModelInputProblem | DataModelCompleteProblem | NotSupportedYet | ServerProblem | NotFound

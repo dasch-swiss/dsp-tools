@@ -10,6 +10,7 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.problem_types import InvalidShortcode
+from dsp_vre._models.problem_types import ProjectInputProblem
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.texts import Description
 
@@ -38,7 +39,7 @@ class Project:
         """The context of this object."""
         return ProjectContext(shortcode=self.shortcode)
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[ProjectInputProblem], ...]:
         context = self.as_context()
         return (
             _shortcode_problems(self.shortcode, context)
@@ -49,7 +50,7 @@ class Project:
         )
 
 
-def _shortcode_problems(shortcode: str, context: ProjectContext) -> tuple[ProblemDetails, ...]:
+def _shortcode_problems(shortcode: str, context: ProjectContext) -> tuple[ProblemDetails[ProjectInputProblem], ...]:
     if _formats.SHORTCODE.fullmatch(shortcode):
         return ()
     return (ProblemDetails(detail=InvalidShortcode(shortcode=shortcode), context=context),)

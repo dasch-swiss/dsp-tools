@@ -12,7 +12,7 @@ from dsp_vre._create.models.steps import StepResult
 from dsp_vre._create.models.steps import WriteContext
 from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.to_result import to_result
-from dsp_vre._create.validation import input_problems
+from dsp_vre._create.validation import controlled_vocabulary_input_problems
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.results import Failure
 from dsp_vre._sequences import to_tuple
@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Sequence
 
+    from dsp_vre._models.problem_types import AddControlledVocabularyProblem
+    from dsp_vre._models.problem_types import ServerProblem
     from dsp_vre._models.results import ProgressEvent
     from dsp_vre._models.results import Result
     from dsp_vre._models.session import Session
@@ -34,7 +36,7 @@ def add_controlled_vocabulary(
     shortcode: str,
     controlled_vocabularies: ControlledVocabulary | Sequence[ControlledVocabulary],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> Result[AddControlledVocabularyProblem]:
     """
     Add one or more controlled vocabularies to the project. The project must exist.
     A vocabulary whose name is in the project exists: the result reports it as skipped. Its nodes are not compared.
@@ -52,7 +54,7 @@ def add_controlled_vocabulary(
         existing = read_controlled_vocabularies(session, shortcode)
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
-    if problems := input_problems(project_input, existing):
+    if problems := controlled_vocabulary_input_problems(project_input, existing):
         return Failure(problems=problems)
     ctx = WriteContext(
         session=session,
@@ -61,6 +63,7 @@ def add_controlled_vocabulary(
         existing=existing,
         send=on_progress or ignore_event,
     )
+    step: StepResult[ServerProblem]
     try:
         step, _ = writes.controlled_vocabularies(ctx)
     except SERVER_ERRORS as error:

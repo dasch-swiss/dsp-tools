@@ -9,6 +9,7 @@ from dsp_vre._models import _formats
 from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import DataModelContext
+from dsp_vre._models.problem_types import DataModelInputProblem
 
 if TYPE_CHECKING:
     from dsp_vre._models.problems import ProblemDetails
@@ -38,7 +39,7 @@ class DataModel:
         """The context of this object."""
         return DataModelContext(data_model=self.name)
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         context = self.as_context()
         return (
             _formats.format_problems(self.name, _formats.NCNAME, "name", context)

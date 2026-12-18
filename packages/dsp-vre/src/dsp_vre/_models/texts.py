@@ -11,6 +11,7 @@ from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.problem_types import EmptyText
 from dsp_vre._models.problem_types import MissingLanguage
+from dsp_vre._models.problem_types import TextProblem
 from dsp_vre._models.problems import ProblemDetails
 
 if TYPE_CHECKING:
@@ -47,7 +48,7 @@ class Label:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[TextProblem], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _validate_texts(self, "label", parent)
 
@@ -72,7 +73,7 @@ class Comment:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[TextProblem], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _validate_texts(self, "comment", parent)
 
@@ -97,12 +98,14 @@ class Description:
         ]
         raise_type_errors(self, errors)
 
-    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
+    def validate(self, parent: Context | None = None) -> tuple[ProblemDetails[TextProblem], ...]:
         """`parent` is the context of the owner. The problems get it unchanged."""
         return _validate_texts(self, "description", parent)
 
 
-def validate_label_and_comment(label: Label, comment: Comment | None, context: Context) -> tuple[ProblemDetails, ...]:
+def validate_label_and_comment(
+    label: Label, comment: Comment | None, context: Context
+) -> tuple[ProblemDetails[TextProblem], ...]:
     """The problems of the label and the optional comment of an item, with the item as context."""
     comment_problems = () if comment is None else comment.validate(context)
     return label.validate(context) + comment_problems
@@ -110,7 +113,7 @@ def validate_label_and_comment(label: Label, comment: Comment | None, context: C
 
 def _validate_texts(
     texts: Label | Comment | Description, field: str, parent: Context | None
-) -> tuple[ProblemDetails, ...]:
+) -> tuple[ProblemDetails[TextProblem], ...]:
     by_language = {
         Language.EN: texts.en,
         Language.DE: texts.de,

@@ -97,8 +97,8 @@ One `ProblemDetails` holds one issue of one object. An object with several issue
 
 ```python
 @dataclass(frozen=True, kw_only=True)
-class ProblemDetails:
-    detail: ProblemType  # what is wrong
+class ProblemDetails[P: ProblemType]:
+    detail: P  # what is wrong
     context: Context | None = None  # where it is
 
     def to_string(self) -> str: ...
@@ -110,6 +110,7 @@ class ProblemDetails:
 Each dataclass holds the values that describe the problem.
 Its `to_string()` gives the message, and its `to_dict()` gives the values and the name of the kind as `type`.
 A union lets `dsp-tools` check with `match` that it handles each kind.
+`P` is the union of the kinds that one operation can return, for example `Result[CreateProjectProblem]`.
 
 `Context` is a `Protocol` with `to_string()` and `to_dict()`.
 Each kind of object has its own context, for example `ProjectContext(shortcode="0854")`.
@@ -263,16 +264,19 @@ The result reports the skipped items (ADR principle 7).
 Each operation returns a `Result`:
 
 ```python
-type Result = Success | PartialSuccess | Failure
+type Result[P: ProblemType] = Success | PartialSuccess[P] | Failure[P]
 
 Success(
     created: tuple[CreatedItem, ...] = (),
     updated: tuple[UpdatedItem, ...] = (),
     skipped: tuple[SkippedItem, ...] = (),
 )
-PartialSuccess(created: ..., updated: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
-Failure(problems: tuple[ProblemDetails, ...])
+PartialSuccess[P](created: ..., updated: ..., skipped: ..., failed: tuple[ProblemDetails[P], ...])
+Failure[P](problems: tuple[ProblemDetails[P], ...])
 ```
+
+`P` is the union of the problem kinds of the operation, for example `CreateProjectProblem`.
+`Success` has no problems, thus it has no `P`.
 
 `CreatedItem`, `UpdatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
 An `UpdatedItem` is an item on the server that the operation added parts to. It also has the `iri`:

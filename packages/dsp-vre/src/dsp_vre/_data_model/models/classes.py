@@ -12,6 +12,7 @@ from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.names import ClassName
+from dsp_vre._models.problem_types import DataModelInputProblem
 from dsp_vre._models.problem_types import DuplicateCardinality
 from dsp_vre._models.problem_types import FileVisibilityOnPrivateClass
 from dsp_vre._models.problem_types import LimitedViewNotAllowed
@@ -48,7 +49,7 @@ class AudioClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
         )
@@ -78,7 +79,7 @@ class CompressedArchiveClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
         )
@@ -108,7 +109,7 @@ class DocumentClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
         )
@@ -140,7 +141,7 @@ class PartOf:
         """The custom properties, without the ones of `knora-api`."""
         return tuple(prop for prop in (self.is_part_of, self.seqnum) if prop is not None)
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         """The problems of the custom properties, each with its own name as context."""
         return tuple(problem for prop in self.custom_properties() for problem in prop.validate())
 
@@ -171,7 +172,7 @@ class ImageClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         part_of_problems = () if self.part_of is None else self.part_of.validate()
         file_problems = _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
@@ -198,7 +199,7 @@ class PlainClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self)
 
 
@@ -226,7 +227,7 @@ class TextClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=False, context=self.name
         )
@@ -256,7 +257,7 @@ class VideoClass:
         """The name is the context of this object."""
         return self.name
 
-    def validate(self) -> tuple[ProblemDetails, ...]:
+    def validate(self) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
         return _validate_shared(self) + _validate_file_visibility(
             self.visibility, self.file_visibility, limited_view_allowed=True, context=self.name
         )
@@ -280,7 +281,7 @@ def _shared_type_errors(cls: ResourceClass) -> list[str | None]:
     ]
 
 
-def _validate_shared(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
+def _validate_shared(cls: ResourceClass) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
     """
     The problems of the own name, the texts, the external mappings and the cardinalities, with the name as context.
     """
@@ -294,7 +295,9 @@ def _validate_shared(cls: ResourceClass) -> tuple[ProblemDetails, ...]:
     )
 
 
-def _duplicate_cardinalities(cardinalities: tuple[Cardinality, ...], context: ClassName) -> tuple[ProblemDetails, ...]:
+def _duplicate_cardinalities(
+    cardinalities: tuple[Cardinality, ...], context: ClassName
+) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
     """One problem for each property with more than one cardinality."""
     counts = Counter(cardinality.property_name for cardinality in cardinalities)
     return tuple(
@@ -310,8 +313,8 @@ def _validate_file_visibility(
     *,
     limited_view_allowed: bool,
     context: ClassName,
-) -> tuple[ProblemDetails, ...]:
-    problems: list[ProblemDetails] = []
+) -> tuple[ProblemDetails[DataModelInputProblem], ...]:
+    problems: list[ProblemDetails[DataModelInputProblem]] = []
     if file_visibility is FileVisibility.LIMITED_VIEW and not limited_view_allowed:
         problems.append(ProblemDetails(detail=LimitedViewNotAllowed(), context=context))
     if visibility is Visibility.PRIVATE and file_visibility is not None:

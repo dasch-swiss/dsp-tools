@@ -1,21 +1,21 @@
+# start-stack uses this file instead of docker-compose.override-localhost.yml, if the user gives --custom-host.
 # On a server, other hosts must reach the stack. Thus, the ports listen on all network interfaces.
-# Compose appends the ports of this file to those of docker-compose.yml. The tag !override replaces them.
 services:
   api:
-    ports: !override
+    ports:
       - "3333:3333"
     environment:
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={{ CUSTOM_HOST }}
       - KNORA_WEBAPI_SIPI_EXTERNAL_HOST={{ CUSTOM_HOST }}
       - KNORA_WEBAPI_COOKIE_DOMAIN={{ CUSTOM_HOST }}
   sipi:
-    ports: !override
+    ports:
       - "1024:1024"
     environment:
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={{ CUSTOM_HOST }}
   app:
-    ports: !override
+    ports:
       - "4200:4200"
   db:
-    ports: !override
+    ports:
       - "3030:3030"

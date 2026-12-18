@@ -189,6 +189,7 @@ class TestComposeFiles:
         up_commands = [call.args[0] for call in mock_run.call_args_list if "up" in call.args[0]]
         fuseki_files, other_files = (_get_compose_files(cmd) for cmd in up_commands)
         assert fuseki_files == other_files
+        assert ("docker-compose.override-localhost.yml" in fuseki_files) == (config.custom_host is None)
         assert ("docker-compose.override-host.yml" in fuseki_files) == (config.custom_host is not None)
 
 
@@ -268,53 +269,48 @@ class TestExecuteDockerSystemPrune:
 START_STACK_RESOURCES = importlib.resources.files("dsp_tools").joinpath("resources/start-stack")
 
 
-class _ComposeOverride(list[Any]):
-    """A sequence with the Compose tag !override. It replaces the sequence of an earlier compose file."""
-
-
-class _ComposeLoader(yaml.SafeLoader):
-    """A safe YAML loader that also reads the Compose tag !override."""
-
-
-def _construct_compose_override(loader: yaml.SafeLoader, node: yaml.Node) -> _ComposeOverride:
-    assert isinstance(node, yaml.SequenceNode)
-    return _ComposeOverride(loader.construct_sequence(node))
-
-
-_ComposeLoader.add_constructor("!override", _construct_compose_override)
-
-
-def _read_compose() -> dict[str, Any]:
-    result: dict[str, Any] = yaml.safe_load(
-        START_STACK_RESOURCES.joinpath("docker-compose.yml").read_text(encoding="utf-8")
-    )
+def _read_compose(name: str = "docker-compose.yml") -> dict[str, Any]:
+    """
+    podman-compose before 1.4.0 reads the compose files with yaml.safe_load.
+    yaml.safe_load fails on the Compose tags, for example !override.
+    Thus, the tests read the compose files with yaml.safe_load too.
+    """
+    result: dict[str, Any] = yaml.safe_load(START_STACK_RESOURCES.joinpath(name).read_text(encoding="utf-8"))
     return result
 
 
 def _render_compose_override_host(host: str) -> dict[str, Any]:
     template = START_STACK_RESOURCES.joinpath("docker-compose.override-host.j2").read_text(encoding="utf-8")
-    result: dict[str, Any] = _ComposeLoader(Template(template).render(CUSTOM_HOST=host)).get_single_data()
+    result: dict[str, Any] = yaml.safe_load(Template(template).render(CUSTOM_HOST=host))
     return result
 
 
+def _get_ports(compose: dict[str, Any]) -> dict[str, list[str]]:
+    return {name: service["ports"] for name, service in compose["services"].items() if "ports" in service}
+
+
+def test_base_compose_files_publish_no_ports() -> None:
+    """
+    Compose appends the ports of a later compose file to the ports of an earlier one.
+    Thus, if docker-compose.yml published the ports on loopback, --custom-host could not remove them.
+    """
+    assert not _get_ports(_read_compose())
+    assert not _get_ports(_read_compose("docker-compose.override.yml"))
+
+
 def test_stack_publishes_the_ports_on_loopback_only() -> None:
-    ports = [port for service in _read_compose()["services"].values() for port in service.get("ports", [])]
+    ports = [
+        port for ports in _get_ports(_read_compose("docker-compose.override-localhost.yml")).values() for port in ports
+    ]
     assert ports
     assert all(port.startswith("127.0.0.1:") for port in ports), ports
 
 
-def test_stack_with_custom_host_publishes_the_ports_on_all_interfaces() -> None:
-    """
-    Compose appends the ports of a later compose file to the ports of an earlier one.
-    Only the tag !override replaces them.
-    Without the tag, the ports stay on loopback, and other hosts cannot reach the stack on the server.
-    """
-    override = _render_compose_override_host("dsp.example.org")
-    for name, service in _read_compose()["services"].items():
-        if loopback_ports := service.get("ports"):
-            override_ports = override["services"][name]["ports"]
-            assert isinstance(override_ports, _ComposeOverride)
-            assert override_ports == [port.removeprefix("127.0.0.1:") for port in loopback_ports]
+def test_stack_with_custom_host_publishes_the_same_ports_on_all_interfaces() -> None:
+    localhost_ports = _get_ports(_read_compose("docker-compose.override-localhost.yml"))
+    host_ports = _get_ports(_render_compose_override_host("dsp.example.org"))
+    expected = {name: [port.removeprefix("127.0.0.1:") for port in ports] for name, ports in localhost_ports.items()}
+    assert host_ports == expected
 
 
 def _assert_stack_uses_one_host(compose: dict[str, Any], app_config: dict[str, Any], host: str) -> None:

@@ -1,0 +1,18 @@
+# start-stack uses this file, unless the user gives --custom-host.
+# The ports listen on the loopback interface only, so that other devices on the network cannot reach the stack.
+# docker-compose.override-host.j2 publishes the same ports on all network interfaces.
+# When you change a port here, change it there too.
+---
+services:
+  api:
+    ports:
+      - "127.0.0.1:3333:3333"
+  sipi:
+    ports:
+      - "127.0.0.1:1024:1024"
+  app:
+    ports:
+      - "127.0.0.1:4200:4200"
+  db:
+    ports:
+      - "127.0.0.1:3030:3030"

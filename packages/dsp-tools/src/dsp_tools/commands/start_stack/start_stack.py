@@ -248,6 +248,7 @@ class StackHandler:
         Return the docker compose command with the compose files of this configuration.
         The override files change Fuseki too: its image or its ports.
         Thus, Fuseki and the other containers must start with the same compose files.
+        Exactly one of the two last files publishes the ports: on loopback, or on all network interfaces.
         """
         # --env-file feeds versions.env into docker-compose's ${API}/${APP}/${DB}
         # interpolation. versions.env is copied into the user's start-stack dir
@@ -255,7 +256,9 @@ class StackHandler:
         cmd = ["docker", "compose", "--env-file", "versions.env", "-f", "docker-compose.yml"]
         if self.__stack_configuration.latest_dev_version:
             cmd += ["-f", "docker-compose.override.yml"]
-        if self.__stack_configuration.custom_host is not None:
+        if self.__stack_configuration.custom_host is None:
+            cmd += ["-f", "docker-compose.override-localhost.yml"]
+        else:
             cmd += ["-f", "docker-compose.override-host.yml"]
         return cmd
 

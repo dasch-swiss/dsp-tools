@@ -6,9 +6,10 @@
 # Some settings differ on purpose (for example, the ports).
 # When you change an image, an environment variable or a mount here, check whether containers.py needs the same change.
 #
-# The ports listen on the loopback interface only, so that other devices on the network cannot reach the stack.
-# docker-compose.override-host.j2 publishes them on all interfaces for --custom-host.
-# When you change a port here, change it there too.
+# This file publishes no ports. start-stack adds one of two files that publish them:
+# docker-compose.override-localhost.yml on the loopback interface (the default),
+# or docker-compose.override-host.j2 on all network interfaces (for --custom-host).
+# Compose appends the ports of all files. Thus, if this file published ports, --custom-host could not remove them.
 ---
 services:
   api:
@@ -16,8 +17,6 @@ services:
     depends_on:
       - sipi
       - db
-    ports:
-      - "127.0.0.1:3333:3333"
     volumes:
       - ./sipi/images:/opt/images
       - ./sipi/tmp-dsp-ingest:/opt/temp
@@ -50,8 +49,6 @@ services:
 
   sipi:
     image: daschswiss/knora-sipi:${API}
-    ports:
-      - "127.0.0.1:1024:1024"
     volumes:
       - ./tmp:/tmp
       - ./sipi.docker-config.lua:/sipi/config/sipi.docker-config.lua
@@ -67,13 +64,9 @@ services:
     image: daschswiss/dsp-app:${APP}
     volumes:
       - ./dsp-app-config.json:/public/config/config.prod.json
-    ports:
-      - "127.0.0.1:4200:4200"
 
   db:
     image: daschswiss/apache-jena-fuseki:${DB}
-    ports:
-      - "127.0.0.1:3030:3030"
     environment:
       - TZ=Europe/Zurich
       - ADMIN_PASSWORD=test

@@ -18,8 +18,13 @@ The rights depend on the operation:
 `add_user` and `add_membership` read all users of the server, to find the users that exist.
 The server gives the usernames and emails of other users only to a system admin.
 
+A system admin can do all operations. A project admin can do the operations with "Project admin" in the table.
+Other users can do none.
+
 `allowed_operations(session, shortcode=...)` in `vre_permissions` returns the operations that the
 user can do in a project, as in the table.
+If the project does not exist, it gives a system admin only the operations that need no project:
+`CREATE_PROJECT` and `ADD_USER`.
 
 ## Functions
 

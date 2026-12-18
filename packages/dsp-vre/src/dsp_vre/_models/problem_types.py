@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class BadCredentials:
-    """The server rejected the credentials."""
+    """[`connect`][dsp_vre.vre_session.connect] got an email or a password that the server rejected."""
 
     def to_string(self) -> str:
         return "The server rejected the credentials."
@@ -51,7 +51,7 @@ class RejectedByServer:
     The server rejected the input.
 
     Attributes:
-        reason: The answer of the server.
+        reason: The message of the server.
     """
 
     reason: str
@@ -101,7 +101,12 @@ class UnsupportedByServer:
 
 @dataclass(frozen=True, kw_only=True)
 class AlreadyExists:
-    """The item exists on the server."""
+    """
+    The project exists on the server.
+
+    Only [`create_project`][dsp_vre.vre_project.create_project] gives this problem. An `add_*` operation skips an item
+    that exists.
+    """
 
     def to_string(self) -> str:
         return "The item already exists on the server."
@@ -112,7 +117,11 @@ class AlreadyExists:
 
 @dataclass(frozen=True, kw_only=True)
 class NotFound:
-    """The item does not exist on the server."""
+    """
+    The project of the shortcode does not exist on the server.
+
+    Create the project with [`create_project`][dsp_vre.vre_project.create_project] first.
+    """
 
     def to_string(self) -> str:
         return "The item does not exist on the server."
@@ -160,7 +169,8 @@ class CircularInheritance:
 @dataclass(frozen=True, kw_only=True)
 class DuplicateName:
     """
-    A name occurs more than once.
+    A name occurs more than once where it must be unique.
+    The name of a node must also differ from the names of the nodes of the project on the server.
 
     Attributes:
         name: The name that occurs more than once.
@@ -179,6 +189,7 @@ class DuplicateName:
 class UnresolvedReference:
     """
     A reference names an item that is not in the input or on the server.
+    Add the item to the input, or add the item to the server first.
 
     Attributes:
         target: The name in the reference. A class or property name is prefixed, for example `biblio:Book`.
@@ -216,10 +227,10 @@ class UserMismatch:
 @dataclass(frozen=True, kw_only=True)
 class MissingLanguage:
     """
-    A text has no language.
+    A label, a comment or a description has no text in any language.
 
     Attributes:
-        field: The name of the field with the text.
+        field: The name of the field with the text, for example `label`.
     """
 
     field: str
@@ -234,7 +245,7 @@ class MissingLanguage:
 @dataclass(frozen=True, kw_only=True)
 class EmptyText:
     """
-    A text is empty in one language.
+    A text has only whitespace in one language.
 
     Attributes:
         field: The name of the field with the text.
@@ -274,7 +285,7 @@ class InvalidFormat:
 @dataclass(frozen=True, kw_only=True)
 class EmptyValue:
     """
-    A value is empty.
+    A value has only whitespace.
 
     Attributes:
         field: The name of the field with the value.
@@ -292,7 +303,7 @@ class EmptyValue:
 @dataclass(frozen=True, kw_only=True)
 class InvalidShortcode:
     """
-    A shortcode is not valid.
+    A shortcode is not four characters of `0`-`9` and `A`-`F`. Lowercase letters are not valid.
 
     Attributes:
         shortcode: The shortcode that is not valid.
@@ -311,6 +322,7 @@ class InvalidShortcode:
 class DataLicenseNotEnabled:
     """
     The data license is not one of the enabled media licenses.
+    Add the data license to `enabled_media_licenses`.
 
     Attributes:
         data_license: The data license of the project.
@@ -329,6 +341,7 @@ class DataLicenseNotEnabled:
 class InvalidRestrictedView:
     """
     A value of the restricted view is out of range.
+    The percent is from 1 to 99. The maximum of pixels is greater than 0.
 
     Attributes:
         value: The value that is out of range.
@@ -346,7 +359,7 @@ class InvalidRestrictedView:
 @dataclass(frozen=True, kw_only=True)
 class FileVisibilityOnPrivateClass:
     """
-    A private class has a file visibility other than PRIVATE.
+    A private class has a file visibility. A private class takes no file visibility: its files are private.
 
     Attributes:
         file_visibility: The file visibility of the class.

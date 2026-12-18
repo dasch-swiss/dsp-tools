@@ -17,7 +17,6 @@ class ProblemDetails:
     """
     One issue of one object. An object with several issues has several `ProblemDetails` objects.
 
-
     Attributes:
         detail: What is wrong.
         context: Where the problem is. `None` if the object does not know its owner, for example

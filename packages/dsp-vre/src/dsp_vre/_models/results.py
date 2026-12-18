@@ -18,7 +18,7 @@ class CreatedItem:
     An item that the run wrote to the server.
 
     Attributes:
-        context: The context of the item.
+        context: Identifies the item, for example a [`GroupContext`][dsp_vre.vre_results.GroupContext].
         iri: The IRI of the item on the server.
     """
 
@@ -71,8 +71,9 @@ class ProgressStep(Enum):
         PROPERTIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the properties.
         CARDINALITIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the cardinalities of the
             classes.
-        PERMISSIONS: [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] or
-            [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes default permissions.
+        PERMISSIONS: [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] writes the
+            permission settings. [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the visibilities
+            of the new private classes and properties, and of the files of the new classes.
     """
 
     PROJECT = auto()
@@ -123,6 +124,7 @@ class StepFinished:
     """
     Sent after the last item of a step. A caller can ignore it and use `done == total` of
     [`ItemDone`][dsp_vre.vre_results.ItemDone].
+    If an error of the server stops the step, the step sends no `StepFinished`.
 
     Attributes:
         step: The step.
@@ -132,6 +134,7 @@ class StepFinished:
 
 
 type ProgressEvent = StepStarted | ItemDone | StepFinished
+"""One event that `on_progress` gets."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -160,6 +163,8 @@ class PartialSuccess:
         updated: The items on the server that the run added parts to.
         skipped: The items of the input that exist on the server.
         failed: The problems of the items that failed.
+            If an error of the server stops the run, `failed` holds one problem with a
+            [`ServerContext`][dsp_vre.vre_results.ServerContext].
     """
 
     created: tuple[CreatedItem, ...] = ()

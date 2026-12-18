@@ -16,14 +16,17 @@ def label(
     rm: str | None = None,
 ) -> Label:
     """
-    Build a label: one text in one or more languages. Give at least one language.
+    Build a label: one text in one or more languages.
+
+    Give at least one language. Leave out each language without a text.
+    A text of only whitespace gives an [`EmptyText`][dsp_vre.vre_results.EmptyText] problem.
 
     Args:
-        en: The text in English.
-        de: The text in German.
-        fr: The text in French.
-        it: The text in Italian.
-        rm: The text in Romansh.
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
 
     Returns:
         The label.
@@ -40,14 +43,17 @@ def comment(
     rm: str | None = None,
 ) -> Comment:
     """
-    Build a comment: one text in one or more languages. Give at least one language.
+    Build a comment: one text in one or more languages.
+
+    Give at least one language. Leave out each language without a text.
+    A text of only whitespace gives an [`EmptyText`][dsp_vre.vre_results.EmptyText] problem.
 
     Args:
-        en: The text in English.
-        de: The text in German.
-        fr: The text in French.
-        it: The text in Italian.
-        rm: The text in Romansh.
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
 
     Returns:
         The comment.
@@ -64,14 +70,17 @@ def description(
     rm: str | None = None,
 ) -> Description:
     """
-    Build a description: one text in one or more languages. Give at least one language.
+    Build a description: one text in one or more languages.
+
+    Give at least one language. Leave out each language without a text.
+    A text of only whitespace gives an [`EmptyText`][dsp_vre.vre_results.EmptyText] problem.
 
     Args:
-        en: The text in English.
-        de: The text in German.
-        fr: The text in French.
-        it: The text in Italian.
-        rm: The text in Romansh.
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
 
     Returns:
         The description.

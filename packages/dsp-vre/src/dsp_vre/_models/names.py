@@ -25,8 +25,12 @@ class ClassName:
     """
     The name of a class and the name of its data model.
 
+    A name starts with a letter or `_`. The other characters are letters, digits, `_`, `-` or `.`.
+    A reference resolves to a class of the input or of the project on the server.
+    Else the operation gives an [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference] problem.
+
     Attributes:
-        data_model: The name of the data model.
+        data_model: The name of a data model of the project.
         name: The name of the class in its data model.
     """
 
@@ -70,8 +74,12 @@ class PropertyName:
     """
     The name of a property and the name of its data model.
 
+    A name starts with a letter or `_`. The other characters are letters, digits, `_`, `-` or `.`.
+    A reference resolves to a property of the input or of the project on the server.
+    Else the operation gives an [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference] problem.
+
     Attributes:
-        data_model: The name of the data model.
+        data_model: The name of a data model of the project.
         name: The name of the property in its data model.
     """
 
@@ -90,7 +98,7 @@ class PropertyName:
 
     def to_string(self) -> str:
         """
-        The prefixed name, for example `biblio:Book`.
+        The prefixed name, for example `biblio:hasTitle`.
 
         Returns:
             The prefixed name.

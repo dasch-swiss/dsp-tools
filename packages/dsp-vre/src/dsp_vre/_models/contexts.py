@@ -34,10 +34,10 @@ class Context(Protocol):
 
     def to_string(self) -> str:
         """
-        Serialise the fields as text, in the order of the dataclass.
+        The context as text, for a message.
 
         Returns:
-            The fields as text.
+            The context as text.
         """
         ...
 
@@ -141,7 +141,7 @@ class UserContext:
     A user account.
 
     Attributes:
-        username: The username of the user.
+        username: The username of the user account.
     """
 
     username: str
@@ -159,7 +159,7 @@ class GroupContext:
     A custom group.
 
     Attributes:
-        group: The name of the group.
+        group: The name of the custom group.
     """
 
     group: str
@@ -174,11 +174,11 @@ class GroupContext:
 @dataclass(frozen=True, kw_only=True)
 class MembershipContext:
     """
-    A membership is a user in one project.
+    A membership: one user account in one project.
 
     Attributes:
         shortcode: The shortcode of the project.
-        username: The username of the user.
+        username: The username of the user account.
     """
 
     shortcode: str

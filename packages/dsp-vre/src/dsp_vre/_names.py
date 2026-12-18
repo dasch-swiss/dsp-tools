@@ -9,10 +9,11 @@ from dsp_vre._models.names import PropertyName
 
 def names(data_model: str) -> DataModelNames:
     """
-    Bind the name of a data model for short names.
+    Build the short names of one data model: `names("biblio").cls("Book")` equals
+    [`class_name(data_model="biblio", name="Book")`][dsp_vre.vre_data_model.class_name].
 
     Args:
-        data_model: The name of the data model.
+        data_model: The name of the data model that each name gets.
 
     Returns:
         The names with the bound data model.
@@ -22,7 +23,7 @@ def names(data_model: str) -> DataModelNames:
 
 def class_name(*, data_model: str, name: str) -> ClassName:
     """
-    Build the name of a class.
+    Build the name of a class. See [`ClassName`][dsp_vre.vre_data_model.ClassName] for the rules of a name.
 
     Args:
         data_model: The name of the data model.
@@ -36,7 +37,7 @@ def class_name(*, data_model: str, name: str) -> ClassName:
 
 def property_name(*, data_model: str, name: str) -> PropertyName:
     """
-    Build the name of a property.
+    Build the name of a property. See [`PropertyName`][dsp_vre.vre_data_model.PropertyName] for the rules of a name.
 
     Args:
         data_model: The name of the data model.

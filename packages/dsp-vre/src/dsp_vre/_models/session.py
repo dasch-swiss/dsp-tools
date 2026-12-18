@@ -16,8 +16,8 @@ class Session:
     A logged-in session. Every operation needs one. [`connect()`][dsp_vre.vre_session.connect] builds it.
 
     Attributes:
-        server: The URL of the server.
-        authentication: The client that gets a token from the server.
+        server: The URL that [`connect`][dsp_vre.vre_session.connect] got.
+        authentication: The login of the session. Only the operations use it.
     """
 
     server: str
@@ -27,7 +27,8 @@ class Session:
 @dataclass(frozen=True, kw_only=True)
 class Connected:
     """
-    The result of a successful login.
+    The result of a successful login. [`connect`][dsp_vre.vre_session.connect] returns it or a
+    [`Failure`][dsp_vre.vre_results.Failure].
 
     Attributes:
         session: The session for each operation.

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 class Language(Enum):
     """
-    The languages of a text.
+    The languages of a text, and the preferred language of a user account.
 
     Attributes:
         EN: English.
@@ -42,11 +42,11 @@ class Label:
     One text in one or more languages. `None` means no text in the language.
 
     Attributes:
-        en: The text in English.
-        de: The text in German.
-        fr: The text in French.
-        it: The text in Italian.
-        rm: The text in Romansh.
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
     """
 
     en: str | None = None
@@ -84,11 +84,11 @@ class Comment:
     One text in one or more languages. `None` means no text in the language.
 
     Attributes:
-        en: The text in English.
-        de: The text in German.
-        fr: The text in French.
-        it: The text in Italian.
-        rm: The text in Romansh.
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
     """
 
     en: str | None = None
@@ -126,11 +126,11 @@ class Description:
     One text in one or more languages. `None` means no text in the language.
 
     Attributes:
-        en: The text in English.
-        de: The text in German.
-        fr: The text in French.
-        it: The text in Italian.
-        rm: The text in Romansh.
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
     """
 
     en: str | None = None

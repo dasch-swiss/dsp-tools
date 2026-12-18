@@ -19,12 +19,12 @@ def connect(*, server: str, email: str, password: str) -> Connected | Failure:
     Log in. Bad credentials or an unreachable server return a [`Failure`][dsp_vre.vre_results.Failure].
 
     Args:
-        server: The URL of the server.
-        email: The email of the user.
-        password: The password of the user.
+        server: The URL of the DSP-API of the server, for example `http://localhost:3333`.
+        email: The email of the user account. The username does not work.
+        password: The password of the user account.
 
     Returns:
-        The result of the run.
+        [`Connected`][dsp_vre.vre_session.Connected] with the session, or a [`Failure`][dsp_vre.vre_results.Failure].
     """
     authentication = AuthenticationClientLive(server, email, password)
     try:

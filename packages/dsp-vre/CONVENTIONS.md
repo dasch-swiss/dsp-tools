@@ -24,6 +24,8 @@ The package is in a 0.x version. Each release can break the interface (`README.m
 
 ## Docs
 
+To write or change docs, follow the skill `vre-docs` (`.claude/skills/vre-docs/SKILL.md` at the repository root).
+
 The docs are of three classes:
 
 1. The nav docs (`docs/user/`, `docs/developers/`, `docs/index.md`) show the code as it is.
@@ -41,6 +43,12 @@ A Python code block of a nav doc is a script in `docs/examples/`. The page embed
 `just ruff-check` and `just mypy-vre` check the script. No test runs it.
 
 Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
+
+- A docstring has no `Examples:` section. An example is a checked script in `docs/examples/`.
+- Link to a page with a relative Markdown link, for example `[Results](results.md)`.
+  Link to a public name with autorefs, for example `` [`Failure`][dsp_vre._models.results.Failure] ``.
+  The strict build fails on a link that does not resolve.
+- Use `!!! note` for extra information. Use `!!! attention` if the user can get incomplete or wrong data.
 
 A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.
 `toc_depth: 4` lists the functions and classes in the sidebar, but not their methods and fields.

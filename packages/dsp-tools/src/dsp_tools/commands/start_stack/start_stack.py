@@ -2,6 +2,7 @@ import contextlib
 import importlib.resources
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,6 +37,20 @@ def _read_env_var(content: str, key: str) -> str:
         if sep and k.strip() == key:
             return v.strip()
     raise StartStackInputError(f"Key {key!r} not found in versions.env")
+
+
+def _get_port_files(custom_host: str | None, platform: str) -> list[str]:
+    """
+    Return the compose files that publish the ports of the stack.
+    With a custom host, the ports listen on all network interfaces.
+    Else, they listen on 127.0.0.1, and on macOS and Windows also on ::1.
+    docker-compose.override-localhost-ipv6.yml explains why.
+    """
+    if custom_host is not None:
+        return ["docker-compose.override-host.yml"]
+    if platform in ("darwin", "win32"):
+        return ["docker-compose.override-localhost.yml", "docker-compose.override-localhost-ipv6.yml"]
+    return ["docker-compose.override-localhost.yml"]
 
 
 @dataclass(frozen=True)
@@ -248,7 +263,6 @@ class StackHandler:
         Return the docker compose command with the compose files of this configuration.
         The override files change Fuseki too: its image or its ports.
         Thus, Fuseki and the other containers must start with the same compose files.
-        Exactly one of the two last files publishes the ports: on loopback, or on all network interfaces.
         """
         # --env-file feeds versions.env into docker-compose's ${API}/${APP}/${DB}
         # interpolation. versions.env is copied into the user's start-stack dir
@@ -256,10 +270,8 @@ class StackHandler:
         cmd = ["docker", "compose", "--env-file", "versions.env", "-f", "docker-compose.yml"]
         if self.__stack_configuration.latest_dev_version:
             cmd += ["-f", "docker-compose.override.yml"]
-        if self.__stack_configuration.custom_host is None:
-            cmd += ["-f", "docker-compose.override-localhost.yml"]
-        else:
-            cmd += ["-f", "docker-compose.override-host.yml"]
+        for port_file in _get_port_files(self.__stack_configuration.custom_host, sys.platform):
+            cmd += ["-f", port_file]
         return cmd
 
     def _start_up_fuseki(self) -> None:

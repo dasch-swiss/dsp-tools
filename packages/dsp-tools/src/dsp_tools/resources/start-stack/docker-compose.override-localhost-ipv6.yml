@@ -1,0 +1,20 @@
+# start-stack adds this file to docker-compose.override-localhost.yml on macOS and Windows.
+# There, "localhost" resolves to ::1 first. If nothing listens on ::1, Windows retries the connection
+# for up to a few seconds before it falls back to 127.0.0.1. Thus, each new connection would be slow.
+# start-stack does not use this file on Linux:
+# there, Docker cannot publish a port on ::1 if IPv6 is off, and a refused connection falls back at once.
+# When you change a port here, change it in docker-compose.override-localhost.yml too.
+---
+services:
+  api:
+    ports:
+      - "[::1]:3333:3333"
+  sipi:
+    ports:
+      - "[::1]:1024:1024"
+  app:
+    ports:
+      - "[::1]:4200:4200"
+  db:
+    ports:
+      - "[::1]:3030:3030"

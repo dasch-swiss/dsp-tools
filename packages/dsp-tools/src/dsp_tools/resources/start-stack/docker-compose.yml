@@ -6,8 +6,9 @@
 # Some settings differ on purpose (for example, the ports).
 # When you change an image, an environment variable or a mount here, check whether containers.py needs the same change.
 #
-# This file publishes no ports. start-stack adds one of two files that publish them:
-# docker-compose.override-localhost.yml on the loopback interface (the default),
+# This file publishes no ports. start-stack adds the files that publish them:
+# docker-compose.override-localhost.yml on 127.0.0.1 (the default),
+# docker-compose.override-localhost-ipv6.yml on ::1 (also the default, on macOS and Windows only),
 # or docker-compose.override-host.j2 on all network interfaces (for --custom-host).
 # Compose appends the ports of all files. Thus, if this file published ports, --custom-host could not remove them.
 ---

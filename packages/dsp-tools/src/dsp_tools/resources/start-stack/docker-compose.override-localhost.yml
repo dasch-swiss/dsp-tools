@@ -1,7 +1,8 @@
 # start-stack uses this file, unless the user gives --custom-host.
 # The ports listen on the loopback interface only, so that other devices on the network cannot reach the stack.
-# docker-compose.override-host.j2 publishes the same ports on all network interfaces.
-# When you change a port here, change it there too.
+# docker-compose.override-localhost-ipv6.yml publishes the same ports on ::1,
+# and docker-compose.override-host.j2 on all network interfaces.
+# When you change a port here, change it in both files too.
 ---
 services:
   api:

@@ -19,6 +19,7 @@ from dsp_tools.commands.start_stack.exceptions import FusekiStartUpError
 from dsp_tools.commands.start_stack.exceptions import StartStackInputError
 from dsp_tools.commands.start_stack.start_stack import StackConfiguration
 from dsp_tools.commands.start_stack.start_stack import StackHandler
+from dsp_tools.commands.start_stack.start_stack import _get_port_files
 from dsp_tools.commands.start_stack.start_stack import _read_env_var
 from dsp_vre.clients.exceptions import PermanentConnectionError
 
@@ -311,6 +312,33 @@ def test_stack_with_custom_host_publishes_the_same_ports_on_all_interfaces() -> 
     host_ports = _get_ports(_render_compose_override_host("dsp.example.org"))
     expected = {name: [port.removeprefix("127.0.0.1:") for port in ports] for name, ports in localhost_ports.items()}
     assert host_ports == expected
+
+
+def test_stack_on_macos_and_windows_publishes_the_same_ports_on_ipv6_loopback() -> None:
+    localhost_ports = _get_ports(_read_compose("docker-compose.override-localhost.yml"))
+    ipv6_ports = _get_ports(_read_compose("docker-compose.override-localhost-ipv6.yml"))
+    expected = {
+        name: [port.replace("127.0.0.1:", "[::1]:", 1) for port in ports] for name, ports in localhost_ports.items()
+    }
+    assert ipv6_ports == expected
+
+
+@pytest.mark.parametrize(
+    ("custom_host", "platform", "expected"),
+    [
+        (None, "darwin", ["docker-compose.override-localhost.yml", "docker-compose.override-localhost-ipv6.yml"]),
+        (None, "win32", ["docker-compose.override-localhost.yml", "docker-compose.override-localhost-ipv6.yml"]),
+        (None, "linux", ["docker-compose.override-localhost.yml"]),
+        ("dsp.example.org", "darwin", ["docker-compose.override-host.yml"]),
+        ("dsp.example.org", "linux", ["docker-compose.override-host.yml"]),
+    ],
+)
+def test_get_port_files(custom_host: str | None, platform: str, expected: list[str]) -> None:
+    """
+    On Linux, Docker cannot publish a port on ::1 if IPv6 is off, and start-stack would fail.
+    macOS and Windows always have ::1.
+    """
+    assert _get_port_files(custom_host, platform) == expected
 
 
 def _assert_stack_uses_one_host(compose: dict[str, Any], app_config: dict[str, Any], host: str) -> None:

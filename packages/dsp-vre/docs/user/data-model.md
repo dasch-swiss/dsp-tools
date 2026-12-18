@@ -26,20 +26,14 @@ The references to other items are:
 - `ExternalIri`: a class or a property of an external ontology, for `external_mappings`.
 
 ::: dsp_vre._names
-    options:
-        heading_level: 4
 
 ::: dsp_vre._refs
-    options:
-        heading_level: 4
 
 ### Data Models
 
 `data_model` builds a data model.
 
 ::: dsp_vre._data_model.data_models
-    options:
-        heading_level: 4
 
 ### Classes
 
@@ -59,8 +53,6 @@ The super-class sets the type of file that a resource of the class has:
 `project_super_classes` replaces the super-class of `knora-api` with classes of the project.
 
 ::: dsp_vre._data_model.classes
-    options:
-        heading_level: 4
 
 ### Properties
 
@@ -69,8 +61,6 @@ Each property factory sets the type of value of the property.
 `controlled_vocabulary_property` takes the controlled vocabulary of its values.
 
 ::: dsp_vre._data_model.properties
-    options:
-        heading_level: 4
 
 ### Compound Objects
 
@@ -82,8 +72,6 @@ Use them only in `part_of`, when you want your own names for the link and for th
 They are not standalone properties: `add_data_model` does not take them in `properties`.
 
 ::: dsp_vre._data_model.compound_objects
-    options:
-        heading_level: 4
 
 ### Cardinalities
 
@@ -92,8 +80,6 @@ Each cardinality factory sets the number of values: `zero_or_one_cardinality`, `
 The order in the list of the class is the order in the user interface.
 
 ::: dsp_vre._data_model.cardinalities
-    options:
-        heading_level: 4
 
 ## Server Operations
 

@@ -197,7 +197,7 @@ The categories and the shared kinds stay in `vre_results`. Each domain module ex
 
 `InvalidFormat` and `EmptyValue` occur in all domains: they stay in `vre_results`.
 
-The docstring of each operation names its categories (R6).
+The docstring of each operation names its categories, written by hand (R6).
 
 ## Examples
 
@@ -318,7 +318,7 @@ The kinds of a domain are on the page of that domain, under `## Problems`, with 
 >
 > Problem categories: `InputProblem`, `ServerProblem`, `NotFoundProblem`.
 
-The categories of an operation are the only level that can drift (open question 3).
+The categories of an operation are written by hand in its docstring. This is the only level that can drift.
 
 ## Changes
 
@@ -348,7 +348,7 @@ Cons:
 - mypy does not force a caller to check `problems`. With 3 classes, mypy blocks `created` on a `Failure`.
 - A specific kind needs a search in its field, not one call (R2).
 - mypy does not check that a caller handles all kinds of an operation.
-- The categories of an operation are in its docstring. A test or a declaration must keep them correct.
+- The categories of an operation are written by hand in its docstring. A review must keep them correct.
 - Each new kind needs a decision about its category.
 - `DiffersFromServer` needs the values of the items on the server. This can add requests.
 - The kinds are in several modules. A generic handler imports the categories from `vre_results` only.
@@ -357,6 +357,5 @@ Cons:
 
 1. `BadCredentials` and `MissingRight`: in `ServerProblem`, or in a sixth category `AccessProblem`?
 2. `DuplicateName` against an item on the server: `InputProblem` or `ConflictProblem`?
-3. R6: write the categories in the docstring by hand, or declare them in the code so that the docs read them?
-4. `DiffersFromServer`: which fields does each kind of item compare? For example, the descriptions of a group,
+3. `DiffersFromServer`: which fields does each kind of item compare? For example, the descriptions of a group,
    or the labels of a class.

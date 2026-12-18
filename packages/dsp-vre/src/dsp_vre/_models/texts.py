@@ -18,7 +18,16 @@ if TYPE_CHECKING:
 
 
 class Language(Enum):
-    """The languages of a text."""
+    """
+    The languages of a text.
+
+    Attributes:
+        EN: English.
+        DE: German.
+        FR: French.
+        IT: Italian.
+        RM: Romansh.
+    """
 
     EN = auto()
     DE = auto()
@@ -29,7 +38,16 @@ class Language(Enum):
 
 @dataclass(frozen=True, kw_only=True)
 class Label:
-    """One text in one or more languages."""
+    """
+    One text in one or more languages. `None` means no text in the language.
+
+    Attributes:
+        en: The text in English.
+        de: The text in German.
+        fr: The text in French.
+        it: The text in Italian.
+        rm: The text in Romansh.
+    """
 
     en: str | None = None
     de: str | None = None
@@ -48,13 +66,30 @@ class Label:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the text.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the text. Empty if the text is valid.
+        """
         return _validate_texts(self, "label", parent)
 
 
 @dataclass(frozen=True, kw_only=True)
 class Comment:
-    """One text in one or more languages."""
+    """
+    One text in one or more languages. `None` means no text in the language.
+
+    Attributes:
+        en: The text in English.
+        de: The text in German.
+        fr: The text in French.
+        it: The text in Italian.
+        rm: The text in Romansh.
+    """
 
     en: str | None = None
     de: str | None = None
@@ -73,13 +108,30 @@ class Comment:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the text.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the text. Empty if the text is valid.
+        """
         return _validate_texts(self, "comment", parent)
 
 
 @dataclass(frozen=True, kw_only=True)
 class Description:
-    """One text in one or more languages."""
+    """
+    One text in one or more languages. `None` means no text in the language.
+
+    Attributes:
+        en: The text in English.
+        de: The text in German.
+        fr: The text in French.
+        it: The text in Italian.
+        rm: The text in Romansh.
+    """
 
     en: str | None = None
     de: str | None = None
@@ -98,12 +150,30 @@ class Description:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the text.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the text. Empty if the text is valid.
+        """
         return _validate_texts(self, "description", parent)
 
 
 def validate_label_and_comment(label: Label, comment: Comment | None, context: Context) -> tuple[ProblemDetails, ...]:
-    """The problems of the label and the optional comment of an item, with the item as context."""
+    """
+    Check the label and the optional comment of an item.
+
+    Args:
+        label: The label of the item.
+        comment: The comment of the item.
+        context: The context of the item. The problems get it.
+
+    Returns:
+        The problems of the label and the comment. Empty if both are valid.
+    """
     comment_problems = () if comment is None else comment.validate(context)
     return label.validate(context) + comment_problems
 

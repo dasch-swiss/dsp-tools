@@ -516,3 +516,4 @@ type ProblemType = (
     | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
 )
+"""All problem kinds."""

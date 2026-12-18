@@ -51,6 +51,8 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] The `Args:`, `Returns:` and `Attributes:` sections describe the parameter, the field or the member,
       not only repeat its name ("Docstrings")
 - [ ] A new public module has a `:::` directive in `docs/user/` ("Docstrings")
+- [ ] Mandatory: each type in the rendered docs links to its docs. A new class, enum or `type` alias is rendered
+      and has a docstring ("Docstrings")
 
 ### Logging, messages and errors
 

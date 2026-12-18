@@ -125,6 +125,10 @@ mkdocstrings renders the docstrings of the public interface as user docs.
   an existing item. The Results page states the rules of all operations.
 - Each internal module that a public module re-exports from has a `:::` directive on the page of its domain in
   `docs/user/`. The rendered headings show only the names, not the internal path.
+- Mandatory: each type in a rendered `Args:`, `Returns:` or `Attributes:` table links to its docs.
+  A type links only if a page renders it: a class, an enum or a `type` alias with a docstring.
+  After `just vre-docs-build`, `site/` has no `<span title="dsp_vre....">` for a class or a type alias.
+  Exceptions: a type parameter such as `P`, and the clients of `dsp_vre.clients`.
 
 ## Logging, Messages and Errors
 

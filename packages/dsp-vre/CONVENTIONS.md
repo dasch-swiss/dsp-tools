@@ -44,6 +44,7 @@ Explain a public name one time, in its docstring. A `:::` directive renders it. 
 
 A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.
 `toc_depth: 4` lists the functions and classes in the sidebar, but not their methods and fields.
+The griffe extension `scripts/vre_enum_members.py` lists the members of each enum in its docstring.
 
 ## Structure
 

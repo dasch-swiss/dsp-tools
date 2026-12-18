@@ -2,7 +2,7 @@
 
 A project holds all other items. See the [example](workflows/set-up-project.md#example).
 
-## Build the Input
+## Factory Functions
 
 ### Project Metadata
 

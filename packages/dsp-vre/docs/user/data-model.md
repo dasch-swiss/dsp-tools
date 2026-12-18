@@ -4,7 +4,7 @@ A data model holds classes and properties.
 A class has cardinalities: each cardinality says how many values of a property a resource of the class has.
 See the [example](workflows/set-up-project.md#example).
 
-## Build the Input
+## Factory Functions
 
 ### Names and References
 

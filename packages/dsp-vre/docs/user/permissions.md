@@ -4,7 +4,7 @@ Users, custom groups and memberships control who can work in a project.
 The permission settings and the visibility of classes and properties control who can see the data.
 See the [example](workflows/set-up-project.md#example).
 
-## Build the Input
+## Factory Functions
 
 ### Users, Groups and Memberships
 

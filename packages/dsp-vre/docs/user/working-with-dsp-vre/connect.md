@@ -26,7 +26,7 @@ user can do in a project, as in the table.
 If the project does not exist, it gives a system admin only the operations that need no project:
 `CREATE_PROJECT` and `ADD_USER`.
 
-## Functions
+## Server Operations
 
 ::: dsp_vre._session
 

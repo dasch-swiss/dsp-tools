@@ -63,7 +63,7 @@ The problem of that membership is in `failed`.
 
 `add_data_model` takes `dry_run=True`: it validates the input against the server and writes nothing.
 
-!!! note
+!!! attention
 
     If the server stops `add_data_model` during the classes, the classes that it created get no cardinalities
     on the next call.

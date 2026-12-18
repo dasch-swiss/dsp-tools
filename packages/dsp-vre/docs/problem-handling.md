@@ -35,18 +35,18 @@ The decision: adopt this proposal, or keep the flat list.
 
 ## Prior Art
 
-| Library                    | Approach                                                     | Used here |
-| -------------------------- | ------------------------------------------------------------ | --------- |
-| Stripe (Python)            | A few error classes under `StripeError`, with a `code` field | B         |
-| boto3                      | Each modeled error is a subclass of `ClientError`            | B         |
-| gRPC, Google AIP-193       | About 16 fixed codes, plus a `reason` and `metadata`         | B         |
-| pydantic                   | One list of errors, each with `type`, `loc`, `msg`, `ctx`    | E         |
-| Swift SE-0413 typed throws | Typed errors only inside one module. Untyped is the default. | Not used  |
-| sled (Rust)                | Fatal errors apart from local errors                         | No (R5)   |
+| Library                    | Approach                                                     | In this proposal          |
+| -------------------------- | ------------------------------------------------------------ | ------------------------- |
+| Stripe (Python)            | A few error classes under `StripeError`, with a `code` field | Categories                |
+| boto3                      | Each modeled error is a subclass of `ClientError`            | Categories                |
+| gRPC, Google AIP-193       | About 16 fixed codes, plus a `reason` and `metadata`         | Categories                |
+| pydantic                   | One list of errors, each with `type`, `loc`, `msg`, `ctx`    | Helpers                   |
+| Swift SE-0413 typed throws | Typed errors only inside one module. Untyped is the default. | Not used                  |
+| sled (Rust)                | Fatal errors apart from local errors                         | Not used: R5 excludes it  |
 
 ## Proposal
 
-### B: Five Categories
+### Five Categories
 
 Each problem kind is a subclass of one category. The category says what the caller can do.
 
@@ -72,7 +72,7 @@ class InvalidFormat(InputProblem):
 
 `ProblemDetails` does not change. Its `detail` is a kind, thus also an instance of one category.
 
-### E: Two Helpers on the Result
+### Two Helpers on the Result
 
 `PartialSuccess` and `Failure` get two methods. They take a category or a kind.
 The sketch shows `Failure`. `PartialSuccess` reads its problems from `failed`.
@@ -90,7 +90,7 @@ def has(self, kind: type[ProblemType]) -> bool:
 
 `to_string()` and `to_dict()` of PR #2560 show all problems for a person or a log.
 
-### F: Kinds Sorted by Domain
+### Kinds Sorted by Domain
 
 The categories and the shared kinds stay in `vre_results`. Each domain module exports its own kinds.
 

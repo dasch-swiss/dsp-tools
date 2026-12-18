@@ -442,7 +442,7 @@ type CompleteInputProblem = DataModelCompleteProblem | FileVisibilityInPrivatePr
 # the problems of the writes of the memberships, for each membership
 type MembershipWriteProblem = UserMismatch | UnresolvedReference | RejectedByServer
 
-# The problem kinds of each operation. The table in the docs lists their leaf kinds.
+# The problem kinds of each operation. The reference of each operation lists their leaf kinds.
 
 type ConnectProblem = BadCredentials | ServerProblem
 type CreateProjectProblem = ProjectInputProblem | ServerProblem | AlreadyExists

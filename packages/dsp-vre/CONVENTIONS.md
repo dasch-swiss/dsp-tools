@@ -135,10 +135,9 @@ mkdocstrings renders the docstrings of the public interface as user docs.
   The unions are in `src/dsp_vre/_models/problem_types.py`. mypy rejects a problem kind outside the union.
 - A helper returns the narrowest problem kinds, for example `ProblemDetails[RejectedByServer]`.
 - Add a new problem kind to its group and to the union of each operation that can return it.
-- After a change of a union, run `just vre-problem-table`. A test in `scripts/test/` fails if the page is old.
-  The reference of each operation lists its problem kinds without a manual step:
-  the griffe extension `scripts/vre_problem_kinds.py` adds them at the docs build.
-  Run `dmypy restart` first: the daemon does not see a change to the value of a `type` alias.
+- The reference of each operation lists its problem kinds: the griffe extension `scripts/vre_problem_kinds.py`
+  adds them at the docs build.
+- After a change of a union, run `dmypy restart`: the daemon does not see a change to the value of a `type` alias.
 
 ## Code
 

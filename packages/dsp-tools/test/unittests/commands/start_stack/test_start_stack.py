@@ -178,7 +178,7 @@ class TestComposeFiles:
     ) -> None:
         """
         The override files change Fuseki too: its image or its ports.
-        If Fuseki starts without them, start-stack cannot reach Fuseki on a custom host.
+        docker-compose.yml publishes no ports, so start-stack cannot reach Fuseki without the port files.
         """
         handler = _make_handler(config, tmp_path)
         completed_process: subprocess.CompletedProcess[bytes] = subprocess.CompletedProcess(args=[], returncode=0)
@@ -291,10 +291,6 @@ def _get_ports(compose: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def test_base_compose_files_publish_no_ports() -> None:
-    """
-    Compose appends the ports of a later compose file to the ports of an earlier one.
-    Thus, if docker-compose.yml published the ports on loopback, --custom-host could not remove them.
-    """
     assert not _get_ports(_read_compose())
     assert not _get_ports(_read_compose("docker-compose.override.yml"))
 
@@ -304,7 +300,7 @@ def test_stack_publishes_the_ports_on_loopback_only() -> None:
         port for ports in _get_ports(_read_compose("docker-compose.override-localhost.yml")).values() for port in ports
     ]
     assert ports
-    assert all(port.startswith("127.0.0.1:") for port in ports), ports
+    assert all(port.startswith("127.0.0.1:") for port in ports)
 
 
 def test_stack_with_custom_host_publishes_the_same_ports_on_all_interfaces() -> None:
@@ -334,10 +330,6 @@ def test_stack_on_macos_and_windows_publishes_the_same_ports_on_ipv6_loopback() 
     ],
 )
 def test_get_port_files(custom_host: str | None, platform: str, expected: list[str]) -> None:
-    """
-    On Linux, Docker cannot publish a port on ::1 if IPv6 is off, and start-stack would fail.
-    macOS and Windows always have ::1.
-    """
     assert _get_port_files(custom_host, platform) == expected
 
 

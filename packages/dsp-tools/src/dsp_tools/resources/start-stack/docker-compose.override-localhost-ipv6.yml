@@ -1,8 +1,10 @@
-# start-stack adds this file to docker-compose.override-localhost.yml on macOS and Windows.
-# There, "localhost" resolves to ::1 first. If nothing listens on ::1, Windows retries the connection
-# for up to a few seconds before it falls back to 127.0.0.1. Thus, each new connection would be slow.
-# start-stack does not use this file on Linux:
-# there, Docker cannot publish a port on ::1 if IPv6 is off, and a refused connection falls back at once.
+# start-stack adds this file on macOS and Windows. It assumes that Docker can publish on ::1 there.
+# On Windows, "localhost" resolves to ::1 first. If nothing listens on ::1, Windows retries the connection
+# for up to a few seconds before it falls back to 127.0.0.1.
+# Source: https://daniel.haxx.se/blog/2024/08/14/slow-tcp-connect-on-windows/
+# macOS gets this file too, so that both systems of Docker Desktop publish the same ports.
+# start-stack does not add this file on Linux: Docker cannot publish on ::1 if IPv6 is off,
+# and Linux refuses a connection to ::1 at once, so the fallback to 127.0.0.1 is fast.
 # When you change a port here, change it in docker-compose.override-localhost.yml too.
 ---
 services:

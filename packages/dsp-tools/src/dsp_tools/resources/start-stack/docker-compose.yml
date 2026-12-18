@@ -10,7 +10,8 @@
 # docker-compose.override-localhost.yml on 127.0.0.1 (the default),
 # docker-compose.override-localhost-ipv6.yml on ::1 (also the default, on macOS and Windows only),
 # or docker-compose.override-host.j2 on all network interfaces (for --custom-host).
-# Compose appends the ports of all files. Thus, if this file published ports, --custom-host could not remove them.
+# Compose appends the ports of all files. Only the tags !override and !reset replace them,
+# and podman-compose before 1.4.0 cannot read these tags. Thus, do not publish ports in this file.
 ---
 services:
   api:

@@ -1,10 +1,21 @@
+# On a server, other hosts must reach the stack. Thus, the ports listen on all network interfaces.
+# Compose appends the ports of this file to those of docker-compose.yml. The tag !override replaces them.
 services:
   api:
+    ports: !override
+      - "3333:3333"
     environment:
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={{ CUSTOM_HOST }}
       - KNORA_WEBAPI_SIPI_EXTERNAL_HOST={{ CUSTOM_HOST }}
       - KNORA_WEBAPI_COOKIE_DOMAIN={{ CUSTOM_HOST }}
   sipi:
+    ports: !override
+      - "1024:1024"
     environment:
       - KNORA_WEBAPI_KNORA_API_EXTERNAL_HOST={{ CUSTOM_HOST }}
-
+  app:
+    ports: !override
+      - "4200:4200"
+  db:
+    ports: !override
+      - "3030:3030"

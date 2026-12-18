@@ -243,6 +243,22 @@ class StackHandler:
         with open(self.__docker_path_of_user / "sipi.docker-config.lua", "w", encoding="utf-8") as f:
             f.write(docker_config_lua_text)
 
+    def _get_compose_command(self) -> list[str]:
+        """
+        Return the docker compose command with the compose files of this configuration.
+        The override files change Fuseki too: its image or its ports.
+        Thus, Fuseki and the other containers must start with the same compose files.
+        """
+        # --env-file feeds versions.env into docker-compose's ${API}/${APP}/${DB}
+        # interpolation. versions.env is copied into the user's start-stack dir
+        # alongside docker-compose.yml by _copy_resources_to_home_dir.
+        cmd = ["docker", "compose", "--env-file", "versions.env", "-f", "docker-compose.yml"]
+        if self.__stack_configuration.latest_dev_version:
+            cmd += ["-f", "docker-compose.override.yml"]
+        if self.__stack_configuration.custom_host is not None:
+            cmd += ["-f", "docker-compose.override-host.yml"]
+        return cmd
+
     def _start_up_fuseki(self) -> None:
         """
         Start up the Docker container of the fuseki database.
@@ -251,7 +267,7 @@ class StackHandler:
             FusekiStartUpError: if the database cannot be started
         """
         logger.debug("Starting up the fuseki container...")
-        cmd = "docker compose --env-file versions.env up -d db".split()
+        cmd = [*self._get_compose_command(), "up", "-d", "db"]
         completed_process = subprocess.run(cmd, cwd=self.__docker_path_of_user, check=False)
         if not completed_process or completed_process.returncode != 0:
             msg = "Cannot start the API: Error while executing 'docker compose up -d db'"
@@ -382,10 +398,6 @@ class StackHandler:
         Start the other Docker containers that are not running yet.
         (Fuseki is already running at this point.)
         """
-        # --env-file feeds versions.env into docker-compose's ${API}/${APP}/${DB}
-        # interpolation. versions.env is copied into the user's start-stack dir
-        # alongside docker-compose.yml by _copy_resources_to_home_dir.
-        compose_str = "docker compose --env-file versions.env -f docker-compose.yml"
         if self.__stack_configuration.latest_dev_version:
             logger.debug("In order to get the latest dev version, run 'docker compose pull' ...")
             subprocess.run(
@@ -393,15 +405,12 @@ class StackHandler:
                 cwd=self.__docker_path_of_user,
                 check=True,
             )
-            compose_str += " -f docker-compose.override.yml"
-        if self.__stack_configuration.custom_host is not None:
-            compose_str += " -f docker-compose.override-host.yml"
         # Temporary: --remove-orphans removes the dsp-ingest container that a stack of an older DSP-TOOLS still holds.
         # DSP-API serves ingest itself since v41.0.0 (DEV-8060).
         # Remove the flag here and in stop_stack() after the migration period, when no such stacks are left.
-        compose_str += " up -d --remove-orphans"
-        logger.debug(f"Running '{compose_str}' ...")
-        subprocess.run(compose_str.split(), cwd=self.__docker_path_of_user, check=True)
+        cmd = [*self._get_compose_command(), "up", "-d", "--remove-orphans"]
+        logger.debug(f"Running '{' '.join(cmd)}' ...")
+        subprocess.run(cmd, cwd=self.__docker_path_of_user, check=True)
 
     def _wait_for_api(self) -> None:
         """

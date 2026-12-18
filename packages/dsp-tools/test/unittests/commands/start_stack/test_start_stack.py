@@ -25,13 +25,16 @@ from dsp_vre.clients.exceptions import PermanentConnectionError
 
 @pytest.fixture
 def latest_handler(tmp_path: Path) -> StackHandler:
+    """StackHandler configured for latest_dev_version=True, with side effects bypassed."""
+    return _make_handler(StackConfiguration(latest_dev_version=True), tmp_path)
+
+
+def _make_handler(config: StackConfiguration, tmp_path: Path) -> StackHandler:
     """
-    StackHandler configured for latest_dev_version=True, with side effects bypassed.
     The real __init__ calls _get_url_prefix() (a network call) and creates directories
-    under ~/.dsp-tools/. This fixture bypasses __init__ and injects the private attributes
+    under ~/.dsp-tools/. This helper bypasses __init__ and injects the private attributes
     directly, substituting tmp_path for the docker path to keep tests isolated.
     """
-    config = StackConfiguration(latest_dev_version=True)
     with patch.object(StackHandler, "__init__", lambda _self, _cfg: None):
         handler = StackHandler.__new__(StackHandler)
         handler._StackHandler__stack_configuration = config  # type: ignore[attr-defined]
@@ -159,6 +162,40 @@ class TestStartUpFuseki:
         assert "Return code: 1" in str(exc_info.value)
 
 
+class TestComposeFiles:
+    @pytest.mark.parametrize(
+        "config",
+        [
+            StackConfiguration(),
+            StackConfiguration(latest_dev_version=True),
+            StackConfiguration(custom_host="dsp.example.org"),
+            StackConfiguration(latest_dev_version=True, custom_host="dsp.example.org"),
+        ],
+    )
+    def test_fuseki_starts_with_the_same_compose_files_as_the_other_containers(
+        self, config: StackConfiguration, tmp_path: Path
+    ) -> None:
+        """
+        The override files change Fuseki too: its image or its ports.
+        If Fuseki starts without them, start-stack cannot reach Fuseki on a custom host.
+        """
+        handler = _make_handler(config, tmp_path)
+        completed_process: subprocess.CompletedProcess[bytes] = subprocess.CompletedProcess(args=[], returncode=0)
+        with patch(
+            "dsp_tools.commands.start_stack.start_stack.subprocess.run", return_value=completed_process
+        ) as mock_run:
+            handler._start_up_fuseki()
+            handler._start_remaining_docker_containers()
+        up_commands = [call.args[0] for call in mock_run.call_args_list if "up" in call.args[0]]
+        fuseki_files, other_files = (_get_compose_files(cmd) for cmd in up_commands)
+        assert fuseki_files == other_files
+        assert ("docker-compose.override-host.yml" in fuseki_files) == (config.custom_host is not None)
+
+
+def _get_compose_files(cmd: list[str]) -> list[str]:
+    return [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "-f"]
+
+
 class TestLoadDataIntoRepo:
     def test_ttl_fetch_failure_logs_once_with_diagnostics_folded_into_message(
         self, latest_handler: StackHandler, caplog: pytest.LogCaptureFixture
@@ -231,6 +268,55 @@ class TestExecuteDockerSystemPrune:
 START_STACK_RESOURCES = importlib.resources.files("dsp_tools").joinpath("resources/start-stack")
 
 
+class _ComposeOverride(list[Any]):
+    """A sequence with the Compose tag !override. It replaces the sequence of an earlier compose file."""
+
+
+class _ComposeLoader(yaml.SafeLoader):
+    """A safe YAML loader that also reads the Compose tag !override."""
+
+
+def _construct_compose_override(loader: yaml.SafeLoader, node: yaml.Node) -> _ComposeOverride:
+    assert isinstance(node, yaml.SequenceNode)
+    return _ComposeOverride(loader.construct_sequence(node))
+
+
+_ComposeLoader.add_constructor("!override", _construct_compose_override)
+
+
+def _read_compose() -> dict[str, Any]:
+    result: dict[str, Any] = yaml.safe_load(
+        START_STACK_RESOURCES.joinpath("docker-compose.yml").read_text(encoding="utf-8")
+    )
+    return result
+
+
+def _render_compose_override_host(host: str) -> dict[str, Any]:
+    template = START_STACK_RESOURCES.joinpath("docker-compose.override-host.j2").read_text(encoding="utf-8")
+    result: dict[str, Any] = _ComposeLoader(Template(template).render(CUSTOM_HOST=host)).get_single_data()
+    return result
+
+
+def test_stack_publishes_the_ports_on_loopback_only() -> None:
+    ports = [port for service in _read_compose()["services"].values() for port in service.get("ports", [])]
+    assert ports
+    assert all(port.startswith("127.0.0.1:") for port in ports), ports
+
+
+def test_stack_with_custom_host_publishes_the_ports_on_all_interfaces() -> None:
+    """
+    Compose appends the ports of a later compose file to the ports of an earlier one.
+    Only the tag !override replaces them.
+    Without the tag, the ports stay on loopback, and other hosts cannot reach the stack on the server.
+    """
+    override = _render_compose_override_host("dsp.example.org")
+    for name, service in _read_compose()["services"].items():
+        if loopback_ports := service.get("ports"):
+            override_ports = override["services"][name]["ports"]
+            assert isinstance(override_ports, _ComposeOverride)
+            assert override_ports == [port.removeprefix("127.0.0.1:") for port in loopback_ports]
+
+
 def _assert_stack_uses_one_host(compose: dict[str, Any], app_config: dict[str, Any], host: str) -> None:
     """
     DSP-API builds the ontology IRIs from its external host.
@@ -253,15 +339,14 @@ def _assert_stack_uses_one_host(compose: dict[str, Any], app_config: dict[str, A
 def test_stack_uses_the_host_of_the_cli_default() -> None:
     host = urlparse(LOCALHOST_API).hostname
     assert host == "localhost"
-    compose = yaml.safe_load(START_STACK_RESOURCES.joinpath("docker-compose.yml").read_text(encoding="utf-8"))
+    compose = _read_compose()
     app_config = json.loads(START_STACK_RESOURCES.joinpath("dsp-app-config.json").read_text(encoding="utf-8"))
     _assert_stack_uses_one_host(compose, app_config, host)
 
 
 def test_stack_with_custom_host_uses_the_custom_host() -> None:
     host = "dsp.example.org"
-    compose_template = START_STACK_RESOURCES.joinpath("docker-compose.override-host.j2").read_text(encoding="utf-8")
     app_template = START_STACK_RESOURCES.joinpath("dsp-app-config.override-host.j2").read_text(encoding="utf-8")
-    compose = yaml.safe_load(Template(compose_template).render(CUSTOM_HOST=host))
+    compose = _render_compose_override_host(host)
     app_config = json.loads(Template(app_template).render(CUSTOM_HOST=host))
     _assert_stack_uses_one_host(compose, app_config, host)

@@ -59,6 +59,25 @@ A user page puts the public names under these h2 headings:
 - `## Server Operations`: the functions that call the server.
 - `## Dataclasses`: the dataclasses, the enums and the type aliases.
 
+### Writing Style
+
+The docs, the docstrings and the messages for the user follow ASD-STE100 (Simplified Technical English).
+The rule does not apply to code, names, paths and commands.
+
+- Write a maximum of 20 words in a sentence of an instruction, and 25 words in a description.
+- Write one topic in a sentence, and one instruction in a sentence.
+- Use the simple tenses: present, past, future and the imperative. Do not use "have done", "is doing" or "must be".
+- Use the active voice. Use the passive voice only in a description, if the agent is not known.
+- Write an instruction in the imperative: "Run the check", not "You should run the check".
+- Write the condition first: "If the project exists, skip it".
+- Use one term for one concept, from `CONTEXT.md`. Do not change it for variety.
+- Use short, common words. Write "for example" and "that is", not "e.g." and "i.e.".
+- Write no semicolon. Write two sentences.
+- Write a noun group of a maximum of three words.
+- Do not use "it", "this" or "they" if more than one noun can be the subject. Write the noun again.
+- Start a list with a sentence that ends in a colon. Keep all items of one list of one kind.
+- Write each fact one time. Write no filler and no praise.
+
 ## Structure
 
 - `dsp_vre` never imports `dsp_tools` (ruff `TID251`, `test/unittests/test_no_dsp_tools_import.py`).

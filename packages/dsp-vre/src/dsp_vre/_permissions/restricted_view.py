@@ -10,10 +10,10 @@ from dsp_vre._permissions.models.project_permission_settings import Watermark
 
 def restricted_percent(*, percent: int) -> RestrictedPercent:
     """
-    Show the image at this percentage of its size, from 1 to 99.
+    Show the image at a percentage of its size.
 
     Args:
-        percent: The percentage of the size of the image.
+        percent: From 1 to 99. Another value is a problem.
 
     Returns:
         The restricted view.
@@ -23,10 +23,10 @@ def restricted_percent(*, percent: int) -> RestrictedPercent:
 
 def restricted_square(*, max_pixels: int) -> RestrictedSquare:
     """
-    Show the image in a square of this many pixels at most.
+    Show the image in a square of a maximum size. The image keeps its aspect ratio.
 
     Args:
-        max_pixels: The maximum width and height of the file, in pixels. The file keeps its aspect ratio.
+        max_pixels: The maximum width and height of the image, in pixels. A value less than 1 is a problem.
 
     Returns:
         The restricted view.

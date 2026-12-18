@@ -17,13 +17,14 @@ def permission_settings(
     restricted_view: RestrictedView | None = None,
 ) -> ProjectPermissionSettings:
     """
-    Build the project-wide permissions.
+    Build the permission settings of a project, for
+    [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings].
 
     Args:
         visibility: Who can see the data of the project.
         restricted_view: How a file with
             [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] is shown. `None`
-            keeps the server default.
+            keeps the restricted view of the project on the server.
 
     Returns:
         The permission settings.

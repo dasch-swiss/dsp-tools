@@ -23,10 +23,10 @@ MAX_PERCENT = 99
 @dataclass(frozen=True, kw_only=True)
 class RestrictedPercent:
     """
-    A limited view shows the image at this percentage of its size, from 1 to 99.
+    A limited view shows the image at a percentage of its size.
 
     Attributes:
-        percent: The percentage of the size of the image.
+        percent: From 1 to 99. Another value is a problem.
     """
 
     percent: int
@@ -57,10 +57,10 @@ class RestrictedPercent:
 @dataclass(frozen=True, kw_only=True)
 class RestrictedSquare:
     """
-    A limited view shows the image in a square of this many pixels at most.
+    A limited view shows the image in a square of a maximum size. The image keeps its aspect ratio.
 
     Attributes:
-        max_pixels: The maximum width and height of the file, in pixels. The file keeps its aspect ratio.
+        max_pixels: The maximum width and height of the image, in pixels. A value less than 1 is a problem.
     """
 
     max_pixels: int
@@ -115,13 +115,14 @@ type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
 @dataclass(frozen=True, kw_only=True)
 class ProjectPermissionSettings:
     """
-    The project-wide permissions. A project admin sets them.
+    The permission settings of a project. [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]
+    writes them.
 
     Attributes:
         visibility: Who can see the data of the project.
         restricted_view: How a file with
             [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] is shown. `None`
-            keeps the server default.
+            keeps the restricted view of the project on the server.
     """
 
     visibility: Visibility = Visibility.PUBLIC

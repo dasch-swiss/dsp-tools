@@ -32,8 +32,6 @@ Other users can do none.
 
 [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] in `vre_permissions` returns the operations
 that the user can do in a project, as in the table.
-If the project does not exist, it gives a system admin only the operations that need no project:
-`CREATE_PROJECT` and `ADD_USER`.
 
 ## Server Operations
 

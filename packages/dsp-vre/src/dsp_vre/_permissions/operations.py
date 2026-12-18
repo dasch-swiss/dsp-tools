@@ -70,8 +70,9 @@ def add_user(
     session: Session, *, users: User | Sequence[User], on_progress: Callable[[ProgressEvent], None] | None = None
 ) -> Result:
     """
-    Create one or more users on the server, without a project. Validates each user alone.
+    Create one or more users on the server, without a project. Needs a system admin.
     A user exists if a user on the server has its username or its email.
+    A user also exists if an earlier user of the call is created with its username or its email.
 
     Args:
         session: The session from [`connect`][dsp_vre.vre_session.connect].
@@ -151,8 +152,8 @@ def add_membership(
     on_progress: Callable[[ProgressEvent], None] | None = None,
 ) -> Result:
     """
-    Make one or more users members of the project, with their role and groups. The project must exist.
-    A user on the server must have both the username and the email.
+    Make one or more users members of the project, with their role and groups. Needs a system admin.
+    The project must exist. A user on the server must have both the username and the email.
     A user or a group that is not on the server is a problem of its membership. The other memberships are written.
     Two memberships of one user in one call give a [`Failure`][dsp_vre.vre_results.Failure].
     A member of the project gets the missing admin role and groups: the result lists it in `updated`.
@@ -216,10 +217,11 @@ def set_permission_settings(
     on_progress: Callable[[ProgressEvent], None] | None = None,
 ) -> Result:
     """
-    Set the project-wide permissions. The project must exist.
-    Replaces the default permissions of the groups `ProjectAdmin` and `ProjectMember`.
-    The default permissions of classes and properties stay.
-    Sets the restricted view if `settings` has one, else the server keeps its own.
+    Set the permission settings of the project. The project must exist.
+    The visibility applies to the data that is created after the call. The data on the server keeps its visibility.
+    The visibility of each class and property stays.
+    If `settings` has no restricted view, the project keeps its restricted view.
+    Each call writes the settings again and lists the project in `created`.
 
     Args:
         session: The session from [`connect`][dsp_vre.vre_session.connect].
@@ -276,7 +278,9 @@ _FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
 
 def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure:
     """
-    Return the operations that the user of the session can do in the project. The rights are in the docs.
+    Return the operations that the user of the session can do in the project.
+    A system admin gets all operations. A project admin gets the operations that need no system admin.
+    Other users get none. If the project does not exist, a system admin gets only `CREATE_PROJECT` and `ADD_USER`.
 
     Args:
         session: The session from [`connect`][dsp_vre.vre_session.connect].

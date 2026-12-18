@@ -30,11 +30,12 @@ class User:
     A person who can log in. A user exists without a project.
 
     Attributes:
-        username: The username of the user.
-        email: The email of the user.
-        given_name: The given name of the user.
-        family_name: The family name of the user.
-        password: The password of the user.
+        username: 3 to 50 letters, digits, `_`, `-` or `.`. A `_`, `-` or `.` is not at the start or the end,
+            and not next to another one.
+        email: A valid email address.
+        given_name: Not empty.
+        family_name: Not empty.
+        password: Not empty.
         language: The preferred language of the user.
     """
 
@@ -85,11 +86,11 @@ class User:
 @dataclass(frozen=True, kw_only=True)
 class UserAccount:
     """
-    A user on the server, by username and email.
+    A user on the server, by username and email. Both values belong to the same user.
 
     Attributes:
         username: The username of the user on the server.
-        email: The email of the user on the server.
+        email: The email of the same user on the server.
     """
 
     username: str
@@ -103,11 +104,11 @@ class UserAccount:
 @dataclass(frozen=True, kw_only=True)
 class Group:
     """
-    A custom group of the project. It has members only.
+    A custom group of the project. It holds members only. No visibility refers to a custom group.
 
     Attributes:
-        name: The name of the group in its project.
-        description: The description of the group.
+        name: Unique in the project. Allowed characters: letters, digits, spaces, `_`, `-` and `.`.
+        description: The description of the custom group.
     """
 
     name: str
@@ -147,9 +148,11 @@ class ProjectRole(Enum):
     The level of work that a member can do in a project.
 
     Attributes:
-        READ: The member can see the private data of the project. `dsp-vre` does not support it yet.
-        WRITE: The member can create, change and delete data, but cannot change its permissions.
-        ADMIN: The member can also change the permissions, the data model, the users and the legal settings.
+        READ: The member can see the private data of the project. Not supported yet: a membership with
+            `READ` is a problem.
+        WRITE: The member can create, change and delete data.
+        ADMIN: The member is a project admin. A project admin can also set the permission settings and the
+            legal settings, and add custom groups, data models and controlled vocabularies.
     """
 
     READ = auto()
@@ -166,7 +169,7 @@ class ProjectMembership:
     Attributes:
         user: The user on the server.
         role: The project role of the user.
-        groups: The names of the custom groups of the project that the user joins.
+        groups: The names of the custom groups that the user joins. Each custom group must exist in the project.
     """
 
     user: UserAccount

@@ -259,11 +259,7 @@ class StackHandler:
             f.write(docker_config_lua_text)
 
     def _get_compose_command(self) -> list[str]:
-        """
-        Return the docker compose command with the compose files of this configuration.
-        The override files change Fuseki too: its image or its ports.
-        Thus, Fuseki and the other containers must start with the same compose files.
-        """
+        """Return the docker compose command with the compose files of this configuration."""
         # --env-file feeds versions.env into docker-compose's ${API}/${APP}/${DB}
         # interpolation. versions.env is copied into the user's start-stack dir
         # alongside docker-compose.yml by _copy_resources_to_home_dir.

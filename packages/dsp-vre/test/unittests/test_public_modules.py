@@ -92,6 +92,7 @@ PROBLEM_TYPES = [
     "EmptyText",
     "InvalidFormat",
     "EmptyValue",
+    "MissingValue",
     "InvalidShortcode",
     "DataLicenseNotEnabled",
     "InvalidRestrictedView",

@@ -58,7 +58,11 @@ def test_iris_of_a_class_and_a_property() -> None:
 
 def test_project_metadata_without_legal_settings() -> None:
     project = projects.project(
-        shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
+        shortcode="0854",
+        shortname="daschland",
+        longname="Daschland",
+        description=Description(en="A project"),
+        keywords=["art"],
     )
     result = to_parsed.project_metadata(project)
     assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])

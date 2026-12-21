@@ -32,6 +32,7 @@ PROJECT = vre_project.project(
     shortname="vre-e2e",
     longname="The e2e project of dsp-vre",
     description=vre_texts.Description(en="The server requires a description."),
+    keywords=["e2e"],
 )
 LEGAL_SETTINGS = vre_project.legal_settings(
     enabled_media_licenses=[vre_project.License.CC_BY_4_0, vre_project.License.BORIS],

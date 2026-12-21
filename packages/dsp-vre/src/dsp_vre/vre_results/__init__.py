@@ -30,6 +30,7 @@ from dsp_vre._models.problem_types import LimitedViewNotAllowed
 from dsp_vre._models.problem_types import LinkTargetWithoutFile
 from dsp_vre._models.problem_types import MissingLanguage
 from dsp_vre._models.problem_types import MissingRight
+from dsp_vre._models.problem_types import MissingValue
 from dsp_vre._models.problem_types import NotFound
 from dsp_vre._models.problem_types import NotSupportedYet
 from dsp_vre._models.problem_types import PartOfPropertyInCardinalities
@@ -84,6 +85,7 @@ __all__ = [
     "MembershipContext",
     "MissingLanguage",
     "MissingRight",
+    "MissingValue",
     "NodeContext",
     "NotFound",
     "NotSupportedYet",

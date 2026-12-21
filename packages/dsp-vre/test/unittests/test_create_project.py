@@ -27,7 +27,9 @@ from dsp_vre.vre_texts import Description
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 SESSION = Session(server="http://localhost:3333", authentication=Mock())
 CONTEXT = ProjectContext(shortcode="0854")
-PROJECT = project(shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A"))
+PROJECT = project(
+    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A"), keywords=["art"]
+)
 
 
 @pytest.fixture
@@ -63,7 +65,9 @@ def test_a_server_error_is_a_failure(server_create: Mock) -> None:
 
 
 def test_an_invalid_project_writes_nothing(server_create: Mock) -> None:
-    invalid = project(shortcode="XYZ", shortname="daschland", longname="Daschland", description=Description(en="A"))
+    invalid = project(
+        shortcode="XYZ", shortname="daschland", longname="Daschland", description=Description(en="A"), keywords=["art"]
+    )
     assert isinstance(create_project(SESSION, project=invalid), Failure)
     server_create.assert_not_called()
 

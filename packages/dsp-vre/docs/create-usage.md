@@ -52,7 +52,11 @@ book = classes.plain(
     cardinalities=(cardinalities.one(biblio.prop("title")), cardinalities.zero_or_more(biblio.prop("note"))),
 )
 project = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
+    shortcode="0854",
+    shortname="daschland",
+    longname="Daschland",
+    description=Description(en="A project"),
+    keywords=["art"],
 )
 ```
 

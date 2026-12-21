@@ -161,6 +161,7 @@ A problem without context comes first.
 | `ExternalIri.iri`                                                       | Starts with `http://` or `https://`               | `InvalidFormat`    |
 | `Group.name`                                                            | `[-\w .]+`                                        | `InvalidFormat`    |
 | Other strings, for example `DataModel.label` or each `Project.keywords` | Not empty                                         | `EmptyValue`       |
+| `Project.keywords`                                                      | At least one keyword                              | `MissingValue`     |
 
 A username does not start or end with `.`, `_` or `-`, and does not have two of them in sequence.
 
@@ -428,7 +429,7 @@ class Project:
     shortname: str
     longname: str
     description: Description  # the server requires a description
-    keywords: tuple[str, ...] = ()
+    keywords: tuple[str, ...]  # at least one keyword
 ```
 
 The factories build the project:
@@ -1171,7 +1172,11 @@ page = classes.image(
 
 # Project and its permissions
 project = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
+    shortcode="0854",
+    shortname="daschland",
+    longname="Daschland",
+    description=Description(en="A project"),
+    keywords=["art"],
 )
 # the project is public by default. The restricted view shows images at 10% of their size
 permission_settings = project_permissions.settings(restricted_view=restricted_view.percent(percent=10))

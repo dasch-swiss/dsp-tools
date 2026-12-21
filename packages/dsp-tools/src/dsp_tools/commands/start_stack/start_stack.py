@@ -43,12 +43,12 @@ def _get_port_files(custom_host: str | None, platform: str) -> list[str]:
     """
     Return the compose files that publish the ports of the stack.
     With a custom host, the ports listen on all network interfaces.
-    Else, they listen on 127.0.0.1, and on macOS and Windows also on ::1.
+    Else, they listen on 127.0.0.1, and on Windows also on ::1.
     docker-compose.override-localhost-ipv6.yml explains why.
     """
     if custom_host is not None:
         return ["docker-compose.override-host.yml"]
-    if platform in ("darwin", "win32"):
+    if platform == "win32":
         return ["docker-compose.override-localhost.yml", "docker-compose.override-localhost-ipv6.yml"]
     return ["docker-compose.override-localhost.yml"]
 

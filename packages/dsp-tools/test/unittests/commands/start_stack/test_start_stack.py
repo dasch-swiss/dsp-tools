@@ -310,7 +310,7 @@ def test_stack_with_custom_host_publishes_the_same_ports_on_all_interfaces() -> 
     assert host_ports == expected
 
 
-def test_stack_on_macos_and_windows_publishes_the_same_ports_on_ipv6_loopback() -> None:
+def test_stack_on_windows_publishes_the_same_ports_on_ipv6_loopback() -> None:
     localhost_ports = _get_ports(_read_compose("docker-compose.override-localhost.yml"))
     ipv6_ports = _get_ports(_read_compose("docker-compose.override-localhost-ipv6.yml"))
     expected = {
@@ -322,10 +322,10 @@ def test_stack_on_macos_and_windows_publishes_the_same_ports_on_ipv6_loopback() 
 @pytest.mark.parametrize(
     ("custom_host", "platform", "expected"),
     [
-        (None, "darwin", ["docker-compose.override-localhost.yml", "docker-compose.override-localhost-ipv6.yml"]),
         (None, "win32", ["docker-compose.override-localhost.yml", "docker-compose.override-localhost-ipv6.yml"]),
+        (None, "darwin", ["docker-compose.override-localhost.yml"]),
         (None, "linux", ["docker-compose.override-localhost.yml"]),
-        ("dsp.example.org", "darwin", ["docker-compose.override-host.yml"]),
+        ("dsp.example.org", "win32", ["docker-compose.override-host.yml"]),
         ("dsp.example.org", "linux", ["docker-compose.override-host.yml"]),
     ],
 )

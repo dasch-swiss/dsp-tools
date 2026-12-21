@@ -10,7 +10,6 @@ from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.texts import Label
 from dsp_vre._names import names
 from dsp_vre._permissions import memberships
-from dsp_vre._permissions import project_permissions
 from dsp_vre._permissions import users
 from dsp_vre._permissions.models.users import ProjectRole
 from dsp_vre._permissions.models.visibility import FileVisibility
@@ -27,7 +26,6 @@ def _problem(feature: str, context: Context) -> ProblemDetails:
 def test_supported_input_has_no_problems() -> None:
     project_input = ProjectInput(
         shortcode="0854",
-        permission_settings=project_permissions.permission_settings(visibility=Visibility.PRIVATE),
         classes=(
             classes.image_class(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW),
             classes.plain_class(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE),

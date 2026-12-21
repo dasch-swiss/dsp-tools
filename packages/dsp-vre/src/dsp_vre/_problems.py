@@ -44,6 +44,12 @@ def sort_problems(problems: Sequence[ProblemDetails]) -> tuple[ProblemDetails, .
     Sort by the context, then by the detail. A problem without context comes first.
 
     The contexts sort first by their kind, in the order of the set-up, then by their fields.
+
+    Args:
+        problems: The problems of one or more operations.
+
+    Returns:
+        The problems in the sorted order.
     """
     return tuple(sorted(problems, key=_sort_key))
 

@@ -22,7 +22,12 @@ MAX_PERCENT = 99
 
 @dataclass(frozen=True, kw_only=True)
 class RestrictedPercent:
-    """A limited view shows the image at this percentage of its size, from 1 to 99."""
+    """
+    A limited view shows the image at a percentage of its size.
+
+    Attributes:
+        percent: From 1 to 99. Another value is a problem.
+    """
 
     percent: int
 
@@ -33,7 +38,17 @@ class RestrictedPercent:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the restriction.
+
+        The problems get `parent` unchanged.
+
+        Args:
+            parent: The context of the owner.
+
+        Returns:
+            The problems of the restricted view. Empty if the restricted view is valid.
+        """
         if MIN_PERCENT <= self.percent <= MAX_PERCENT:
             return ()
         return (ProblemDetails(detail=InvalidRestrictedView(value=self.percent), context=parent),)
@@ -41,7 +56,12 @@ class RestrictedPercent:
 
 @dataclass(frozen=True, kw_only=True)
 class RestrictedSquare:
-    """A limited view shows the image in a square of this many pixels at most."""
+    """
+    A limited view shows the image in a square of a maximum size. The image keeps its aspect ratio.
+
+    Attributes:
+        max_pixels: The maximum width and height of the image, in pixels. A value less than 1 is a problem.
+    """
 
     max_pixels: int
 
@@ -52,7 +72,17 @@ class RestrictedSquare:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the restriction.
+
+        The problems get `parent` unchanged.
+
+        Args:
+            parent: The context of the owner.
+
+        Returns:
+            The problems of the restricted view. Empty if the restricted view is valid.
+        """
         if self.max_pixels > 0:
             return ()
         return (ProblemDetails(detail=InvalidRestrictedView(value=self.max_pixels), context=parent),)
@@ -63,16 +93,37 @@ class Watermark:
     """A limited view shows the image with a watermark."""
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:  # noqa: ARG002  # same signature as the other restricted views
-        """A watermark has no values, thus it has no problems."""
+        """
+        Check the watermark.
+
+        A watermark has no values, thus it has no problems.
+
+        Args:
+            parent: The context of the owner. Not used.
+
+        Returns:
+            The problems of the restricted view. Empty if the restricted view is valid.
+        """
         return ()
 
 
 type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
+"""The restriction of a file with
+[`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility]."""
 
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectPermissionSettings:
-    """The project-wide permissions. A project admin sets them. `restricted_view=None` keeps the server default."""
+    """
+    The permission settings of a project. [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]
+    writes them.
+
+    Attributes:
+        visibility: Who can see the data of the project.
+        restricted_view: How a file with
+            [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] is shown. `None`
+            keeps the restricted view of the project on the server.
+    """
 
     visibility: Visibility = Visibility.PUBLIC
     restricted_view: RestrictedView | None = None
@@ -87,6 +138,16 @@ class ProjectPermissionSettings:
         raise_type_errors(self, errors)
 
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
-        """The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`."""
+        """
+        Check the permission settings.
+
+        The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`.
+
+        Args:
+            parent: The context of the project.
+
+        Returns:
+            The problems of the permission settings. Empty if the permission settings are valid.
+        """
         context = None if parent is None else PermissionSettingsContext(shortcode=parent.shortcode)
         return () if self.restricted_view is None else self.restricted_view.validate(context)

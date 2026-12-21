@@ -24,6 +24,8 @@ The package is in a 0.x version. Each release can break the interface (`README.m
 
 ## Docs
 
+To write or change docs, follow the skill `vre-docs` (`.claude/skills/vre-docs/SKILL.md` at the repository root).
+
 The docs are of three classes:
 
 1. The nav docs (`docs/user/`, `docs/developers/`, `docs/index.md`) show the code as it is.
@@ -35,9 +37,57 @@ The docs are of three classes:
 3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
    When the design is implemented, delete the design doc or fold it into the nav docs.
 
-A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script in `docs/examples/`.
-The page embeds the script with `{% include %}`. `just ruff-check` and `just mypy-vre` check the script.
-No test runs it.
+A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script.
+
+A Python code block of a nav doc is a script in `docs/examples/`. The page embeds it with `{% include %}`.
+`just ruff-check` and `just mypy-vre` check the script. No test runs it.
+
+Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
+The directive names the public path, one directive for each name, for example `::: dsp_vre.vre_permissions.add_user`.
+The prose of a page states only what applies to more than one name.
+A name that all domains use is on a page in `docs/user/working-with-dsp-vre/`.
+
+- A docstring has no `Examples:` section. An example is a checked script in `docs/examples/`.
+- Link to a page with a relative Markdown link, for example `[Results](results.md)`.
+  Link to a public name with autorefs, for example `` [`Failure`][dsp_vre.vre_results.Failure] ``.
+  The identifier is the public path, in the `vre_*` module that exports the name.
+  The strict build fails on a link that does not resolve.
+- Mandatory: each mention of a public name links to its reference, on each page and in each rendered docstring.
+  This includes a call (`` `part_of(target=...)` ``), an enum member (`` `Visibility.PUBLIC` ``) and
+  a name with its module (`` `vre_texts.label` ``). Exceptions: the heading of the object, a self-reference in its
+  own docstring, and a code block.
+  A public name that is also the name of a parameter or a field, for example `label` or `project`,
+  links only as a call or with its module.
+  `just vre-docs-links` adds the links. `just vre-docs-links-check` checks them, in `just lint` and in CI.
+- Use `!!! note` for extra information. Use `!!! attention` if the user can get incomplete or wrong data.
+
+A `:::` directive keeps the heading level of `mkdocs.yml`: the objects are h4, their members h5.
+`toc_depth: 4` lists the functions and classes in the sidebar, but not their methods and fields.
+
+A user page puts the public names under these h2 headings:
+
+- `## Factory Functions`: only the functions that build and return one input object. They do not call the server.
+- `## Server Operations`: the functions that call the server.
+- `## Dataclasses`: the dataclasses, the enums and the type aliases.
+
+### Writing Style
+
+The docs, the docstrings and the messages for the user follow ASD-STE100 (Simplified Technical English).
+The rule does not apply to code, names, paths and commands.
+
+- Write a maximum of 20 words in a sentence of an instruction, and 25 words in a description.
+- Write one topic in a sentence, and one instruction in a sentence.
+- Use the simple tenses: present, past, future and the imperative. Do not use "have done", "is doing" or "must be".
+- Use the active voice. Use the passive voice only in a description, if the agent is not known.
+- Write an instruction in the imperative: "Run the check", not "You should run the check".
+- Write the condition first: "If the project exists, skip it".
+- Use one term for one concept, from `CONTEXT.md`. Do not change it for variety.
+- Use short, common words. Write "for example" and "that is", not "e.g." and "i.e.".
+- Write no semicolon. Write two sentences.
+- Write a noun group of a maximum of three words.
+- Do not use "it", "this" or "they" if more than one noun can be the subject. Write the noun again.
+- Start a list with a sentence that ends in a colon. Keep all items of one list of one kind.
+- Write each fact one time. Write no filler and no praise.
 
 ## Structure
 
@@ -111,10 +161,17 @@ mkdocstrings renders the docstrings of the public interface as user docs.
   Ruff `D100`, `D101` and `D103` check it. `clients/` and the internal modules are exempt.
 - A docstring uses only user terms. It does not name IRIs, routes, JSON-LD, DSP-API classes or dsp-tools
   commands.
-- The docstring of an operation states the precondition (for example "The project must exist"), what counts as
-  an existing item, and that the operation skips existing items.
-- Each internal module that a public module re-exports from has a `:::` directive on the page of its domain in
-  `docs/user/`. The rendered headings show only the names, not the internal path.
+- The docstring of a function or a method in a rendered module has an `Args:` section for each parameter
+  and a `Returns:` section. The docstring of a class has an `Attributes:` section for each dataclass field
+  or enum member. No types in these sections: the signature has them. `just vre-pydoclint` checks it.
+  It checks each module that defines a name with a `:::` directive in `docs/`, and skips the private functions.
+- The docstring of an operation states the precondition (for example "The project must exist") and what counts as
+  an existing item. The Results page states the rules of all operations.
+- Each name in the `__all__` of a `vre_*` module has a `:::` directive on the page of its domain in `docs/user/`.
+- Mandatory: each type in a rendered `Args:`, `Returns:` or `Attributes:` table links to its docs.
+  A type links only if a page renders it: a class, an enum or a `type` alias with a docstring below it.
+  After `just vre-docs-build`, `site/` has no `<span title="dsp_vre....">` for a class or a type alias.
+  Exceptions: a type parameter such as `P`, and the clients of `dsp_vre.clients`.
 
 ## Logging, Messages and Errors
 

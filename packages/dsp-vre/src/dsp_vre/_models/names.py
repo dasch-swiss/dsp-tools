@@ -22,7 +22,17 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ClassName:
-    """The name of a class and the name of its data model."""
+    """
+    The name of a class and the name of its data model.
+
+    A name starts with a letter or `_`. The other characters are letters, digits, `_`, `-` or `.`.
+    A reference resolves to a class of the input or of the project on the server.
+    Else the operation gives an [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference] problem.
+
+    Attributes:
+        data_model: The name of a data model of the project.
+        name: The name of the class in its data model.
+    """
 
     data_model: str
     name: str
@@ -38,17 +48,40 @@ class ClassName:
         return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
-        """The prefixed name, for example `biblio:Book`."""
+        """
+        The prefixed name, for example `biblio:Book`.
+
+        Returns:
+            The prefixed name.
+        """
         return f"{self.data_model}:{self.name}"
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the name.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the name. Empty if the name is valid.
+        """
         return _validate_name(self, parent)
 
 
 @dataclass(frozen=True, kw_only=True)
 class PropertyName:
-    """The name of a property and the name of its data model."""
+    """
+    The name of a property and the name of its data model.
+
+    A name starts with a letter or `_`. The other characters are letters, digits, `_`, `-` or `.`.
+    A reference resolves to a property of the input or of the project on the server.
+    Else the operation gives an [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference] problem.
+
+    Attributes:
+        data_model: The name of a data model of the project.
+        name: The name of the property in its data model.
+    """
 
     data_model: str
     name: str
@@ -64,17 +97,35 @@ class PropertyName:
         return _serialisation.to_dict(self)
 
     def to_string(self) -> str:
-        """The prefixed name, for example `biblio:Book`."""
+        """
+        The prefixed name, for example `biblio:hasTitle`.
+
+        Returns:
+            The prefixed name.
+        """
         return f"{self.data_model}:{self.name}"
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the name.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the name. Empty if the name is valid.
+        """
         return _validate_name(self, parent)
 
 
 @dataclass(frozen=True, kw_only=True)
 class DataModelNames:
-    """Names with a bound data model, for example `names("biblio").cls("Book")`."""
+    """
+    Names with a bound data model, for example [`names("biblio").cls("Book")`][dsp_vre.vre_data_model.names].
+
+    Attributes:
+        data_model: The name of the data model.
+    """
 
     data_model: str
 
@@ -85,9 +136,27 @@ class DataModelNames:
         raise_type_errors(self, errors)
 
     def cls(self, name: str) -> ClassName:
+        """
+        Build the name of a class of the bound data model.
+
+        Args:
+            name: The name of the class in its data model.
+
+        Returns:
+            The name of the class.
+        """
         return ClassName(data_model=self.data_model, name=name)
 
     def prop(self, name: str) -> PropertyName:
+        """
+        Build the name of a property of the bound data model.
+
+        Args:
+            name: The name of the property in its data model.
+
+        Returns:
+            The name of the property.
+        """
         return PropertyName(data_model=self.data_model, name=name)
 
 

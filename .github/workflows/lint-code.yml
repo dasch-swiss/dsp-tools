@@ -28,6 +28,10 @@ jobs:
         run: just mypy
       - name: Find dead code with vulture
         run: just vulture
+      - name: Check the docstrings of the rendered dsp-vre modules
+        run: just vre-pydoclint
+      - name: Check the links of the public names in the dsp-vre docs
+        run: just vre-docs-links-check
       - name: Check the copy of the schema files at the old URL path
         run: just check-schema-copy
       - name: yamllint

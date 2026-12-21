@@ -15,7 +15,22 @@ def label(
     it: str | None = None,
     rm: str | None = None,
 ) -> Label:
-    """Build a label: one text in one or more languages."""
+    """
+    Build a label: one text in one or more languages.
+
+    Give at least one language. Leave out each language without a text.
+    A text of only whitespace gives an [`EmptyText`][dsp_vre.vre_results.EmptyText] problem.
+
+    Args:
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
+
+    Returns:
+        The label.
+    """
     return Label(en=en, de=de, fr=fr, it=it, rm=rm)
 
 
@@ -27,7 +42,22 @@ def comment(
     it: str | None = None,
     rm: str | None = None,
 ) -> Comment:
-    """Build a comment: one text in one or more languages."""
+    """
+    Build a comment: one text in one or more languages.
+
+    Give at least one language. Leave out each language without a text.
+    A text of only whitespace gives an [`EmptyText`][dsp_vre.vre_results.EmptyText] problem.
+
+    Args:
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
+
+    Returns:
+        The comment.
+    """
     return Comment(en=en, de=de, fr=fr, it=it, rm=rm)
 
 
@@ -39,5 +69,20 @@ def description(
     it: str | None = None,
     rm: str | None = None,
 ) -> Description:
-    """Build a description: one text in one or more languages."""
+    """
+    Build a description: one text in one or more languages.
+
+    Give at least one language. Leave out each language without a text.
+    A text of only whitespace gives an [`EmptyText`][dsp_vre.vre_results.EmptyText] problem.
+
+    Args:
+        en: English.
+        de: German.
+        fr: French.
+        it: Italian.
+        rm: Romansh.
+
+    Returns:
+        The description.
+    """
     return Description(en=en, de=de, fr=fr, it=it, rm=rm)

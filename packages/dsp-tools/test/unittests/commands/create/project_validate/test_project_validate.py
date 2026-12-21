@@ -28,6 +28,19 @@ class TestValidateWithJsonSchema:
         with pytest.raises(ProjectJsonSchemaValidationError, match="hide_data_on_test"):
             _validate_with_json_schema(_minimal_project_with(hide_data_on_test="true"))
 
+    def test_overrule_in_public_project_is_valid(self) -> None:
+        project = _minimal_project_with(
+            default_permissions="public", default_permissions_overrule={"limited_view": "all"}
+        )
+        _validate_with_json_schema(project)
+
+    def test_overrule_in_private_project_is_invalid(self) -> None:
+        project = _minimal_project_with(
+            default_permissions="private", default_permissions_overrule={"limited_view": "all"}
+        )
+        with pytest.raises(ProjectJsonSchemaValidationError, match="Private permissions cannot be overruled"):
+            _validate_with_json_schema(project)
+
 
 def _minimal_project_with(**project_keys: Any) -> dict[str, Any]:
     project_definition: dict[str, Any] = json.loads(

@@ -12,7 +12,7 @@ from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import LegalSettingsContext
-from dsp_vre._models.problem_types import DataLicenseNotEnabled
+from dsp_vre._models.problem_types import DataLicenseNotCreativeCommons
 from dsp_vre._models.problems import ProblemDetails
 
 if TYPE_CHECKING:
@@ -56,6 +56,18 @@ class License(Enum):
     NOC_NC_1_0 = auto()
 
 
+_CREATIVE_COMMONS_LICENSES = frozenset(
+    {
+        License.CC_BY_4_0,
+        License.CC_BY_SA_4_0,
+        License.CC_BY_NC_4_0,
+        License.CC_BY_NC_SA_4_0,
+        License.CC_BY_ND_4_0,
+        License.CC_BY_NC_ND_4_0,
+    }
+)
+
+
 @dataclass(frozen=True, kw_only=True)
 class ProjectLegalSettings:
     """
@@ -97,16 +109,16 @@ class ProjectLegalSettings:
         """
         context = None if parent is None else LegalSettingsContext(shortcode=parent.shortcode)
         return (
-            _data_license_problems(self.enabled_media_licenses, self.data_license, context)
+            _data_license_problems(self.data_license, context)
             + _formats.empty_problems(self.data_copyright_holder, "data_copyright_holder", context)
             + _formats.empty_item_problems(self.default_data_authorship, "default_data_authorship", context)
         )
 
 
 def _data_license_problems(
-    enabled_media_licenses: tuple[License, ...], data_license: License | None, context: LegalSettingsContext | None
+    data_license: License | None, context: LegalSettingsContext | None
 ) -> tuple[ProblemDetails, ...]:
-    """Without `enabled_media_licenses`, the server enables its recommended licenses, thus it decides."""
-    if data_license is None or not enabled_media_licenses or data_license in enabled_media_licenses:
+    """The server accepts only a Creative Commons license as data license."""
+    if data_license is None or data_license in _CREATIVE_COMMONS_LICENSES:
         return ()
-    return (ProblemDetails(detail=DataLicenseNotEnabled(data_license=data_license), context=context),)
+    return (ProblemDetails(detail=DataLicenseNotCreativeCommons(data_license=data_license), context=context),)

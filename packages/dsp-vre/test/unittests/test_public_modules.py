@@ -93,7 +93,7 @@ PROBLEM_TYPES = [
     "InvalidFormat",
     "EmptyValue",
     "InvalidShortcode",
-    "DataLicenseNotEnabled",
+    "DataLicenseNotCreativeCommons",
     "InvalidRestrictedView",
     "FileVisibilityOnPrivateClass",
     "FileVisibilityInPrivateProject",

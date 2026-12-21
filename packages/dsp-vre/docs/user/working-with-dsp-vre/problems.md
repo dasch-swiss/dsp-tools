@@ -52,7 +52,7 @@ Each operation also validates the references between the items. You do not need 
 
 ::: dsp_vre.vre_results.InvalidShortcode
 
-::: dsp_vre.vre_results.DataLicenseNotEnabled
+::: dsp_vre.vre_results.DataLicenseNotCreativeCommons
 
 ::: dsp_vre.vre_results.InvalidRestrictedView
 

@@ -15,7 +15,17 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 
 
 def connect(*, server: str, email: str, password: str) -> Connected | Failure:
-    """Log in. Bad credentials or an unreachable server return a `Failure`."""
+    """
+    Log in. Bad credentials or an unreachable server return a [`Failure`][dsp_vre.vre_results.Failure].
+
+    Args:
+        server: The URL of the DSP-API of the server, for example `http://localhost:3333`.
+        email: The email of the user account. The username does not work.
+        password: The password of the user account.
+
+    Returns:
+        [`Connected`][dsp_vre.vre_session.Connected] with the session, or a [`Failure`][dsp_vre.vre_results.Failure].
+    """
     authentication = AuthenticationClientLive(server, email, password)
     try:
         authentication.get_token()

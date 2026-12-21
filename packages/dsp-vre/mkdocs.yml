@@ -26,6 +26,7 @@ nav:
           - Progress: user/working-with-dsp-vre/progress.md
           - Results: user/working-with-dsp-vre/results.md
           - Problems: user/working-with-dsp-vre/problems.md
+          - Texts: user/working-with-dsp-vre/texts.md
       - Project: user/project.md
       - Permissions: user/permissions.md
       - Data model: user/data-model.md
@@ -70,15 +71,19 @@ plugins:
           # configuration options are documented at https://mkdocstrings.github.io/python/usage/#configuration
           paths: [src]
           options:
-            heading_level: 3
+            # the objects are h4, their members h5: `toc_depth` keeps the members out of the sidebar
+            heading_level: 4
             show_labels: false
-            show_root_toc_entry: false
+            # one directive for each public name, `::: dsp_vre.vre_x.name`: the name is the root and shows its heading
+            show_root_heading: true
+            show_root_full_path: false
             show_docstring_raises: false
-            show_signature_annotations: true
-            separate_signature: true
+            show_signature: false
             members_order: source
 
 markdown_extensions:
+  - toc:
+      toc_depth: 4
   - admonition
   - pymdownx.details
   - pymdownx.superfences:

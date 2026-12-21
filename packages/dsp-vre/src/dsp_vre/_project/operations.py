@@ -1,4 +1,8 @@
-"""The server operations of the project and its legal settings."""
+"""
+The operations create the project and write its legal settings.
+[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] in `vre_permissions` writes the
+permission settings of the project.
+"""
 
 from __future__ import annotations
 
@@ -38,8 +42,20 @@ def create_project(
 ) -> Result:
     """
     Create the project on the server. Needs a system admin.
-    Writes no legal settings and no permission settings: the server defaults stay.
-    A project with the shortcode on the server is a `Failure` with `AlreadyExists`.
+    Writes no legal settings and no permission settings. The project gets the defaults of the server.
+    For example, the server enables the licenses that it recommends.
+    A project with the shortcode on the server is a [`Failure`][dsp_vre.vre_results.Failure] with
+    [`AlreadyExists`][dsp_vre.vre_results.AlreadyExists].
+    A project with the shortname on the server is a [`Failure`][dsp_vre.vre_results.Failure] with
+    [`RejectedByServer`][dsp_vre.vre_results.RejectedByServer].
+
+    Args:
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
+        project: The project to create. Build it with [`vre_project.project`][dsp_vre.vre_project.project].
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     if problems := project.validate():
         return Failure(problems=problems)
@@ -69,10 +85,22 @@ def set_legal_settings(
     on_progress: Callable[[ProgressEvent], None] | None = None,
 ) -> Result:
     """
-    Set the legal settings of the project. The project must exist.
-    Each setting that the server has is skipped: the result reports it, the server keeps its value.
-    An enabled license is skipped. Adds a new copyright holder to the allowed ones first.
-    `Success` lists only the skipped settings.
+    Set the legal settings of the project. Needs a project admin or a system admin.
+    If the server has a value for a setting, the setting exists. The run skips the setting and keeps the server value.
+    A license that the project enabled before exists. The run disables no license.
+    The run adds a new copyright holder to the allowed copyright holders of the project, then sets it.
+    [`Success`][dsp_vre.vre_results.Success] has no `created` items, only `skipped` items.
+
+    Args:
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
+        shortcode: The shortcode of the project. If no project has the shortcode, the result is a
+            [`Failure`][dsp_vre.vre_results.Failure] with
+            [`NotFound`][dsp_vre.vre_results.NotFound].
+        settings: The legal settings to set. Build them with [`legal_settings`][dsp_vre.vre_project.legal_settings].
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
         return Failure(problems=problems)

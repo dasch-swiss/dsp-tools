@@ -1,4 +1,7 @@
-"""The server operations of the data models with their classes and properties."""
+"""
+One operation writes the data models, the classes, the properties and the cardinalities together.
+Write the controlled vocabularies first: a property can refer to them.
+"""
 
 from __future__ import annotations
 
@@ -45,10 +48,24 @@ def add_data_model(  # one parameter for each kind of item, and the options
     Add data models, classes and properties to the project. The project must exist.
 
     A class or a property can be in a new data model or in one on the server.
-    Validates the input together with the data models and controlled vocabularies on the server first.
-    `dry_run=True` only validates and writes nothing.
-    An item whose name is on the server exists: the result reports it as skipped.
-    Writes the default permissions of the new private classes and properties, and of the files of the new classes.
+    Each name that an item refers to must be in the input or on the server.
+    Add the controlled vocabularies first: a property refers only to a controlled vocabulary on the server.
+
+    An item exists if an item of the same kind in the project has its name.
+    A class that exists gets no new cardinalities, also for new properties.
+    Only new classes and properties get their visibility. An item that exists keeps its visibility.
+
+    Args:
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
+        shortcode: The shortcode of the project.
+        data_models: The data models to add. One data model without a list is also valid.
+        classes: The classes to add.
+        properties: The properties to add.
+        dry_run: `True` validates the input against the server and writes nothing.
+        on_progress: A function that gets each progress event. `None` sends no events.
+
+    Returns:
+        The result of the run.
     """
     models = (data_models,) if isinstance(data_models, DataModel) else to_tuple(data_models, "data_models")
     project_input = ProjectInput(

@@ -2,47 +2,35 @@
 
 A project holds all other items. See the [example](workflows/set-up-project.md#example).
 
-## Build the Input
+## Factory Functions
 
 ### Project Metadata
 
-`vre_project.project` builds a project.
+[`vre_project.project`][dsp_vre.vre_project.project] builds a project.
 
-::: dsp_vre._project.projects
-    options:
-        heading_level: 4
+::: dsp_vre.vre_project.project
 
 ### Legal Settings
 
-The legal settings are optional. `vre_project.legal_settings` builds them.
+The legal settings are optional. [`vre_project.legal_settings`][dsp_vre.vre_project.legal_settings] builds them.
 Without them, the project keeps the default legal settings of the server.
 
 ```python
-from dsp_vre import vre_project
-
-legal_settings = vre_project.legal_settings(
-    enabled_media_licenses=[vre_project.License.CC_BY_4_0, vre_project.License.CC_0_1_0],
-    data_license=vre_project.License.CC_BY_4_0,
-    data_copyright_holder="DaSCH",
-)
+{% include "../examples/legal_settings.py" %}
 ```
 
-::: dsp_vre._project.legal
-    options:
-        heading_level: 4
+::: dsp_vre.vre_project.legal_settings
 
 ## Server Operations
 
-- `create_project` creates the project. Only a system admin can create a project.
-  If the project exists, the result is a `Failure` with `AlreadyExists`.
-- `set_legal_settings` sets the legal settings of a project that exists.
-  A setting that the server has is skipped, and an enabled license is skipped.
-  The result lists each one in `skipped`.
+::: dsp_vre.vre_project.create_project
 
-::: dsp_vre._project.operations
+::: dsp_vre.vre_project.set_legal_settings
 
 ## Dataclasses
 
-::: dsp_vre._project.models.project
+::: dsp_vre.vre_project.Project
 
-::: dsp_vre._project.models.legal_settings
+::: dsp_vre.vre_project.License
+
+::: dsp_vre.vre_project.ProjectLegalSettings

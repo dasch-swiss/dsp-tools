@@ -16,7 +16,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ControlledVocabularyRef:
-    """A reference to a controlled vocabulary of the project, by its name."""
+    """
+    A reference to a controlled vocabulary of the project, by its name.
+
+    Attributes:
+        name: The name of the controlled vocabulary.
+    """
 
     name: str
 
@@ -27,13 +32,26 @@ class ControlledVocabularyRef:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the reference.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the reference. Empty if the reference is valid.
+        """
         return _formats.empty_problems(self.name, "name", parent)
 
 
 @dataclass(frozen=True, kw_only=True)
 class ExternalIri:
-    """A class or a property of an external ontology, for the external mappings."""
+    """
+    A class or a property of an external ontology, for the external mappings.
+
+    Attributes:
+        iri: The IRI of the class or property.
+    """
 
     iri: str
 
@@ -44,5 +62,13 @@ class ExternalIri:
         raise_type_errors(self, errors)
 
     def validate(self, parent: Context | None = None) -> tuple[ProblemDetails, ...]:
-        """`parent` is the context of the owner. The problems get it unchanged."""
+        """
+        Check the IRI.
+
+        Args:
+            parent: The context of the owner. The problems get it unchanged.
+
+        Returns:
+            The problems of the IRI. Empty if the IRI is valid.
+        """
         return _formats.format_problems(self.iri, _formats.IRI, "iri", parent)

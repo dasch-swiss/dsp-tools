@@ -64,7 +64,7 @@ class Project:
         context = self.as_context()
         return (
             _shortcode_problems(self.shortcode, context)
-            + _formats.format_problems(self.shortname, _formats.NCNAME, "shortname", context)
+            + _formats.format_problems(self.shortname, _formats.SHORTNAME, "shortname", context)
             + _formats.empty_problems(self.longname, "longname", context)
             + _formats.empty_item_problems(self.keywords, "keywords", context)
             + self.description.validate(context)

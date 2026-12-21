@@ -28,6 +28,15 @@ class TestValidateWithJsonSchema:
         with pytest.raises(ProjectJsonSchemaValidationError, match="hide_data_on_test"):
             _validate_with_json_schema(_minimal_project_with(hide_data_on_test="true"))
 
+    @pytest.mark.parametrize("shortname", ["abc", "Bi-Z_1", "a" * 20])
+    def test_valid_shortname(self, shortname: str) -> None:
+        _validate_with_json_schema(_minimal_project_with(shortname=shortname))
+
+    @pytest.mark.parametrize("shortname", ["ab", "a" * 21, "a.b.c", "_abc", "-abc", "1abc", "dasch land"])
+    def test_invalid_shortname(self, shortname: str) -> None:
+        with pytest.raises(ProjectJsonSchemaValidationError, match="shortname"):
+            _validate_with_json_schema(_minimal_project_with(shortname=shortname))
+
 
 def _minimal_project_with(**project_keys: Any) -> dict[str, Any]:
     project_definition: dict[str, Any] = json.loads(

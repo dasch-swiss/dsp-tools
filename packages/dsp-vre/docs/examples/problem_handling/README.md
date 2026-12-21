@@ -3,14 +3,16 @@
 The basis for the discussion of `../../problem-handling.md`.
 The same callers handle the same results, once with the API of today and once with the proposal.
 
-| File          | Content                                                                              |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `samples.py`  | Results built from the real problem kinds. Shared by both files.                     |
-| `today.py`    | The callers with the 3 result classes and the 27 kinds of today.                     |
-| `proposal.py` | The callers with one `Result` and 4 categories. Stubs at the top, caller code below. |
+| File                  | Content                                                                         |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `samples.py`          | Results of today, built from the real problem kinds.                            |
+| `today.py`            | The callers with the 3 result classes and the 27 kinds of today.                |
+| `proposal_stubs.py`   | The proposed API: `Result` and `ProblemGroups`.                                 |
+| `proposal_samples.py` | The results of `samples.py`, as the operations of the proposal return them.     |
+| `proposal.py`         | The callers with one `Result` and 4 categories. Only caller code.               |
 
 Run `uv run python today.py` and `uv run python proposal.py` in this folder.
-Both make the same decisions on all samples. Only the format of the output differs.
+Both make the same decisions on the same samples. Only the format of the output differs.
 
 ## Callers
 

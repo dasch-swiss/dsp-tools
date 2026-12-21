@@ -4,11 +4,11 @@ Problem handling with the proposal of `docs/problem-handling.md`: one `Result`, 
 Run `uv run python proposal.py` in this folder. It handles the same results of `samples.py` as `today.py`.
 """
 
+import sys
 from collections.abc import Callable
 from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import chain
-from typing import Literal
 
 import samples
 
@@ -112,22 +112,27 @@ def _group(problems: tuple[vre_results.ProblemDetails, ...]) -> ProblemGroups:
 
 # === CALLER CODE: compare this part with `today.py`. ======================================================
 
-type Outcome = Literal["continue", "stop", "exit with code 3"]
-
-
 # --- Scenario 1: dsp-tools `create` ------------------------------------------------------------------------
+# dsp-tools: `EXIT_CODE_PROJECT_ALREADY_EXISTS` and `UnableToCreateProjectError` (a `UserError`)
+# in `dsp_tools.commands.create`. dsp-vre must not import `dsp_tools`, thus the example defines its own.
+
+EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
 
 
-def create_project_step(result: Result, *, exit_if_exists: bool, ask_user: Callable[[], bool]) -> Outcome:
+class UnableToCreateProjectError(Exception):
+    """The project cannot be created."""
+
+
+def create_project_step(result: Result, *, exit_if_exists: bool, ask_user: Callable[[], bool]) -> None:
     """The project exists: ask the user, or exit with code 3. Each other problem stops."""
     if result.problems.conflict:
         if exit_if_exists:
-            return "exit with code 3"
-        return "continue" if ask_user() else "stop"
+            sys.exit(EXIT_CODE_PROJECT_ALREADY_EXISTS)
+        if not ask_user():
+            sys.exit(1)
+        return
     if result.problems:
-        print(result.to_string())
-        return "stop"
-    return "continue"
+        raise UnableToCreateProjectError(result.to_string())
 
 
 def later_create_step(step: str, result: Result) -> bool:
@@ -142,16 +147,17 @@ def later_create_step(step: str, result: Result) -> bool:
 # --- Scenario 2: set-up script, test server vs. prod server ------------------------------------------------
 
 
-def check(result: Result, *, on_prod: bool) -> Outcome:
-    """On prod, each problem stops. On test, only the problems of the server let the run continue."""
+def check(result: Result, *, on_prod: bool) -> bool:
+    """
+    Returns `True` if the run continues.
+    On prod, each problem stops. On test, only the problems of the server let the run continue.
+    """
     if not result.problems:
-        return "continue"
+        return True
     print(result.to_string())
     if on_prod or result.wrote_nothing:
-        return "stop"
-    if len(result.problems.server) == len(result.problems):
-        return "continue"
-    return "stop"
+        return False
+    return len(result.problems.server) == len(result.problems)
 
 
 # --- Scenario 3: `add_data_model`, a report for the user ---------------------------------------------------
@@ -176,8 +182,8 @@ def report_data_model(result: Result) -> None:
 def main() -> None:
     """Run the scenarios on the samples."""
     print("=== Scenario 1: dsp-tools create")
-    outcome = create_project_step(from_today(samples.project_exists), exit_if_exists=False, ask_user=lambda: True)
-    print(f"create_project: {outcome}")
+    create_project_step(from_today(samples.project_exists), exit_if_exists=False, ask_user=lambda: True)
+    print("create_project: continue")
     ok = later_create_step("add_data_model", from_today(samples.data_model_partial_write))
     print(f"add_data_model ok: {ok}")
 
@@ -185,7 +191,7 @@ def main() -> None:
         print(f"\n=== Scenario 2: set-up script, on_prod={on_prod}")
         for name, result in samples.SET_UP_SAMPLES.items():
             print(f"{name}:")
-            print(f"  -> {check(from_today(result), on_prod=on_prod)}")
+            print(f"  -> {'continue' if check(from_today(result), on_prod=on_prod) else 'stop'}")
 
     for name, result in samples.DATA_MODEL_SAMPLES.items():
         print(f"\n=== Scenario 3: report of {name}")

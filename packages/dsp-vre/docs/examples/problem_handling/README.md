@@ -38,7 +38,7 @@ The nearest kind is `PartOfPropertyInCardinalities`: a class names the seqnum pr
 
 | Measure                             | `today.py`                         | `proposal.py` |
 | ----------------------------------- | ---------------------------------- | ------------- |
-| Lines (no blank lines, no comments) | 158                                | 39            |
+| Lines (no blank lines, no comments) | 167                                | 42            |
 | `case` arms on a problem kind       | 2 × 27 (`category_of`, the report) | 0             |
 | Imported kinds and result classes   | 33                                 | 0             |
 | Control levels in the report        | 3 (`match`, `for`, `match`)        | 1 (`if`)      |

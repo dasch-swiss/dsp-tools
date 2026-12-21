@@ -4,8 +4,9 @@ Problem handling with the API of today: `Success | PartialSuccess | Failure` and
 Run `uv run python today.py` in this folder. It handles the results of `samples.py` and prints the output.
 """
 
+import sys
 from collections.abc import Callable
-from typing import Literal
+from enum import StrEnum
 from typing import assert_never
 
 import samples
@@ -44,10 +45,14 @@ from dsp_vre.vre_results import UnresolvedReference
 from dsp_vre.vre_results import UnsupportedByServer
 from dsp_vre.vre_results import UserMismatch
 
-type Outcome = Literal["continue", "stop", "exit with code 3"]
 
-# The caller invents its own categories. dsp-vre does not give them.
-type Category = Literal["input", "conflict", "not found", "server"]
+class Category(StrEnum):
+    """The caller invents its own categories. dsp-vre does not give them."""
+
+    INPUT = "input"
+    CONFLICT = "conflict"
+    NOT_FOUND = "not found"
+    SERVER = "server"
 
 
 # --- Helpers that each caller writes -----------------------------------------------------------------------
@@ -93,13 +98,13 @@ def category_of(detail: ProblemType) -> Category:
             | IsPartOfWithSeveralTargets()
             | LinkTargetWithoutFile()
         ):
-            return "input"
+            return Category.INPUT
         case AlreadyExists() | UserMismatch():
-            return "conflict"
+            return Category.CONFLICT
         case NotFound():
-            return "not found"
+            return Category.NOT_FOUND
         case ServerUnreachable() | RejectedByServer() | BadCredentials() | MissingRight() | UnsupportedByServer():
-            return "server"
+            return Category.SERVER
         case _:
             assert_never(detail)
 
@@ -116,21 +121,30 @@ def wrote_nothing(result: Result) -> bool:
 
 
 # --- Scenario 1: dsp-tools `create` ------------------------------------------------------------------------
+# dsp-tools: `EXIT_CODE_PROJECT_ALREADY_EXISTS` and `UnableToCreateProjectError` (a `UserError`)
+# in `dsp_tools.commands.create`. dsp-vre must not import `dsp_tools`, thus the example defines its own.
+
+EXIT_CODE_PROJECT_ALREADY_EXISTS = 3
 
 
-def create_project_step(result: Result, *, exit_if_exists: bool, ask_user: Callable[[], bool]) -> Outcome:
+class UnableToCreateProjectError(Exception):
+    """The project cannot be created."""
+
+
+def create_project_step(result: Result, *, exit_if_exists: bool, ask_user: Callable[[], bool]) -> None:
     """The project exists: ask the user, or exit with code 3. Each other problem stops."""
     match result:
         case Success():
-            return "continue"
+            return
         # Can `create_project` return a PartialSuccess? The signature does not say.
         case PartialSuccess(failed=problems) | Failure(problems=problems):
             if any(isinstance(problem.detail, AlreadyExists) for problem in problems):
                 if exit_if_exists:
-                    return "exit with code 3"
-                return "continue" if ask_user() else "stop"
-            print("\n".join(problem.to_string() for problem in problems))
-            return "stop"
+                    sys.exit(EXIT_CODE_PROJECT_ALREADY_EXISTS)
+                if not ask_user():
+                    sys.exit(1)
+                return
+            raise UnableToCreateProjectError("\n".join(problem.to_string() for problem in problems))
         case _:
             assert_never(result)
 
@@ -152,18 +166,19 @@ def later_create_step(step: str, result: Result) -> bool:
 # --- Scenario 2: set-up script, test server vs. prod server ------------------------------------------------
 
 
-def check(result: Result, *, on_prod: bool) -> Outcome:
-    """On prod, each problem stops. On test, only the problems of the server let the run continue."""
+def check(result: Result, *, on_prod: bool) -> bool:
+    """
+    Returns `True` if the run continues.
+    On prod, each problem stops. On test, only the problems of the server let the run continue.
+    """
     problems = problems_of(result)
     if not problems:
-        return "continue"
+        return True
     for problem in problems:
         print(f"    {problem.to_string()}")
     if on_prod or wrote_nothing(result):
-        return "stop"
-    if all(category_of(problem.detail) == "server" for problem in problems):
-        return "continue"
-    return "stop"
+        return False
+    return all(category_of(problem.detail) == Category.SERVER for problem in problems)
 
 
 # --- Scenario 3: `add_data_model`, a report for the user ---------------------------------------------------
@@ -211,21 +226,21 @@ def report_data_model(result: Result) -> None:  # noqa: PLR0912 (too many branch
                 | IsPartOfWithSeveralTargets()
                 | LinkTargetWithoutFile()
             ):
-                by_category.setdefault("input", []).append(problem)
+                by_category.setdefault(Category.INPUT, []).append(problem)
             case AlreadyExists() | UserMismatch():
-                by_category.setdefault("conflict", []).append(problem)
+                by_category.setdefault(Category.CONFLICT, []).append(problem)
             case NotFound():
-                by_category.setdefault("not found", []).append(problem)
+                by_category.setdefault(Category.NOT_FOUND, []).append(problem)
             case ServerUnreachable() | RejectedByServer() | BadCredentials() | MissingRight() | UnsupportedByServer():
-                by_category.setdefault("server", []).append(problem)
+                by_category.setdefault(Category.SERVER, []).append(problem)
             case _:
                 assert_never(problem.detail)
 
     advice: dict[Category, str] = {
-        "input": "Correct the file and run again.",
-        "conflict": "Decide: keep the item on the server, or stop.",
-        "not found": "Create the project first.",
-        "server": "Try again later, or check the access.",
+        Category.INPUT: "Correct the file and run again.",
+        Category.CONFLICT: "Decide: keep the item on the server, or stop.",
+        Category.NOT_FOUND: "Create the project first.",
+        Category.SERVER: "Try again later, or check the access.",
     }
     for category, grouped in by_category.items():
         print(f"{category.capitalize()}: {advice[category]}")
@@ -243,15 +258,15 @@ def report_data_model(result: Result) -> None:  # noqa: PLR0912 (too many branch
 def main() -> None:
     """Run the scenarios on the samples."""
     print("=== Scenario 1: dsp-tools create")
-    outcome = create_project_step(samples.project_exists, exit_if_exists=False, ask_user=lambda: True)
-    print(f"create_project: {outcome}")
+    create_project_step(samples.project_exists, exit_if_exists=False, ask_user=lambda: True)
+    print("create_project: continue")
     print(f"add_data_model ok: {later_create_step('add_data_model', samples.data_model_partial_write)}")
 
     for on_prod in (False, True):
         print(f"\n=== Scenario 2: set-up script, on_prod={on_prod}")
         for name, result in samples.SET_UP_SAMPLES.items():
             print(f"{name}:")
-            print(f"  -> {check(result, on_prod=on_prod)}")
+            print(f"  -> {'continue' if check(result, on_prod=on_prod) else 'stop'}")
 
     for name, result in samples.DATA_MODEL_SAMPLES.items():
         print(f"\n=== Scenario 3: report of {name}")

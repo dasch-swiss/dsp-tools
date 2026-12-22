@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 NCNAME = re.compile(r"[a-zA-Z_][\w.-]*")
 SHORTCODE = re.compile(r"[0-9A-F]{4}")
+LONGNAME = re.compile(r".{3,256}")
 USERNAME = re.compile(r"(?=.{3,50}$)(?![_.-])(?!.*[_.-]{2})[a-zA-Z0-9._-]+(?<![_.-])")
 EMAIL = re.compile(
     r"[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"

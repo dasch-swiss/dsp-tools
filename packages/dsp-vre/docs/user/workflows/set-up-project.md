@@ -18,7 +18,7 @@ flowchart LR
     group[create_or_skip_groups]
     user[create_or_ensure_users]
     membership[add_or_skip_memberships]
-    cv[add_controlled_vocabulary]
+    cv[create_or_skip_controlled_vocabularies]
     datamodel[add_data_model]
     project -.-> legal
     project --> perms
@@ -46,11 +46,13 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-[`connect`][dsp_vre.vre_session.connect] and the operations for the project, the permission settings, the groups, the
-users and the memberships return a [`Result`][dsp_vre.vre_results.Result]. `expect()` raises an exception for a problem.
-Each other operation returns a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
+[`connect`][dsp_vre.vre_session.connect] and the operations for the project, the permission settings, the controlled
+vocabularies, the groups, the users and the memberships return a [`Result`][dsp_vre.vre_results.Result].
+`expect()` raises an exception for a problem.
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] returns a
+[`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
 a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
-The `match` statement covers these cases.
+The `match` statement in the example covers these cases.
 
 ## Items That Exist
 
@@ -61,9 +63,8 @@ The page [Project](../project.md#server-operations) shows the difference.
 
 The operations with `or_skip` or `or_ensure` in their name accept an item that exists. Its entry in the report is
 [`Existing`][dsp_vre.vre_results.Existing].
-[`add_data_model`][dsp_vre.vre_data_model.add_data_model] and
-[`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] do not change an item that
-exists. The result lists it in `skipped`.
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] does not change an item that exists. The result lists it in
+`skipped`.
 The section "Server Operations" of each domain page says when an item exists.
 
 ## Errors

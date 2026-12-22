@@ -43,9 +43,6 @@ class ProgressStep(Enum):
     The steps of the operations, in the order of a set-up of a project.
 
     Attributes:
-        CONTROLLED_VOCABULARIES:
-            [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] writes
-            the controlled vocabularies.
         DATA_MODELS: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the data models.
         CLASSES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the classes.
         PROPERTIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the properties.
@@ -55,7 +52,6 @@ class ProgressStep(Enum):
             private classes and properties, and of the files of the new classes.
     """
 
-    CONTROLLED_VOCABULARIES = auto()
     DATA_MODELS = auto()
     CLASSES = auto()
     PROPERTIES = auto()

@@ -46,9 +46,7 @@ genres = vre_controlled_vocabularies.controlled_vocabulary(
     comment=vre_texts.comment(en="The literary genres."),
     nodes=[vre_controlled_vocabularies.node(name="novel", label=vre_texts.label(en="Novel"))],
 )
-check(
-    vre_controlled_vocabularies.add_controlled_vocabulary(session, shortcode=shortcode, controlled_vocabularies=genres)
-)
+vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(session, shortcode, [genres]).expect()
 
 # 4. The groups and the users, before the memberships that refer to them.
 editors = vre_permissions.group(name="editors", description=vre_texts.description(en="The editors of the books."))

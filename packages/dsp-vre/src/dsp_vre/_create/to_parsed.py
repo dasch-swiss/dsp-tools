@@ -13,8 +13,6 @@ from dsp_vre._constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
 from dsp_vre._constants import KNORA_API_HAS_TEXT_FILE_VALUE
 from dsp_vre._constants import KNORA_API_PREFIX
 from dsp_vre._constants import LICENSE_PREFIX
-from dsp_vre._controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
-from dsp_vre._controlled_vocabularies.models.controlled_vocabulary import ControlledVocabularyNode
 from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
 from dsp_vre._create.models.parsed_ontology import KnoraObjectType
@@ -27,9 +25,6 @@ from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.parsed_project import ParsedGroupDescription
-from dsp_vre._create.models.parsed_project import ParsedList
-from dsp_vre._create.models.parsed_project import ParsedListNode
-from dsp_vre._create.models.parsed_project import ParsedNodeInfo
 from dsp_vre._create.models.parsed_project import ParsedPermissions
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
 from dsp_vre._create.models.project_iris import ProjectIris
@@ -155,10 +150,6 @@ def groups(items: Sequence[Group]) -> list[ParsedGroup]:
         )
         for x in items
     ]
-
-
-def lists(items: Sequence[ControlledVocabulary]) -> list[ParsedList]:
-    return [ParsedList(list_info=_node_info(x.name, x.label, x.comment), children=_nodes(x.nodes)) for x in items]
 
 
 def ontologies(
@@ -358,14 +349,6 @@ def _knora_super_object_and_gui(prop: Property, iris: ProjectIris) -> tuple[str,
 
 def _link_target(target: ClassName | None, knora_class: str, iris: ProjectIris) -> str:
     return f"{KNORA_API_PREFIX}{knora_class}" if target is None else iris.name(target)
-
-
-def _nodes(nodes: Sequence[ControlledVocabularyNode]) -> list[ParsedListNode]:
-    return [ParsedListNode(node_info=_node_info(x.name, x.label, x.comment), children=_nodes(x.nodes)) for x in nodes]
-
-
-def _node_info(name: str, label: Label, comment: Comment | None) -> ParsedNodeInfo:
-    return ParsedNodeInfo(name=name, labels=_texts(label), comments=_texts(comment) or None)
 
 
 def _texts(texts: Label | Comment | Description | None) -> dict[str, str]:

@@ -24,7 +24,7 @@ class ControlledVocabularyNode:
     A node of a controlled vocabulary. Build it with `node`.
 
     Attributes:
-        name: Unique in the project. No other node of a controlled vocabulary of the project can have this name.
+        name: Unique in the project. No other node and no controlled vocabulary of the project can have this name.
         label: The label of the node.
         comment: `None` if the node has no comment.
         nodes: The sub-nodes. A sub-node can have sub-nodes, to any depth.
@@ -71,7 +71,7 @@ class ControlledVocabularyNode:
 class ControlledVocabulary:
     """
     A tree of nodes. Build it with `controlled_vocabulary`. Write it with
-    [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary].
+    [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies].
 
     Attributes:
         name: Unique in the project. A property refers to the controlled vocabulary by this name.
@@ -117,8 +117,8 @@ class ControlledVocabulary:
         Check the controlled vocabulary and all its nodes.
 
         The check finds a node name that occurs more than once in this controlled vocabulary.
-        [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] also checks the
-        node names against the other controlled vocabularies of the project.
+        [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies]
+        also finds a name that two controlled vocabularies of the input share.
 
         Returns:
             The problems of the controlled vocabulary. Empty if the controlled vocabulary is valid.

@@ -165,6 +165,7 @@ These rules apply to all operations:
   `run_steps`. It gets a `Report`. Each step calls one primitive.
   If the outcome of the first write decides which steps the plan has, the operation sends this write before the plan.
   Its step then returns the outcome, or raises the defect.
+  The step of a controlled vocabulary that exists also reads its nodes.
 - A step names each step that it needs in `needs`. The order of the steps alone protects nothing.
 - A step passes a value to a later step only with `KnownValues`. A step also works without the known value.
 - Each other request of an operation, for example a read before the plan, is in `read_or_stop`.

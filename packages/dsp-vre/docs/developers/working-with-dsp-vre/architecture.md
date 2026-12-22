@@ -23,6 +23,7 @@ The boundaries are in `ARCH-MAP.md` at the root of the repository.
 
 A primitive does one write with `call`. It returns a problem and raises a defect.
 An operation makes one plan of steps, and each step calls one primitive.
+The step of a controlled vocabulary that exists also reads its nodes.
 `run_steps` puts the steps in the order of their dependencies, depth first, and gives each step an outcome:
 
 ```mermaid

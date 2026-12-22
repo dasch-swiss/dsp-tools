@@ -16,7 +16,6 @@ from dsp_vre._data_model.models.classes import PlainClass
 from dsp_vre._data_model.models.properties import ControlledVocabularyProperty
 from dsp_vre._data_model.models.properties import LinkProperty
 from dsp_vre._data_model.models.properties import LinkToClassWithFileProperty
-from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.problem_types import CircularInheritance
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problem_types import IsPartOfWithSeveralTargets
@@ -56,7 +55,6 @@ def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems
         *(_property_reference_problems(prop, known) for prop in project_input.properties),
         *(_link_target_problems(prop, known) for prop in project_input.properties),
         _duplicate_item_problems(project_input),
-        _duplicate_node_problems(project_input, existing),
         _circular_inheritance_problems({c.name: c.project_super_classes for c in project_input.classes}),
         _circular_inheritance_problems({p.name: p.project_super_properties for p in project_input.properties}),
     )
@@ -74,8 +72,6 @@ def _known_items(project_input: ProjectInput, existing: ExistingItems) -> Existi
         properties=existing.properties
         | {p.name for p in project_input.properties}
         | {p.name for p in custom_properties(input_classes)},
-        controlled_vocabularies=existing.controlled_vocabularies
-        | {v.name for v in project_input.controlled_vocabularies},
     )
 
 
@@ -159,7 +155,6 @@ def _duplicate_item_problems(project_input: ProjectInput) -> tuple[ProblemDetail
             (prop.name.to_string(), prop.as_context())
             for prop in (*project_input.properties, *custom_properties(project_input.classes))
         ],
-        [(vocabulary.name, vocabulary.as_context()) for vocabulary in project_input.controlled_vocabularies],
     )
     return tuple(problem for named_items in named_groups for problem in duplicate_names(named_items))
 
@@ -170,23 +165,6 @@ def duplicate_names(named_items: Iterable[tuple[str, Context]]) -> tuple[Problem
     return tuple(
         ProblemDetails(detail=DuplicateName(name=name), context=context)
         for (name, context), count in counts.items()
-        if count > 1
-    )
-
-
-def _duplicate_node_problems(project_input: ProjectInput, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
-    """
-    A node name is unique in the project.
-    A vocabulary of the input that is on the server is skipped, thus its nodes are only in `existing`.
-    """
-    new_vocabularies = [
-        v for v in project_input.controlled_vocabularies if v.name not in existing.controlled_vocabularies
-    ]
-    name_sources = [*(v.node_names() for v in new_vocabularies), existing.node_names]
-    counts = Counter(name for names in name_sources for name in names)
-    return tuple(
-        ProblemDetails(detail=DuplicateName(name=name), context=NodeContext(node=name))
-        for name, count in counts.items()
         if count > 1
     )
 

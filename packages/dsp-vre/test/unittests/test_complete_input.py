@@ -1,11 +1,9 @@
 import pytest
 
-from dsp_vre import vre_controlled_vocabularies
 from dsp_vre import vre_data_model
 from dsp_vre._complete_input import check_complete_input
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.complete_input import ProjectInput
-from dsp_vre.vre_controlled_vocabularies import ControlledVocabulary
 from dsp_vre.vre_data_model import ClassName
 from dsp_vre.vre_data_model import ControlledVocabularyRef
 from dsp_vre.vre_data_model import ImageClass
@@ -15,17 +13,14 @@ from dsp_vre.vre_data_model import PropertyName
 from dsp_vre.vre_data_model import names
 from dsp_vre.vre_results import CircularInheritance
 from dsp_vre.vre_results import Context
-from dsp_vre.vre_results import ControlledVocabularyContext
 from dsp_vre.vre_results import DataModelContext
 from dsp_vre.vre_results import DuplicateName
 from dsp_vre.vre_results import IsPartOfWithSeveralTargets
 from dsp_vre.vre_results import LinkTargetWithoutFile
-from dsp_vre.vre_results import NodeContext
 from dsp_vre.vre_results import PartOfPropertyInCardinalities
 from dsp_vre.vre_results import PartOfTargetNotPlain
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import UnresolvedReference
-from dsp_vre.vre_texts import Comment
 from dsp_vre.vre_texts import Label
 
 
@@ -114,17 +109,14 @@ def _property_with_all_references() -> tuple[Property, ...]:
 
 def test_property_references_resolve_in_the_input() -> None:
     person = vre_data_model.plain_class(BIBLIO.cls("Person"), label=LABEL)
-    genres = vre_controlled_vocabularies.controlled_vocabulary(
-        name="genres", label=LABEL, comment=Comment(en="Genres"), nodes=()
-    )
     project_input = ProjectInput(
         shortcode="0854",
-        controlled_vocabularies=(genres,),
         data_models=(DATA_MODEL,),
         classes=(BOOK, person),
         properties=(TITLE, *_property_with_all_references()),
     )
-    assert check_complete_input(project_input, existing=ExistingItems()) == ()
+    existing = ExistingItems(controlled_vocabularies=frozenset({"genres"}))
+    assert check_complete_input(project_input, existing=existing) == ()
 
 
 def test_property_references_resolve_on_the_server() -> None:
@@ -212,22 +204,13 @@ def test_unresolved_kind_targets_give_only_unresolved_reference() -> None:
     )
 
 
-def _vocabulary(name: str, *node_names: str) -> ControlledVocabulary:
-    nodes = [vre_controlled_vocabularies.node(name=node, label=LABEL) for node in node_names]
-    return vre_controlled_vocabularies.controlled_vocabulary(
-        name=name, label=LABEL, comment=Comment(en="Comment"), nodes=nodes
-    )
-
-
 def _duplicate(name: str, context: Context) -> ProblemDetails:
     return ProblemDetails(detail=DuplicateName(name=name), context=context)
 
 
 def test_duplicate_item_names() -> None:
-    genres = _vocabulary("genres")
     project_input = ProjectInput(
         shortcode="0854",
-        controlled_vocabularies=(genres, genres),
         data_models=(DATA_MODEL, DATA_MODEL),
         classes=(BOOK, BOOK),
         properties=(TITLE, TITLE),
@@ -237,29 +220,7 @@ def test_duplicate_item_names() -> None:
         _duplicate("biblio", DataModelContext(data_model="biblio")),
         _duplicate("biblio:Book", BIBLIO.cls("Book")),
         _duplicate("biblio:title", BIBLIO.prop("title")),
-        _duplicate("genres", ControlledVocabularyContext(controlled_vocabulary="genres")),
     )
-
-
-def test_node_name_in_two_vocabularies_of_the_input() -> None:
-    project_input = ProjectInput(
-        shortcode="0854", controlled_vocabularies=(_vocabulary("genres", "red"), _vocabulary("colours", "red"))
-    )
-    result = check_complete_input(project_input, existing=ExistingItems())
-    assert result == (_duplicate("red", NodeContext(node="red")),)
-
-
-def test_node_name_in_the_input_and_on_the_server() -> None:
-    existing = ExistingItems(controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"}))
-    project_input = ProjectInput(shortcode="0854", controlled_vocabularies=(_vocabulary("genres", "red"),))
-    result = check_complete_input(project_input, existing=existing)
-    assert result == (_duplicate("red", NodeContext(node="red")),)
-
-
-def test_node_names_of_a_vocabulary_on_the_server_are_not_duplicates() -> None:
-    existing = ExistingItems(controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"}))
-    project_input = ProjectInput(shortcode="0854", controlled_vocabularies=(_vocabulary("colours", "red"),))
-    assert check_complete_input(project_input, existing=existing) == ()
 
 
 def _circular(item: ClassName | PropertyName, super_name: ClassName | PropertyName) -> ProblemDetails:

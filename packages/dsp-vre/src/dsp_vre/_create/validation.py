@@ -20,7 +20,6 @@ def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tupl
 
 def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
     items = (
-        *project_input.controlled_vocabularies,
         *project_input.data_models,
         *project_input.classes,
         *project_input.properties,

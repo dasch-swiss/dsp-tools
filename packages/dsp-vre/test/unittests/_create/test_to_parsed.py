@@ -3,7 +3,6 @@ from typing import Any
 
 import pytest
 
-from dsp_vre._controlled_vocabularies import controlled_vocabularies
 from dsp_vre._create import to_parsed
 from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
@@ -15,9 +14,6 @@ from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.parsed_project import ParsedGroupDescription
-from dsp_vre._create.models.parsed_project import ParsedList
-from dsp_vre._create.models.parsed_project import ParsedListNode
-from dsp_vre._create.models.parsed_project import ParsedNodeInfo
 from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._data_model import cardinalities
 from dsp_vre._data_model import classes
@@ -77,29 +73,6 @@ def test_groups() -> None:
     group = groups.group(name="editors", description=Description(en="Editors"))
     assert to_parsed.groups([group]) == [
         ParsedGroup(name="editors", descriptions=[ParsedGroupDescription(lang="en", text="Editors")])
-    ]
-
-
-def test_controlled_vocabulary_with_nodes() -> None:
-    vocabulary = controlled_vocabularies.controlled_vocabulary(
-        name="colours",
-        label=Label(en="Colours"),
-        comment=Comment(en="All colours"),
-        nodes=[
-            controlled_vocabularies.node(
-                name="warm",
-                label=Label(en="Warm"),
-                nodes=[controlled_vocabularies.node(name="red", label=Label(en="Red"))],
-            )
-        ],
-    )
-    red = ParsedListNode(node_info=ParsedNodeInfo(name="red", labels={"en": "Red"}, comments=None), children=[])
-    warm = ParsedListNode(node_info=ParsedNodeInfo(name="warm", labels={"en": "Warm"}, comments=None), children=[red])
-    assert to_parsed.lists([vocabulary]) == [
-        ParsedList(
-            list_info=ParsedNodeInfo(name="colours", labels={"en": "Colours"}, comments={"en": "All colours"}),
-            children=[warm],
-        )
     ]
 
 

@@ -693,7 +693,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Key entities**: `connect()`, `Session`, `create_project()`, `create_or_skip_project()`,
   `set_legal_settings()`, `create_users()`, `create_or_skip_users()`, `create_or_ensure_users()`,
   `create_or_skip_groups()`, `add_or_skip_memberships()`, `set_permission_settings()`, `allowed_operations()`,
-  `add_data_model()`, `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
+  `add_data_model()`, `create_or_skip_controlled_vocabularies()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
   `SummaryResult`, `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
   (`custom_properties()` in `_part_of.py`); in `_core/`: `Result`
   (`Success`, `Failure`), `Report`, `Stopped`,
@@ -748,12 +748,13 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: writes only to the DSP server. Three writers, one for each kind of item. One of them writes
-  through the clients: `_create/writes.py` (controlled vocabularies, data models, classes, properties,
+- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. One of them writes
+  through the clients: `_create/writes.py` (data models, classes, properties,
   cardinalities, DOAP overrules, in the order of `ProgressStep`).
-  The other two write with `_core/http.py`, without a client:
-  `_project/primitives.py` (the project and its legal settings) and `_permissions/primitives/` (users, groups,
-  memberships, group DOAPs, the restricted view).
+  The other three write with `_core/http.py`, without a client:
+  `_project/primitives.py` (the project and its legal settings), `_permissions/primitives/` (users, groups,
+  memberships, group DOAPs, the restricted view) and `_controlled_vocabularies/primitives.py` (controlled
+  vocabularies and nodes).
 - **Fingerprint**: `a3b2578d3d99`
 
 ## Cross-cutting concerns

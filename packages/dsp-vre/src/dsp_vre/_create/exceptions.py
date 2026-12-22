@@ -13,10 +13,6 @@ class CircularOntologyDependencyError(DspVreUserError):
         super().__init__(msg)
 
 
-class UnableToCreateProjectError(DspVreInternalError):
-    """Class if a project cannot be created."""
-
-
 class UnreachableCodeError(DspVreInternalError):
     """Class that is raised if certain code is not reachable."""
 

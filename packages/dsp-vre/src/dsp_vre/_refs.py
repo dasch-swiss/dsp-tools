@@ -11,8 +11,8 @@ def controlled_vocabulary_ref(*, name: str) -> ControlledVocabularyRef:
     Build a reference to a controlled vocabulary of the project.
 
     Add the controlled vocabulary with
-    [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] before
-    [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
+    [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies]
+    before [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
     Else [`add_data_model`][dsp_vre.vre_data_model.add_data_model] gives an
     [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference] problem.
 

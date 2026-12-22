@@ -106,7 +106,10 @@ def _operations(
         yield partial(set_permission_settings, session, settings=parsed.permission_settings, **project)
     if parsed.controlled_vocabularies:
         yield partial(
-            add_controlled_vocabulary, session, controlled_vocabularies=parsed.controlled_vocabularies, **project
+            create_or_skip_controlled_vocabularies,
+            session,
+            controlled_vocabularies=parsed.controlled_vocabularies,
+            **project,
         )
     if parsed.groups:
         yield partial(create_or_skip_groups, session, groups=parsed.groups, **project)

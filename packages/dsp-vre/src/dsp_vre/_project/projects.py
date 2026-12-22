@@ -27,7 +27,7 @@ def project(
     Args:
         shortcode: Four characters from 0-9 and A-F, in upper case. The shortcode identifies the project on the server.
         shortname: A name that no other project on the server has. Use a valid XML name without a colon (NCName).
-        longname: The full name of the project.
+        longname: The full name of the project. 3 to 256 characters, without a line break.
         description: The description of the project. Give the text in one or more languages.
         keywords: The keywords of the project. Give at least one keyword.
 

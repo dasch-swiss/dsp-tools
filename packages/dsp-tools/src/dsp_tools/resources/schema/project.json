@@ -1454,7 +1454,8 @@
                     "additionalProperties": false
                 },
                 "longname": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^.{3,256}$"
                 },
                 "descriptions": {
                     "$ref": "#/definitions/langstring"

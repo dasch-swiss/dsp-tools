@@ -173,6 +173,7 @@ but with `-` and `_` are allowed (although not as first character).
 `"longname": "<string>"`
 
 The longname is a string that provides the full name of the project.
+It has 3 to 256 characters, without a line break.
 
 
 

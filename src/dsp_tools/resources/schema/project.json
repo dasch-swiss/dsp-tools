@@ -1414,7 +1414,8 @@
                     "pattern": "^[0-9A-F]{4}$"
                 },
                 "shortname": {
-                    "$ref": "#/definitions/ncname"
+                    "type": "string",
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{2,19}$"
                 },
                 "default_permissions": {
                     "type": "string",

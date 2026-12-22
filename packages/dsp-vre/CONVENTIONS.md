@@ -34,7 +34,7 @@ The docs are of three classes:
     - Update them in the same change as the public interface or an engine package.
     - The user docs follow the domains. The developer docs hold the diagrams of the engine packages.
 2. The ADRs (`docs/developers/adr/`) record decisions. Change or retire a record per the dune ADR lifecycle.
-3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
+3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`, `docs/error-model.md`) are proposals.
    When the design is implemented, delete the design doc or fold it into the nav docs.
 
 A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script.

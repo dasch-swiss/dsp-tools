@@ -7,6 +7,7 @@ from dsp_vre.vre_permissions import RestrictedSquare
 from dsp_vre.vre_permissions import Visibility
 from dsp_vre.vre_permissions import Watermark
 from dsp_vre.vre_results import InvalidRestrictedView
+from dsp_vre.vre_results import MissingValue
 from dsp_vre.vre_results import PermissionSettingsContext
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import ProjectContext
@@ -64,8 +65,18 @@ def test_watermark_has_no_problems() -> None:
     assert Watermark().validate(CONTEXT) == ()
 
 
-def test_default_settings_have_no_problems() -> None:
-    assert ProjectPermissionSettings().validate(PARENT) == ()
+def test_settings_without_a_value_are_a_problem() -> None:
+    assert ProjectPermissionSettings().validate(PARENT) == (
+        ProblemDetails(detail=MissingValue(field="visibility or restricted_view"), context=CONTEXT),
+    )
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [ProjectPermissionSettings(visibility=Visibility.PUBLIC), ProjectPermissionSettings(restricted_view=Watermark())],
+)
+def test_one_setting_is_enough(settings: ProjectPermissionSettings) -> None:
+    assert settings.validate(PARENT) == ()
 
 
 def test_settings_pass_their_context_to_the_restricted_view() -> None:

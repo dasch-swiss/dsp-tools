@@ -49,6 +49,7 @@ from dsp_vre._models.contexts import LegalSetting
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import NodeContext
+from dsp_vre._models.contexts import PermissionSetting
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.contexts import ProjectAdminContext
 from dsp_vre._models.contexts import ProjectContext
@@ -150,6 +151,7 @@ __all__ = [
     "PartOfPropertyInCardinalities",
     "PartOfTargetNotPlain",
     "PartialSuccess",
+    "PermissionSetting",
     "PermissionSettingsContext",
     "Problem",
     "ProblemDetails",

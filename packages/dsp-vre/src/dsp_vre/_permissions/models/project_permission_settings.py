@@ -9,6 +9,7 @@ from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.problem_types import InvalidRestrictedView
+from dsp_vre._models.problem_types import MissingValue
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._permissions.models.visibility import Visibility
 
@@ -119,18 +120,18 @@ class ProjectPermissionSettings:
     writes them.
 
     Attributes:
-        visibility: Who can see the data of the project.
+        visibility: Who can see the data of the project. `None` keeps the visibility of the project on the server.
         restricted_view: How a file with
             [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] is shown. `None`
             keeps the restricted view of the project on the server.
     """
 
-    visibility: Visibility = Visibility.PUBLIC
+    visibility: Visibility | None = None
     restricted_view: RestrictedView | None = None
 
     def __post_init__(self) -> None:
         errors = [
-            type_error(self.visibility, Visibility, "visibility"),
+            type_error(self.visibility, Visibility | None, "visibility"),
             type_error(
                 self.restricted_view, RestrictedPercent | RestrictedSquare | Watermark | None, "restricted_view"
             ),
@@ -139,7 +140,7 @@ class ProjectPermissionSettings:
 
     def validate(self, parent: ProjectContext | None = None) -> tuple[ProblemDetails, ...]:
         """
-        Check the permission settings.
+        Check the permission settings. Settings without a visibility and a restricted view are a problem.
 
         The context of the problems has the shortcode of `parent`. Without `parent`, it is `None`.
 
@@ -150,4 +151,8 @@ class ProjectPermissionSettings:
             The problems of the permission settings. Empty if the permission settings are valid.
         """
         context = None if parent is None else PermissionSettingsContext(shortcode=parent.shortcode)
-        return () if self.restricted_view is None else self.restricted_view.validate(context)
+        if self.restricted_view is not None:
+            return self.restricted_view.validate(context)
+        if self.visibility is None:
+            return (ProblemDetails(detail=MissingValue(field="visibility or restricted_view"), context=context),)
+        return ()

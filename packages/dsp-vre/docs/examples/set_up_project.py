@@ -35,9 +35,9 @@ legal_settings = vre_project.legal_settings(
 )
 vre_project.create_project(session, project, legal_settings).expect()
 
-# 2. The permission settings of the project.
+# 2. The permission settings of the project. Only a system admin can set the visibility.
 permission_settings = vre_permissions.permission_settings(visibility=vre_permissions.Visibility.PUBLIC)
-check(vre_permissions.set_permission_settings(session, shortcode=shortcode, settings=permission_settings))
+vre_permissions.set_permission_settings(session, shortcode, permission_settings).expect()
 
 # 3. The controlled vocabularies, before the properties that refer to them.
 genres = vre_controlled_vocabularies.controlled_vocabulary(

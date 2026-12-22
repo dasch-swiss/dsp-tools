@@ -153,9 +153,9 @@ class ProjectRole(Enum):
         READ: The member can see the private data of the project. Not supported yet: a membership with
             `READ` is a problem.
         WRITE: The member can create, change and delete data.
-        ADMIN: The member is a project admin. A project admin can also create users, add memberships, set the
-            permission settings and the legal settings, and add custom groups, data models and controlled
-            vocabularies.
+        ADMIN: The member is a project admin. A project admin can also create users and custom groups, add
+            memberships, data models and controlled vocabularies, and set the legal settings.
+            Only a system admin can create a project or set its permission settings.
     """
 
     READ = auto()

@@ -118,16 +118,34 @@ class LegalSettingsContext:
         return _serialisation.to_string(self)
 
 
+class PermissionSetting(Enum):
+    """
+    What one write of the permission settings of a project sets.
+
+    Attributes:
+        VISIBILITY: The write sets the visibility of the project.
+        ADMIN_VISIBILITY: The write removes the separate visibility of the data that a project admin or a system admin
+            creates.
+        RESTRICTED_VIEW: The write sets the restricted view of the project.
+    """
+
+    VISIBILITY = auto()
+    ADMIN_VISIBILITY = auto()
+    RESTRICTED_VIEW = auto()
+
+
 @dataclass(frozen=True, kw_only=True)
 class PermissionSettingsContext:
     """
-    The permission settings of a project.
+    The permission settings of a project, or one write of them.
 
     Attributes:
         shortcode: The shortcode of the project.
+        setting: What the write sets. `None` means the permission settings as a whole.
     """
 
     shortcode: str
+    setting: PermissionSetting | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.to_dict(self)

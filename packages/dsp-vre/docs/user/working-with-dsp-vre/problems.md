@@ -121,6 +121,8 @@ server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] 
 
 ::: dsp_vre.vre_results.LegalSettingsContext
 
+::: dsp_vre.vre_results.PermissionSetting
+
 ::: dsp_vre.vre_results.PermissionSettingsContext
 
 ::: dsp_vre.vre_results.UserContext

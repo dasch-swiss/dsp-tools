@@ -5,6 +5,7 @@ It is in dsp-tools, because the testcontainers set-up is here. The e2e set-up of
 
 from dataclasses import dataclass
 from dataclasses import replace
+from typing import Any
 from urllib.parse import quote_plus
 
 import pytest
@@ -40,7 +41,7 @@ LEGAL_SETTINGS = vre_project.legal_settings(
     data_copyright_holder="DaSCH",
 )
 PERMISSION_SETTINGS = vre_permissions.permission_settings(
-    restricted_view=vre_permissions.restricted_percent(percent=50)
+    visibility=vre_permissions.Visibility.PUBLIC, restricted_view=vre_permissions.restricted_percent(percent=50)
 )
 COLOURS = vre_controlled_vocabularies.controlled_vocabulary(
     name="colours",
@@ -145,7 +146,7 @@ class SetUp:
         vre_results.Created | vre_results.Written, vre_results.AlreadyExists | vre_project.ProjectProblem
     ]
     legal_settings: vre_results.Report[vre_results.Written, vre_project.ProjectProblem]
-    permission_settings: vre_results.SummaryResult
+    permission_settings: vre_results.Report[vre_results.Written, vre_permissions.PermissionSettingsProblem]
     controlled_vocabulary: vre_results.SummaryResult
     group: vre_results.Report[vre_results.Created | vre_results.Existing, vre_permissions.GroupProblem]
     user: vre_results.Report[vre_results.Created, vre_results.AlreadyExists | vre_permissions.UserProblem]
@@ -163,9 +164,7 @@ def set_up(session: vre_session.Session) -> SetUp:
     return SetUp(
         project=vre_project.create_project(session, PROJECT).expect(),
         legal_settings=vre_project.set_legal_settings(session, SHORTCODE, LEGAL_SETTINGS).expect(),
-        permission_settings=vre_permissions.set_permission_settings(
-            session, shortcode=SHORTCODE, settings=PERMISSION_SETTINGS
-        ),
+        permission_settings=vre_permissions.set_permission_settings(session, SHORTCODE, PERMISSION_SETTINGS).expect(),
         controlled_vocabulary=vre_controlled_vocabularies.add_controlled_vocabulary(
             session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
         ),
@@ -191,7 +190,10 @@ def test_each_operation_creates_its_items(set_up: SetUp) -> None:
     assert [x.context for x in set_up.project.succeeded] == [vre_results.ProjectContext(shortcode=SHORTCODE)]
     # the server enables other licenses for a new project, thus the operation also disables licenses
     assert {x.context for x in set_up.legal_settings.succeeded} >= set(_legal_steps(SHORTCODE))
-    assert _created(set_up.permission_settings) == [vre_results.PermissionSettingsContext(shortcode=SHORTCODE)]
+    # the server gives a new project an admin visibility
+    assert set_up.permission_settings.succeeded == tuple(
+        vre_results.Written(context=_permission(SHORTCODE, x)) for x in vre_results.PermissionSetting
+    )
     assert _created(set_up.controlled_vocabulary) == [
         vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
     ]
@@ -250,8 +252,8 @@ def test_the_legal_settings_are_on_the_server(set_up: SetUp, session: vre_sessio
     assert _legal_settings_on_server(session, SHORTCODE) == LEGAL_SETTINGS_ON_SERVER
 
 
-def _doaps(session: vre_session.Session) -> list[dict[str, str]]:
-    iri = read_project_iri(session, SHORTCODE)
+def _doaps(session: vre_session.Session, shortcode: str = SHORTCODE) -> list[dict[str, Any]]:
+    iri = read_project_iri(session, shortcode)
     assert isinstance(iri, str)
     client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=iri)
     doaps = client.get_project_doaps()
@@ -285,6 +287,10 @@ def _legal(
     shortcode: str, setting: vre_results.LegalSetting, media_license: vre_project.License | None = None
 ) -> vre_results.LegalSettingsContext:
     return vre_results.LegalSettingsContext(shortcode=shortcode, setting=setting, media_license=media_license)
+
+
+def _permission(shortcode: str, setting: vre_results.PermissionSetting) -> vre_results.PermissionSettingsContext:
+    return vre_results.PermissionSettingsContext(shortcode=shortcode, setting=setting)
 
 
 def _legal_steps(shortcode: str) -> list[vre_results.LegalSettingsContext]:
@@ -564,17 +570,178 @@ def test_a_member_gets_the_missing_admin_role_and_group(session: vre_session.Ses
     assert user.username in _members(session)
 
 
+def _group_doaps(session: vre_session.Session, shortcode: str) -> dict[str, set[tuple[str, str]]]:
+    """The visibility for each group: the permissions and the groups that have them. The names have no prefix."""
+
+    def name(iri: str) -> str:
+        return iri.rpartition("#")[2]
+
+    return {
+        name(x["forGroup"]): {(y["name"], name(y["additionalInformation"])) for y in x["hasPermissions"]}
+        for x in _doaps(session, shortcode)
+        if x.get("forGroup")
+    }
+
+
+PRIVATE_ON_SERVER = {("CR", "ProjectAdmin"), ("D", "ProjectMember")}
+PUBLIC_ON_SERVER = PRIVATE_ON_SERVER | {("V", "KnownUser"), ("V", "UnknownUser")}
+
+
+def _restricted_view(session: vre_session.Session, shortcode: str) -> dict[str, object]:
+    url = f"{session.server}/admin/projects/shortcode/{shortcode}/RestrictedViewSettings"
+    settings: dict[str, object] = requests.get(url, headers=_headers(session), timeout=10).json()["settings"]
+    return settings
+
+
 @pytest.mark.usefixtures("set_up")
 def test_private_permission_settings_keep_the_overrules(session: vre_session.Session) -> None:
+    assert _group_doaps(session, SHORTCODE) == {"ProjectMember": PUBLIC_ON_SERVER}
     settings = vre_permissions.permission_settings(visibility=vre_permissions.Visibility.PRIVATE)
-    result = vre_permissions.set_permission_settings(session, shortcode=SHORTCODE, settings=settings)
-    assert _created(result) == [vre_results.PermissionSettingsContext(shortcode=SHORTCODE)]
-    doaps = _doaps(session)
-    group_doaps = [x for x in doaps if x.get("forGroup")]
-    assert len(group_doaps) == 1
-    assert any(x.get("forResourceClass", "").endswith("/biblio#Letter") for x in doaps)
+    visibility = vre_results.Written(context=_permission(SHORTCODE, vre_results.PermissionSetting.VISIBILITY))
+    # the second call finds the same visibility
+    for _ in range(2):
+        written = vre_permissions.set_permission_settings(session, SHORTCODE, settings).expect().succeeded
+        assert written == (visibility,)
+        assert _group_doaps(session, SHORTCODE) == {"ProjectMember": PRIVATE_ON_SERVER}
+    assert any((x.get("forResourceClass") or "").endswith("/biblio#Letter") for x in _doaps(session))
+    assert _restricted_view(session, SHORTCODE)["size"] == "pct:50"
+
+
+def test_a_private_project_stays_private_after_a_call_for_the_restricted_view(session: vre_session.Session) -> None:
+    admin = _new_admin(session, "4151")
+    private = vre_permissions.permission_settings(visibility=vre_permissions.Visibility.PRIVATE)
+    vre_permissions.set_permission_settings(session, "4151", private).expect()
+    # a project admin has the right for this call
+    settings = vre_permissions.permission_settings(restricted_view=vre_permissions.restricted_percent(percent=20))
+    written = vre_permissions.set_permission_settings(admin, "4151", settings).expect().succeeded
+    assert written == (vre_results.Written(context=_permission("4151", vre_results.PermissionSetting.RESTRICTED_VIEW)),)
+    assert _restricted_view(session, "4151")["size"] == "pct:20"
+    assert _group_doaps(session, "4151") == {"ProjectMember": PRIVATE_ON_SERVER}
+
+
+def _new_admin(session: vre_session.Session, shortcode: str) -> vre_session.Session:
+    """The session of a user that has no other role than project admin of a project of its own."""
+    vre_project.create_project(session, _other_project(shortcode, f"vre-e2e-{shortcode}")).expect()
+    user = _user(f"vre-e2e-admin-{shortcode}", f"vre-e2e-admin-{shortcode}@example.com")
+    vre_permissions.create_users(session, [user]).expect()
+    membership = replace(_membership(user), role=vre_permissions.ProjectRole.ADMIN)
+    vre_permissions.add_or_skip_memberships(session, shortcode, [membership]).expect()
+    return vre_session.connect(server=session.server, email=user.email, password=user.password).expect()
+
+
+def test_a_project_admin_sets_only_the_restricted_view(session: vre_session.Session) -> None:
+    admin = _new_admin(session, "4133")
+    before = _group_doaps(session, "4133")
+    settings = vre_permissions.permission_settings(
+        visibility=vre_permissions.Visibility.PRIVATE, restricted_view=vre_permissions.watermark()
+    )
+    visibility, admin_visibility, restricted_view = (_permission("4133", x) for x in vre_results.PermissionSetting)
+    report = vre_permissions.set_permission_settings(admin, "4133", settings).expect_report()
+    assert report.failed == (
+        vre_results.MissingRight(context=visibility, needs=vre_results.RequiredRole.SYSTEM_ADMIN),
+        vre_results.NotAttempted(context=admin_visibility, blocked_by=visibility),
+    )
+    assert report.succeeded == (vre_results.Written(context=restricted_view),)
+    assert _group_doaps(session, "4133") == before
+    assert _restricted_view(session, "4133")["watermark"] is True
 
 
 @pytest.mark.usefixtures("set_up")
-def test_the_system_admin_can_do_all_operations(session: vre_session.Session) -> None:
-    assert vre_permissions.allowed_operations(session, shortcode=SHORTCODE) == frozenset(vre_permissions.Operation)
+def test_set_permission_settings_writes_nothing_without_a_right_or_a_project(session: vre_session.Session) -> None:
+    admin_of_another_project = _new_admin(session, "4134")
+    before = _group_doaps(session, SHORTCODE)
+    settings = vre_permissions.permission_settings(restricted_view=vre_permissions.watermark())
+    refused = vre_results.MissingRight(
+        context=vre_results.PermissionSettingsContext(shortcode=SHORTCODE), needs=vre_results.RequiredRole.PROJECT_ADMIN
+    )
+    result = vre_permissions.set_permission_settings(admin_of_another_project, SHORTCODE, settings)
+    assert result == vre_results.Failure(refused)
+    assert _group_doaps(session, SHORTCODE) == before
+    assert _restricted_view(session, SHORTCODE)["size"] == "pct:50"
+    no_project = vre_results.NotFound(context=vre_results.ProjectContext(shortcode="4199"))
+    assert vre_permissions.set_permission_settings(session, "4199", settings) == vre_results.Failure(no_project)
+
+
+def _has_written_all(result: vre_results.Result[vre_results.Report[Any, Any], Any]) -> bool:
+    return isinstance(result, vre_results.Success) and not result.value.failed
+
+
+def _first_problem(result: vre_results.Result[vre_results.Report[Any, Any], Any]) -> object:
+    return result.problem if isinstance(result, vre_results.Failure) else result.value.failed[0]
+
+
+def _tried_operations(caller: vre_session.Session, shortcode: str, name: str) -> set[vre_permissions.Operation]:
+    """
+    Call each operation, and return the ones that write. `name` makes the names of the items unique on the server.
+    A project admin writes only a part of the permission settings, thus this operation is not in the result.
+    """
+    operations = vre_permissions.Operation
+    new_project = _other_project(shortcode[:2] + "F" + shortcode[3], f"vre-e2e-{name}")
+    user = _user(f"vre-e2e-{name}", f"vre-e2e-{name}@example.com")
+    vocabulary = replace(COLOURS, name=name, nodes=())
+    model = vre_data_model.names(name)
+    private_class = vre_data_model.plain_class(
+        model.cls("Diary"), label=vre_texts.Label(en="Diary"), visibility=vre_permissions.Visibility.PRIVATE
+    )
+    reports = {
+        operations.CREATE_PROJECT: vre_project.create_project(caller, new_project),
+        operations.SET_LEGAL_SETTINGS: vre_project.set_legal_settings(caller, shortcode, LEGAL_SETTINGS),
+        operations.SET_PERMISSION_SETTINGS: vre_permissions.set_permission_settings(
+            caller, shortcode, PERMISSION_SETTINGS
+        ),
+        operations.CREATE_USERS: vre_permissions.create_users(caller, [user]),
+        operations.CREATE_GROUPS: vre_permissions.create_or_skip_groups(
+            caller, shortcode, [replace(EDITORS, name=name)]
+        ),
+        operations.ADD_MEMBERSHIPS: vre_permissions.add_or_skip_memberships(caller, shortcode, [MEMBERSHIP]),
+    }
+    summaries = {
+        operations.ADD_CONTROLLED_VOCABULARY: vre_controlled_vocabularies.add_controlled_vocabulary(
+            caller, shortcode=shortcode, controlled_vocabularies=vocabulary
+        ),
+        operations.ADD_DATA_MODEL: vre_data_model.add_data_model(
+            caller,
+            shortcode=shortcode,
+            data_models=vre_data_model.data_model(model, label=name),
+            classes=[private_class],
+        ),
+    }
+    assert reports.keys() | summaries.keys() == set(operations)
+    refused = {x: _first_problem(result) for x, result in reports.items() if not _has_written_all(result)}
+    # another problem, for example an invalid name, does not prove that the right is missing
+    assert {type(x) for x in refused.values()} <= {vre_results.MissingRight}
+    written = {x for x, summary in summaries.items() if isinstance(summary, vre_results.SummarySuccess)}
+    assert all("permissions are insufficient" in str(summaries[x]) for x in summaries.keys() - written)
+    return (reports.keys() - refused.keys()) | written
+
+
+@pytest.mark.usefixtures("set_up")
+def test_the_allowed_operations_are_the_ones_that_the_server_accepts(session: vre_session.Session) -> None:
+    operations = vre_permissions.Operation
+    admin = _new_admin(session, "4135")
+    outsider = _user("vre-e2e-out", "vre-e2e-out@example.com")
+    vre_permissions.create_users(session, [outsider]).expect()
+    without_role = vre_session.connect(server=session.server, email=outsider.email, password=outsider.password).expect()
+
+    allowed = vre_permissions.allowed_operations(admin, "4135").expect()
+    assert allowed == set(operations) - {operations.CREATE_PROJECT, operations.SET_PERMISSION_SETTINGS}
+    assert _tried_operations(admin, "4135", "try-admin") == allowed
+
+    allowed = vre_permissions.allowed_operations(admin, SHORTCODE).expect()
+    assert allowed == {operations.CREATE_USERS}
+    assert _tried_operations(admin, SHORTCODE, "try-other") == allowed
+
+    assert vre_permissions.allowed_operations(without_role, "4135").expect() == frozenset()
+    assert _tried_operations(without_role, "4135", "try-nobody") == set()
+
+    allowed = vre_permissions.allowed_operations(session, "4135").expect()
+    assert allowed == set(operations)
+    assert _tried_operations(session, "4135", "try-system") == allowed
+
+
+def test_the_allowed_operations_without_the_project(session: vre_session.Session) -> None:
+    operations = vre_permissions.Operation
+    assert vre_permissions.allowed_operations(session, "4199").expect() == {
+        operations.CREATE_PROJECT,
+        operations.CREATE_USERS,
+    }

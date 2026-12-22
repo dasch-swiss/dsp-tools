@@ -46,8 +46,8 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-[`connect`][dsp_vre.vre_session.connect] and the operations for the project, the groups, the users and the memberships
-return a [`Result`][dsp_vre.vre_results.Result]. `expect()` raises an exception for a problem.
+[`connect`][dsp_vre.vre_session.connect] and the operations for the project, the permission settings, the groups, the
+users and the memberships return a [`Result`][dsp_vre.vre_results.Result]. `expect()` raises an exception for a problem.
 Each other operation returns a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
 a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 The `match` statement covers these cases.

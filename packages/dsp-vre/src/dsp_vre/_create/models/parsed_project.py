@@ -19,11 +19,6 @@ class ParsedProjectMetadata:
     default_data_authorship: list[str]
 
 
-class DefaultPermissions(Enum):
-    PUBLIC = "public"
-    PRIVATE = "private"
-
-
 class GlobalLimitedViewPermission(Enum):
     ALL = auto()
     NONE = auto()

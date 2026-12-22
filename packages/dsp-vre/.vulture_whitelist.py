@@ -90,9 +90,7 @@ _.raw
 # Operations and their parameters
 _.add_controlled_vocabulary
 _.add_data_model
-_.allowed_operations
 _.connect
-_.set_permission_settings
 _.dry_run
 _.on_progress
 # Fields of the results
@@ -104,15 +102,6 @@ _.PERMISSIONS
 _.CONTROLLED_VOCABULARIES
 _.DATA_MODELS
 _.PROPERTIES
-# Operation members
-_.CREATE_PROJECT
-_.SET_LEGAL_SETTINGS
-_.SET_PERMISSION_SETTINGS
-_.ADD_USER
-_.ADD_GROUP
-_.ADD_MEMBERSHIP
-_.ADD_DATA_MODEL
-_.ADD_CONTROLLED_VOCABULARY
 # License members: the internal mapping to the server values will use them
 _.CC_BY_SA_4_0
 _.CC_BY_NC_4_0

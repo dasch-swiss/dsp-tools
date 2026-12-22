@@ -709,8 +709,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_create/writes.py`, `src/dsp_vre/_create/to_parsed.py`,
   `test/unittests/test_public_modules.py`
 - **Depends on**: `clients` (`_core/`: the authentication protocol, `exceptions`,
-  `request_utils`; `_create/`, `_permissions/` and
-  `_server_errors.py`: the project, list, user, ontology and permissions clients, plus
+  `request_utils`; `_create/` and
+  `_server_errors.py`: the project, list, ontology and permissions clients, plus
   `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
   `urllib3` (its exceptions), `rdflib`, `regex`,
   `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
@@ -748,13 +748,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. Two of them write
+- **Durable state**: writes only to the DSP server. Three writers, one for each kind of item. One of them writes
   through the clients: `_create/writes.py` (controlled vocabularies, data models, classes, properties,
-  cardinalities, DOAP overrules, in the order of `ProgressStep`) and
-  `_create/server/default_permissions.py` (group DOAPs). `set_permission_settings` also writes directly through a client
-  (`set_restricted_view`). The other two write with `_core/http.py`, without a client:
+  cardinalities, DOAP overrules, in the order of `ProgressStep`).
+  The other two write with `_core/http.py`, without a client:
   `_project/primitives.py` (the project and its legal settings) and `_permissions/primitives/` (users, groups,
-  memberships).
+  memberships, group DOAPs, the restricted view).
 - **Fingerprint**: `a3b2578d3d99`
 
 ## Cross-cutting concerns

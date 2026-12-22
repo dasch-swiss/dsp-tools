@@ -178,7 +178,7 @@ Each operation needs exactly one right (ADR principle 10).
 |-------------------------|------------------------------|---------------|
 | Projects                | `create_project`             | System admin  |
 | Projects                | `set_legal_settings`         | Project admin |
-| Permissions             | `set_permission_settings`    | Project admin |
+| Permissions             | `set_permission_settings`    | System admin  |
 | Permissions             | `create_or_ensure_users`     | Project admin |
 | Permissions             | `create_or_skip_groups`      | Project admin |
 | Permissions             | `add_or_skip_memberships`    | Project admin |
@@ -186,6 +186,7 @@ Each operation needs exactly one right (ADR principle 10).
 | Controlled Vocabularies | `add_controlled_vocabulary`  | Project admin |
 
 A project admin of any project can create users.
+One write of `set_permission_settings`, the restricted view, needs only a project admin.
 
 Each operation needs a `Session`. `connect()` returns a `Result` with it:
 
@@ -199,7 +200,7 @@ because an item can refer only to items on the server. See [Set up a project](us
 ```python
 create_project(session, project=projects.project(shortcode="0854", shortname="daschland", ...))
 set_legal_settings(session, shortcode="0854", settings=legal.settings(...))
-set_permission_settings(session, shortcode="0854", settings=project_permissions.settings(...))
+set_permission_settings(session, "0854", project_permissions.settings(...))
 add_controlled_vocabulary(session, shortcode="0854", controlled_vocabularies=(controlled_vocabulary_1,))
 create_or_skip_groups(session, "0854", [...])
 create_or_ensure_users(session, [...])  # a user exists without a project
@@ -257,7 +258,8 @@ An operation adds items only. It skips each item of the input that exists on the
   Each part of the membership has its own entry in the report.
 - A legal setting that the server has is skipped, and the server keeps its value. An enabled license is skipped.
 
-`set_permission_settings` is the exception: it replaces the default permissions of `ProjectAdmin` and `ProjectMember`.
+`set_permission_settings` is the exception: it replaces the default permission of `ProjectMember`, and removes the one of
+`ProjectAdmin`.
 To change any other item that exists is an update. The update operations are separate and are not in this document.
 The result reports the skipped items (ADR principle 7).
 
@@ -294,8 +296,6 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"))
 
 A created class is one `CreatedItem`, not one item for each of its cardinalities.
 The result lists the items in the order of the writes.
-An item without an IRI of its own has the IRI of its owner:
-the permission settings have the project IRI.
 If the server rejects a data model, the run writes no classes, properties and cardinalities of it.
 The problem of the data model is the only problem for them.
 
@@ -304,7 +304,7 @@ The same operation with the same input continues an interrupted run, because it 
 Exception: `set_legal_settings` writes the missing legal settings of a new project.
 Only the cardinalities of a class are not completed: if the run stopped after it created a class and before it added
 the cardinalities of the class, `add_data_model()` skips the class. An update operation adds the missing cardinalities.
-`allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
+`allowed_operations(session, "0854")` returns a `Result` with the operations that the current user can do.
 
 The names of the operations are working names.
 
@@ -420,7 +420,7 @@ A user reference and a group reference are the name only.
 A system admin creates the project.
 `Project` holds the identity and the description of the project.
 It holds only what the creation of the project needs.
-The legal settings and the project permission settings need only a project admin, thus they are separate.
+The legal settings need only a project admin, and the user can change them later, thus they are separate.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -500,16 +500,16 @@ The server accepts only these licenses as data license.
 
 ### Project Permission Settings
 
-A project admin sets the project permission settings.
+A system admin sets the visibility of the project. A project admin can set the restricted view.
 `ProjectPermissionSettings` is separate from `Project`.
 
-`visibility=Visibility.PRIVATE` makes all data of the project private.
+`visibility=Visibility.PRIVATE` makes all data of the project private. `None` keeps the visibility of the project.
 On the server, it is a project-wide default permission.
 It is the approximation of a private project until DSP-API supports private projects.
 See [Permissions](#permissions).
 
 `restricted_view` sets how a file with `FileVisibility.LIMITED_VIEW` is shown.
-`None` keeps the server default, a square of 128 pixels.
+`None` keeps the value of the server. The default of the server is a square of 128 pixels.
 A restricted view without a class with `LIMITED_VIEW`, or in a private project, is valid. It has no effect.
 
 ```python
@@ -532,7 +532,7 @@ type RestrictedView = RestrictedPercent | RestrictedSquare | Watermark
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectPermissionSettings:
-    visibility: Visibility = Visibility.PUBLIC
+    visibility: Visibility | None = None
     restricted_view: RestrictedView | None = None
 ```
 
@@ -549,6 +549,7 @@ project_permissions.settings(restricted_view=restricted_view.watermark())
 
 - `RestrictedPercent.percent` is from 1 to 99.
 - `RestrictedSquare.max_pixels` is more than 0.
+- The settings have a visibility or a restricted view.
 
 | JSON project file (`project`) | Proposed field                              |
 |-------------------------------|---------------------------------------------|
@@ -1003,7 +1004,7 @@ A visibility applies to one of these targets:
 The default value is always valid.
 With the default, the effective level is the most restricted level of the item and its parents.
 For example, a public property on a private class is private.
-`Visibility.PUBLIC` is the default, thus an explicit `PUBLIC` has the same effect.
+`Visibility.PUBLIC` is the default of a class, a property and a cardinality, thus an explicit `PUBLIC` has the same effect.
 
 An explicit value that is less restricted than its parent is a problem.
 `validate()` of a class checks that a private class has no `file_visibility`.
@@ -1020,7 +1021,7 @@ The user does not see this DOAP.
 
 | JSON project file (`project`)                      | Proposed field                                                               |
 |----------------------------------------------------|------------------------------------------------------------------------------|
-| `default_permissions: "public"`                    | `ProjectPermissionSettings.visibility = PUBLIC` (default)                    |
+| `default_permissions: "public"`                    | `ProjectPermissionSettings.visibility = PUBLIC`                              |
 | `default_permissions: "private"`                   | `ProjectPermissionSettings.visibility = PRIVATE`                             |
 | `default_permissions_overrule.private` (class)     | `visibility = PRIVATE` of the class                                          |
 | `default_permissions_overrule.private` (property)  | `visibility = PRIVATE` of the property                                       |
@@ -1099,11 +1100,9 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `allowed_operations()` returns `frozenset[Operation] | SummaryFailure`. It is not a `Result`.
-   Thus, the user handles two result shapes.
-2. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-3. The factory `classes.image` has 9 parameters. The ruff limit is 8, thus it needs a `noqa`.
-4. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+1. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
+2. The factory `classes.image` has 9 parameters. The ruff limit is 8, thus it needs a `noqa`.
+3. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 
@@ -1182,7 +1181,7 @@ permission_settings = project_permissions.settings(restricted_view=restricted_vi
 
 # One operation after the other. A script checks each result before the next operation
 create_project(session, project=project)
-set_permission_settings(session, shortcode="0854", settings=permission_settings)
+set_permission_settings(session, "0854", permission_settings)
 result = add_data_model(
     session,
     shortcode="0854",

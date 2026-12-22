@@ -3,7 +3,7 @@ import pytest
 from dsp_vre import vre_project
 from dsp_vre.vre_project import License
 from dsp_vre.vre_project import ProjectLegalSettings
-from dsp_vre.vre_results import DataLicenseNotEnabled
+from dsp_vre.vre_results import DataLicenseNotCreativeCommons
 from dsp_vre.vre_results import EmptyValue
 from dsp_vre.vre_results import LegalSettingsContext
 from dsp_vre.vre_results import ProblemDetails
@@ -43,19 +43,30 @@ def test_default_settings_have_no_problems() -> None:
     assert ProjectLegalSettings().validate(PARENT) == ()
 
 
-def test_data_license_in_enabled_media_licenses() -> None:
-    settings = ProjectLegalSettings(enabled_media_licenses=(License.CC_BY_4_0,), data_license=License.CC_BY_4_0)
-    assert settings.validate(PARENT) == ()
+CC_LICENSES = [
+    License.CC_BY_4_0,
+    License.CC_BY_SA_4_0,
+    License.CC_BY_NC_4_0,
+    License.CC_BY_NC_SA_4_0,
+    License.CC_BY_ND_4_0,
+    License.CC_BY_NC_ND_4_0,
+]
 
 
-def test_data_license_without_enabled_media_licenses() -> None:
-    assert ProjectLegalSettings(data_license=License.CC_BY_4_0).validate(PARENT) == ()
+@pytest.mark.parametrize("data_license", CC_LICENSES)
+def test_creative_commons_data_license_is_valid(data_license: License) -> None:
+    assert ProjectLegalSettings(data_license=data_license).validate(PARENT) == ()
 
 
-def test_data_license_not_enabled() -> None:
+@pytest.mark.parametrize("data_license", [x for x in License if x not in CC_LICENSES])
+def test_other_data_license_is_invalid(data_license: License) -> None:
+    expected = (ProblemDetails(detail=DataLicenseNotCreativeCommons(data_license=data_license), context=CONTEXT),)
+    assert ProjectLegalSettings(data_license=data_license).validate(PARENT) == expected
+
+
+def test_data_license_does_not_need_to_be_an_enabled_media_license() -> None:
     settings = ProjectLegalSettings(enabled_media_licenses=(License.CC_0_1_0,), data_license=License.CC_BY_4_0)
-    expected = (ProblemDetails(detail=DataLicenseNotEnabled(data_license=License.CC_BY_4_0), context=CONTEXT),)
-    assert settings.validate(PARENT) == expected
+    assert settings.validate(PARENT) == ()
 
 
 def test_empty_texts() -> None:

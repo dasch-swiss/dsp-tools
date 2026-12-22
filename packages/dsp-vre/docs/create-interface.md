@@ -484,8 +484,9 @@ legal.settings(
 
 The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
 `set_legal_settings` then enables the licenses in `enabled_media_licenses`.
-`validate()` reports `DataLicenseNotEnabled` if `data_license` is not in `enabled_media_licenses`.
-If `enabled_media_licenses` is empty, the server enables its recommended licenses. Thus, `validate()` does not check it.
+`validate()` reports `DataLicenseNotCreativeCommons` if `data_license` is not one of the 6 Creative Commons licenses.
+The server accepts only these licenses as data license.
+`data_license` does not need to be in `enabled_media_licenses`: the server does not compare them.
 The server accepts only a `data_copyright_holder` that is in the allowed copyright holders of the project.
 Thus, `set_legal_settings` adds it to the allowed copyright holders first.
 

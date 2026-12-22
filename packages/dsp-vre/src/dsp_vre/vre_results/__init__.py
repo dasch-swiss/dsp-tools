@@ -15,7 +15,7 @@ from dsp_vre._models.contexts import UserContext
 from dsp_vre._models.problem_types import AlreadyExists
 from dsp_vre._models.problem_types import BadCredentials
 from dsp_vre._models.problem_types import CircularInheritance
-from dsp_vre._models.problem_types import DataLicenseNotEnabled
+from dsp_vre._models.problem_types import DataLicenseNotCreativeCommons
 from dsp_vre._models.problem_types import DuplicateCardinality
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problem_types import EmptyText
@@ -62,7 +62,7 @@ __all__ = [
     "Context",
     "ControlledVocabularyContext",
     "CreatedItem",
-    "DataLicenseNotEnabled",
+    "DataLicenseNotCreativeCommons",
     "DataModelContext",
     "DuplicateCardinality",
     "DuplicateName",

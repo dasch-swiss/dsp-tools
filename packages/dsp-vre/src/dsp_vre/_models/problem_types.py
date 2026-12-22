@@ -337,10 +337,10 @@ class InvalidShortcode:
 
 
 @dataclass(frozen=True, kw_only=True)
-class DataLicenseNotEnabled:
+class DataLicenseNotCreativeCommons:
     """
-    The data license is not one of the enabled media licenses.
-    Add the data license to `enabled_media_licenses`.
+    The data license is not a Creative Commons license. The server accepts only these data licenses:
+    `CC_BY_4_0`, `CC_BY_SA_4_0`, `CC_BY_NC_4_0`, `CC_BY_NC_SA_4_0`, `CC_BY_ND_4_0` and `CC_BY_NC_ND_4_0`.
 
     Attributes:
         data_license: The data license of the project.
@@ -349,7 +349,7 @@ class DataLicenseNotEnabled:
     data_license: License
 
     def to_string(self) -> str:
-        return f"The data license {self.data_license.name} is not an enabled media license."
+        return f"The data license {self.data_license.name} is not a Creative Commons license."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)
@@ -520,7 +520,7 @@ type ProblemType = (
     | EmptyValue
     | MissingValue
     | InvalidShortcode
-    | DataLicenseNotEnabled
+    | DataLicenseNotCreativeCommons
     | InvalidRestrictedView
     | FileVisibilityOnPrivateClass
     | DuplicateCardinality

@@ -94,7 +94,7 @@ PROBLEM_TYPES = [
     "EmptyValue",
     "MissingValue",
     "InvalidShortcode",
-    "DataLicenseNotEnabled",
+    "DataLicenseNotCreativeCommons",
     "InvalidRestrictedView",
     "FileVisibilityOnPrivateClass",
     "DuplicateCardinality",

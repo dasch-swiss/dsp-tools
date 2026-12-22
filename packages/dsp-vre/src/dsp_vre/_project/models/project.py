@@ -10,6 +10,7 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.problem_types import InvalidShortcode
+from dsp_vre._models.problem_types import MissingValue
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.texts import Description
 
@@ -32,7 +33,7 @@ class Project:
     shortname: str
     longname: str
     description: Description
-    keywords: tuple[str, ...] = ()
+    keywords: tuple[str, ...]
 
     def __post_init__(self) -> None:
         errors = [
@@ -64,11 +65,23 @@ class Project:
         context = self.as_context()
         return (
             _shortcode_problems(self.shortcode, context)
-            + _formats.format_problems(self.shortname, _formats.NCNAME, "shortname", context)
-            + _formats.empty_problems(self.longname, "longname", context)
-            + _formats.empty_item_problems(self.keywords, "keywords", context)
+            + _formats.format_problems(self.shortname, _formats.SHORTNAME, "shortname", context)
+            + _longname_problems(self.longname, context)
+            + _keyword_problems(self.keywords, context)
             + self.description.validate(context)
         )
+
+
+def _keyword_problems(keywords: tuple[str, ...], context: ProjectContext) -> tuple[ProblemDetails, ...]:
+    if not keywords:
+        return (ProblemDetails(detail=MissingValue(field="keywords"), context=context),)
+    return _formats.empty_item_problems(keywords, "keywords", context)
+
+
+def _longname_problems(longname: str, context: ProjectContext) -> tuple[ProblemDetails, ...]:
+    if empty := _formats.empty_problems(longname, "longname", context):
+        return empty
+    return _formats.format_problems(longname, _formats.LONGNAME, "longname", context)
 
 
 def _shortcode_problems(shortcode: str, context: ProjectContext) -> tuple[ProblemDetails, ...]:

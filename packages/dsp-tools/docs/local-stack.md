@@ -36,6 +36,15 @@ The most frequently used options are:
 
 To see all possible options, type `uvx dsp-tools start-stack --help`.
 
+By default, the local stack listens on `localhost` only,
+so that other devices on your network cannot reach it.
+On Linux, this protection needs Docker Engine 28 or later, or rootless Podman.
+
+To run the stack on a server, use `--custom-host=<IP or domain>`.
+Then the stack listens on all network interfaces, so that other computers can reach it.
+The stack uses default passwords that are public.
+Thus, each computer that can reach the server can read and change the data of the stack.
+
 More help for this command can be found [here](./developers/start-stack.md).
 
 

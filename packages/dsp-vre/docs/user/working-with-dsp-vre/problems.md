@@ -50,15 +50,15 @@ Each operation also validates the references between the items. You do not need 
 
 ::: dsp_vre.vre_results.EmptyValue
 
+::: dsp_vre.vre_results.MissingValue
+
 ::: dsp_vre.vre_results.InvalidShortcode
 
-::: dsp_vre.vre_results.DataLicenseNotEnabled
+::: dsp_vre.vre_results.DataLicenseNotCreativeCommons
 
 ::: dsp_vre.vre_results.InvalidRestrictedView
 
 ::: dsp_vre.vre_results.FileVisibilityOnPrivateClass
-
-::: dsp_vre.vre_results.FileVisibilityInPrivateProject
 
 ::: dsp_vre.vre_results.DuplicateCardinality
 

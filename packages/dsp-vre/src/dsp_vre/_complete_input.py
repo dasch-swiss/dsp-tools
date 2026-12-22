@@ -20,7 +20,6 @@ from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.problem_types import CircularInheritance
 from dsp_vre._models.problem_types import DuplicateName
-from dsp_vre._models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre._models.problem_types import IsPartOfWithSeveralTargets
 from dsp_vre._models.problem_types import LinkTargetWithoutFile
 from dsp_vre._models.problem_types import PartOfPropertyInCardinalities
@@ -31,8 +30,6 @@ from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._part_of import custom_properties
 from dsp_vre._part_of import is_part_of_targets
 from dsp_vre._permissions.models.users import UserAccount
-from dsp_vre._permissions.models.visibility import FileVisibility
-from dsp_vre._permissions.models.visibility import Visibility
 from dsp_vre._user_match import is_user_mismatch
 
 if TYPE_CHECKING:
@@ -49,8 +46,6 @@ if TYPE_CHECKING:
     from dsp_vre._models.names import PropertyName
     from dsp_vre._permissions.models.users import ProjectMembership
 
-_OPEN_FILE_VISIBILITIES = frozenset({FileVisibility.PUBLIC, FileVisibility.LIMITED_VIEW})
-
 
 def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems) -> tuple[ProblemDetails, ...]:
     """All problems across the items of the input. `existing` holds the items of the project on the server."""
@@ -63,7 +58,6 @@ def check_complete_input(project_input: ProjectInput, *, existing: ExistingItems
         *(_unresolved_strings([prop.name.data_model], known.data_models, prop.name) for prop in part_properties),
         *(_part_of_cardinality_problems(cls, part_names) for cls in project_input.classes),
         _several_targets_problems(project_input.classes),
-        _private_project_problems(project_input),
         *(_property_reference_problems(prop, known) for prop in project_input.properties),
         *(_link_target_problems(prop, known) for prop in project_input.properties),
         *(_membership_reference_problems(m, project_input.shortcode, known) for m in project_input.memberships),
@@ -114,18 +108,6 @@ def _class_reference_problems(cls: ResourceClass, known: ExistingItems) -> tuple
         _unresolved_strings([context.data_model], known.data_models, context)
         + _unresolved_names(class_refs, known_classes, context)
         + _unresolved_names([c.property_name for c in cls.cardinalities], known.properties, context)
-    )
-
-
-def _private_project_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
-    """In a private project, no class has the file visibility `PUBLIC` or `LIMITED_VIEW`."""
-    settings = project_input.permission_settings
-    if settings is None or settings.visibility != Visibility.PRIVATE:
-        return ()
-    return tuple(
-        ProblemDetails(detail=FileVisibilityInPrivateProject(file_visibility=cls.file_visibility), context=cls.name)
-        for cls in project_input.classes
-        if not isinstance(cls, PlainClass) and cls.file_visibility in _OPEN_FILE_VISIBILITIES
     )
 
 

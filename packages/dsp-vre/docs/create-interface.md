@@ -106,7 +106,7 @@ class ProblemDetails:
 ```
 
 `ProblemType` is a union of one dataclass for each kind of problem, for example `AlreadyExists()` or
-`FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC)`.
+`FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC)`.
 Each dataclass holds the values that describe the problem.
 Its `to_string()` gives the message, and its `to_dict()` gives the values and the name of the kind as `type`.
 A union lets `dsp-tools` check with `match` that it handles each kind.
@@ -119,13 +119,13 @@ Its `to_string()` gives the prefixed name, for example `biblio:Book`. Its `to_di
 
 ```python
 problem = ProblemDetails(
-    detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+    detail=FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC),
     context=ClassName(data_model="biblio", name="Page"),
 )
 problem.to_string()
-# "biblio:Page: The file visibility is PUBLIC, but the project is private."
+# "biblio:Page: The class is private, thus it cannot have the file visibility PUBLIC."
 problem.to_dict()
-# {"detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"},
+# {"detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityOnPrivateClass"},
 #  "context": {"data_model": "biblio", "name": "Page"}}
 ```
 
@@ -154,13 +154,16 @@ A problem without context comes first.
 | Field                                                                   | Rule                                              | Problem            |
 |-------------------------------------------------------------------------|---------------------------------------------------|--------------------|
 | `data_model` and `name` of `ClassName` and `PropertyName`               | NCName: `[a-zA-Z_][\w.-]*`                        | `InvalidFormat`    |
-| `DataModel.name`, `Project.shortname`                                   | NCName                                            | `InvalidFormat`    |
+| `DataModel.name`                                                        | NCName                                            | `InvalidFormat`    |
+| `Project.shortname`                                                     | `[a-zA-Z][a-zA-Z0-9_-]{2,19}`, the server rule    | `InvalidFormat`    |
 | `Project.shortcode`                                                     | 4 hexadecimal digits in upper case                | `InvalidShortcode` |
+| `Project.longname`                                                      | 3 to 256 characters, without a line break         | `InvalidFormat`    |
 | `User.username`                                                         | 3 to 50 characters of `[a-zA-Z0-9._-]`, see below | `InvalidFormat`    |
 | `User.email`                                                            | The email pattern of the JSON project file        | `InvalidFormat`    |
 | `ExternalIri.iri`                                                       | Starts with `http://` or `https://`               | `InvalidFormat`    |
 | `Group.name`                                                            | `[-\w .]+`                                        | `InvalidFormat`    |
 | Other strings, for example `DataModel.label` or each `Project.keywords` | Not empty                                         | `EmptyValue`       |
+| `Project.keywords`                                                      | At least one keyword                              | `MissingValue`     |
 
 A username does not start or end with `.`, `_` or `-`, and does not have two of them in sequence.
 
@@ -428,7 +431,7 @@ class Project:
     shortname: str
     longname: str
     description: Description  # the server requires a description
-    keywords: tuple[str, ...] = ()
+    keywords: tuple[str, ...]  # at least one keyword
 ```
 
 The factories build the project:
@@ -481,8 +484,9 @@ legal.settings(
 
 The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
 `set_legal_settings` then enables the licenses in `enabled_media_licenses`.
-`validate()` reports `DataLicenseNotEnabled` if `data_license` is not in `enabled_media_licenses`.
-If `enabled_media_licenses` is empty, the server enables its recommended licenses. Thus, `validate()` does not check it.
+`validate()` reports `DataLicenseNotCreativeCommons` if `data_license` is not one of the 6 Creative Commons licenses.
+The server accepts only these licenses as data license.
+`data_license` does not need to be in `enabled_media_licenses`: the server does not compare them.
 The server accepts only a `data_copyright_holder` that is in the allowed copyright holders of the project.
 Thus, `set_legal_settings` adds it to the allowed copyright holders first.
 
@@ -1006,9 +1010,8 @@ For example, a public property on a private class is private.
 
 An explicit value that is less restricted than its parent is a problem.
 `validate()` of a class checks that a private class has no `file_visibility`.
-`dsp-vre` checks this rule on the complete input:
-
-- If `ProjectPermissionSettings.visibility` is `PRIVATE`, no class has `file_visibility` `PUBLIC` or `LIMITED_VIEW`.
+`dsp-vre` does not compare the `file_visibility` of a class with the visibility of the project.
+The visibility of the project can change after the class exists.
 
 On the server, a visibility is a default object access permission (DOAP).
 The server applies a DOAP only to data that it creates after the DOAP.
@@ -1171,7 +1174,11 @@ page = classes.image(
 
 # Project and its permissions
 project = projects.project(
-    shortcode="0854", shortname="daschland", longname="Daschland", description=Description(en="A project")
+    shortcode="0854",
+    shortname="daschland",
+    longname="Daschland",
+    description=Description(en="A project"),
+    keywords=["art"],
 )
 # the project is public by default. The restricted view shows images at 10% of their size
 permission_settings = project_permissions.settings(restricted_view=restricted_view.percent(percent=10))

@@ -15,12 +15,11 @@ from dsp_vre._models.contexts import UserContext
 from dsp_vre._models.problem_types import AlreadyExists
 from dsp_vre._models.problem_types import BadCredentials
 from dsp_vre._models.problem_types import CircularInheritance
-from dsp_vre._models.problem_types import DataLicenseNotEnabled
+from dsp_vre._models.problem_types import DataLicenseNotCreativeCommons
 from dsp_vre._models.problem_types import DuplicateCardinality
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problem_types import EmptyText
 from dsp_vre._models.problem_types import EmptyValue
-from dsp_vre._models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre._models.problem_types import FileVisibilityOnPrivateClass
 from dsp_vre._models.problem_types import InvalidFormat
 from dsp_vre._models.problem_types import InvalidRestrictedView
@@ -30,6 +29,7 @@ from dsp_vre._models.problem_types import LimitedViewNotAllowed
 from dsp_vre._models.problem_types import LinkTargetWithoutFile
 from dsp_vre._models.problem_types import MissingLanguage
 from dsp_vre._models.problem_types import MissingRight
+from dsp_vre._models.problem_types import MissingValue
 from dsp_vre._models.problem_types import NotFound
 from dsp_vre._models.problem_types import NotSupportedYet
 from dsp_vre._models.problem_types import PartOfPropertyInCardinalities
@@ -62,14 +62,13 @@ __all__ = [
     "Context",
     "ControlledVocabularyContext",
     "CreatedItem",
-    "DataLicenseNotEnabled",
+    "DataLicenseNotCreativeCommons",
     "DataModelContext",
     "DuplicateCardinality",
     "DuplicateName",
     "EmptyText",
     "EmptyValue",
     "Failure",
-    "FileVisibilityInPrivateProject",
     "FileVisibilityOnPrivateClass",
     "GroupContext",
     "InvalidFormat",
@@ -84,6 +83,7 @@ __all__ = [
     "MembershipContext",
     "MissingLanguage",
     "MissingRight",
+    "MissingValue",
     "NodeContext",
     "NotFound",
     "NotSupportedYet",

@@ -40,6 +40,23 @@ class TestValidateWithJsonSchema:
         )
         with pytest.raises(ProjectJsonSchemaValidationError, match="Private permissions cannot be overruled"):
             _validate_with_json_schema(project)
+    @pytest.mark.parametrize("longname", ["abc", "a" * 256, "Dasch Land"])
+    def test_valid_longname(self, longname: str) -> None:
+        _validate_with_json_schema(_minimal_project_with(longname=longname))
+
+    @pytest.mark.parametrize("longname", ["ab", "a" * 257, "Dasch\nLand"])
+    def test_invalid_longname(self, longname: str) -> None:
+        with pytest.raises(ProjectJsonSchemaValidationError, match="longname"):
+            _validate_with_json_schema(_minimal_project_with(longname=longname))
+
+    @pytest.mark.parametrize("shortname", ["abc", "Bi-Z_1", "a" * 20])
+    def test_valid_shortname(self, shortname: str) -> None:
+        _validate_with_json_schema(_minimal_project_with(shortname=shortname))
+
+    @pytest.mark.parametrize("shortname", ["ab", "a" * 21, "a.b.c", "_abc", "-abc", "1abc", "dasch land"])
+    def test_invalid_shortname(self, shortname: str) -> None:
+        with pytest.raises(ProjectJsonSchemaValidationError, match="shortname"):
+            _validate_with_json_schema(_minimal_project_with(shortname=shortname))
 
 
 def _minimal_project_with(**project_keys: Any) -> dict[str, Any]:

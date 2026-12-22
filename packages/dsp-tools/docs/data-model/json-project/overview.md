@@ -159,10 +159,9 @@ the DaSCH.
 
 `"shortname": "<string>"`
 
-The shortname has to be unique. 
-It should be in the form of a [xsd:NCNAME](https://www.w3.org/TR/xmlschema11-2/#NCName). 
-This means a string without blanks or special characters,
-but with `-` and `_` are allowed (although not as first character).
+The shortname has to be unique.
+It has 3 to 20 characters: letters (`a-z`, `A-Z`), digits, `-` and `_`.
+The first character is a letter.
 
 
 
@@ -173,6 +172,7 @@ but with `-` and `_` are allowed (although not as first character).
 `"longname": "<string>"`
 
 The longname is a string that provides the full name of the project.
+It has 3 to 256 characters, without a line break.
 
 
 

@@ -26,8 +26,9 @@ def legal_settings(
 
     Args:
         enabled_media_licenses: The licenses to enable for the files of the project. Enabled licenses stay enabled.
-        data_license: The license of the data of the project. If you give `enabled_media_licenses`, include
-            `data_license` in them, also if the project enabled `data_license` before.
+        data_license: The license of the data of the project. It must be a Creative Commons license:
+            `CC_BY_4_0`, `CC_BY_SA_4_0`, `CC_BY_NC_4_0`, `CC_BY_NC_SA_4_0`, `CC_BY_ND_4_0` or `CC_BY_NC_ND_4_0`.
+            It does not need to be in `enabled_media_licenses`.
         data_copyright_holder: The copyright holder of the data of the project.
         default_data_authorship: The default authors of the data of the project.
 

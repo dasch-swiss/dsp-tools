@@ -32,6 +32,7 @@ project = vre_project.project(
     shortname="biblio-demo",
     longname="A bibliography",
     description=vre_texts.description(en="Books and their genres."),
+    keywords=["bibliography"],
 )
 check(vre_project.create_project(session, project=project))
 

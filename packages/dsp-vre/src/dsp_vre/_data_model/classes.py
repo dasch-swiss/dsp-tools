@@ -161,7 +161,7 @@ def document_class(
     )
 
 
-def image_class(  # noqa: PLR0913  # one parameter for each field of the dataclass
+def image_class(  # one parameter for each field of the dataclass
     name: ClassName,
     /,
     *,

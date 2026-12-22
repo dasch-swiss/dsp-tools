@@ -4,14 +4,10 @@ from dsp_vre._data_model import classes
 from dsp_vre._data_model import compound_objects
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.contexts import Context
-from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.problem_types import NotSupportedYet
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.texts import Label
 from dsp_vre._names import names
-from dsp_vre._permissions import memberships
-from dsp_vre._permissions import users
-from dsp_vre._permissions.models.users import ProjectRole
 from dsp_vre._permissions.models.visibility import FileVisibility
 from dsp_vre._permissions.models.visibility import Visibility
 
@@ -30,27 +26,8 @@ def test_supported_input_has_no_problems() -> None:
             classes.image_class(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW),
             classes.plain_class(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE),
         ),
-        memberships=(
-            memberships.membership(
-                user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE
-            ),
-        ),
     )
     assert unsupported_problems(project_input) == ()
-
-
-def test_read_role() -> None:
-    project_input = ProjectInput(
-        shortcode="0854",
-        memberships=(
-            memberships.membership(
-                user=users.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.READ
-            ),
-        ),
-    )
-    assert unsupported_problems(project_input) == (
-        _problem("the role READ", MembershipContext(shortcode="0854", username="jdoe")),
-    )
 
 
 def test_private_cardinality() -> None:

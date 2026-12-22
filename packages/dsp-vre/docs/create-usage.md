@@ -109,11 +109,11 @@ def _operations(
             add_controlled_vocabulary, session, controlled_vocabularies=parsed.controlled_vocabularies, **project
         )
     if parsed.groups:
-        yield partial(add_group, session, groups=parsed.groups, **project)
+        yield partial(create_or_skip_groups, session, groups=parsed.groups, **project)
     if parsed.users:
-        yield partial(add_user, session, users=parsed.users, on_progress=on_progress)  # needs no project
+        yield partial(create_or_ensure_users, session, users=parsed.users, on_progress=on_progress)  # needs no project
     if parsed.memberships:
-        yield partial(add_membership, session, memberships=parsed.memberships, **project)
+        yield partial(add_or_skip_memberships, session, memberships=parsed.memberships, **project)
     if parsed.data_models or parsed.classes or parsed.properties:
         yield partial(
             add_data_model,
@@ -223,9 +223,8 @@ def _print_problems(header: str, problems: tuple[ProblemDetails, ...]) -> None:
 def _print_items(results: Sequence[Result]) -> None:
     written = [x for x in results if isinstance(x, Success | PartialSuccess)]
     created = [item for x in written for item in x.created]
-    updated = [item for x in written for item in x.updated]
     skipped = [item for x in written for item in x.skipped]
-    print(f"Items created: {len(created)}. Items updated: {len(updated)}.")
+    print(f"Items created: {len(created)}.")
     print(f"Items skipped because they exist on the server: {len(skipped)}.")
     for item in skipped:
         print(f"    - {item.context.to_string()}")
@@ -242,7 +241,7 @@ data models              100%|██████████| 1/1
 classes                  100%|██████████| 1/1
 properties               100%|██████████| 2/2
 cardinalities            100%|██████████| 1/1
-Items created: 5. Items updated: 0.
+Items created: 5.
 Items skipped because they exist on the server: 0.
 The project is set up.
 ```
@@ -261,7 +260,7 @@ data models              100%|██████████| 2/2
 classes                  100%|██████████| 2/2
 properties               100%|██████████| 3/3
 cardinalities            100%|██████████| 2/2
-Items created: 3. Items updated: 0.
+Items created: 3.
 Items skipped because they exist on the server: 4.
     - data_model='biblio'
     - biblio:Book
@@ -290,7 +289,7 @@ before its first write:
 
 ```text
 project                  100%|██████████| 1/1
-Items created: 1. Items updated: 0.
+Items created: 1.
 Items skipped because they exist on the server: 0.
 The command stopped. The items before this operation are on the server.
     - biblio:Book: The label has no language.

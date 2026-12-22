@@ -20,6 +20,7 @@ from dsp_vre._core.models.errors import NotAttemptedError
 from dsp_vre._core.models.errors import NotFoundError
 from dsp_vre._core.models.errors import OutcomeUnknownError
 from dsp_vre._core.models.errors import RejectedError
+from dsp_vre._core.models.errors import UserMismatchError
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.errors import DefectError
@@ -118,7 +119,7 @@ class RequiredRole(Enum):
 
     Attributes:
         SYSTEM_ADMIN: An administrator of the server.
-        PROJECT_ADMIN: An administrator of the project.
+        PROJECT_ADMIN: An administrator of the project. The creation of a user needs an administrator of any project.
     """
 
     SYSTEM_ADMIN = "system admin"
@@ -166,6 +167,38 @@ class Rejected:
 
     def to_error(self) -> RejectedError:
         return RejectedError(self)
+
+
+@final
+@dataclass(frozen=True, kw_only=True)
+class UserMismatch:
+    """
+    The username and the email do not belong to one user on the server. For example, another person has the username.
+    The operation did not change a user or a membership.
+
+    Attributes:
+        context: The user of the input.
+        email: The email of the user of the input.
+        username_exists: `True` if a user on the server has the username.
+        email_exists: `True` if a user on the server has the email.
+    """
+
+    context: Context
+    email: str
+    username_exists: bool
+    email_exists: bool
+
+    def to_string(self) -> str:
+        if self.username_exists and self.email_exists:
+            reason = f"the username and the email {self.email!r} belong to two different users on the server."
+        elif self.username_exists:
+            reason = f"the user on the server with this username does not have the email {self.email!r}."
+        else:
+            reason = f"the user on the server with the email {self.email!r} has another username."
+        return f"{self.context.to_string()}: {reason}"
+
+    def to_error(self) -> UserMismatchError:
+        return UserMismatchError(self)
 
 
 @final

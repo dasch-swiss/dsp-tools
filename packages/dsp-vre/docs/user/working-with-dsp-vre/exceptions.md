@@ -41,6 +41,8 @@ The package raises only the subclasses of [`InternalError`][dsp_vre.vre_results.
 
 ::: dsp_vre.vre_results.RejectedError
 
+::: dsp_vre.vre_results.UserMismatchError
+
 ::: dsp_vre.vre_results.DefectError
 
 ::: dsp_vre.vre_results.ConnectionLostError

@@ -27,20 +27,6 @@ class CreatedItem:
 
 
 @dataclass(frozen=True, kw_only=True)
-class UpdatedItem:
-    """
-    An item on the server that the run added parts to.
-
-    Attributes:
-        context: The context of the item.
-        iri: The IRI of the item on the server.
-    """
-
-    context: Context
-    iri: str
-
-
-@dataclass(frozen=True, kw_only=True)
 class SkippedItem:
     """
     An item of the input that exists on the server. The run does not change it.
@@ -60,9 +46,6 @@ class ProgressStep(Enum):
         CONTROLLED_VOCABULARIES:
             [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] writes
             the controlled vocabularies.
-        GROUPS: [`add_group`][dsp_vre.vre_permissions.add_group] writes the custom groups.
-        USERS: [`add_user`][dsp_vre.vre_permissions.add_user] writes the users.
-        MEMBERSHIPS: [`add_membership`][dsp_vre.vre_permissions.add_membership] writes the memberships.
         DATA_MODELS: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the data models.
         CLASSES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the classes.
         PROPERTIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the properties.
@@ -74,9 +57,6 @@ class ProgressStep(Enum):
     """
 
     CONTROLLED_VOCABULARIES = auto()
-    GROUPS = auto()
-    USERS = auto()
-    MEMBERSHIPS = auto()
     DATA_MODELS = auto()
     CLASSES = auto()
     PROPERTIES = auto()
@@ -139,12 +119,10 @@ class SummarySuccess:
 
     Attributes:
         created: The items that the run wrote to the server.
-        updated: The items on the server that the run added parts to.
         skipped: The items of the input that exist on the server.
     """
 
     created: tuple[CreatedItem, ...] = ()
-    updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
 
 
@@ -155,7 +133,6 @@ class PartialSuccess:
 
     Attributes:
         created: The items that the run wrote to the server.
-        updated: The items on the server that the run added parts to.
         skipped: The items of the input that exist on the server.
         failed: The problems of the items that failed.
             If an error of the server stops the run, `failed` holds one problem with a
@@ -163,7 +140,6 @@ class PartialSuccess:
     """
 
     created: tuple[CreatedItem, ...] = ()
-    updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
     failed: tuple[ProblemDetails, ...]
 

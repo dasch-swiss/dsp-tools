@@ -16,14 +16,15 @@ if TYPE_CHECKING:
 
 def membership(*, user: UserAccount, role: ProjectRole, groups: Sequence[str] = ()) -> ProjectMembership:
     """
-    Build a membership for [`add_membership`][dsp_vre.vre_permissions.add_membership].
+    Build a membership for
+    [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships].
 
     Args:
         user: A user on the server, from [`user_account`][dsp_vre.vre_permissions.user_account]. Run
-            [`add_user`][dsp_vre.vre_permissions.add_user] first.
+            [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users] first.
         role: The project role of the user.
-        groups: The names of the custom groups that the user joins. Run [`add_group`][dsp_vre.vre_permissions.add_group]
-            first.
+        groups: The names of the custom groups that the user joins. Run
+            [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups] first.
 
     Returns:
         The membership.

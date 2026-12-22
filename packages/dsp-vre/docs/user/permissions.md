@@ -9,7 +9,7 @@ See the [example](workflows/set-up-project.md#example).
 ### Users, Groups and Memberships
 
 - A user is an account on the server. It does not belong to a project.
-- A custom group belongs to a project.
+- A custom group belongs to a project. Its name is unique on the server.
 - A membership makes a user a member of the project, with a
   [`ProjectRole`][dsp_vre.vre_permissions.ProjectRole] and optional custom groups.
   The membership refers to the user by a [`UserAccount`][dsp_vre.vre_permissions.UserAccount] (username and
@@ -51,11 +51,44 @@ visibility:
 
 ## Server Operations
 
-::: dsp_vre.vre_permissions.add_user
+### Users That Can Exist
 
-::: dsp_vre.vre_permissions.add_group
+The operations for users differ in what they do if a user on the server has the username or the email:
 
-::: dsp_vre.vre_permissions.add_membership
+| Operation                                                                  | The user exists                                                                                                                                                                  |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`create_users`][dsp_vre.vre_permissions.create_users]                     | The problem [`AlreadyExists`][dsp_vre.vre_results.AlreadyExists].                                                                                                                |
+| [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users]     | The success [`Existing`][dsp_vre.vre_results.Existing]. It does not compare the user with the input.                                                                             |
+| [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users] | The success [`Existing`][dsp_vre.vre_results.Existing] if the username and the email belong to one user. If not, the problem [`UserMismatch`][dsp_vre.vre_results.UserMismatch]. |
+
+A frequent task is to add users to a project, and to create the ones that are not on the server:
+
+```python
+{% include "../examples/add_users_to_project.py" %}
+```
+
+!!! attention
+
+    A common username, for example `jsmith`, can belong to another person on the server.
+    [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users] does not find this case: the entry of the
+    user is [`Existing`][dsp_vre.vre_results.Existing].
+    [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users] finds it, and
+    [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships] also checks the username and the email.
+    Thus the other person does not become a member of the project.
+
+::: dsp_vre.vre_permissions.create_users
+
+::: dsp_vre.vre_permissions.create_or_skip_users
+
+::: dsp_vre.vre_permissions.create_or_ensure_users
+
+### Groups and Memberships in a Project
+
+::: dsp_vre.vre_permissions.create_or_skip_groups
+
+::: dsp_vre.vre_permissions.add_or_skip_memberships
+
+### Permission Settings and Rights
 
 ::: dsp_vre.vre_permissions.set_permission_settings
 
@@ -88,3 +121,9 @@ visibility:
 ::: dsp_vre.vre_permissions.ProjectPermissionSettings
 
 ::: dsp_vre.vre_permissions.Operation
+
+::: dsp_vre.vre_permissions.UserProblem
+
+::: dsp_vre.vre_permissions.GroupProblem
+
+::: dsp_vre.vre_permissions.MembershipProblem

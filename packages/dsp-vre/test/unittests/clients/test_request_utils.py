@@ -38,6 +38,21 @@ def test_log_request_writes_to_the_standard_logger_of_the_package(caplog: pytest
     assert caplog.records[0].getMessage().startswith("REQUEST: ")
 
 
+def test_log_request_masks_a_password_at_any_depth(caplog: pytest.LogCaptureFixture) -> None:
+    payload = {
+        "password": "secret",
+        "user": {"name": "jdoe", "password": "secret"},
+        "users": [{"newPassword": "secret"}],
+    }
+    parameters = RequestParameters("POST", "http://example.com", 1, payload)
+    with caplog.at_level(logging.DEBUG, logger="dsp_vre"):
+        log_request(parameters)
+    assert "secret" not in caplog.text
+    assert "jdoe" in caplog.text
+    assert payload["password"] == "secret"
+    assert payload["users"] == [{"newPassword": "secret"}]
+
+
 def test_notify_and_raise_timeouts_writes_a_notice_and_a_log_record(
     notice_records: list[logging.LogRecord], capsys: pytest.CaptureFixture[str]
 ) -> None:

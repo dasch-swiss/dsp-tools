@@ -12,6 +12,7 @@ from dsp_vre.vre_results import MembershipContext
 from dsp_vre.vre_results import MissingLanguage
 from dsp_vre.vre_results import NotSupportedYet
 from dsp_vre.vre_results import ProblemDetails
+from dsp_vre.vre_results import ProjectAdminContext
 from dsp_vre.vre_results import ProjectContext
 from dsp_vre.vre_results import ProjectNotFound
 from dsp_vre.vre_texts import Language
@@ -89,6 +90,11 @@ def test_cardinality_problem_has_the_class_as_context_and_the_property_in_the_de
     )
     expected = "biblio:Book: The property biblio:title has more than one cardinality on the class."
     assert problem.to_string() == expected
+
+
+def test_the_context_of_a_project_admin_differs_from_the_membership() -> None:
+    context = ProjectAdminContext(shortcode="0854", username="jdoe")
+    assert context.to_string() == "project admin, shortcode='0854', username='jdoe'"
 
 
 def test_membership_context_has_the_shortcode_and_the_username() -> None:

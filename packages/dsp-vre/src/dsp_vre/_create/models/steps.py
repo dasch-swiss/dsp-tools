@@ -21,7 +21,6 @@ from dsp_vre._models.results import ProgressStep
 from dsp_vre._models.results import SkippedItem
 from dsp_vre._models.results import StepFinished
 from dsp_vre._models.results import StepStarted
-from dsp_vre._models.results import UpdatedItem
 from dsp_vre._models.session import Session
 
 
@@ -30,7 +29,6 @@ class StepResult:
     """The outcome of one step of the writes."""
 
     created: tuple[CreatedItem, ...] = ()
-    updated: tuple[UpdatedItem, ...] = ()
     skipped: tuple[SkippedItem, ...] = ()
     failed: tuple[ProblemDetails, ...] = ()
 

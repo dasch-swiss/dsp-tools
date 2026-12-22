@@ -19,12 +19,11 @@ from dsp_vre._models.results import SummarySuccess
 
 def to_result(steps: Sequence[StepResult]) -> SummarySuccess | PartialSuccess:
     created = tuple(item for step in steps for item in step.created)
-    updated = tuple(item for step in steps for item in step.updated)
     skipped = tuple(item for step in steps for item in step.skipped)
     failed = tuple(problem for step in steps for problem in step.failed)
     if failed:
-        return PartialSuccess(created=created, updated=updated, skipped=skipped, failed=failed)
-    return SummarySuccess(created=created, updated=updated, skipped=skipped)
+        return PartialSuccess(created=created, skipped=skipped, failed=failed)
+    return SummarySuccess(created=created, skipped=skipped)
 
 
 def listed(problems: CollectedProblems | None) -> list[CreateProblem]:

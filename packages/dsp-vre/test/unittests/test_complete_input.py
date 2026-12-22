@@ -2,7 +2,6 @@ import pytest
 
 from dsp_vre import vre_controlled_vocabularies
 from dsp_vre import vre_data_model
-from dsp_vre import vre_permissions
 from dsp_vre._complete_input import check_complete_input
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.complete_input import ProjectInput
@@ -14,35 +13,25 @@ from dsp_vre.vre_data_model import LinkToClassWithFileProperty
 from dsp_vre.vre_data_model import Property
 from dsp_vre.vre_data_model import PropertyName
 from dsp_vre.vre_data_model import names
-from dsp_vre.vre_permissions import ProjectRole
-from dsp_vre.vre_permissions import User
-from dsp_vre.vre_permissions import UserAccount
 from dsp_vre.vre_results import CircularInheritance
 from dsp_vre.vre_results import Context
 from dsp_vre.vre_results import ControlledVocabularyContext
 from dsp_vre.vre_results import DataModelContext
 from dsp_vre.vre_results import DuplicateName
-from dsp_vre.vre_results import GroupContext
 from dsp_vre.vre_results import IsPartOfWithSeveralTargets
 from dsp_vre.vre_results import LinkTargetWithoutFile
-from dsp_vre.vre_results import MembershipContext
 from dsp_vre.vre_results import NodeContext
 from dsp_vre.vre_results import PartOfPropertyInCardinalities
 from dsp_vre.vre_results import PartOfTargetNotPlain
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import UnresolvedReference
-from dsp_vre.vre_results import UserContext
-from dsp_vre.vre_results import UserMismatch
 from dsp_vre.vre_texts import Comment
-from dsp_vre.vre_texts import Description
 from dsp_vre.vre_texts import Label
-
-EDITORS = Description(en="Editors")
 
 
 def test_project_input_wrong_types_raise() -> None:
-    with pytest.raises(TypeError, match=r"(?s)shortcode expects.*classes expects.*memberships expects"):
-        ProjectInput(shortcode=1, classes=["Book"], memberships=("jdoe",))  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match=r"(?s)shortcode expects.*classes expects"):
+        ProjectInput(shortcode=1, classes=["Book"])  # type: ignore[arg-type]
 
 
 def test_existing_items_wrong_types_raise() -> None:
@@ -235,10 +224,6 @@ def _duplicate(name: str, context: Context) -> ProblemDetails:
 
 
 def test_duplicate_item_names() -> None:
-    jdoe = vre_permissions.user(
-        username="jdoe", email="jdoe@example.org", given_name="J", family_name="D", password="p"
-    )
-    editors = vre_permissions.group(name="editors", description=EDITORS)
     genres = _vocabulary("genres")
     project_input = ProjectInput(
         shortcode="0854",
@@ -246,8 +231,6 @@ def test_duplicate_item_names() -> None:
         data_models=(DATA_MODEL, DATA_MODEL),
         classes=(BOOK, BOOK),
         properties=(TITLE, TITLE),
-        groups=(editors, editors),
-        users=(jdoe, jdoe),
     )
     result = check_complete_input(project_input, existing=ExistingItems())
     assert result == (
@@ -255,8 +238,6 @@ def test_duplicate_item_names() -> None:
         _duplicate("biblio:Book", BIBLIO.cls("Book")),
         _duplicate("biblio:title", BIBLIO.prop("title")),
         _duplicate("genres", ControlledVocabularyContext(controlled_vocabulary="genres")),
-        _duplicate("editors", GroupContext(group="editors")),
-        _duplicate("jdoe", UserContext(username="jdoe")),
     )
 
 
@@ -279,87 +260,6 @@ def test_node_names_of_a_vocabulary_on_the_server_are_not_duplicates() -> None:
     existing = ExistingItems(controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"}))
     project_input = ProjectInput(shortcode="0854", controlled_vocabularies=(_vocabulary("colours", "red"),))
     assert check_complete_input(project_input, existing=existing) == ()
-
-
-MEMBERSHIP = vre_permissions.membership(
-    user=vre_permissions.user_account(username="jdoe", email="jdoe@example.com"),
-    role=ProjectRole.WRITE,
-    groups=("editors",),
-)
-MEMBERSHIP_WITHOUT_GROUPS = vre_permissions.membership(
-    user=vre_permissions.user_account(username="jdoe", email="jdoe@example.com"), role=ProjectRole.WRITE
-)
-JDOE_ACCOUNT = UserAccount(username="jdoe", email="jdoe@example.com")
-
-
-def test_membership_references_resolve_in_the_input() -> None:
-    project_input = ProjectInput(
-        shortcode="0854",
-        groups=(vre_permissions.group(name="editors", description=EDITORS),),
-        users=(_user("jdoe", "jdoe@example.com"),),
-        memberships=(MEMBERSHIP,),
-    )
-    assert check_complete_input(project_input, existing=ExistingItems()) == ()
-
-
-def test_membership_references_resolve_on_the_server() -> None:
-    existing = ExistingItems(groups=frozenset({"editors"}), users=frozenset({JDOE_ACCOUNT}))
-    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP,))
-    assert check_complete_input(project_input, existing=existing) == ()
-
-
-def _user(username: str, email: str) -> User:
-    return vre_permissions.user(username=username, email=email, given_name="J", family_name="D", password="p")
-
-
-def _mismatch(username: str, email: str) -> ProblemDetails:
-    context = MembershipContext(shortcode="0854", username=username)
-    return ProblemDetails(detail=UserMismatch(username=username, email=email), context=context)
-
-
-def test_membership_of_an_input_user_with_another_email_is_a_mismatch() -> None:
-    project_input = ProjectInput(
-        shortcode="0854", users=(_user("jdoe", "other@example.com"),), memberships=(MEMBERSHIP_WITHOUT_GROUPS,)
-    )
-    result = check_complete_input(project_input, existing=ExistingItems())
-    assert result == (_mismatch("jdoe", "jdoe@example.com"),)
-
-
-def test_membership_of_a_server_user_with_another_email_is_a_mismatch() -> None:
-    existing = ExistingItems(users=frozenset({UserAccount(username="jdoe", email="other@example.com")}))
-    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP_WITHOUT_GROUPS,))
-    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
-
-
-def test_membership_of_a_server_user_with_another_username_is_a_mismatch() -> None:
-    existing = ExistingItems(users=frozenset({UserAccount(username="other", email="jdoe@example.com")}))
-    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP_WITHOUT_GROUPS,))
-    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
-
-
-def test_the_server_user_wins_over_an_input_user_with_the_same_username() -> None:
-    """The input user is not created, thus the membership goes to the server user."""
-    existing = ExistingItems(users=frozenset({UserAccount(username="jdoe", email="other@example.com")}))
-    project_input = ProjectInput(
-        shortcode="0854", users=(_user("jdoe", "jdoe@example.com"),), memberships=(MEMBERSHIP_WITHOUT_GROUPS,)
-    )
-    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
-
-
-def test_the_server_user_wins_over_an_input_user_with_the_same_email() -> None:
-    """The input user is not created, thus no user has the username of the membership."""
-    existing = ExistingItems(users=frozenset({UserAccount(username="other", email="jdoe@example.com")}))
-    project_input = ProjectInput(
-        shortcode="0854", users=(_user("jdoe", "jdoe@example.com"),), memberships=(MEMBERSHIP_WITHOUT_GROUPS,)
-    )
-    assert check_complete_input(project_input, existing=existing) == (_mismatch("jdoe", "jdoe@example.com"),)
-
-
-def test_membership_references_do_not_resolve() -> None:
-    project_input = ProjectInput(shortcode="0854", memberships=(MEMBERSHIP,))
-    result = check_complete_input(project_input, existing=ExistingItems())
-    context = MembershipContext(shortcode="0854", username="jdoe")
-    assert result == (_unresolved("jdoe", context), _unresolved("editors", context))
 
 
 def _circular(item: ClassName | PropertyName, super_name: ClassName | PropertyName) -> ProblemDetails:

@@ -14,7 +14,6 @@ from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import PartialSuccess
 from dsp_vre._models.results import SkippedItem
 from dsp_vre._models.results import SummarySuccess
-from dsp_vre._models.results import UpdatedItem
 
 EDITORS = GroupContext(group="editors")
 JDOE = UserContext(username="jdoe")
@@ -31,9 +30,9 @@ def test_only_items_with_an_iri_are_created() -> None:
 
 
 def test_a_problem_gets_the_context_of_its_item() -> None:
-    problems = CollectedProblems("header", [UploadProblem("editors", UploadProblemType.GROUP_COULD_NOT_BE_CREATED)])
+    problems = CollectedProblems("header", [UploadProblem("editors", UploadProblemType.LIST_COULD_NOT_BE_CREATED)])
     assert rejections(listed(problems), {"editors": EDITORS}) == (
-        ProblemDetails(detail=RejectedByServer(reason="The group could not be created."), context=EDITORS),
+        ProblemDetails(detail=RejectedByServer(reason="The list could not be created on the server."), context=EDITORS),
     )
 
 
@@ -58,8 +57,3 @@ def test_a_step_with_a_problem_gives_partial_success() -> None:
     problem = ProblemDetails(detail=RejectedByServer(reason="no"), context=JDOE)
     steps = [StepResult(created=(CreatedItem(context=EDITORS, iri="i"),)), StepResult(failed=(problem,))]
     assert to_result(steps) == PartialSuccess(created=(CreatedItem(context=EDITORS, iri="i"),), failed=(problem,))
-
-
-def test_the_updated_items_of_the_steps_are_in_the_result() -> None:
-    steps = [StepResult(updated=(UpdatedItem(context=JDOE, iri="u"),))]
-    assert to_result(steps) == SummarySuccess(updated=(UpdatedItem(context=JDOE, iri="u"),))

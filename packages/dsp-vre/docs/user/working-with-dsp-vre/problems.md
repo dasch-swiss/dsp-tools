@@ -22,7 +22,12 @@ Each kind of problem is a class of its own, for example [`BadCredentials`][dsp_v
 `to_string()` gives a message for a person. `to_dict()` gives a dict for JSON or for a log.
 
 Each item has a `validate()` method. It returns the problems of the item alone.
-Each operation also validates the references between the items. You do not need to call `validate()` before it.
+Each operation validates its input before the first write. You do not need to call `validate()` before it.
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] and
+[`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] also validate the
+references between the items.
+[`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships] looks for the users and the groups on the
+server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] in the report.
 
 ## Reference
 
@@ -41,6 +46,8 @@ Each operation also validates the references between the items. You do not need 
 ::: dsp_vre.vre_results.RequiredRole
 
 ::: dsp_vre.vre_results.Rejected
+
+::: dsp_vre.vre_results.UserMismatch
 
 ::: dsp_vre.vre_results.NotAttempted
 
@@ -71,8 +78,6 @@ Each operation also validates the references between the items. You do not need 
 ::: dsp_vre.vre_results.DuplicateName
 
 ::: dsp_vre.vre_results.UnresolvedReference
-
-::: dsp_vre.vre_results.UserMismatch
 
 ::: dsp_vre.vre_results.MissingLanguage
 
@@ -123,6 +128,10 @@ Each operation also validates the references between the items. You do not need 
 ::: dsp_vre.vre_results.GroupContext
 
 ::: dsp_vre.vre_results.MembershipContext
+
+::: dsp_vre.vre_results.ProjectAdminContext
+
+::: dsp_vre.vre_results.GroupMembershipContext
 
 ::: dsp_vre.vre_results.DataModelContext
 

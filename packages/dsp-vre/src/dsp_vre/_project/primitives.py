@@ -56,6 +56,18 @@ def read_project(session: Session, shortcode: str) -> Result[ProjectHandle, NotF
     return Success(ProjectHandle(server=session.server, shortcode=shortcode, iri=project.value.text("id")))
 
 
+def project_or_read(session: Session, shortcode: str, project: ProjectHandle | None) -> Result[ProjectHandle, NotFound]:
+    """
+    The handle that the caller of a primitive passed. Read it if there is none, or if it is of another project.
+
+    Raises:
+        UnexpectedStatusError: The primitive does not expect the status.
+    """
+    if project and (project.server, project.shortcode) == (session.server, shortcode):
+        return Success(project)
+    return read_project(session, shortcode)
+
+
 def read_legal_settings(session: Session, shortcode: str) -> Result[LegalSettingsOnServer, NotFound]:
     """
     Read the enabled licenses and the legal settings of the data. Needs no right.

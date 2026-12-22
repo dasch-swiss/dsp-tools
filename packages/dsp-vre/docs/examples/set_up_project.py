@@ -10,8 +10,8 @@ from dsp_vre import vre_texts
 def check(result: vre_results.SummaryResult) -> None:
     """Print what the operation wrote. Stop at the first problem. For the operations that return a `SummaryResult`."""
     match result:
-        case vre_results.SummarySuccess(created=created, updated=updated, skipped=skipped):
-            print(f"Created {len(created)}, updated {len(updated)}, skipped {len(skipped)}.")
+        case vre_results.SummarySuccess(created=created, skipped=skipped):
+            print(f"Created {len(created)}, skipped {len(skipped)}.")
         case vre_results.PartialSuccess(failed=problems) | vre_results.SummaryFailure(problems=problems):
             raise SystemExit("\n".join(p.to_string() for p in problems))
 
@@ -52,17 +52,17 @@ check(
 
 # 4. The groups and the users, before the memberships that refer to them.
 editors = vre_permissions.group(name="editors", description=vre_texts.description(en="The editors of the books."))
-check(vre_permissions.add_group(session, shortcode=shortcode, groups=editors))
+vre_permissions.create_or_skip_groups(session, shortcode, [editors]).expect()
 editor = vre_permissions.user(
     username="editor", email="editor@example.com", given_name="Ed", family_name="Itor", password="a-long-password"
 )
-check(vre_permissions.add_user(session, users=editor))
+vre_permissions.create_or_ensure_users(session, [editor]).expect()
 membership = vre_permissions.membership(
     user=vre_permissions.user_account(username="editor", email="editor@example.com"),
     role=vre_permissions.ProjectRole.WRITE,
     groups=["editors"],
 )
-check(vre_permissions.add_membership(session, shortcode=shortcode, memberships=membership))
+vre_permissions.add_or_skip_memberships(session, shortcode, [membership]).expect()
 
 # 5. The data model with its properties and classes.
 check(

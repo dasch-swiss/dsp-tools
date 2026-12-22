@@ -13,6 +13,13 @@ def type_error(value: object, expected: type | UnionType, field: str) -> str | N
     return f"{field} expects {_type_name(expected)}, got {value!r}"
 
 
+def secret_type_error(value: object, expected: type | UnionType, field: str) -> str | None:
+    """The same as `type_error`, but the message has only the type of `value`."""
+    if _is_instance(value, expected):
+        return None
+    return f"{field} expects {_type_name(expected)}, got a value of the type {type(value).__name__}"
+
+
 def tuple_type_error(value: object, item_type: type | UnionType, field: str) -> str | None:
     """The error message if `value` is not a tuple of `item_type`, else `None`."""
     return _collection_type_error(value, tuple, item_type, field)

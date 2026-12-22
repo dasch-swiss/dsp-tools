@@ -14,9 +14,11 @@ class Operation(Enum):
         SET_LEGAL_SETTINGS: The right to run [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings].
         SET_PERMISSION_SETTINGS: The right to run
             [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings].
-        ADD_USER: The right to run [`add_user`][dsp_vre.vre_permissions.add_user].
-        ADD_GROUP: The right to run [`add_group`][dsp_vre.vre_permissions.add_group].
-        ADD_MEMBERSHIP: The right to run [`add_membership`][dsp_vre.vre_permissions.add_membership].
+        ADD_USER: The right to run [`create_users`][dsp_vre.vre_permissions.create_users].
+        ADD_GROUP: The right to run
+            [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups].
+        ADD_MEMBERSHIP: The right to run
+            [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships].
         ADD_DATA_MODEL: The right to run [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
         ADD_CONTROLLED_VOCABULARY: The right to run
             [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary].

@@ -12,11 +12,12 @@ if TYPE_CHECKING:
 
 def group(*, name: str, description: Description) -> Group:
     """
-    Build a custom group for [`add_group`][dsp_vre.vre_permissions.add_group]. A membership refers to the custom group
-    by its name.
+    Build a custom group for
+    [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]. A membership refers to the custom group by
+    its name.
 
     Args:
-        name: Unique in the project. Allowed characters: letters, digits, spaces, `_`, `-` and `.`.
+        name: Unique on the server, also across projects. Allowed characters: letters, digits, spaces, `_`, `-` and `.`.
         description: The description of the custom group.
 
     Returns:

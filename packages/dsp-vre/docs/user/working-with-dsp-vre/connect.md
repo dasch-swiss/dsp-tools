@@ -18,30 +18,30 @@ See the [example](../workflows/set-up-project.md#example).
 
 The rights depend on the operation:
 
-| Operation                                                                                    | Right         |
-| -------------------------------------------------------------------------------------------- | ------------- |
-| [`create_project`][dsp_vre.vre_project.create_project]                                       | System admin  |
-| [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project]                       | System admin  |
-| [`add_user`][dsp_vre.vre_permissions.add_user]                                               | System admin  |
-| [`add_membership`][dsp_vre.vre_permissions.add_membership]                                   | System admin  |
-| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                               | Project admin |
-| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | Project admin |
-| [`add_group`][dsp_vre.vre_permissions.add_group]                                             | Project admin |
-| [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | Project admin |
-| [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | Project admin |
-
-[`add_user`][dsp_vre.vre_permissions.add_user] and
-[`add_membership`][dsp_vre.vre_permissions.add_membership] read all users of the server, to find the users that
-exist.
-The server gives the usernames and emails of other users only to a system admin.
+| Operation                                                                                    | Right                        |
+| -------------------------------------------------------------------------------------------- | ---------------------------- |
+| [`create_project`][dsp_vre.vre_project.create_project]                                       | System admin                 |
+| [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project]                       | System admin                 |
+| [`create_users`][dsp_vre.vre_permissions.create_users]                                       | Project admin of any project |
+| [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users]                       | Project admin of any project |
+| [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users]                   | Project admin of any project |
+| [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships]                 | Project admin                |
+| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                               | Project admin                |
+| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | Project admin                |
+| [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]                     | Project admin                |
+| [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | Project admin                |
+| [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | Project admin                |
 
 If the project exists, [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] needs no right.
 
 A system admin can do all operations. A project admin can do the operations with "Project admin" in the table.
-Other users can do none.
+Other users can do none of them. But if all users or groups of the input exist, these operations write nothing, thus
+they need no right: [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users],
+[`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users] and
+[`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups].
 
 [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] in `vre_permissions` returns the operations
-that the user can do in a project, as in the table.
+that the user can do in a project. It does not list the operations for users and memberships for a project admin.
 
 ## Server Operations
 

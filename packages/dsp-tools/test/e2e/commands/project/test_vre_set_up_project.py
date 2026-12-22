@@ -20,7 +20,6 @@ from dsp_vre import vre_session
 from dsp_vre import vre_texts
 from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
-from dsp_vre._create.existing import read_groups
 from dsp_vre._create.existing import read_project_iri
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 
@@ -148,9 +147,9 @@ class SetUp:
     legal_settings: vre_results.Report[vre_results.Written, vre_project.ProjectProblem]
     permission_settings: vre_results.SummaryResult
     controlled_vocabulary: vre_results.SummaryResult
-    group: vre_results.SummaryResult
-    user: vre_results.SummaryResult
-    membership: vre_results.SummaryResult
+    group: vre_results.Report[vre_results.Created | vre_results.Existing, vre_permissions.GroupProblem]
+    user: vre_results.Report[vre_results.Created, vre_results.AlreadyExists | vre_permissions.UserProblem]
+    membership: vre_results.Report[vre_results.Written | vre_results.Existing, vre_permissions.MembershipProblem]
     data_model: vre_results.SummaryResult
 
 
@@ -170,9 +169,9 @@ def set_up(session: vre_session.Session) -> SetUp:
         controlled_vocabulary=vre_controlled_vocabularies.add_controlled_vocabulary(
             session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
         ),
-        group=vre_permissions.add_group(session, shortcode=SHORTCODE, groups=EDITORS),
-        user=vre_permissions.add_user(session, users=USER),
-        membership=vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP),
+        group=vre_permissions.create_or_skip_groups(session, SHORTCODE, [EDITORS]).expect(),
+        user=vre_permissions.create_users(session, [USER]).expect(),
+        membership=vre_permissions.add_or_skip_memberships(session, SHORTCODE, [MEMBERSHIP]).expect(),
         data_model=vre_data_model.add_data_model(
             session,
             shortcode=SHORTCODE,
@@ -196,9 +195,11 @@ def test_each_operation_creates_its_items(set_up: SetUp) -> None:
     assert _created(set_up.controlled_vocabulary) == [
         vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
     ]
-    assert _created(set_up.group) == [vre_results.GroupContext(group="editors")]
-    assert _created(set_up.user) == [vre_results.UserContext(username="vre-e2e-user")]
-    assert _created(set_up.membership) == [MEMBERSHIP_CONTEXT]
+    assert [(type(x), x.context) for x in set_up.group.succeeded] == [
+        (vre_results.Created, vre_results.GroupContext(group="editors"))
+    ]
+    assert [x.context for x in set_up.user.succeeded] == [vre_results.UserContext(username="vre-e2e-user")]
+    assert set_up.membership.succeeded == (vre_results.Written(context=MEMBERSHIP_CONTEXT),)
     assert _created(set_up.data_model) == [*DATA_MODELS, *CLASSES, *PROPERTIES]
 
 
@@ -213,7 +214,19 @@ def test_the_items_are_on_the_server(set_up: SetUp, session: vre_session.Session
     vocabularies = read_controlled_vocabularies(session, SHORTCODE)
     assert vocabularies.controlled_vocabularies == {"colours"}
     assert vocabularies.node_names >= {"red", "blue"}
-    assert read_groups(session, iri).groups == {"editors"}
+    groups = requests.get(f"{session.server}/admin/groups", headers=_headers(session), timeout=10).json()["groups"]
+    assert [x["name"] for x in groups if x["project"]["id"] == iri] == ["editors"]
+    assert _members(session) == {USER.username}
+
+
+def _headers(session: vre_session.Session) -> dict[str, str]:
+    return {"Authorization": f"Bearer {session.authentication.get_token()}"}
+
+
+def _members(session: vre_session.Session, kind: str = "members") -> set[str]:
+    """The usernames of the members, or of the project admins with the kind `admin-members`. Needs a system admin."""
+    url = f"{session.server}/admin/projects/shortcode/{SHORTCODE}/{kind}"
+    return {x["username"] for x in requests.get(url, headers=_headers(session), timeout=10).json()["members"]}
 
 
 def _license_iri(slug: str) -> str:
@@ -389,23 +402,17 @@ def test_the_problems_of_a_user_without_rights(session: vre_session.Session) -> 
     assert vre_project.set_legal_settings(member, "4131", settings) == vre_results.Failure(not_found)
 
 
-@pytest.mark.usefixtures("set_up")
-def test_the_items_on_the_server_are_skipped(session: vre_session.Session) -> None:
+def test_the_items_on_the_server_are_skipped(set_up: SetUp, session: vre_session.Session) -> None:
     vocabulary = vre_controlled_vocabularies.add_controlled_vocabulary(
         session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
     )
     colours = vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
     assert vocabulary == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=colours),))
-    group = vre_permissions.add_group(session, shortcode=SHORTCODE, groups=EDITORS)
-    assert group == vre_results.SummarySuccess(
-        skipped=(vre_results.SkippedItem(context=vre_results.GroupContext(group="editors")),)
-    )
-    user = vre_permissions.add_user(session, users=USER)
-    assert user == vre_results.SummarySuccess(
-        skipped=(vre_results.SkippedItem(context=vre_results.UserContext(username="vre-e2e-user")),)
-    )
-    membership = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP)
-    assert membership == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
+    [editors] = set_up.group.succeeded
+    groups = vre_permissions.create_or_skip_groups(session, SHORTCODE, [EDITORS]).expect().succeeded
+    assert groups == (vre_results.Existing(context=editors.context, iri=editors.iri),)
+    members = vre_permissions.add_or_skip_memberships(session, SHORTCODE, [MEMBERSHIP]).expect().succeeded
+    assert members == (vre_results.Existing(context=MEMBERSHIP_CONTEXT),)
 
 
 @pytest.mark.usefixtures("set_up")
@@ -431,48 +438,130 @@ def test_add_data_model_dry_run_writes_nothing(session: vre_session.Session) -> 
     assert BIBLIO.cls("Thesis") not in read_data_models(session, SHORTCODE).plain_classes
 
 
-def _other_user(username: str) -> vre_permissions.User:
+def _user(username: str, email: str) -> vre_permissions.User:
     return vre_permissions.user(
-        username=username,
-        email="vre-e2e-other@example.com",
-        given_name="Other",
-        family_name="User",
-        password="test1234",
+        username=username, email=email, given_name="Other", family_name="User", password="test1234"
+    )
+
+
+def _membership(user: vre_permissions.User) -> vre_permissions.ProjectMembership:
+    account = vre_permissions.user_account(username=user.username, email=user.email)
+    return vre_permissions.membership(user=account, role=vre_permissions.ProjectRole.WRITE)
+
+
+def test_a_user_that_exists(set_up: SetUp, session: vre_session.Session) -> None:
+    [user] = set_up.user.succeeded
+    assert vre_permissions.create_users(session, [USER]).expect_report().failed == (
+        vre_results.AlreadyExists(context=user.context, iri=user.iri),
+    )
+    existing = (vre_results.Existing(context=user.context, iri=user.iri),)
+    assert vre_permissions.create_or_skip_users(session, [USER]).expect().succeeded == existing
+    assert (
+        vre_permissions.create_or_ensure_users(session, [replace(USER, given_name="X")]).expect().succeeded == existing
     )
 
 
 @pytest.mark.usefixtures("set_up")
-def test_add_membership_of_a_user_that_is_not_in_the_set_up(session: vre_session.Session) -> None:
-    created = vre_permissions.add_user(session, users=_other_user("vre-e2e-other"))
-    assert _created(created) == [vre_results.UserContext(username="vre-e2e-other")]
-    # the email is on the server, thus the user exists
-    same_email = vre_permissions.add_user(session, users=_other_user("vre-e2e-other-2"))
-    assert same_email == vre_results.SummarySuccess(
-        skipped=(vre_results.SkippedItem(context=vre_results.UserContext(username="vre-e2e-other-2")),)
+@pytest.mark.parametrize("changed", ["username", "email"])
+def test_another_person_has_the_username_or_the_email(session: vre_session.Session, changed: str) -> None:
+    other = _user(
+        username="vre-e2e-unused" if changed == "username" else USER.username,
+        email="vre-e2e-unused@example.com" if changed == "email" else USER.email,
     )
-    result = vre_permissions.add_membership(
-        session,
-        shortcode=SHORTCODE,
-        memberships=vre_permissions.membership(
-            user=vre_permissions.user_account(username="vre-e2e-other", email="vre-e2e-other@example.com"),
-            role=vre_permissions.ProjectRole.WRITE,
-        ),
+    context = other.as_context()
+    [skipped] = vre_permissions.create_or_skip_users(session, [other]).expect().succeeded
+    assert isinstance(skipped, vre_results.Existing)
+    mismatch = vre_results.UserMismatch(
+        context=context, email=other.email, username_exists=changed == "email", email_exists=changed == "username"
     )
-    assert _created(result) == [vre_results.MembershipContext(shortcode=SHORTCODE, username="vre-e2e-other")]
+    assert vre_permissions.create_or_ensure_users(session, [other]).expect_report().failed == (mismatch,)
+
+
+def test_create_the_missing_users_and_add_all_to_the_project(session: vre_session.Session) -> None:
+    # needs its own persons, because the test proves who becomes a member
+    known, new = (_user(f"vre-e2e-{x}", f"vre-e2e-{x}@example.com") for x in ("known", "new"))
+    person = _user("vre-e2e-common", "vre-e2e-person@example.com")
+    same_username = _user("vre-e2e-common", "vre-e2e-another-person@example.com")
+    vre_permissions.create_users(session, [known, person]).expect()
+    before = _members(session)
+
+    users = vre_permissions.create_or_ensure_users(session, [known, new, same_username]).expect_report()
+    assert [type(x) for x in users.succeeded] == [vre_results.Existing, vre_results.Created]
+    mismatch = vre_results.UserMismatch(
+        context=person.as_context(), email=same_username.email, username_exists=True, email_exists=False
+    )
+    assert users.failed == (mismatch,)
+    memberships = [_membership(x) for x in (known, new, same_username)]
+    members = vre_permissions.add_or_skip_memberships(session, SHORTCODE, memberships).expect_report()
+    assert members.succeeded == tuple(
+        vre_results.Written(context=vre_results.MembershipContext(shortcode=SHORTCODE, username=x.username))
+        for x in (known, new)
+    )
+    assert members.failed == (mismatch,)
+    assert _members(session) == before | {known.username, new.username}
+
+
+@pytest.mark.usefixtures("set_up")
+def test_a_group_name_of_another_project_is_rejected(session: vre_session.Session) -> None:
+    vre_project.create_project(session, _other_project("4132", "vre-e2e-group")).expect()
+    [rejected] = vre_permissions.create_or_skip_groups(session, "4132", [EDITORS]).expect_report().failed
+    assert isinstance(rejected, vre_results.Rejected)
+    assert rejected.context == EDITORS.as_context()
+
+
+@pytest.mark.usefixtures("set_up")
+def test_a_caller_without_the_right_writes_no_user_group_or_membership(session: vre_session.Session) -> None:
+    person, stranger = _user("vre-e2e-caller", "vre-e2e-caller@example.com"), _user("vre-e2e-no", "vre-e2e-no@b.ch")
+    vre_permissions.create_users(session, [person]).expect()
+    caller = vre_session.connect(server=session.server, email=person.email, password=person.password).expect()
+    needs = vre_results.RequiredRole.PROJECT_ADMIN
+    assert vre_permissions.create_or_ensure_users(caller, [stranger]).expect_report().failed == (
+        vre_results.MissingRight(context=stranger.as_context(), needs=needs),
+    )
+    readers = replace(EDITORS, name="vre-e2e-readers")
+    assert vre_permissions.create_or_skip_groups(caller, SHORTCODE, [readers]).expect_report().failed == (
+        vre_results.MissingRight(context=readers.as_context(), needs=needs),
+    )
+    member = vre_results.MembershipContext(shortcode=SHORTCODE, username=person.username)
+    assert vre_permissions.add_or_skip_memberships(caller, SHORTCODE, [_membership(person)]).expect_report().failed == (
+        vre_results.MissingRight(context=member, needs=needs),
+    )
+    # the server hides the email of the other user from this caller, and the package finds the same user
+    [existing] = vre_permissions.create_or_ensure_users(caller, [USER]).expect().succeeded
+    assert isinstance(existing, vre_results.Existing)
 
 
 @pytest.mark.usefixtures("set_up")
 def test_a_member_gets_the_missing_admin_role_and_group(session: vre_session.Session) -> None:
-    admin = vre_permissions.membership(user=USER_ACCOUNT, role=vre_permissions.ProjectRole.ADMIN, groups=["editors"])
-    result = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=admin)
-    assert isinstance(result, vre_results.SummarySuccess), result
-    assert [item.context for item in result.updated] == [MEMBERSHIP_CONTEXT]
-    again = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=admin)
-    assert again == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
+    admin = vre_permissions.membership(
+        user=USER_ACCOUNT, role=vre_permissions.ProjectRole.ADMIN, groups=["vre-e2e-missing", "editors"]
+    )
+    parts = (
+        vre_results.ProjectAdminContext(shortcode=SHORTCODE, username=USER.username),
+        vre_results.GroupMembershipContext(shortcode=SHORTCODE, group="editors", username=USER.username),
+    )
+    no_group = vre_results.NotFound(context=vre_results.GroupContext(group="vre-e2e-missing"))
+    first = vre_permissions.add_or_skip_memberships(session, SHORTCODE, [admin]).expect_report()
+    assert first.succeeded == (
+        vre_results.Existing(context=MEMBERSHIP_CONTEXT),
+        *(vre_results.Written(context=x) for x in parts),
+    )
+    assert first.failed == (no_group,)
+    again = vre_permissions.add_or_skip_memberships(session, SHORTCODE, [admin]).expect_report()
+    assert again.succeeded == tuple(vre_results.Existing(context=x) for x in (MEMBERSHIP_CONTEXT, *parts))
+    assert _members(session, "admin-members") == {USER.username}
+
     # a project admin has the right for the legal settings
     admin_session = vre_session.connect(server=session.server, email=USER.email, password=USER.password).expect()
     settings = vre_project.set_legal_settings(admin_session, SHORTCODE, LEGAL_SETTINGS).expect().succeeded
     assert [x.context for x in settings] == _legal_steps(SHORTCODE)
+
+    # a project admin can also create a user and add the user to the project
+    user = _user("vre-e2e-by-admin", "vre-e2e-by-admin@example.com")
+    vre_permissions.create_users(admin_session, [user]).expect()
+    [added] = vre_permissions.add_or_skip_memberships(admin_session, SHORTCODE, [_membership(user)]).expect().succeeded
+    assert isinstance(added, vre_results.Written)
+    assert user.username in _members(session)
 
 
 @pytest.mark.usefixtures("set_up")

@@ -43,7 +43,7 @@ A Python code block of a nav doc is a script in `docs/examples/`. The page embed
 `just ruff-check` and `just mypy-vre` check the script. No test runs it.
 
 Explain a public name one time, in its docstring. A `:::` directive renders it. The other pages link to that page.
-The directive names the public path, one directive for each name, for example `::: dsp_vre.vre_permissions.add_user`.
+The directive names the public path, one directive for each name, for example `::: dsp_vre.vre_permissions.create_users`.
 The prose of a page states only what applies to more than one name.
 A name that all domains use is on a page in `docs/user/working-with-dsp-vre/`.
 
@@ -101,7 +101,7 @@ The rule does not apply to code, names, paths and commands.
 - An internal domain package has three kinds of modules. A module never mixes these kinds:
     - The dataclasses and enums are in its `models/` package, for example `ClassName` in `_models/names.py`.
     - The factories are in the module above it, for example `class_name` in `_names.py`.
-    - The operations are in its `operations.py`, for example `add_group` in `_permissions/operations.py`.
+    - The operations are in its `operations.py`, for example `create_or_skip_groups` in `_permissions/operations.py`.
     - The primitives are in its `primitives.py`, or in the modules of its package `primitives/`,
       for example `read_project` in `_project/primitives.py`.
 - Only an `operations.py` or another primitive imports a primitive. No `vre_*` module exports one.
@@ -271,10 +271,10 @@ The rule binds every format: `.py`, `.toml`, CI yaml and the docs.
 ## Commits
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/) with the scope `dsp-vre`, for example
-`feat(dsp-vre): add add_group`. The "Check PR Title" workflow checks the PR title.
+`feat(dsp-vre): add create_users`. The "Check PR Title" workflow checks the PR title.
 The repository squash-merges, so the PR title becomes the commit subject on `main`.
 A PR title whose type is not `chore`, `refactor`, `docs`, `test` or `fix` ends in a Linear ticket,
-for example `feat(dsp-vre): add add_group (DEV-1234)`.
+for example `feat(dsp-vre): add create_users (DEV-1234)`.
 The branch name starts with `vre/`.
 
 Find the reviewers in the git history: the people who recently changed the files of the PR

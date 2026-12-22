@@ -1,12 +1,10 @@
 from unittest.mock import Mock
 from unittest.mock import patch
 
-from dsp_vre._create.existing import group_names
 from dsp_vre._create.existing import list_and_node_names
 from dsp_vre._create.existing import parse_ontologies
 from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
-from dsp_vre._create.existing import read_groups
 from dsp_vre._create.existing import read_project_iri
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.contexts import ProjectContext
@@ -79,14 +77,6 @@ def test_list_and_node_names_include_all_levels() -> None:
     assert list_and_node_names(lists) == (frozenset({"colours", "shapes"}), frozenset({"warm", "red", "cold"}))
 
 
-def test_group_names_only_of_the_project() -> None:
-    all_groups = [
-        {"id": "http://rdfh.ch/groups/0854/a", "name": "editors", "project": {"id": "http://rdfh.ch/projects/0854"}},
-        {"id": "http://rdfh.ch/groups/0001/b", "name": "readers", "project": {"id": "http://rdfh.ch/projects/0001"}},
-    ]
-    assert group_names(all_groups, "http://rdfh.ch/projects/0854") == frozenset({"editors"})
-
-
 def _session() -> Session:
     return Session(server="http://localhost:3333", authentication=Mock())
 
@@ -109,12 +99,6 @@ def test_project_iri_of_a_project_that_does_not_exist_is_a_failure(mock_project:
 def test_project_iri_with_a_server_error_is_a_failure(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.side_effect = DspApiRequestError("down")
     assert isinstance(read_project_iri(_session(), "0854"), SummaryFailure)
-
-
-@patch("dsp_vre._create.existing.GroupClientLive")
-def test_read_groups(mock_groups: Mock) -> None:
-    mock_groups.return_value.get_all_groups.return_value = [{"name": "editors", "project": {"id": PROJECT_IRI}}]
-    assert read_groups(_session(), PROJECT_IRI) == ExistingItems(groups=frozenset({"editors"}))
 
 
 @patch("dsp_vre._create.existing.ListGetClientLive")

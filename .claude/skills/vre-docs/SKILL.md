@@ -21,7 +21,8 @@ The docs need a change if the change adds, removes or changes:
 - A public name in the `__all__` of a `vre_*` module.
 - A parameter, a field, an enum member or a return value of a public name.
 - A behaviour that the user can see, for example a precondition, an existing item or a problem kind.
-- The structure of an engine package. The developer pages in `docs/developers/` show it.
+- The structure of the internal modules: the plan of an operation, a primitive or a conversion.
+  The developer pages in `docs/developers/` show it.
 
 A refactor, an internal module or a bug fix that restores the documented behaviour needs no change.
 If the docs describe the wrong behaviour, correct them.

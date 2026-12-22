@@ -1,5 +1,5 @@
-from dsp_vre._create.validation import input_problems
 from dsp_vre._data_model import classes
+from dsp_vre._data_model.validation import input_problems
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.problem_types import MissingLanguage

@@ -201,8 +201,8 @@ class Server:
         return self._write(definition.data_model, Written(context=definition.as_context()), options)
 
     def add_visibility(self, _s: Session, _c: str, definition: Any, **options: Any) -> Any:
-        self.calls.append((definition.context, options))
-        return self._outcome(definition.context) or _written(definition.context)
+        self.calls.append((definition.as_context(), options))
+        return self._outcome(definition.as_context()) or _written(definition.as_context())
 
     def _write(self, data_model: str, done: Created | Written, options: dict[str, Any]) -> Any:
         self.calls.append((done.context, options))

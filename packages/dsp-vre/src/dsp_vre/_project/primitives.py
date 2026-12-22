@@ -23,13 +23,13 @@ from dsp_vre._core.refusals import project_fields
 from dsp_vre._core.refusals import project_path
 from dsp_vre._core.refusals import refused_create
 from dsp_vre._core.refusals import refused_in_project
-from dsp_vre._create import to_parsed
-from dsp_vre._create.serialisation.project import serialise_project
 from dsp_vre._models.contexts import LegalSetting
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._project.models.handle import ProjectHandle
 from dsp_vre._project.models.legal_settings_on_server import DataLegalSettings
 from dsp_vre._project.models.legal_settings_on_server import LegalSettingsOnServer
+from dsp_vre._serialisation import to_parsed
+from dsp_vre._serialisation.project import serialise_project
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.problems import AlreadyExists

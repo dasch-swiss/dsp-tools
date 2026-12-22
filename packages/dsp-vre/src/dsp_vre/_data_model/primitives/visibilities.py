@@ -22,7 +22,6 @@ from dsp_vre._core.models.results import Success
 from dsp_vre._core.models.results import Written
 from dsp_vre._core.refusals import known_answer
 from dsp_vre._core.refusals import refused_write
-from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._data_model.models.visibility import VisibilityTarget
 from dsp_vre._data_model.primitives.data_models import read_data_models
 from dsp_vre._iris import split_internal_iri
@@ -31,6 +30,7 @@ from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
 from dsp_vre._permissions.grants import serialise_grants
 from dsp_vre._project.primitives import project_or_read
+from dsp_vre._serialisation.models.project_iris import ProjectIris
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.answer import JsonObject
@@ -69,20 +69,20 @@ def add_visibility(
     }
     answer = call(session, "POST", _PATH, payload=payload)
     if answer.ok:
-        return Success(Written(context=definition.context))
+        return Success(Written(context=definition.as_context()))
 
     def find_reason() -> AlreadyExists | VisibilityMismatch | NotFound | None:
         visibilities = read_visibilities(session, shortcode)
         if isinstance(visibilities, Success) and (grants := visibilities.value.get(definition.target)) is not None:
             is_same = definition.has_grants(grants)
-            context = definition.context
+            context = definition.as_context()
             return AlreadyExists(context=context) if is_same else VisibilityMismatch(context=context)
         on_server = read_data_models(session, shortcode)
         if isinstance(on_server, Failure):
             return on_server.problem
         return None if on_server.value.has(definition.item) else NotFound(context=definition.item)
 
-    return refused_write(answer, definition.context, find_reason, needs=RequiredRole.PROJECT_ADMIN)
+    return refused_write(answer, definition.as_context(), find_reason, needs=RequiredRole.PROJECT_ADMIN)
 
 
 def read_visibilities(

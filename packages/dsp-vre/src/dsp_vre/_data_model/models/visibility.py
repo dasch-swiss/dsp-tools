@@ -50,10 +50,12 @@ class VisibilityTarget:
 
 @dataclass(frozen=True, kw_only=True)
 class VisibilityDefinition:
-    """The visibility that the input gives to a target. `item` is the class or the property of the input."""
+    """
+    The visibility that the input gives to a target. `item` is the class or the property of the input.
+    A target with a class and a property is the files of the class.
+    """
 
     item: ClassName | PropertyName
-    context: VisibilityContext | FileVisibilityContext
     target: VisibilityTarget
     visibility: Visibility | FileVisibility
 
@@ -62,7 +64,6 @@ class VisibilityDefinition:
         name = resource_class.name
         return cls(
             item=name,
-            context=VisibilityContext(item=name),
             target=VisibilityTarget(class_name=name),
             visibility=resource_class.visibility,
         )
@@ -80,7 +81,6 @@ class VisibilityDefinition:
         is_private = resource_class.visibility is Visibility.PRIVATE
         return cls(
             item=name,
-            context=FileVisibilityContext(class_name=name),
             target=VisibilityTarget(
                 class_name=name,
                 property_name=PropertyName(data_model=KNORA_API_NAME, name=_FILE_VALUES[type(resource_class)]),
@@ -94,10 +94,14 @@ class VisibilityDefinition:
     def from_property(cls, prop: Property | IsPartOfProperty | SeqnumProperty) -> VisibilityDefinition:
         return cls(
             item=prop.name,
-            context=VisibilityContext(item=prop.name),
             target=VisibilityTarget(property_name=prop.name),
             visibility=prop.visibility,
         )
+
+    def as_context(self) -> VisibilityContext | FileVisibilityContext:
+        if self.target.class_name and self.target.property_name:
+            return FileVisibilityContext(class_name=self.target.class_name)
+        return VisibilityContext(item=self.item)
 
     @property
     def is_public(self) -> bool:

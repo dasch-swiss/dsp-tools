@@ -8,8 +8,8 @@ import regex
 
 PACKAGE = Path("src/dsp_vre")
 DEPRECATION = regex.compile(r"deprecat", regex.IGNORECASE)
-# the internal packages that implement the operations; the internal domain packages are not in it
-ENGINE_PACKAGES = ("_create",)
+# the package that converts the input into requests
+SERIALISATION = "_serialisation"
 # the modules of the core that only the primitives use, because they send requests
 REQUEST_MODULES = ("dsp_vre._core.http", "dsp_vre._core.refusals")
 
@@ -51,18 +51,14 @@ def _nav_docs() -> list[Path]:
     return [Path("docs/index.md"), *sorted(Path("docs/user").rglob("*.md")), *sorted(developer_docs)]
 
 
-def test_the_engine_packages_exist() -> None:
-    assert [package for package in ENGINE_PACKAGES if not (PACKAGE / package / "__init__.py").is_file()] == []
-
-
-def test_only_the_operations_and_primitives_import_an_engine_package() -> None:
+def test_only_the_operations_and_primitives_import_the_serialisation() -> None:
+    assert (PACKAGE / SERIALISATION / "__init__.py").is_file()
     offenders = [
-        f"{path} imports {package}"
-        for package in ENGINE_PACKAGES
+        str(path)
         for path in _source_files()
         if not _is_operation_or_primitive(relative := path.relative_to(PACKAGE))
-        and relative.parts[0] != package
-        and _imports(path, f"dsp_vre.{package}")
+        and relative.parts[0] != SERIALISATION
+        and _imports(path, f"dsp_vre.{SERIALISATION}")
     ]
     assert offenders == []
 

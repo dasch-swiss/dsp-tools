@@ -1,4 +1,4 @@
-"""The public modules of ADR 0001, addendum "Import Paths"."""
+"""The public modules of ADR 0001, "Import Paths"."""
 
 import importlib
 from collections import Counter
@@ -122,11 +122,6 @@ EXCEPTIONS = [
     "UnsupportedDataError",
 ]
 PROBLEM_TYPES = [
-    "ServerUnreachable",
-    "RejectedByServer",
-    "OperationNotAllowed",
-    "UnsupportedByServer",
-    "ProjectNotFound",
     "NotSupportedYet",
     "CircularInheritance",
     "DuplicateName",
@@ -234,17 +229,6 @@ EXPECTED_NAMES = {
         *RESULTS,
         *PROBLEMS,
         *EXCEPTIONS,
-        "SummaryResult",
-        "SummarySuccess",
-        "PartialSuccess",
-        "SummaryFailure",
-        "CreatedItem",
-        "SkippedItem",
-        "ProgressEvent",
-        "ProgressStep",
-        "StepStarted",
-        "ItemDone",
-        "StepFinished",
         "ProblemDetails",
         "ProblemType",
         "sort_problems",

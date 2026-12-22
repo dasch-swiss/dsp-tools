@@ -1,7 +1,9 @@
+"""Builds the requests that create a project or a custom group."""
+
 from typing import Any
 
-from dsp_vre._create.models.parsed_project import ParsedGroup
-from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
+from dsp_vre._serialisation.models.parsed_project import ParsedGroup
+from dsp_vre._serialisation.models.parsed_project import ParsedProjectMetadata
 
 
 def serialise_one_group(group: ParsedGroup, project_iri: str) -> dict[str, Any]:

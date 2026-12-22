@@ -22,6 +22,8 @@ stateDiagram-v2
     reason --> rejected: no reason, else
 ```
 
+- DSP-API often does not say why it refused a write, thus the primitive must read. The changes of DSP-API that would
+  make this read unnecessary are in the Linear issue [DEV-8714](https://linear.app/dasch/issue/DEV-8714).
 - The read comes only after a refusal. A write that succeeds needs one request.
 - `call` raises the other defects: a lost connection, a login that is not valid, and a 5xx.
 - `run_steps` catches a defect. The operation then returns [`Stopped`][dsp_vre.vre_results.Stopped].

@@ -385,7 +385,7 @@ def test_the_type_of_each_report_holds_only_what_the_operation_gives(primitives:
     strict = create_project(SESSION, PROJECT).expect()
     assert_type(strict, Report[Created | Written, AlreadyExists | NotFound | MissingRight | Rejected])
     skip = create_or_skip_project(SESSION, PROJECT).expect()
-    assert_type(skip, Report[Created | Existing | Written, NotFound | MissingRight | Rejected])
+    assert_type(skip, Report[Created | Written | Existing, NotFound | MissingRight | Rejected])
     primitives.read_legal_settings.return_value = Success(LegalSettingsOnServer())
     settings = set_legal_settings(SESSION, SHORTCODE, SETTINGS).expect()
     assert_type(settings, Report[Written, NotFound | MissingRight | Rejected])

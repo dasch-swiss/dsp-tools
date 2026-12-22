@@ -9,11 +9,11 @@ from rdflib import URIRef
 from dsp_vre._core.models.results import Created
 from dsp_vre._core.models.results import Failure
 from dsp_vre._core.models.results import Success
-from dsp_vre._create import to_parsed
-from dsp_vre._create.models.project_iris import ProjectIris
-from dsp_vre._create.serialisation.ontology import serialise_class_graph_for_request
 from dsp_vre._data_model.models.on_server import InDataModel
 from dsp_vre._data_model.primitives.dated_writes import write_with_version
+from dsp_vre._serialisation import to_parsed
+from dsp_vre._serialisation.models.project_iris import ProjectIris
+from dsp_vre._serialisation.ontology import serialise_class_graph_for_request
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.problems import AlreadyExists

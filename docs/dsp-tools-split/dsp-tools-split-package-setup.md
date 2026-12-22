@@ -34,7 +34,7 @@ dsp-tools/                          # repository root, virtual workspace root
     │   └── testdata/
     └── dsp-vre/
         ├── CHANGELOG.md            # written by release-please
-        ├── docs/                   # incl. adr/ (interface decisions) and create-interface.md
+        ├── docs/                   # incl. developers/adr/ (interface decisions) and create-interface.md
         ├── pyproject.toml          # name = "dsp-vre", pytest and mypy config
         ├── src/dsp_vre/
         └── test/

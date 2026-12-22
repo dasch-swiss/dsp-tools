@@ -78,27 +78,11 @@ from dsp_vre._models.problem_types import LinkTargetWithoutFile
 from dsp_vre._models.problem_types import MissingLanguage
 from dsp_vre._models.problem_types import MissingValue
 from dsp_vre._models.problem_types import NotSupportedYet
-from dsp_vre._models.problem_types import OperationNotAllowed
 from dsp_vre._models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre._models.problem_types import PartOfTargetNotPlain
 from dsp_vre._models.problem_types import ProblemType
-from dsp_vre._models.problem_types import ProjectNotFound
-from dsp_vre._models.problem_types import RejectedByServer
-from dsp_vre._models.problem_types import ServerUnreachable
 from dsp_vre._models.problem_types import UnresolvedReference
-from dsp_vre._models.problem_types import UnsupportedByServer
 from dsp_vre._models.problems import ProblemDetails
-from dsp_vre._models.results import CreatedItem
-from dsp_vre._models.results import ItemDone
-from dsp_vre._models.results import PartialSuccess
-from dsp_vre._models.results import ProgressEvent
-from dsp_vre._models.results import ProgressStep
-from dsp_vre._models.results import SkippedItem
-from dsp_vre._models.results import StepFinished
-from dsp_vre._models.results import StepStarted
-from dsp_vre._models.results import SummaryFailure
-from dsp_vre._models.results import SummaryResult
-from dsp_vre._models.results import SummarySuccess
 from dsp_vre._problems import sort_problems
 
 __all__ = [
@@ -114,7 +98,6 @@ __all__ = [
     "Context",
     "ControlledVocabularyContext",
     "Created",
-    "CreatedItem",
     "DataLicenseNotCreativeCommons",
     "DataModelContext",
     "DefectError",
@@ -138,7 +121,6 @@ __all__ = [
     "InvalidRestrictedView",
     "InvalidShortcode",
     "IsPartOfWithSeveralTargets",
-    "ItemDone",
     "LegalSetting",
     "LegalSettingsContext",
     "LimitedViewNotAllowed",
@@ -156,43 +138,29 @@ __all__ = [
     "NotFoundError",
     "NotLoggedInError",
     "NotSupportedYet",
-    "OperationNotAllowed",
     "OutcomeUnknown",
     "OutcomeUnknownError",
     "PartOfPropertyInCardinalities",
     "PartOfTargetNotPlain",
-    "PartialSuccess",
     "PermissionSetting",
     "PermissionSettingsContext",
     "Problem",
     "ProblemDetails",
     "ProblemType",
     "Progress",
-    "ProgressEvent",
-    "ProgressStep",
     "ProjectAdminContext",
     "ProjectContext",
-    "ProjectNotFound",
     "Rejected",
-    "RejectedByServer",
     "RejectedError",
     "Report",
     "RequiredRole",
     "Result",
     "ServerContext",
     "ServerError",
-    "ServerUnreachable",
-    "SkippedItem",
-    "StepFinished",
-    "StepStarted",
     "Stopped",
     "Success",
-    "SummaryFailure",
-    "SummaryResult",
-    "SummarySuccess",
     "UnexpectedStatusError",
     "UnresolvedReference",
-    "UnsupportedByServer",
     "UnsupportedDataError",
     "UserContext",
     "UserMismatch",

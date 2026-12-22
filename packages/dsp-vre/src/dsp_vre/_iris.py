@@ -39,13 +39,6 @@ def split_internal_iri(iri: str) -> tuple[str, str] | None:
     return KNORA_API_NAME if data_model == _INTERNAL_BASE else data_model, name
 
 
-def from_dsp_iri_to_prefixed_iri(iri: str) -> str:
-    dsp_iri_re = r".+\/(.+?)\/v2#(.+)$"
-    if not (found := regex.search(dsp_iri_re, iri)):
-        return iri
-    return f"{found.group(1)}:{found.group(2)}".rstrip(">")
-
-
 def make_dsp_ontology_prefix(api_url: str, shortcode: str, onto_name: str) -> str:
     api_fixed = convert_api_url_for_correct_iri_namespace_construction(api_url)
     return f"{api_fixed}/ontology/{shortcode}/{onto_name}/v2#"

@@ -28,9 +28,6 @@ from dsp_vre._core.refusals import ABSENT
 from dsp_vre._core.refusals import known_answer
 from dsp_vre._core.refusals import project_fields
 from dsp_vre._core.refusals import refused_write
-from dsp_vre._create import to_parsed
-from dsp_vre._create.models.project_iris import ProjectIris
-from dsp_vre._create.serialisation.ontology import serialise_ontology_graph_for_request
 from dsp_vre._data_model.models.on_server import DataModelsOnServer
 from dsp_vre._data_model.models.on_server import DataModelVersion
 from dsp_vre._data_model.models.on_server import InDataModel
@@ -43,6 +40,9 @@ from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
 from dsp_vre._project.models.handle import ProjectHandle
 from dsp_vre._project.primitives import project_or_read
+from dsp_vre._serialisation import to_parsed
+from dsp_vre._serialisation.models.project_iris import ProjectIris
+from dsp_vre._serialisation.ontology import serialise_ontology_graph_for_request
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.answer import Answer

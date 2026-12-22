@@ -45,7 +45,7 @@ class Step[A: Done, P: Problem]:
 
     `context` is what the step writes, and no other step of the plan has the same one.
     `item` is the item of the input that the step belongs to.
-    `run` calls one primitive.
+    `run` does at most one write, with one primitive. It can also read. It sends no write if a read found the item.
     `needs` names the steps that must succeed before. A context that no step has is no condition:
     the primitive finds out if the item is on the server.
     """

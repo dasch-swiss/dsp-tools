@@ -21,6 +21,17 @@ The exceptions have two branches:
 The package raises only the subclasses of [`InternalError`][dsp_vre.vre_results.InternalError]. An `except` for
 [`InternalError`][dsp_vre.vre_results.InternalError] catches all of them.
 
+## One Expected Problem
+
+If you expect one kind of problem, catch its exception:
+
+```python
+{% include "../../examples/expected_problem.py" %}
+```
+
+mypy does not check that the operation can return the kind. If it cannot, the `except` block never runs.
+For this check, use [`match`](results.md#handle-a-result) on the result.
+
 ## Reference
 
 ::: dsp_vre.vre_results.ExpectationFailedError

@@ -3,17 +3,6 @@ from typing import Any
 
 import pytest
 
-from dsp_vre._create import to_parsed
-from dsp_vre._create.models.parsed_ontology import Cardinality
-from dsp_vre._create.models.parsed_ontology import GuiElement
-from dsp_vre._create.models.parsed_ontology import KnoraObjectType
-from dsp_vre._create.models.parsed_ontology import ParsedClass
-from dsp_vre._create.models.parsed_ontology import ParsedOntology
-from dsp_vre._create.models.parsed_ontology import ParsedProperty
-from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import ParsedGroup
-from dsp_vre._create.models.parsed_project import ParsedGroupDescription
-from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._data_model import cardinalities
 from dsp_vre._data_model import classes
 from dsp_vre._data_model import compound_objects
@@ -35,6 +24,17 @@ from dsp_vre._part_of import part_of_cardinalities
 from dsp_vre._permissions import groups
 from dsp_vre._project import projects
 from dsp_vre._project.models.legal_settings import License
+from dsp_vre._serialisation import to_parsed
+from dsp_vre._serialisation.models.parsed_ontology import Cardinality
+from dsp_vre._serialisation.models.parsed_ontology import GuiElement
+from dsp_vre._serialisation.models.parsed_ontology import KnoraObjectType
+from dsp_vre._serialisation.models.parsed_ontology import ParsedClass
+from dsp_vre._serialisation.models.parsed_ontology import ParsedOntology
+from dsp_vre._serialisation.models.parsed_ontology import ParsedProperty
+from dsp_vre._serialisation.models.parsed_ontology import ParsedPropertyCardinality
+from dsp_vre._serialisation.models.parsed_project import ParsedGroup
+from dsp_vre._serialisation.models.parsed_project import ParsedGroupDescription
+from dsp_vre._serialisation.models.project_iris import ProjectIris
 
 SERVER = "https://api.dasch.swiss"
 KNORA = "http://api.knora.org/ontology/knora-api/v2#"
@@ -59,7 +59,7 @@ def test_project_metadata() -> None:
         keywords=["art"],
     )
     result = to_parsed.project_metadata(project)
-    assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])
+    assert result.enabled_licenses == []
     with_license = to_parsed.project_metadata(project, [License.BORIS])
     assert with_license.enabled_licenses == ["http://rdfh.ch/licenses/boris"]
 
@@ -71,9 +71,9 @@ def test_each_license_has_an_iri(license_: License) -> None:
 
 def test_groups() -> None:
     group = groups.group(name="editors", description=Description(en="Editors"))
-    assert to_parsed.groups([group]) == [
-        ParsedGroup(name="editors", descriptions=[ParsedGroupDescription(lang="en", text="Editors")])
-    ]
+    assert to_parsed.parsed_group(group) == ParsedGroup(
+        name="editors", descriptions=[ParsedGroupDescription(lang="en", text="Editors")]
+    )
 
 
 @pytest.mark.parametrize(
@@ -204,16 +204,13 @@ def test_controlled_vocabulary_property_with_subject_and_project_super() -> None
         object=KnoraObjectType.LIST,
         subject=f"{BIBLIO_IRI}#Book",
         gui_element=GuiElement.LIST,
-        node_name="genres",
         onto_iri=BIBLIO_IRI,
     )
 
 
 def test_a_data_model_has_no_items() -> None:
     model = data_models.data_model(BIBLIO, label="Bibliography", comment="Books")
-    assert to_parsed.parsed_data_model(model) == ParsedOntology(
-        name="biblio", label="Bibliography", comment="Books", classes=[], properties=[], cardinalities=[]
-    )
+    assert to_parsed.parsed_data_model(model) == ParsedOntology(name="biblio", label="Bibliography", comment="Books")
 
 
 def test_a_custom_is_part_of_is_a_link_to_its_target() -> None:

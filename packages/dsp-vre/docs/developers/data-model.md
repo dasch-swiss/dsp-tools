@@ -4,7 +4,10 @@ The operation is in `_data_model/operations.py`, the primitives are in the packa
 
 [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] first reads the project: its data models
 (`read_data_models`), its visibilities (`read_visibilities`), and its controlled vocabularies if a property of the input
-needs one. The validation resolves the references with these items. This is the plan for one class with one property:
+needs one. The validation resolves the references with these items.
+`_data_model/validation.py` joins `validate()` of each item,
+the checks across the items (`check_complete_input`) and the features that no primitive writes (`unsupported_problems`).
+This is the plan for one class with one property:
 
 ```mermaid
 ---

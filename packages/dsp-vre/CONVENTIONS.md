@@ -31,10 +31,10 @@ The docs are of three classes:
 1. The nav docs (`docs/user/`, `docs/developers/`, `docs/index.md`) show the code as it is.
     - Do not write history: no "previously", "now", "was changed to".
     - Show a planned feature only in a "Not Supported Yet" section or a "Planned" note.
-    - Update them in the same change as the public interface or an engine package.
-    - The user docs follow the domains. The developer docs hold the diagrams of the engine packages.
+    - Update them in the same change as the public interface or the structure of the internal modules.
+    - The user docs follow the domains. The developer docs hold the diagrams of the plans and the conversions.
 2. The ADRs (`docs/developers/adr/`) record decisions. Change or retire a record per the dune ADR lifecycle.
-3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`, `docs/error-model.md`) are proposals.
+3. The design docs (`docs/create-interface.md`, `docs/create-usage.md`) are proposals.
    When the design is implemented, delete the design doc or fold it into the nav docs.
 
 A workflow page in `docs/user/workflows/` has a mermaid diagram and a minimal example script.
@@ -94,24 +94,25 @@ The rule does not apply to code, names, paths and commands.
 - `dsp_vre` never imports `dsp_tools` (ruff `TID251`, `test/unittests/test_no_dsp_tools_import.py`).
 - The package has no file formats: it does not parse or write JSON project files, XML data files or Excel files.
   Input and output are Python objects.
-- The public modules are the packages `vre_*` (ADR 0001, addendum "Import Paths").
+- The public modules are the packages `vre_*` (ADR 0001, "Import Paths").
   Each holds only an `__init__.py` that re-exports names from the internal modules and lists them in `__all__`.
   A name is in one public module only. `test/unittests/test_public_modules.py` checks the names.
 - Each other module starts with an underscore, at the top level of `dsp_vre`. The files below it keep plain names.
-- An internal domain package has three kinds of modules. A module never mixes these kinds:
+- An internal domain package has these kinds of modules. A module never mixes them:
     - The dataclasses and enums are in its `models/` package, for example `ClassName` in `_models/names.py`.
     - The factories are in the module above it, for example `class_name` in `_names.py`.
     - The operations are in its `operations.py`, for example `create_or_skip_groups` in `_permissions/operations.py`.
     - The primitives are in its `primitives.py`, or in the modules of its package `primitives/`,
       for example `read_project` in `_project/primitives.py`.
+    - The checks of the complete input are in a module of their own, for example `_data_model/validation.py`.
 - Only an `operations.py` or another primitive imports a primitive. No `vre_*` module exports one.
 - `_core/` holds what all domains share: the results, problems, exceptions and the report (`_core/models/`),
   the run of the steps (`run.py`), and the requests (`http.py`, `refusals.py`).
   Only the primitives and the login import `http.py` and `refusals.py`.
-- An engine package implements operations, for example `_create/` writes the items to the server.
-  Only an `operations.py` or a primitive imports an engine package.
-- `test/unittests/test_conventions.py` checks the rules for the imports of primitives, `_core/` and engine packages.
-- Each class of an engine package or of `_core/` is in its `models/` package, for example `_create/models/`.
+- `_serialisation/` converts the input into the requests. It sends no request.
+  Only an `operations.py` or a primitive imports it.
+- `test/unittests/test_conventions.py` checks the rules for the imports of primitives, `_core/` and `_serialisation/`.
+- Each class of `_serialisation/` or of `_core/` is in its `models/` package, for example `_serialisation/models/`.
   The other modules hold functions.
 - The fixed IRIs and prefixes of the server (built-in groups, licenses, `knora-api`) are in `src/dsp_vre/_constants.py`.
   Import them from there.
@@ -125,7 +126,7 @@ The public interface is:
   `vre_results` and `vre_texts`, and the names in their `__all__`.
 
 `clients/` is not public: only dsp-tools uses it. The rules of this section do not apply to `clients/` and
-the engine packages, which can hold mutable dataclasses and lists.
+`_serialisation/`, which can hold mutable dataclasses and lists.
 
 ### Dataclasses and factories
 
@@ -138,34 +139,29 @@ the engine packages, which can hold mutable dataclasses and lists.
 
 ### Operations (ADR 0001)
 
-`_core/` implements the result model of ADR 0001: `Result`, `Report`, primitives and `run_steps`.
-Write each new or changed operation on it, with the rules of "Operations and Primitives" below.
-An operation that returns a `SummaryResult` follows these rules:
+`_core/` holds the result model of ADR 0001: `Result`, `Report` and `run_steps`. Each operation uses it.
 
-- It returns a `SummaryResult` for each runtime condition: invalid input, a rejection by the server, an
-  unreachable server, an existing item, a feature that is not supported yet. It does not raise.
-- It converts each exception of a client into a `SummaryFailure` or a failed item. No client exception leaves it.
-- `add_*` skips the items that exist, does not change them, and reports them as `SkippedItem`.
-- It writes one kind of item.
-- An `add_*` operation accepts one item or a sequence of items.
-
-These rules apply to all operations:
-
+- An operation returns a result for each runtime condition. It raises only for a programming error.
+- The name has the verb first, then the variant, then the object: `create_or_skip_users`.
+  Each way to treat an item that exists is an operation of its own, never a parameter.
+- An operation that writes takes a sequence for each kind of item, also for one item.
+- The docstring of a skip or a verified variant tells what the operation compares.
 - The input refers to other items by name. The input has no IRI, route, JSON-LD or API version.
   The result holds the IRIs (principles 2, 4).
 - A visibility does not refer to a group (principle 9).
 - A planned option of an operation that exists is accepted in the input. The operation returns a
-  `NotSupportedYet` problem (`_create/unsupported.py`). A planned operation has no stub in the code: the docs
-  list it under "Not Supported Yet".
+  `NotSupportedYet` problem, for example in `_data_model/unsupported.py`. A planned operation has no stub in the
+  code: the docs list it under "Not Supported Yet".
 
 ### Operations and Primitives
 
 - An operation returns a `Result`. Its signature names the success type and each kind of problem.
 - An operation that writes validates the input, makes one plan with all its steps (`Step`), and gives the plan to
-  `run_steps`. It gets a `Report`. Each step calls one primitive.
+  `run_steps`. It gets a `Report`.
   If the outcome of the first write decides which steps the plan has, the operation sends this write before the plan.
   Its step then returns the outcome, or raises the defect.
-  The step of a controlled vocabulary that exists also reads its nodes.
+- A step does at most one write, with one primitive. It can also read. It sends no write
+  if a read found the item.
 - A step names each step that it needs in `needs`. The order of the steps alone protects nothing.
 - A step passes a value to a later step only with `KnownValues`. A step also works without the known value.
 - Each other request of an operation, for example a read before the plan, is in `read_or_stop`.
@@ -262,10 +258,8 @@ The rule binds every format: `.py`, `.toml`, CI yaml and the docs.
 - Write bare assertions, with no custom message.
 - The unit tests are in `test/unittests/`. Run them with `just vre-unittests`.
 - An operation test compares the whole result with `==`, never one field.
-- A unit test of an operation on primitives replaces the primitives in the module of the operation.
+- A unit test of an operation replaces the primitives in the module of the operation.
   A unit test of a primitive uses `requests_mock` for the answers of the server.
-- A unit test of an operation that returns a `SummaryResult` replaces each `*ClientLive` with `monkeypatch` in the
-  module that uses it, for example `operations.UserClientLive`. It does not mock `requests`.
 - Each problem type that an operation can return has a unit test that triggers it.
 - Each public operation runs at least one time against a server in an e2e test. The e2e tests are in
   `packages/dsp-tools/test/e2e/commands/project/test_vre_set_up_project.py`, because the testcontainers set-up is

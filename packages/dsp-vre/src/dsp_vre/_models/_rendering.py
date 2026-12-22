@@ -1,4 +1,4 @@
-"""Serialisation of the contexts and the problem types into dicts and strings."""
+"""Render the contexts and the problem types as dicts and strings."""
 
 from __future__ import annotations
 

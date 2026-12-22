@@ -1,4 +1,4 @@
-"""The features of the input that the server code of `dsp-tools create` cannot write."""
+"""The features of the input that no primitive writes."""
 
 from __future__ import annotations
 

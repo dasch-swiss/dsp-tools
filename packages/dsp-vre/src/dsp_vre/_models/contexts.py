@@ -1,5 +1,5 @@
 """
-Identify the object of a problem, a created item or a skipped item.
+Identify the object of a problem, of a step or of its result.
 
 A context holds only the fields that identify its object: no parent and no other object.
 The names of classes and properties in `models/names.py` are also contexts.
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Protocol
 
-from dsp_vre._models import _serialisation
+from dsp_vre._models import _rendering
 
 if TYPE_CHECKING:
     from dsp_vre._models.names import ClassName
@@ -56,10 +56,10 @@ class ServerContext:
     server: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -74,10 +74,10 @@ class ProjectContext:
     shortcode: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 class LegalSetting(Enum):
@@ -114,10 +114,10 @@ class LegalSettingsContext:
     media_license: License | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 class PermissionSetting(Enum):
@@ -150,10 +150,10 @@ class PermissionSettingsContext:
     setting: PermissionSetting | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -168,10 +168,10 @@ class UserContext:
     username: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -186,10 +186,10 @@ class GroupContext:
     group: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -206,10 +206,10 @@ class MembershipContext:
     username: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -226,10 +226,10 @@ class ProjectAdminContext:
     username: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return f"project admin, {_serialisation.to_string(self)}"
+        return f"project admin, {_rendering.to_string(self)}"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -248,10 +248,10 @@ class GroupMembershipContext:
     username: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -266,10 +266,10 @@ class DataModelContext:
     data_model: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -288,7 +288,7 @@ class CardinalityContext:
     property_name: PropertyName
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
         return f"{self.class_name.to_string()} / {self.property_name.to_string()}"
@@ -306,7 +306,7 @@ class VisibilityContext:
     item: ClassName | PropertyName
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
         return f"visibility of {self.item.to_string()}"
@@ -324,7 +324,7 @@ class FileVisibilityContext:
     class_name: ClassName
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
         return f"visibility of the files of {self.class_name.to_string()}"
@@ -342,10 +342,10 @@ class ControlledVocabularyContext:
     controlled_vocabulary: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -360,7 +360,7 @@ class NodeContext:
     node: str
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
-        return _serialisation.to_string(self)
+        return _rendering.to_string(self)

@@ -41,14 +41,14 @@ The code follows these conventions:
   The factory is the documented way to build an object.
   `dsp-vre` builds the internal dataclasses itself, for example `ProjectInput`, thus they have no factory.
   The dataclasses are the types for annotations and for `match`.
-- A factory is a function in a module that acts as a namespace, for example `properties.integer`.
+- A factory is a function in a `vre_*` module, for example `integer_property` in `vre_data_model`.
   It is not a class method, because a class method shows the name of the dataclass again.
 - The dataclasses and enums are in a `models/` package. The factories and operations are in the module above it,
-  for example `ClassName` in `models/names.py` and `class_name` in `names.py`. A module never mixes both.
-  The name of a factory matches the name of its dataclass, for example `properties.integer` and `IntegerProperty`.
+  for example `ClassName` in `_models/names.py` and `class_name` in `_names.py`. A module never mixes both.
+  The name of a factory matches the name of its dataclass, for example `integer_property` and `IntegerProperty`.
 - The parameters of a factory are keyword-only. Their names and defaults are the fields of the dataclass.
   A unit test checks this for each factory.
-  The factory of a class or a property takes `data_model` and `name`, and builds the field `name` from them.
+  The factory of a data model, a class or a property takes its name as the first, positional parameter.
 - A factory accepts any sequence for a tuple field, for example a list, and converts it to a tuple.
   A single string raises `TypeError`, because a string is also a sequence of characters.
 
@@ -69,7 +69,7 @@ The checks have three steps:
 It does not check the references to other items, for example `project_super_classes` or the cardinalities.
 The check on the complete input reports a reference that does not resolve.
 
-`check_complete_input(project_input, existing=...)` in `complete_input.py` is the check on the complete input.
+`check_complete_input(project_input, existing=...)` in `_complete_input.py` is the check on the complete input.
 `ProjectInput` holds the input of the operation. `ExistingItems` holds the items of the project on the server.
 `dsp-vre` builds both dataclasses itself.
 A reference resolves to an item of the input or to an item in `ExistingItems`.
@@ -82,16 +82,16 @@ The check also reports these problems across items:
 - A feature that the interface has, but that `dsp-vre` cannot write yet, as `NotSupportedYet`.
   See [Not Supported Yet](#not-supported-yet).
 
-If there are problems, the operation returns `Failure` with all problems and writes nothing.
+If there are problems, the operation returns a `Failure` with `InvalidInput`, which holds all of them, and writes nothing.
 Runtime conditions are also a result, not an exception (ADR principle 11):
 
-- `connect()` returns a `Failure` for bad credentials or an unreachable server.
-- An error of the server before the first write is a `Failure`, and nothing is written.
-- If the server rejects an item during the writes, the result has a `RejectedByServer` problem for the item.
-- Any other error of the server during the writes stops the run. The result is a `PartialSuccess`
-  with the items of the complete steps and one problem: `ServerUnreachable` for a lost connection,
-  `RejectedByServer` with the message of the server for each other error.
-  The same operation with the same input adds the missing items.
+- `connect()` returns a `Failure` with `BadCredentials`, or with `Stopped` for an unreachable server.
+- If the server rejects an item during the writes, the entry of the item in the report is a problem, for example
+  `Rejected`. Each item that does not need this item is written.
+- A lost connection or an error of the server ends the run. The result is a `Failure` with `Stopped`.
+  It holds the error as `cause`, and the report with the outcome of each write.
+  The same operation with the same input adds the missing items, if it accepts items that exist.
+  Exception: `set_legal_settings` writes the missing legal settings of a new project.
 
 One `ProblemDetails` holds one issue of one object. An object with several issues has several `ProblemDetails` objects:
 
@@ -105,7 +105,7 @@ class ProblemDetails:
     def to_dict(self) -> dict[str, Any]: ...
 ```
 
-`ProblemType` is a union of one dataclass for each kind of problem, for example `AlreadyExists()` or
+`ProblemType` is a union of one dataclass for each kind of problem, for example `DuplicateName(name="Book")` or
 `FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC)`.
 Each dataclass holds the values that describe the problem.
 Its `to_string()` gives the message, and its `to_dict()` gives the values and the name of the kind as `type`.
@@ -171,11 +171,12 @@ A username does not start or end with `.`, `_` or `-`, and does not have two of 
 
 Each domain has its own operations, named by their intent:
 
-Each operation needs exactly one right (ADR principle 10).
+The rights are known before an operation (ADR principle 10).
 
 | Domain                  | Operation                                | Right         |
 |-------------------------|------------------------------------------|---------------|
 | Projects                | `create_project`                         | System admin  |
+| Projects                | `create_or_skip_project`                 | System admin  |
 | Projects                | `set_legal_settings`                     | Project admin |
 | Permissions             | `set_permission_settings`                | System admin  |
 | Permissions             | `create_or_ensure_users`                 | Project admin |
@@ -185,7 +186,7 @@ Each operation needs exactly one right (ADR principle 10).
 | Controlled Vocabularies | `create_or_skip_controlled_vocabularies` | Project admin |
 
 A project admin of any project can create users.
-One write of `set_permission_settings`, the restricted view, needs only a project admin.
+If the input has only a restricted view, `set_permission_settings` needs only a project admin.
 
 Each operation needs a `Session`. `connect()` returns a `Result` with it:
 
@@ -193,13 +194,12 @@ Each operation needs a `Session`. `connect()` returns a `Result` with it:
 session = connect(server="https://api.dasch.swiss", email="...", password="...").expect()
 ```
 
-Each operation writes one kind of item. The caller calls them in the order of the set-up,
+Each operation writes the items of one domain. The caller calls them in the order of the set-up,
 because an item can refer only to items on the server. See [Set up a project](user/workflows/set-up-project.md).
 
 ```python
-create_project(session, project=projects.project(shortcode="0854", shortname="daschland", ...))
-set_legal_settings(session, shortcode="0854", settings=legal.settings(...))
-set_permission_settings(session, "0854", project_permissions.settings(...))
+create_project(session, vre_project.project(shortcode="0854", shortname="daschland", ...), legal_settings(...))
+set_permission_settings(session, "0854", permission_settings(...))
 create_or_skip_controlled_vocabularies(session, "0854", [controlled_vocabulary_1])
 create_or_skip_groups(session, "0854", [...])
 create_or_ensure_users(session, [...])  # a user exists without a project
@@ -213,35 +213,26 @@ create_or_skip_data_model(
 )
 ```
 
-A parameter for items takes one item or a sequence of items.
-Each operation also takes `on_progress`, an optional callback that gets a `ProgressEvent`.
+A parameter for items takes a sequence of items.
+Each operation that writes also takes `on_progress`, an optional callback that gets a `Progress`.
 
 The operations have these rules for the project:
 
 - `create_project` expects that the project does not exist.
-  If it exists, the result is a `Failure` with `AlreadyExists` on the project, and nothing is written.
+  If it exists, its entry in the report is the problem `AlreadyExists`, and nothing is written.
+  `create_or_skip_project` accepts a project that exists, and does not change it.
 - The other operations, except `create_or_ensure_users`, expect that the project exists.
   If it does not exist, the result is a `Failure` with `NotFound` on the project, and nothing is written.
 
-`on_progress` gets a `ProgressEvent` for each step and for each item.
-The steps are a `ProgressStep` enum, in the order of the set-up:
-`PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license),
-`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` and `PERMISSIONS`.
-Each operation sends the steps of its own items.
-An item that exists counts as done.
-A step with no items in the input sends no events.
+`on_progress` gets one `Progress` for each entry of the report. Each write has one entry, also a write that the
+operation did not try. The event holds the entry, the count and the total:
 
 ```python
-type ProgressEvent = StepStarted | ItemDone | StepFinished
-
-StepStarted(step: ProgressStep, total: int)  # before the first item of a step
-ItemDone(step: ProgressStep, done: int, total: int)  # after each item
-StepFinished(step: ProgressStep)  # after the last item. A caller can ignore it and use done == total
+Progress(done: int, total: int, entry: Entry)
 ```
 
-A progress event does not name the item. The result names the created and skipped items.
-
-An operation adds items only. It skips each item of the input that exists on the server, and does not change it:
+An operation with `or_skip` or `or_ensure` in its name accepts each item that exists on the server
+and does not change it:
 
 - A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
 - A property that exists is skipped. A class that exists gets its missing cardinalities.
@@ -255,53 +246,37 @@ An operation adds items only. It skips each item of the input that exists on the
 - A membership names a user on the server. That user must have both the username and the email.
   A member of the project gets the missing admin role and groups. No role or group is removed.
   Each part of the membership has its own entry in the report.
-- A legal setting that the server has is skipped, and the server keeps its value. An enabled license is skipped.
 
-`set_permission_settings` is the exception: it replaces the default permission of `ProjectMember`, and removes the one of
-`ProjectAdmin`.
+`set_permission_settings` and `set_legal_settings` are the exceptions: they replace values.
+`set_permission_settings` replaces the default permission of `ProjectMember`, and removes the one of `ProjectAdmin`.
+`set_legal_settings` replaces each setting of the input, and disables the licenses that the input does not have.
 To change any other item that exists is an update. The update operations are separate and are not in this document.
-The result reports the skipped items (ADR principle 7).
+The report shows an item that exists as `Existing` (ADR principle 7).
 
-Each operation returns a `Result`:
-
-```python
-type Result = Success | PartialSuccess | Failure
-
-Success(
-    created: tuple[CreatedItem, ...] = (),
-    skipped: tuple[SkippedItem, ...] = (),
-)
-PartialSuccess(created: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
-Failure(problems: tuple[ProblemDetails, ...])
-```
-
-`CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
-A `CreatedItem` also has the `iri`:
+Each operation that writes returns a `Result` with a `Report`:
 
 ```python
-@dataclass(frozen=True, kw_only=True)
-class CreatedItem:
-    context: Context
-    iri: str
+type Result[A, B] = Success[A] | Failure[B]
 
+Success(value: A)  # the report
+Failure(problem: B)  # InvalidInput, NotFound or Stopped
 
-@dataclass(frozen=True, kw_only=True)
-class SkippedItem:
-    context: Context
-
-
-SkippedItem(context=ClassName(data_model="biblio", name="Book"))
+Report(entries: tuple[Entry, ...])
+Entry(step: Context, item: Context, outcome: Result)
 ```
+
+`step` is what the write writes, and `item` is the item of the input. The outcome of a write is one of these:
+
+- `Success` with `Created`, `Written` or `Existing`. `Created` has the `iri`. `Written` is for a write without an IRI.
+- `Failure` with a problem of the operation, for example `MissingRight`, `Rejected` or `NotAttempted`.
 
 Each cardinality and each visibility has its own entry in the report.
 If the server rejects a data model, its classes, properties and cardinalities are `NotAttempted`.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
 The same operation with the same input continues an interrupted run, because it adds the items that are missing.
-Exception: `set_legal_settings` writes the missing legal settings of a new project.
+The legal settings of a new project are the exception, as above.
 `allowed_operations(session, "0854")` returns a `Result` with the operations that the current user can do.
-
-The names of the operations are working names.
 
 Not in this document:
 
@@ -397,9 +372,9 @@ The factories of a data model, a class and a property take the name object as th
 Thus, the name of a data model is in one place, and a copy under a new name changes one line:
 
 ```python
-data_models.data_model(biblio, label="Bibliography")
-properties.text_one_line(biblio.prop("title"), label=Label(en="Title"))
-classes.plain(biblio.cls("Book"), label=Label(en="Book"))
+vre_data_model.data_model(biblio, label="Bibliography")
+text_one_line_property(biblio.prop("title"), label=Label(en="Title"))
+plain_class(biblio.cls("Book"), label=Label(en="Book"))
 ```
 
 A vocabulary belongs to the project, thus `ControlledVocabularyRef` has no data model.
@@ -430,7 +405,7 @@ class Project:
 The factories build the project:
 
 ```python
-projects.project(
+vre_project.project(
     shortcode="0854",
     shortname="daschland",
     longname="Daschland",
@@ -467,7 +442,7 @@ class ProjectLegalSettings:
 The factory builds the legal settings:
 
 ```python
-legal.settings(
+legal_settings(
     enabled_media_licenses=[License.CC_BY_4_0, License.CC_BY_SA_4_0],
     data_license=License.CC_BY_4_0,
     data_copyright_holder="University of Basel",
@@ -534,10 +509,10 @@ class ProjectPermissionSettings:
 The factories build the settings:
 
 ```python
-project_permissions.settings(visibility=Visibility.PRIVATE)
-project_permissions.settings(restricted_view=restricted_view.percent(percent=10))
-project_permissions.settings(restricted_view=restricted_view.square(max_pixels=512))
-project_permissions.settings(restricted_view=restricted_view.watermark())
+permission_settings(visibility=Visibility.PRIVATE)
+permission_settings(restricted_view=restricted_percent(percent=10))
+permission_settings(restricted_view=restricted_square(max_pixels=512))
+permission_settings(restricted_view=watermark())
 ```
 
 `validate()` checks these rules:
@@ -756,33 +731,33 @@ type ResourceClass = (
 The factories build the classes:
 
 ```python
-classes.plain(biblio.cls("Book"), label=Label(en="Book"))
-classes.image(biblio.cls("Page"), label=Label(en="Page"), part_of=classes.part_of(target=biblio.cls("Book")))
-classes.image(
+plain_class(biblio.cls("Book"), label=Label(en="Book"))
+image_class(biblio.cls("Page"), label=Label(en="Page"), part_of=part_of(target=biblio.cls("Book")))
+image_class(
     biblio.cls("Plate"),
     label=Label(en="Plate"),
-    part_of=classes.part_of(
+    part_of=part_of(
         target=biblio.cls("Book"),
-        is_part_of=properties.is_part_of(biblio.prop("isPlateOf"), label=Label(en="Plate of")),
-        seqnum=properties.seqnum(
+        is_part_of=is_part_of_property(biblio.prop("isPlateOf"), label=Label(en="Plate of")),
+        seqnum=seqnum_property(
             biblio.prop("plateNumber"),
             label=Label(en="Plate number"),
             comment=Comment(en="The position of the plate in the book"),
         ),
     ),
 )
-classes.image(biblio.cls("Photo"), label=Label(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
+image_class(biblio.cls("Photo"), label=Label(en="Photo"), file_visibility=FileVisibility.LIMITED_VIEW)
 ```
 
-| Factory                      | Dataclass                | `knora-api` super-class     |
-|------------------------------|--------------------------|-----------------------------|
-| `classes.audio`              | `AudioClass`             | `AudioRepresentation`       |
-| `classes.compressed_archive` | `CompressedArchiveClass` | `ArchiveRepresentation`     |
-| `classes.document`           | `DocumentClass`          | `DocumentRepresentation`    |
-| `classes.image`              | `ImageClass`             | `StillImageRepresentation`  |
-| `classes.plain`              | `PlainClass`             | `Resource`                  |
-| `classes.text`               | `TextClass`              | `TextRepresentation`        |
-| `classes.video`              | `VideoClass`             | `MovingImageRepresentation` |
+| Factory                    | Dataclass                | `knora-api` super-class     |
+|----------------------------|--------------------------|-----------------------------|
+| `audio_class`              | `AudioClass`             | `AudioRepresentation`       |
+| `compressed_archive_class` | `CompressedArchiveClass` | `ArchiveRepresentation`     |
+| `document_class`           | `DocumentClass`          | `DocumentRepresentation`    |
+| `image_class`              | `ImageClass`             | `StillImageRepresentation`  |
+| `plain_class`              | `PlainClass`             | `Resource`                  |
+| `text_class`               | `TextClass`              | `TextRepresentation`        |
+| `video_class`              | `VideoClass`             | `MovingImageRepresentation` |
 
 `validate()` checks these rules:
 
@@ -823,16 +798,16 @@ class Cardinality:
 Each factory sets the cardinality number:
 
 ```python
-cardinalities.one(biblio.prop("hasTitle"))
-cardinalities.zero_or_more(biblio.prop("hasNote"), visibility=Visibility.PRIVATE)
+one_cardinality(biblio.prop("hasTitle"))
+zero_or_more_cardinality(biblio.prop("hasNote"), visibility=Visibility.PRIVATE)
 ```
 
-| Factory                      | JSON project file |
-|------------------------------|-------------------|
-| `cardinalities.zero_or_one`  | `0-1`             |
-| `cardinalities.one`          | `1`               |
-| `cardinalities.zero_or_more` | `0-n`             |
-| `cardinalities.one_or_more`  | `1-n`             |
+| Factory                    | JSON project file |
+|----------------------------|-------------------|
+| `zero_or_one_cardinality`  | `0-1`             |
+| `one_cardinality`          | `1`               |
+| `zero_or_more_cardinality` | `0-n`             |
+| `one_or_more_cardinality`  | `1-n`             |
 
 The names of the factories can change after the implementation.
 
@@ -898,9 +873,9 @@ type Property = (
 The factories build the properties:
 
 ```python
-properties.text_one_line(biblio.prop("title"), label=Label(en="Title", de="Titel"))
-properties.link(biblio.prop("hasAuthor"), target_restriction=biblio.cls("Person"), label=Label(en="Author"))
-properties.controlled_vocabulary(
+text_one_line_property(biblio.prop("title"), label=Label(en="Title", de="Titel"))
+link_property(biblio.prop("hasAuthor"), target_restriction=biblio.cls("Person"), label=Label(en="Author"))
+controlled_vocabulary_property(
     biblio.prop("hasGenre"),
     controlled_vocabulary=ControlledVocabularyRef(name="genres"),
     label=Label(en="Genre"),
@@ -914,27 +889,27 @@ properties.controlled_vocabulary(
 
 The table shows which dataclass replaces which combination in the JSON project file.
 
-| Factory                              | Dataclass                      | `super`             | `object`                               | `gui_element`   |
-|--------------------------------------|--------------------------------|---------------------|----------------------------------------|-----------------|
-| `properties.boolean`                 | `BooleanProperty`              | `hasValue`          | `BooleanValue`                         | `Checkbox`      |
-| `properties.color`                   | `ColorProperty`                | `hasColor`          | `ColorValue`                           | `Colorpicker`   |
-| `properties.comment`                 | `CommentProperty`              | `hasComment`        | `TextValue`                            | `Richtext`      |
-| `properties.controlled_vocabulary`   | `ControlledVocabularyProperty` | `hasValue`          | `ListValue`                            | `List`          |
-| `properties.date`                    | `DateProperty`                 | `hasValue`          | `DateValue`                            | `Date`          |
-| `properties.decimal`                 | `DecimalProperty`              | `hasValue`          | `DecimalValue`                         | `Spinbox`       |
-| `properties.geolocation`             | `GeolocationProperty`          | `hasValue`          | `GeolocationValue`                     | `Geolocation`   |
-| `properties.geoname`                 | `GeonameProperty`              | `hasValue`          | `GeonameValue`                         | `Geonames`      |
-| `properties.integer`                 | `IntegerProperty`              | `hasValue`          | `IntValue`                             | `Spinbox`       |
-| `properties.link`                    | `LinkProperty`                 | `hasLinkTo`         | a class, or `Resource`                 | `Searchbox`     |
-| `properties.link_to_class_with_file` | `LinkToClassWithFileProperty`  | `hasRepresentation` | a class with file, or `Representation` | `Searchbox`     |
-| `properties.region_preview`          | `RegionPreviewProperty`        | `hasRegionPreview`  | `RegionPreviewValue`                   | `RegionPreview` |
-| `properties.text_formatted`          | `TextFormattedProperty`        | `hasValue`          | `TextValue`                            | `Richtext`      |
-| `properties.text_multi_line`         | `TextMultiLineProperty`        | `hasValue`          | `TextValue`                            | `Textarea`      |
-| `properties.text_one_line`           | `TextOneLineProperty`          | `hasValue`          | `TextValue`                            | `SimpleText`    |
-| `properties.time`                    | `TimeProperty`                 | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
-| `properties.uri`                     | `UriProperty`                  | `hasValue`          | `UriValue`                             | `SimpleText`    |
-| `properties.is_part_of`              | `IsPartOfProperty`             | `isPartOf`          | the `target` of `PartOf`               | `Searchbox`     |
-| `properties.seqnum`                  | `SeqnumProperty`               | `seqnum`            | `IntValue`                             | `Spinbox`       |
+| Factory                            | Dataclass                      | `super`             | `object`                               | `gui_element`   |
+|------------------------------------|--------------------------------|---------------------|----------------------------------------|-----------------|
+| `boolean_property`                 | `BooleanProperty`              | `hasValue`          | `BooleanValue`                         | `Checkbox`      |
+| `color_property`                   | `ColorProperty`                | `hasColor`          | `ColorValue`                           | `Colorpicker`   |
+| `comment_property`                 | `CommentProperty`              | `hasComment`        | `TextValue`                            | `Richtext`      |
+| `controlled_vocabulary_property`   | `ControlledVocabularyProperty` | `hasValue`          | `ListValue`                            | `List`          |
+| `date_property`                    | `DateProperty`                 | `hasValue`          | `DateValue`                            | `Date`          |
+| `decimal_property`                 | `DecimalProperty`              | `hasValue`          | `DecimalValue`                         | `Spinbox`       |
+| `geolocation_property`             | `GeolocationProperty`          | `hasValue`          | `GeolocationValue`                     | `Geolocation`   |
+| `geoname_property`                 | `GeonameProperty`              | `hasValue`          | `GeonameValue`                         | `Geonames`      |
+| `integer_property`                 | `IntegerProperty`              | `hasValue`          | `IntValue`                             | `Spinbox`       |
+| `link_property`                    | `LinkProperty`                 | `hasLinkTo`         | a class, or `Resource`                 | `Searchbox`     |
+| `link_to_class_with_file_property` | `LinkToClassWithFileProperty`  | `hasRepresentation` | a class with file, or `Representation` | `Searchbox`     |
+| `region_preview_property`          | `RegionPreviewProperty`        | `hasRegionPreview`  | `RegionPreviewValue`                   | `RegionPreview` |
+| `text_formatted_property`          | `TextFormattedProperty`        | `hasValue`          | `TextValue`                            | `Richtext`      |
+| `text_multi_line_property`         | `TextMultiLineProperty`        | `hasValue`          | `TextValue`                            | `Textarea`      |
+| `text_one_line_property`           | `TextOneLineProperty`          | `hasValue`          | `TextValue`                            | `SimpleText`    |
+| `time_property`                    | `TimeProperty`                 | `hasValue`          | `TimeValue`                            | `TimeStamp`     |
+| `uri_property`                     | `UriProperty`                  | `hasValue`          | `UriValue`                             | `SimpleText`    |
+| `is_part_of_property`              | `IsPartOfProperty`             | `isPartOf`          | the `target` of `PartOf`               | `Searchbox`     |
+| `seqnum_property`                  | `SeqnumProperty`               | `seqnum`            | `IntValue`                             | `Spinbox`       |
 
 `DecimalProperty` and `IntegerProperty` always use `Spinbox`, as in DSP-APP.
 `IsPartOfProperty` and `SeqnumProperty` are not part of `Property`: they are only in `PartOf`.
@@ -947,8 +922,8 @@ The JSON project file also allows `SimpleText`. This is a breaking change.
 | `resources[].labels`, `comments`                                | `label`, `comment` of the class                      |
 | `resources[].super` (project class)                             | `project_super_classes` of the class                 |
 | `resources[].super` (external class)                            | `external_mappings` of the class                     |
-| `resources[].super: Resource`                                   | `classes.plain`                                      |
-| `resources[].super: StillImageRepresentation` (and other files) | `classes.image` (and other file factories)           |
+| `resources[].super: Resource`                                   | `plain_class`                                        |
+| `resources[].super: StillImageRepresentation` (and other files) | `image_class` (and other file factories)             |
 | `cardinalities[].propname`, `cardinality`                       | `cardinalities.<factory>(PropertyName)`              |
 | `cardinalities[].gui_order`                                     | Order of `cardinalities` of the class                |
 | `properties[].super: isPartOf`, `seqnum`                        | `ImageClass.part_of`                                 |
@@ -1059,27 +1034,27 @@ class ControlledVocabularyNode:
 The `nodes` argument of `node()` builds the sub-nodes. The example has three levels:
 
 ```python
-colours = controlled_vocabularies.controlled_vocabulary(
+colours = controlled_vocabulary(
     name="colours",
     label=Label(en="Colours"),
     comment=Comment(en="Colours of the objects"),
     nodes=(
-        controlled_vocabularies.node(
+        node(
             name="warm",
             label=Label(en="Warm colours"),
             nodes=(
-                controlled_vocabularies.node(
+                node(
                     name="red",
                     label=Label(en="Red"),
                     nodes=(
-                        controlled_vocabularies.node(name="crimson", label=Label(en="Crimson")),
-                        controlled_vocabularies.node(name="scarlet", label=Label(en="Scarlet")),
+                        node(name="crimson", label=Label(en="Crimson")),
+                        node(name="scarlet", label=Label(en="Scarlet")),
                     ),
                 ),
-                controlled_vocabularies.node(name="orange", label=Label(en="Orange")),
+                node(name="orange", label=Label(en="Orange")),
             ),
         ),
-        controlled_vocabularies.node(name="cold", label=Label(en="Cold colours")),
+        node(name="cold", label=Label(en="Cold colours")),
     ),
 )
 ```
@@ -1094,11 +1069,10 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 ## Open Questions
 
-The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
+The code in `src/dsp_vre/` shows these problems in the interaction of the parts:
 
-1. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
-2. The factory `classes.image` has 9 parameters. The ruff limit is 8, thus it needs a `noqa`.
-3. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.
+1. The factory `image_class` has 9 parameters. The ruff limit is 8, thus it needs a `noqa`.
+2. Two ways build a name: `class_name(...)` and `names("biblio").cls(...)`.
 
 ## Not Supported
 
@@ -1119,7 +1093,7 @@ They are the exceptions to the parity rule in the ADR.
 ## Not Supported Yet
 
 The interface has these features, but `dsp-vre` cannot write them yet, because `dsp-tools create` does not have them.
-An input with one of them gives a `Failure` with `NotSupportedYet`, and nothing is written.
+An input with one of them gives a `Failure` with `InvalidInput`, which holds a `NotSupportedYet`, and nothing is written.
 
 | Feature                                  | Context of the problem |
 |------------------------------------------|------------------------|
@@ -1139,41 +1113,41 @@ biblio = names("biblio")  # binds the data model name, for short names in refere
 data_model = DataModel(name="biblio", label="Bibliography")
 
 # Properties
-title = properties.text_one_line(biblio.prop("title"), label=Label(en="Title"))
-publication_date = properties.date(biblio.prop("publicationDate"), label=Label(en="Publication date"))
-note = properties.text_multi_line(biblio.prop("note"), label=Label(en="Note"))
+title = text_one_line_property(biblio.prop("title"), label=Label(en="Title"))
+publication_date = date_property(biblio.prop("publicationDate"), label=Label(en="Publication date"))
+note = text_multi_line_property(biblio.prop("note"), label=Label(en="Note"))
 
 # Classes
-book = classes.plain(
+book = plain_class(
     biblio.cls("Book"),
     label=Label(en="Book"),
     cardinalities=(  # the order is the display order in the user interface
-        cardinalities.one(biblio.prop("title")),
-        cardinalities.zero_or_one(biblio.prop("publicationDate")),
-        cardinalities.zero_or_more(biblio.prop("note")),
+        one_cardinality(biblio.prop("title")),
+        zero_or_one_cardinality(biblio.prop("publicationDate")),
+        zero_or_more_cardinality(biblio.prop("note")),
     ),
 )
-page = classes.image(
+page = image_class(
     biblio.cls("Page"),
     label=Label(en="Page"),
     cardinalities=(
-        cardinalities.zero_or_one(biblio.prop("title")),
-        cardinalities.zero_or_more(biblio.prop("note")),
+        zero_or_one_cardinality(biblio.prop("title")),
+        zero_or_more_cardinality(biblio.prop("note")),
     ),
-    part_of=classes.part_of(target=biblio.cls("Book")),  # a page of a book: knora-api:isPartOf and knora-api:seqnum
+    part_of=part_of(target=biblio.cls("Book")),  # a page of a book: knora-api:isPartOf and knora-api:seqnum
     file_visibility=FileVisibility.LIMITED_VIEW,  # outside users see a restricted view of the image
 )
 
 # Project and its permissions
-project = projects.project(
+project = vre_project.project(
     shortcode="0854",
     shortname="daschland",
     longname="Daschland",
     description=Description(en="A project"),
     keywords=["art"],
 )
-# the project is public by default. The restricted view shows images at 10% of their size
-permission_settings = project_permissions.settings(restricted_view=restricted_view.percent(percent=10))
+# the project is public. The restricted view shows images at 10% of their size
+permission_settings = permission_settings(visibility=Visibility.PUBLIC, restricted_view=restricted_percent(percent=10))
 
 # One operation after the other. A script checks each result before the next operation
 create_project(session, project=project)
@@ -1194,10 +1168,9 @@ Thus, a reference to an item that is already on the server also resolves.
 `PlainClass` has no permission rule of its own: the type has no `file_visibility`, and `PUBLIC` is the default.
 
 ```python
-# classes.py: the factory builds the name, accepts any sequence and stores a tuple
-def plain(*, data_model: str, name: str, label: Label, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
-    class_name = ClassName(data_model=data_model, name=name)
-    return PlainClass(name=class_name, label=label, cardinalities=to_tuple(cardinalities, "cardinalities"))
+# classes.py of `_data_model`: the factory accepts any sequence and stores a tuple
+def plain_class(name: ClassName, *, label: Label, cardinalities: Sequence[Cardinality] = ()) -> PlainClass:
+    return PlainClass(name=name, label=label, cardinalities=to_tuple(cardinalities, "cardinalities"))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1233,12 +1206,12 @@ def _duplicate_cardinalities(cards: tuple[Cardinality, ...], context: ClassName)
 
 
 # A wrong type raises when the object is built
-classes.plain("Book", label=Label(en="Book"))
+plain_class("Book", label=Label(en="Book"))
 # TypeError: PlainClass has fields with a wrong type:
 # - name expects ClassName, got 'Book'
 
 # All domain problems are a flat tuple, one ProblemDetails for each issue
-book = classes.plain(biblio.cls("Book"), label=Label(), cardinalities=(cardinalities.one(biblio.prop("author")),))
+book = plain_class(biblio.cls("Book"), label=Label(), cardinalities=(one_cardinality(biblio.prop("author")),))
 # The check of the complete input: each property of a cardinality resolves
 project_input = ProjectInput(shortcode="0854", data_models=(data_model,), classes=(book,), properties=(title,))
 problems = book.validate() + check_complete_input(project_input, existing=ExistingItems())

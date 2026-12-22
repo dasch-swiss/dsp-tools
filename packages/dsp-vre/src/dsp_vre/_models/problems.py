@@ -1,5 +1,5 @@
-"""Problems of the input or of the server. One [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] holds one
-issue of one object."""
+"""The problems of the input. One [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] holds one issue of one
+object."""
 
 from __future__ import annotations
 

@@ -83,7 +83,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `ingest-xmlupload` (incl.
   resume and `delete-data-import`), `other-commands` (mapping, migration, start_stack), `setup` (`warnings_config.py` imports
   `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `dsp-vre`
-  (`_create/`, `_session.py`, `_project/`, `_permissions/`), `tests`
+  (`_core/`), `tests`
 - **Boundary rules**:
     - Never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`, which imports every module
@@ -694,24 +694,23 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `set_legal_settings()`, `create_users()`, `create_or_skip_users()`, `create_or_ensure_users()`,
   `create_or_skip_groups()`, `add_or_skip_memberships()`, `set_permission_settings()`, `allowed_operations()`,
   `create_or_skip_data_model()`, `create_or_skip_controlled_vocabularies()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
-  `SummaryResult`, `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
+  `ProblemDetails`, `PartOf`
   (`custom_properties()` in `_part_of.py`); in `_core/`: `Result`
-  (`Success`, `Failure`), `Report`, `Stopped`,
+  (`Success`, `Failure`), `Report`, `Progress`, `Stopped`,
   `DefectError`, `ExpectationFailedError`, `Step`, `run_steps()`, `call()`;
-  in `_data_model/models/`: `ClassDefinition`, `DataModelVersion`; in `_create/`: `ProjectIris`,
-  `unsupported_problems()`; `NullHandler` on the logger `dsp_vre`
+  in `_data_model/models/`: `ClassDefinition`, `DataModelVersion`; in `_serialisation/`: `ProjectIris`;
+  `unsupported_problems()` in `_data_model/`; `NullHandler` on the logger `dsp_vre`
 - **Public interface**: the `__all__` of the modules `vre_session`, `vre_project`, `vre_permissions`,
-  `vre_data_model`, `vre_controlled_vocabularies`, `vre_results` and `vre_texts` (ADR 0001, addendum
+  `vre_data_model`, `vre_controlled_vocabularies`, `vre_results` and `vre_texts` (ADR 0001,
   "Import Paths"), and the `validate()` method of each input dataclass. Each other top-level module starts with
-  an underscore. It is not released yet. `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
+  an underscore. `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
 - **Local-context kit**: `CLAUDE.md`, `CONVENTIONS.md`, `docs/developers/adr/0001-public-interface.md`,
-  `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_core/run.py`, `src/dsp_vre/_create/to_parsed.py`,
+  `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_core/run.py`, `src/dsp_vre/_serialisation/to_parsed.py`,
   `test/unittests/test_public_modules.py`
 - **Depends on**: `clients` (`_core/`: the authentication protocol, `exceptions`,
-  `request_utils`; `_create/server/`, which no operation uses: the ontology and permissions clients, plus
-  `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
-  `urllib3` (its exceptions), `rdflib`, `regex`,
-  `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
+  `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
+  `urllib3` (its exceptions), `rdflib`, `regex`
+  (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
   `requests-mock`.
 - **Used by**: dsp-tools declares it as a dependency (`packages/dsp-tools/pyproject.toml`, source: the uv
   workspace) and imports `clients`. `setup` configures the loggers `dsp_vre` and `dsp_vre.notices` by name.
@@ -734,11 +733,10 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - A primitive (`primitives.py` or `primitives/` of a domain) is imported only by an `operations.py` or a
     primitive. `_core/http.py` and `_core/refusals.py` are imported only by the primitives, the login and `_core/`.
     (enforcement: static-analysis, `test_conventions.py`)
-    - The engine package `_create/` is imported only by an `operations.py` or a primitive. Its copy of the server code of
-    `dsp-tools create` changes only where dsp-vre needs other behaviour, until dsp-tools `create` uses dsp-vre.
-    (enforcement: static-analysis, `ENGINE_PACKAGES` in `test_conventions.py`; the copy rule is docs-only)
+    - `_serialisation/` converts the input into the requests, and is imported only by an `operations.py` or a primitive.
+    (enforcement: static-analysis, `test_conventions.py`)
     - An input feature that no primitive can write gives `NotSupportedYet`, and nothing is
-    written (`_create/unsupported.py`). (enforcement: structure)
+    written (`_data_model/unsupported.py`, `_permissions/operations.py`). (enforcement: structure)
     - The tests run with `packages/dsp-vre/` as the working directory (`just vre-unittests`). The two
     top-level `test` packages cannot import each other, so shared test helpers are copied.
     (enforcement: structure)
@@ -752,7 +750,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   memberships, group DOAPs, the restricted view), `_controlled_vocabularies/primitives.py` (controlled
   vocabularies and nodes) and `_data_model/primitives/` (data models, classes, properties, cardinalities, and the
   DOAPs of classes, properties and files).
-- **Fingerprint**: `a3b2578d3d99`
+- **Fingerprint**: `ee3eafe18e56`
 
 ## Cross-cutting concerns
 

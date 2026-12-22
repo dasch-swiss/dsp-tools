@@ -20,7 +20,6 @@ from dsp_vre._core.run import read_or_stop
 from dsp_vre._core.run import run_steps
 from dsp_vre._core.run import skip_existing
 from dsp_vre._core.validation import invalid_input
-from dsp_vre._create.to_parsed import license_iri
 from dsp_vre._models.contexts import LegalSetting
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._models.contexts import ProjectContext
@@ -28,6 +27,7 @@ from dsp_vre._project import primitives
 from dsp_vre._project.models.legal_settings import License
 from dsp_vre._project.models.legal_settings_on_server import DataLegalSettings
 from dsp_vre._project.models.legal_settings_on_server import LegalSettingsOnServer
+from dsp_vre._serialisation.to_parsed import license_iri
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -107,10 +107,10 @@ def create_or_skip_project(
     project: Project,
     legal_settings: ProjectLegalSettings | None = None,
     *,
-    on_progress: Callable[[Progress[Created | Existing | Written, ProjectProblem]], None] | None = None,
+    on_progress: Callable[[Progress[Created | Written | Existing, ProjectProblem]], None] | None = None,
 ) -> Result[
-    Report[Created | Existing | Written, ProjectProblem],
-    InvalidInput | Stopped[Created | Existing | Written, ProjectProblem],
+    Report[Created | Written | Existing, ProjectProblem],
+    InvalidInput | Stopped[Created | Written | Existing, ProjectProblem],
 ]:
     """
     Do the same as [`create_project`][dsp_vre.vre_project.create_project], but continue if the project exists.

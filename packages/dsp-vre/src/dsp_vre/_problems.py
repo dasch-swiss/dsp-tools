@@ -4,16 +4,21 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._models.contexts import CardinalityContext
 from dsp_vre._models.contexts import ControlledVocabularyContext
 from dsp_vre._models.contexts import DataModelContext
+from dsp_vre._models.contexts import FileVisibilityContext
 from dsp_vre._models.contexts import GroupContext
+from dsp_vre._models.contexts import GroupMembershipContext
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.contexts import PermissionSettingsContext
+from dsp_vre._models.contexts import ProjectAdminContext
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.contexts import ServerContext
 from dsp_vre._models.contexts import UserContext
+from dsp_vre._models.contexts import VisibilityContext
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
 
@@ -33,9 +38,14 @@ _CONTEXT_ORDER: tuple[type, ...] = (
     GroupContext,
     UserContext,
     MembershipContext,
+    ProjectAdminContext,
+    GroupMembershipContext,
     DataModelContext,
     PropertyName,
     ClassName,
+    VisibilityContext,
+    FileVisibilityContext,
+    CardinalityContext,
 )
 
 

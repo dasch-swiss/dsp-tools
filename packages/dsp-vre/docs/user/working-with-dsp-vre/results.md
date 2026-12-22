@@ -58,7 +58,44 @@ It holds the defect as `cause`, and a [`Report`][dsp_vre.vre_results.Report] wit
 The report is empty if the operation had no steps.
 `to_string()` of a report gives a message for a person, with the outcome of each step.
 
-## Example
+### The Entries of an Item
+
+An item can have several entries, because one entry is one write. `item` is the item of the input, `step` is the write:
+
+```python
+{% include "../../examples/read_report.py" %}
+```
+
+This is an example of a report. The data model and the private class `Book` exist on the server, but `Book` has another
+visibility there. The server rejects the property `hasTitle`:
+
+| `step`                          | `item`                | Outcome                                                                          |
+| ------------------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `data_model='biblio'`           | `data_model='biblio'` | [`Existing`][dsp_vre.vre_results.Existing]                                       |
+| `biblio:Book`                   | `biblio:Book`         | [`Existing`][dsp_vre.vre_results.Existing]                                       |
+| `visibility of biblio:Book`     | `biblio:Book`         | [`VisibilityMismatch`][dsp_vre.vre_results.VisibilityMismatch]                   |
+| `biblio:hasTitle`               | `biblio:hasTitle`     | [`Rejected`][dsp_vre.vre_results.Rejected]                                       |
+| `biblio:Book / biblio:hasTitle` | `biblio:Book`         | [`NotAttempted`][dsp_vre.vre_results.NotAttempted], blocked by `biblio:hasTitle` |
+
+No write needs the visibility. Thus the operation tries the property after the visibility failed.
+The class is not complete, because two of its entries failed.
+
+## Handle a Result
+
+Select the way that fits your code:
+
+| You want to                            | Use                                                                                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| End the script at each problem         | `expect()`, as in the [example](../workflows/set-up-project.md#example)                                                 |
+| Read a report that can hold failures   | `expect_report()`, as in the [script above](#the-entries-of-an-item)                                                    |
+| Continue if an item exists             | An operation with `or_skip` or `or_ensure` in its name, for example for [users](../permissions.md#users-that-can-exist) |
+| React to one problem that you expect   | `expect()` with the [exception of the problem](exceptions.md#one-expected-problem)                                      |
+| React to each problem, checked by mypy | `match`, as in the script below                                                                                         |
+
+The script handles each kind of problem of the operation, and one kind of the report. A second `match` with
+`assert_never` on the problems of the report handles all of them.
+The problem of a [`Failure`][dsp_vre.vre_results.Failure] needs a `match` of its own, because mypy does not narrow
+`case Failure(problem=InvalidInput())`:
 
 ```python
 {% include "../../examples/handle_problems.py" %}
@@ -85,15 +122,3 @@ The report is empty if the operation had no steps.
 ::: dsp_vre.vre_results.Done
 
 ::: dsp_vre.vre_results.Progress
-
-::: dsp_vre.vre_results.CreatedItem
-
-::: dsp_vre.vre_results.SkippedItem
-
-::: dsp_vre.vre_results.SummarySuccess
-
-::: dsp_vre.vre_results.PartialSuccess
-
-::: dsp_vre.vre_results.SummaryFailure
-
-::: dsp_vre.vre_results.SummaryResult

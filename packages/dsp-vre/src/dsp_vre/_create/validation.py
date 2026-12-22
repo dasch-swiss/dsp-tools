@@ -21,8 +21,6 @@ def input_problems(project_input: ProjectInput, existing: ExistingItems) -> tupl
 
 def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
     context = ProjectContext(shortcode=project_input.shortcode)
-    settings = project_input.permission_settings
-    settings_problems = () if settings is None else settings.validate(context)
     items = (
         *project_input.controlled_vocabularies,
         *project_input.data_models,
@@ -31,8 +29,6 @@ def _item_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
         *project_input.groups,
         *project_input.users,
     )
-    return (
-        settings_problems
-        + tuple(problem for item in items for problem in item.validate())
-        + tuple(problem for membership in project_input.memberships for problem in membership.validate(context))
+    return tuple(problem for item in items for problem in item.validate()) + tuple(
+        problem for membership in project_input.memberships for problem in membership.validate(context)
     )

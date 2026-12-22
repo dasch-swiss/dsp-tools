@@ -98,6 +98,23 @@ def test_descriptions_without_text_are_a_problem() -> None:
     assert project.validate() == (ProblemDetails(detail=MissingLanguage(field="description"), context=CONTEXT),)
 
 
+def _project_with_longname(longname: str) -> Project:
+    return Project(
+        shortcode="0854", shortname="daschland", longname=longname, description=Description(en="A"), keywords=("art",)
+    )
+
+
+@pytest.mark.parametrize("longname", ["abc", "a" * 256, "Dasch Land"])
+def test_valid_longname(longname: str) -> None:
+    assert _project_with_longname(longname).validate() == ()
+
+
+@pytest.mark.parametrize("longname", ["ab", "a" * 257, "Dasch\nLand"])
+def test_invalid_longname(longname: str) -> None:
+    expected = (ProblemDetails(detail=InvalidFormat(field="longname", value=longname), context=CONTEXT),)
+    assert _project_with_longname(longname).validate() == expected
+
+
 def _project_with_shortname(shortname: str) -> Project:
     return Project(
         shortcode="0854", shortname=shortname, longname="Daschland", description=Description(en="A"), keywords=("art",)

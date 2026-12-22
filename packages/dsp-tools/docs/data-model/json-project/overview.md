@@ -172,6 +172,7 @@ The first character is a letter.
 `"longname": "<string>"`
 
 The longname is a string that provides the full name of the project.
+It has 3 to 256 characters, without a line break.
 
 
 

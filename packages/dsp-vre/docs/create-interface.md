@@ -157,6 +157,7 @@ A problem without context comes first.
 | `DataModel.name`                                                        | NCName                                            | `InvalidFormat`    |
 | `Project.shortname`                                                     | `[a-zA-Z][a-zA-Z0-9_-]{2,19}`, the server rule    | `InvalidFormat`    |
 | `Project.shortcode`                                                     | 4 hexadecimal digits in upper case                | `InvalidShortcode` |
+| `Project.longname`                                                      | 3 to 256 characters, without a line break         | `InvalidFormat`    |
 | `User.username`                                                         | 3 to 50 characters of `[a-zA-Z0-9._-]`, see below | `InvalidFormat`    |
 | `User.email`                                                            | The email pattern of the JSON project file        | `InvalidFormat`    |
 | `ExternalIri.iri`                                                       | Starts with `http://` or `https://`               | `InvalidFormat`    |

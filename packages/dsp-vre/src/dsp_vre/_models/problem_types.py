@@ -301,6 +301,24 @@ class EmptyValue:
 
 
 @dataclass(frozen=True, kw_only=True)
+class MissingValue:
+    """
+    A field that needs at least one value has none.
+
+    Attributes:
+        field: The name of the field without a value.
+    """
+
+    field: str
+
+    def to_string(self) -> str:
+        return f"The field {self.field} has no value."
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.problem_to_dict(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class InvalidShortcode:
     """
     A shortcode is not four characters of `0`-`9` and `A`-`F`. Lowercase letters are not valid.
@@ -500,6 +518,7 @@ type ProblemType = (
     | EmptyText
     | InvalidFormat
     | EmptyValue
+    | MissingValue
     | InvalidShortcode
     | DataLicenseNotCreativeCommons
     | InvalidRestrictedView

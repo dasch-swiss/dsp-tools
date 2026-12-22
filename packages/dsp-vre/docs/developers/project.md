@@ -18,7 +18,7 @@ stateDiagram-v2
 ```
 
 The request has no legal settings: the server enables its recommended licenses.
-A rejection by the server gives a [`Failure`][dsp_vre.vre_results.Failure].
+A rejection by the server gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 
 [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] (`project/legal.py`) reads the legal settings of
 the server first.

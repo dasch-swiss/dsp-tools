@@ -12,7 +12,7 @@ It does not know the public dataclasses. Two modules connect the two sides:
 - `_create/to_parsed.py` converts the public dataclasses into the `Parsed*` models of the server code.
   The domain pages show the conversions of each domain.
 - `_create/to_result.py` converts the outcome of the server code into the public
-  [`Result`][dsp_vre.vre_results.Result].
+  [`SummaryResult`][dsp_vre.vre_results.SummaryResult].
   See [Problems](problems.md).
 
 These conversions of `to_parsed` are the same in all domains:

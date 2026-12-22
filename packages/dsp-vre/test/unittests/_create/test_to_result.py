@@ -13,7 +13,7 @@ from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import PartialSuccess
 from dsp_vre._models.results import SkippedItem
-from dsp_vre._models.results import Success
+from dsp_vre._models.results import SummarySuccess
 from dsp_vre._models.results import UpdatedItem
 
 EDITORS = GroupContext(group="editors")
@@ -49,7 +49,7 @@ def test_steps_without_problems_give_success_in_their_order() -> None:
         StepResult(created=(CreatedItem(context=EDITORS, iri="http://rdfh.ch/groups/1"),)),
         StepResult(skipped=(SkippedItem(context=JDOE),)),
     ]
-    assert to_result(steps) == Success(
+    assert to_result(steps) == SummarySuccess(
         created=(CreatedItem(context=EDITORS, iri="http://rdfh.ch/groups/1"),), skipped=(SkippedItem(context=JDOE),)
     )
 
@@ -62,4 +62,4 @@ def test_a_step_with_a_problem_gives_partial_success() -> None:
 
 def test_the_updated_items_of_the_steps_are_in_the_result() -> None:
     steps = [StepResult(updated=(UpdatedItem(context=JDOE, iri="u"),))]
-    assert to_result(steps) == Success(updated=(UpdatedItem(context=JDOE, iri="u"),))
+    assert to_result(steps) == SummarySuccess(updated=(UpdatedItem(context=JDOE, iri="u"),))

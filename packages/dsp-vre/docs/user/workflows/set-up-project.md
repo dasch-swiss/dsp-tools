@@ -43,8 +43,8 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-Each operation returns a [`Success`][dsp_vre.vre_results.Success],
-a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`Failure`][dsp_vre.vre_results.Failure].
+Each operation returns a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
+a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 The `match` statement covers all cases.
 
 ## Items That Exist
@@ -54,12 +54,12 @@ The section "Server Operations" of each domain page says when an item exists.
 
 ## Errors
 
-Each operation validates its input first. A problem gives a [`Failure`][dsp_vre.vre_results.Failure], and the
-operation writes nothing.
-An operation on a project that does not exist gives a [`Failure`][dsp_vre.vre_results.Failure] with
-[`NotFound`][dsp_vre.vre_results.NotFound].
+Each operation validates its input first. A problem gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure], and
+the operation writes nothing.
+An operation on a project that does not exist gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] with
+[`ProjectNotFound`][dsp_vre.vre_results.ProjectNotFound].
 
-An error of the server before the first write gives a [`Failure`][dsp_vre.vre_results.Failure].
+An error of the server before the first write gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 An error during the writes stops the operation. The result is a
 [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess].
 It holds the items of the complete steps and the problem of the server.
@@ -82,7 +82,7 @@ the server and writes nothing.
 
 The input can describe some features that the operations cannot write yet.
 The validation reports them as [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet], and the result is a
-[`Failure`][dsp_vre.vre_results.Failure]:
+[`SummaryFailure`][dsp_vre.vre_results.SummaryFailure]:
 
 | Feature                                                                   | Context of the problem                                       |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------ |

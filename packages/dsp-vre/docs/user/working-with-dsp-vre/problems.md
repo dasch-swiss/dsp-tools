@@ -24,13 +24,13 @@ Each operation also validates the references between the items. You do not need 
 
 ::: dsp_vre.vre_results.RejectedByServer
 
-::: dsp_vre.vre_results.MissingRight
+::: dsp_vre.vre_results.OperationNotAllowed
 
 ::: dsp_vre.vre_results.UnsupportedByServer
 
-::: dsp_vre.vre_results.AlreadyExists
+::: dsp_vre.vre_results.ProjectAlreadyExists
 
-::: dsp_vre.vre_results.NotFound
+::: dsp_vre.vre_results.ProjectNotFound
 
 ::: dsp_vre.vre_results.NotSupportedYet
 

@@ -10,10 +10,10 @@ from dsp_vre.vre_results import InvalidFormat
 from dsp_vre.vre_results import InvalidRestrictedView
 from dsp_vre.vre_results import MembershipContext
 from dsp_vre.vre_results import MissingLanguage
-from dsp_vre.vre_results import NotFound
 from dsp_vre.vre_results import NotSupportedYet
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import ProjectNotFound
 from dsp_vre.vre_texts import Language
 
 
@@ -105,9 +105,9 @@ def test_empty_value_to_string() -> None:
 
 
 def test_not_found_names_the_missing_item() -> None:
-    problem = ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854"))
+    problem = ProblemDetails(detail=ProjectNotFound(), context=ProjectContext(shortcode="0854"))
     assert problem.to_string() == "shortcode='0854': The item does not exist on the server."
-    assert problem.to_dict() == {"detail": {"type": "NotFound"}, "context": {"shortcode": "0854"}}
+    assert problem.to_dict() == {"detail": {"type": "ProjectNotFound"}, "context": {"shortcode": "0854"}}
 
 
 def test_not_supported_yet_names_the_feature() -> None:

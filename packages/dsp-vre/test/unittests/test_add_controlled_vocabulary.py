@@ -12,9 +12,9 @@ from dsp_vre.vre_controlled_vocabularies import controlled_vocabulary
 from dsp_vre.vre_controlled_vocabularies import node
 from dsp_vre.vre_results import ControlledVocabularyContext
 from dsp_vre.vre_results import CreatedItem
-from dsp_vre.vre_results import Failure
 from dsp_vre.vre_results import SkippedItem
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummaryFailure
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_session import Session
 from dsp_vre.vre_texts import Comment
 from dsp_vre.vre_texts import Label
@@ -52,7 +52,9 @@ def read_project(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 @pytest.mark.usefixtures("read_project")
 def test_add_controlled_vocabulary_creates_one_vocabulary() -> None:
-    assert operations.add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=COLORS) == Success(
+    assert operations.add_controlled_vocabulary(
+        SESSION, shortcode="0854", controlled_vocabularies=COLORS
+    ) == SummarySuccess(
         created=(
             CreatedItem(
                 context=ControlledVocabularyContext(controlled_vocabulary="colors"), iri="http://rdfh.ch/lists/colors"
@@ -66,7 +68,7 @@ def test_add_controlled_vocabulary_skips_a_vocabulary_that_exists(read_project: 
         controlled_vocabularies=frozenset({"colors"}), node_names=frozenset({"colors-node"})
     )
     result = operations.add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, SHAPES])
-    assert result == Success(
+    assert result == SummarySuccess(
         created=(
             CreatedItem(
                 context=ControlledVocabularyContext(controlled_vocabulary="shapes"), iri="http://rdfh.ch/lists/shapes"
@@ -79,5 +81,5 @@ def test_add_controlled_vocabulary_skips_a_vocabulary_that_exists(read_project: 
 @pytest.mark.usefixtures("read_project")
 def test_add_controlled_vocabulary_with_invalid_input_writes_nothing() -> None:
     result = operations.add_controlled_vocabulary(SESSION, shortcode="0854", controlled_vocabularies=[COLORS, COLORS])
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
     writes.create_lists.assert_not_called()  # type: ignore[attr-defined]

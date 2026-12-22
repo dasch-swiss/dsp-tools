@@ -12,9 +12,9 @@ from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
-from dsp_vre._models.problem_types import NotFound
+from dsp_vre._models.problem_types import ProjectNotFound
 from dsp_vre._models.problems import ProblemDetails
-from dsp_vre._models.results import Failure
+from dsp_vre._models.results import SummaryFailure
 from dsp_vre._models.session import Session
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
@@ -100,15 +100,15 @@ def test_project_iri(mock_project: Mock) -> None:
 @patch("dsp_vre._create.existing.ProjectClientLive")
 def test_project_iri_of_a_project_that_does_not_exist_is_a_failure(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.side_effect = ProjectNotFoundError("0854")
-    assert read_project_iri(_session(), "0854") == Failure(
-        problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),)
+    assert read_project_iri(_session(), "0854") == SummaryFailure(
+        problems=(ProblemDetails(detail=ProjectNotFound(), context=ProjectContext(shortcode="0854")),)
     )
 
 
 @patch("dsp_vre._create.existing.ProjectClientLive")
 def test_project_iri_with_a_server_error_is_a_failure(mock_project: Mock) -> None:
     mock_project.return_value.get_project_iri.side_effect = DspApiRequestError("down")
-    assert isinstance(read_project_iri(_session(), "0854"), Failure)
+    assert isinstance(read_project_iri(_session(), "0854"), SummaryFailure)
 
 
 @patch("dsp_vre._create.existing.GroupClientLive")

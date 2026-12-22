@@ -13,7 +13,6 @@ from dsp_vre.vre_permissions import UserAccount
 from dsp_vre.vre_results import CreatedItem
 from dsp_vre.vre_results import DuplicateName
 from dsp_vre.vre_results import EmptyValue
-from dsp_vre.vre_results import Failure
 from dsp_vre.vre_results import GroupContext
 from dsp_vre.vre_results import InvalidFormat
 from dsp_vre.vre_results import ItemDone
@@ -29,7 +28,8 @@ from dsp_vre.vre_results import ServerUnreachable
 from dsp_vre.vre_results import SkippedItem
 from dsp_vre.vre_results import StepFinished
 from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummaryFailure
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_results import UserContext
 from dsp_vre.vre_session import Session
 from dsp_vre.vre_texts import Description
@@ -196,19 +196,19 @@ class TestAddUser:
 
     def test_creates_one_user(self, client: Mock) -> None:
         result = operations.add_user(SESSION, users=_user())
-        assert result == Success(created=(CreatedItem(context=UserContext(username="jdoe"), iri=JDOE_IRI),))
+        assert result == SummarySuccess(created=(CreatedItem(context=UserContext(username="jdoe"), iri=JDOE_IRI),))
         client.post_new_user.assert_called_once()
 
     def test_skips_a_user_that_exists(self, client: Mock) -> None:
         client.get_all_users.return_value = [{"id": JDOE_IRI, "username": "other", "email": "jdoe@example.org"}]
         result = operations.add_user(SESSION, users=[_user()])
-        assert result == Success(skipped=(SkippedItem(context=UserContext(username="jdoe")),))
+        assert result == SummarySuccess(skipped=(SkippedItem(context=UserContext(username="jdoe")),))
         client.post_new_user.assert_not_called()
 
     def test_invalid_input_writes_nothing(self, client: Mock) -> None:
         invalid = User(username="j", email="jdoe@example.org", given_name="J", family_name="Doe", password="pw")
         result = operations.add_user(SESSION, users=[invalid])
-        assert isinstance(result, Failure)
+        assert isinstance(result, SummaryFailure)
         client.get_all_users.assert_not_called()
         client.post_new_user.assert_not_called()
 
@@ -216,7 +216,7 @@ class TestAddUser:
         client.get_all_users.side_effect = DspApiRequestError("lost")
         result = operations.add_user(SESSION, users=_user())
         unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
-        assert result == Failure(problems=(unreachable,))
+        assert result == SummaryFailure(problems=(unreachable,))
 
     def test_an_error_during_the_write_is_a_partial_success(self, client: Mock) -> None:
         client.post_new_user.side_effect = DspApiRequestError("lost")

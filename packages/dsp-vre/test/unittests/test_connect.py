@@ -5,11 +5,11 @@ from dsp_vre.clients.exceptions import BadCredentialsError
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import FatalNonOkApiResponseCodeError
 from dsp_vre.vre_results import BadCredentials
-from dsp_vre.vre_results import Failure
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import RejectedByServer
 from dsp_vre.vre_results import ServerContext
 from dsp_vre.vre_results import ServerUnreachable
+from dsp_vre.vre_results import SummaryFailure
 from dsp_vre.vre_session import Connected
 from dsp_vre.vre_session import connect
 
@@ -31,14 +31,16 @@ def test_connect_returns_a_session_with_the_logged_in_client(mock_auth_class: Mo
 def test_connect_with_bad_credentials_returns_a_failure(mock_auth_class: Mock) -> None:
     mock_auth_class.return_value.get_token.side_effect = BadCredentialsError("rejected")
     result = connect(server=SERVER, email="root@example.com", password="wrong")
-    assert result == Failure(problems=(ProblemDetails(detail=BadCredentials(), context=ServerContext(server=SERVER)),))
+    assert result == SummaryFailure(
+        problems=(ProblemDetails(detail=BadCredentials(), context=ServerContext(server=SERVER)),)
+    )
 
 
 @patch("dsp_vre._session.AuthenticationClientLive")
 def test_connect_to_an_unreachable_server_returns_a_failure(mock_auth_class: Mock) -> None:
     mock_auth_class.return_value.get_token.side_effect = DspApiRequestError("no connection")
     result = connect(server=SERVER, email="root@example.com", password="test")
-    assert result == Failure(
+    assert result == SummaryFailure(
         problems=(ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SERVER)),)
     )
 
@@ -55,6 +57,6 @@ def test_connect_with_an_unexpected_answer_returns_a_failure(mock_auth_class: Mo
     error = FatalNonOkApiResponseCodeError(f"{SERVER}/v2/authentication", 500, "Internal Server Error")
     mock_auth_class.return_value.get_token.side_effect = error
     result = connect(server=SERVER, email="root@example.com", password="test")
-    assert result == Failure(
+    assert result == SummaryFailure(
         problems=(ProblemDetails(detail=RejectedByServer(reason=str(error)), context=ServerContext(server=SERVER)),)
     )

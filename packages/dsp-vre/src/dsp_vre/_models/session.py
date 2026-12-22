@@ -28,7 +28,7 @@ class Session:
 class Connected:
     """
     The result of a successful login. [`connect`][dsp_vre.vre_session.connect] returns it or a
-    [`Failure`][dsp_vre.vre_results.Failure].
+    [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 
     Attributes:
         session: The session for each operation.

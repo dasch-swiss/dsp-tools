@@ -39,13 +39,13 @@ from dsp_vre._data_model.models.properties import SeqnumProperty
 from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.contexts import ProjectContext
-from dsp_vre._models.problem_types import AlreadyExists
+from dsp_vre._models.problem_types import ProjectAlreadyExists
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
-from dsp_vre._models.results import Failure
 from dsp_vre._models.results import ProgressEvent
 from dsp_vre._models.results import ProgressStep
 from dsp_vre._models.results import SkippedItem
+from dsp_vre._models.results import SummaryFailure
 from dsp_vre._models.session import Session
 from dsp_vre._part_of import custom_properties
 from dsp_vre._project.models.project import Project
@@ -56,17 +56,17 @@ from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 
 def new_project(
     project: Project, session: Session, send: Callable[[ProgressEvent], None]
-) -> tuple[str, StepResult] | Failure:
-    """The project. A rejection is a `Failure`, because nothing is written."""
+) -> tuple[str, StepResult] | SummaryFailure:
+    """The project. A rejection is a `SummaryFailure`, because nothing is written."""
     tracker = StepTracker(send=send, step=ProgressStep.PROJECT, total=1)
     tracker.start()
     context = ProjectContext(shortcode=project.shortcode)
     try:
         outcome = create_project(to_parsed.project_metadata(project), session.authentication)
     except UnableToCreateProjectError as error:
-        return Failure(problems=(rejection(str(error), context),))
+        return SummaryFailure(problems=(rejection(str(error), context),))
     if isinstance(outcome, ProjectExists):
-        return Failure(problems=(ProblemDetails(detail=AlreadyExists(), context=context),))
+        return SummaryFailure(problems=(ProblemDetails(detail=ProjectAlreadyExists(), context=context),))
     tracker.item_done()
     return outcome.iri, StepResult(created=(CreatedItem(context=context, iri=outcome.iri),))
 

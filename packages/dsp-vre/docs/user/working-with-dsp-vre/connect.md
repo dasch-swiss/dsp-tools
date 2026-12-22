@@ -4,7 +4,7 @@
 It returns a [`Connected`][dsp_vre.vre_session.Connected] object,
 which holds the [`Session`][dsp_vre.vre_session.Session].
 Give the [`Session`][dsp_vre.vre_session.Session] to each operation.
-Bad credentials and an unreachable server give a [`Failure`][dsp_vre.vre_results.Failure].
+Bad credentials and an unreachable server give a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 See the [example](../workflows/set-up-project.md#example).
 
 ## Rights

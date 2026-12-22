@@ -9,19 +9,19 @@ from dsp_vre._project import operations
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.vre_project import License
-from dsp_vre.vre_results import Failure
 from dsp_vre.vre_results import ItemDone
 from dsp_vre.vre_results import LegalSetting
 from dsp_vre.vre_results import LegalSettingsContext
-from dsp_vre.vre_results import NotFound
 from dsp_vre.vre_results import PartialSuccess
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import ProgressEvent
 from dsp_vre.vre_results import ProgressStep
 from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import ProjectNotFound
 from dsp_vre.vre_results import SkippedItem
 from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummaryFailure
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_session import Session
 
 SESSION = Session(server="http://localhost:3333", authentication=Mock())
@@ -51,7 +51,7 @@ def test_set_legal_settings_writes_all_fields(client: Mock) -> None:
         data_copyright_holder="DaSCH",
         default_data_authorship=["A"],
     )
-    assert operations.set_legal_settings(SESSION, shortcode="0854", settings=settings) == Success()
+    assert operations.set_legal_settings(SESSION, shortcode="0854", settings=settings) == SummarySuccess()
     client.enable_license.assert_called_once_with(CC_BY)
     client.post_copyright_holders.assert_called_once_with(["DaSCH"])
     client.set_resource_side_legal_info.assert_called_once_with(
@@ -68,7 +68,7 @@ def test_a_field_on_the_server_is_skipped_and_kept(client: Mock) -> None:
     client.get_resource_side_legal_info.return_value = on_server
     settings = vre_project.legal_settings(data_license=License.CC_BY_4_0, data_copyright_holder="DaSCH")
     result = operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
-    assert result == Success(skipped=(SkippedItem(context=_context(LegalSetting.DATA_LICENSE)),))
+    assert result == SummarySuccess(skipped=(SkippedItem(context=_context(LegalSetting.DATA_LICENSE)),))
     client.set_resource_side_legal_info.assert_called_once_with(
         {"dataLicense": "http://other", "dataCopyrightHolder": "DaSCH", "defaultDataAuthorship": []}
     )
@@ -94,7 +94,7 @@ def test_all_fields_on_the_server_write_nothing(client: Mock) -> None:
         data_license=License.CC_BY_4_0, data_copyright_holder="DaSCH", default_data_authorship=["A"]
     )
     result = operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
-    assert result == Success(
+    assert result == SummarySuccess(
         skipped=(
             SkippedItem(context=_context(LegalSetting.DATA_LICENSE)),
             SkippedItem(context=_context(LegalSetting.DATA_COPYRIGHT_HOLDER)),
@@ -109,7 +109,7 @@ def test_an_enabled_license_is_skipped(client: Mock) -> None:
     client.get_licenses_of_a_project.return_value = [{"id": CC_BY}]
     settings = vre_project.legal_settings(enabled_media_licenses=[License.CC_BY_4_0, License.BORIS])
     result = operations.set_legal_settings(SESSION, shortcode="0854", settings=settings)
-    assert result == Success(
+    assert result == SummarySuccess(
         skipped=(SkippedItem(context=_context(LegalSetting.ENABLED_MEDIA_LICENSE, License.CC_BY_4_0)),)
     )
     client.enable_license.assert_called_once_with("http://rdfh.ch/licenses/boris")
@@ -121,7 +121,9 @@ def test_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPa
     result = operations.set_legal_settings(
         SESSION, shortcode="0854", settings=vre_project.legal_settings(data_copyright_holder="D")
     )
-    assert result == Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
+    assert result == SummaryFailure(
+        problems=(ProblemDetails(detail=ProjectNotFound(), context=ProjectContext(shortcode="0854")),)
+    )
     client.set_resource_side_legal_info.assert_not_called()
 
 
@@ -129,7 +131,7 @@ def test_invalid_settings_write_nothing(client: Mock) -> None:
     result = operations.set_legal_settings(
         SESSION, shortcode="0854", settings=vre_project.legal_settings(data_copyright_holder="")
     )
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
     client.get_resource_side_legal_info.assert_not_called()
 
 
@@ -138,7 +140,7 @@ def test_a_server_error_before_the_writes_is_a_failure(client: Mock) -> None:
     result = operations.set_legal_settings(
         SESSION, shortcode="0854", settings=vre_project.legal_settings(data_copyright_holder="D")
     )
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
 
 
 def test_a_server_error_during_the_writes_is_a_partial_success(client: Mock) -> None:

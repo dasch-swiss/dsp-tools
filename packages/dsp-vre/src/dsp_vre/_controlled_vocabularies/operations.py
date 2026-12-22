@@ -14,7 +14,7 @@ from dsp_vre._create.progress import ignore_event
 from dsp_vre._create.to_result import to_result
 from dsp_vre._create.validation import input_problems
 from dsp_vre._models.complete_input import ProjectInput
-from dsp_vre._models.results import Failure
+from dsp_vre._models.results import SummaryFailure
 from dsp_vre._sequences import to_tuple
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre._models.results import ProgressEvent
-    from dsp_vre._models.results import Result
+    from dsp_vre._models.results import SummaryResult
     from dsp_vre._models.session import Session
 
 
@@ -34,13 +34,13 @@ def add_controlled_vocabulary(
     shortcode: str,
     controlled_vocabularies: ControlledVocabulary | Sequence[ControlledVocabulary],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> SummaryResult:
     """
     Add one or more controlled vocabularies to the project. The project must exist.
 
     A controlled vocabulary exists if a controlled vocabulary of the project has its name.
     The operation does not compare or add the nodes of an existing controlled vocabulary.
-    If a node name is already in the project, the result is a [`Failure`][dsp_vre.vre_results.Failure].
+    If a node name is already in the project, the result is a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 
     If a node fails, its controlled vocabulary is on the server without that node.
     The same call again skips the controlled vocabulary and does not add the missing node.
@@ -61,14 +61,14 @@ def add_controlled_vocabulary(
     )
     project_input = ProjectInput(shortcode=shortcode, controlled_vocabularies=items)
     iri = read_project_iri(session, shortcode)
-    if isinstance(iri, Failure):
+    if isinstance(iri, SummaryFailure):
         return iri
     try:
         existing = read_controlled_vocabularies(session, shortcode)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     if problems := input_problems(project_input, existing):
-        return Failure(problems=problems)
+        return SummaryFailure(problems=problems)
     ctx = WriteContext(
         session=session,
         project_iri=iri,

@@ -19,9 +19,9 @@ from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
-from dsp_vre._models.problem_types import NotFound
+from dsp_vre._models.problem_types import ProjectNotFound
 from dsp_vre._models.problems import ProblemDetails
-from dsp_vre._models.results import Failure
+from dsp_vre._models.results import SummaryFailure
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
 from dsp_vre.clients.exceptions import ProjectNotFoundError
@@ -38,14 +38,16 @@ if TYPE_CHECKING:
     from dsp_vre.clients.list_client import ListInfo
 
 
-def read_project_iri(session: Session, shortcode: str) -> str | Failure:
-    """A project that does not exist and a server error are a `Failure`."""
+def read_project_iri(session: Session, shortcode: str) -> str | SummaryFailure:
+    """A project that does not exist and a server error are a `SummaryFailure`."""
     try:
         return ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)
     except ProjectNotFoundError:
-        return Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode=shortcode)),))
+        return SummaryFailure(
+            problems=(ProblemDetails(detail=ProjectNotFound(), context=ProjectContext(shortcode=shortcode)),)
+        )
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
 
 
 def read_groups(session: Session, project_iri: str) -> ExistingItems:

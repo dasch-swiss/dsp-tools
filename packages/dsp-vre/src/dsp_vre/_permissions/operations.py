@@ -38,10 +38,10 @@ from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
-from dsp_vre._models.results import Failure
 from dsp_vre._models.results import PartialSuccess
 from dsp_vre._models.results import ProgressStep
-from dsp_vre._models.results import Success
+from dsp_vre._models.results import SummaryFailure
+from dsp_vre._models.results import SummarySuccess
 from dsp_vre._permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre._permissions.models.rights import Operation
 from dsp_vre._permissions.models.users import Group
@@ -62,13 +62,13 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dsp_vre._models.results import ProgressEvent
-    from dsp_vre._models.results import Result
+    from dsp_vre._models.results import SummaryResult
     from dsp_vre._models.session import Session
 
 
 def add_user(
     session: Session, *, users: User | Sequence[User], on_progress: Callable[[ProgressEvent], None] | None = None
-) -> Result:
+) -> SummaryResult:
     """
     Create one or more users on the server, without a project. Needs a system admin.
     A user exists if a user on the server has its username or its email.
@@ -84,12 +84,12 @@ def add_user(
     """
     items = (users,) if isinstance(users, User) else to_tuple(users, "users")
     if problems := tuple(problem for item in items for problem in item.validate()):
-        return Failure(problems=problems)
+        return SummaryFailure(problems=problems)
     client = UserClientLive(session.server, session.authentication)
     try:
         on_server = read_server_users(client)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.USERS, total=len(items))
     tracker.start()
     try:
@@ -105,7 +105,7 @@ def add_group(
     shortcode: str,
     groups: Group | Sequence[Group],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> SummaryResult:
     """
     Create one or more custom groups in the project. The project must exist.
     A group exists if a group of the project has its name.
@@ -122,14 +122,14 @@ def add_group(
     items = (groups,) if isinstance(groups, Group) else to_tuple(groups, "groups")
     project_input = ProjectInput(shortcode=shortcode, groups=items)
     iri = read_project_iri(session, shortcode)
-    if isinstance(iri, Failure):
+    if isinstance(iri, SummaryFailure):
         return iri
     try:
         existing = read_groups(session, iri)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     if problems := input_problems(project_input, existing):
-        return Failure(problems=problems)
+        return SummaryFailure(problems=problems)
     ctx = WriteContext(
         session=session,
         project_iri=iri,
@@ -150,12 +150,12 @@ def add_membership(
     shortcode: str,
     memberships: ProjectMembership | Sequence[ProjectMembership],
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> SummaryResult:
     """
     Make one or more users members of the project, with their role and groups. Needs a system admin.
     The project must exist. A user on the server must have both the username and the email.
     A user or a group that is not on the server is a problem of its membership. The other memberships are written.
-    Two memberships of one user in one call give a [`Failure`][dsp_vre.vre_results.Failure].
+    Two memberships of one user in one call give a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
     A member of the project gets the missing admin role and groups: the result lists it in `updated`.
     No role or group is removed. A membership with no missing part exists.
 
@@ -170,15 +170,15 @@ def add_membership(
     """
     items = (memberships,) if isinstance(memberships, ProjectMembership) else to_tuple(memberships, "memberships")
     if problems := _input_problems(shortcode, items):
-        return Failure(problems=problems)
-    if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
+        return SummaryFailure(problems=problems)
+    if isinstance(project_iri := read_project_iri(session, shortcode), SummaryFailure):
         return project_iri
     user_client = UserClientLive(session.server, session.authentication)
     try:
         group_client = GroupClientLive(session.server, session.authentication)
         targets = read_membership_targets(user_client, group_client, project_iri, shortcode)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.MEMBERSHIPS, total=len(items))
     tracker.start()
     try:
@@ -215,7 +215,7 @@ def set_permission_settings(
     shortcode: str,
     settings: ProjectPermissionSettings,
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> SummaryResult:
     """
     Set the permission settings of the project. The project must exist.
     The visibility applies to the data that is created after the call. The data on the server keeps its visibility.
@@ -234,12 +234,12 @@ def set_permission_settings(
     """
     context = PermissionSettingsContext(shortcode=shortcode)
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
-        return Failure(problems=problems)
-    if isinstance(project_iri := read_project_iri(session, shortcode), Failure):
+        return SummaryFailure(problems=problems)
+    if isinstance(project_iri := read_project_iri(session, shortcode), SummaryFailure):
         return project_iri
     project_client = ProjectClientLive(session.server, session.authentication)
     perm_client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
-    if isinstance(doap_iris := _read_group_doaps(perm_client, session.server, context), Failure):
+    if isinstance(doap_iris := _read_group_doaps(perm_client, session.server, context), SummaryFailure):
         return doap_iris
     tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.PERMISSIONS, total=1)
     tracker.start()
@@ -251,18 +251,18 @@ def set_permission_settings(
     except SERVER_ERRORS as error:
         return PartialSuccess(failed=(server_problem(error, session.server),))
     tracker.item_done()
-    return Success(created=(CreatedItem(context=context, iri=project_iri),))
+    return SummarySuccess(created=(CreatedItem(context=context, iri=project_iri),))
 
 
 def _read_group_doaps(
     perm_client: PermissionsClientLive, server: str, context: PermissionSettingsContext
-) -> list[str] | Failure:
+) -> list[str] | SummaryFailure:
     try:
         doap_iris = read_group_doaps(perm_client)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, server),))
+        return SummaryFailure(problems=(server_problem(error, server),))
     if doap_iris is None:
-        return Failure(problems=(rejection("The default permissions could not be read.", context),))
+        return SummaryFailure(problems=(rejection("The default permissions could not be read.", context),))
     return doap_iris
 
 
@@ -276,7 +276,7 @@ _FOR_A_SYSTEM_ADMIN_ONLY = frozenset({Operation.CREATE_PROJECT, Operation.ADD_US
 _FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
 
 
-def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | Failure:
+def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | SummaryFailure:
     """
     Return the operations that the user of the session can do in the project.
     A system admin gets all operations. A project admin gets the operations that need no system admin.
@@ -287,14 +287,14 @@ def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operati
         shortcode: The shortcode of the project.
 
     Returns:
-        The operations, or a [`Failure`][dsp_vre.vre_results.Failure] if the server gives an error.
+        The operations, or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] if the server gives an error.
     """
     auth = session.authentication
     try:
         user = UserClientLive(session.server, auth).get_user_by_email(auth.email)
         project_iri = _project_iri(session, shortcode)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     groups = user.get("permissions", {}).get("groupsPerProject", {})
     if SYSTEM_ADMIN in groups.get(SYSTEM_PROJECT, []):
         return frozenset(Operation) if project_iri else frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})

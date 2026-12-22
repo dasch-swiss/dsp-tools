@@ -17,8 +17,8 @@ from dsp_vre._create.to_result import to_result
 from dsp_vre._create.validation import input_problems
 from dsp_vre._data_model.models.data_model import DataModel
 from dsp_vre._models.complete_input import ProjectInput
-from dsp_vre._models.results import Failure
-from dsp_vre._models.results import Success
+from dsp_vre._models.results import SummaryFailure
+from dsp_vre._models.results import SummarySuccess
 from dsp_vre._sequences import to_tuple
 from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dsp_vre._data_model.models.classes import ResourceClass
     from dsp_vre._data_model.models.properties import Property
     from dsp_vre._models.results import ProgressEvent
-    from dsp_vre._models.results import Result
+    from dsp_vre._models.results import SummaryResult
     from dsp_vre._models.session import Session
 
 
@@ -43,7 +43,7 @@ def add_data_model(  # one parameter for each kind of item, and the options
     properties: Sequence[Property] = (),
     dry_run: bool = False,
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> SummaryResult:
     """
     Add data models, classes and properties to the project. The project must exist.
 
@@ -75,16 +75,16 @@ def add_data_model(  # one parameter for each kind of item, and the options
         properties=to_tuple(properties, "properties"),
     )
     iri = read_project_iri(session, shortcode)
-    if isinstance(iri, Failure):
+    if isinstance(iri, SummaryFailure):
         return iri
     try:
         existing = read_data_models(session, shortcode)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     if problems := input_problems(project_input, existing):
-        return Failure(problems=problems)
+        return SummaryFailure(problems=problems)
     if dry_run:
-        return Success()
+        return SummarySuccess()
     ctx = WriteContext(
         session=session,
         project_iri=iri,

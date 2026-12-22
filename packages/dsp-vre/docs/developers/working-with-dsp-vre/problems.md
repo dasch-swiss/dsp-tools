@@ -5,7 +5,7 @@ Each step converts them into [`ProblemDetails`][dsp_vre.vre_results.ProblemDetai
 
 ```mermaid
 ---
-title: Problems to Result
+title: Problems to SummaryResult
 ---
 stateDiagram-v2
     state "validation_problems" as validation
@@ -20,7 +20,7 @@ stateDiagram-v2
     state "rejection" as rejection
     state "StepResult.failed" as failed
     state "to_result" as to_result
-    state "Failure" as failure
+    state "SummaryFailure" as failure
     state "PartialSuccess" as partial
     validation --> failure: problems
     exception --> server_problem
@@ -42,6 +42,6 @@ stateDiagram-v2
   `context=None`, and its reason names the
   object.
 - `to_result` gives [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] if a step has a failed item. Otherwise it
-  gives [`Success`][dsp_vre.vre_results.Success].
+  gives [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess].
   Only the validation, the read before the writes and the project step give a
-  [`Failure`][dsp_vre.vre_results.Failure].
+  [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].

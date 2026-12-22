@@ -64,7 +64,7 @@ class RejectedByServer:
 
 
 @dataclass(frozen=True, kw_only=True)
-class MissingRight:
+class OperationNotAllowed:
     """
     The user has no right for the operation.
 
@@ -100,7 +100,7 @@ class UnsupportedByServer:
 
 
 @dataclass(frozen=True, kw_only=True)
-class AlreadyExists:
+class ProjectAlreadyExists:
     """
     The project exists on the server.
 
@@ -116,7 +116,7 @@ class AlreadyExists:
 
 
 @dataclass(frozen=True, kw_only=True)
-class NotFound:
+class ProjectNotFound:
     """
     The project of the shortcode does not exist on the server.
 
@@ -505,10 +505,10 @@ type ProblemType = (
     BadCredentials
     | ServerUnreachable
     | RejectedByServer
-    | MissingRight
+    | OperationNotAllowed
     | UnsupportedByServer
-    | AlreadyExists
-    | NotFound
+    | ProjectAlreadyExists
+    | ProjectNotFound
     | NotSupportedYet
     | CircularInheritance
     | DuplicateName

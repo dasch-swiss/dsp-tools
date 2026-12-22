@@ -5,7 +5,7 @@ from dsp_vre.vre_results import CircularInheritance
 from dsp_vre.vre_results import DuplicateCardinality
 from dsp_vre.vre_results import EmptyText
 from dsp_vre.vre_results import EmptyValue
-from dsp_vre.vre_results import FileVisibilityInPrivateProject
+from dsp_vre.vre_results import FileVisibilityOnPrivateClass
 from dsp_vre.vre_results import InvalidFormat
 from dsp_vre.vre_results import InvalidRestrictedView
 from dsp_vre.vre_results import MembershipContext
@@ -56,10 +56,10 @@ def test_problem_to_string_without_context() -> None:
 
 def test_problem_to_string_with_context() -> None:
     problem = ProblemDetails(
-        detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+        detail=FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC),
         context=ClassName(data_model="biblio", name="Page"),
     )
-    expected = "biblio:Page: The file visibility is PUBLIC, but the project is private."
+    expected = "biblio:Page: The class is private, thus it cannot have the file visibility PUBLIC."
     assert problem.to_string() == expected
 
 
@@ -73,12 +73,12 @@ def test_problem_to_dict_without_context() -> None:
 
 def test_problem_to_dict_with_context() -> None:
     problem = ProblemDetails(
-        detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+        detail=FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC),
         context=ClassName(data_model="biblio", name="Page"),
     )
     assert problem.to_dict() == {
         "context": {"data_model": "biblio", "name": "Page"},
-        "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"},
+        "detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityOnPrivateClass"},
     }
 
 

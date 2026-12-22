@@ -20,7 +20,6 @@ from dsp_vre._models.problem_types import DuplicateCardinality
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problem_types import EmptyText
 from dsp_vre._models.problem_types import EmptyValue
-from dsp_vre._models.problem_types import FileVisibilityInPrivateProject
 from dsp_vre._models.problem_types import FileVisibilityOnPrivateClass
 from dsp_vre._models.problem_types import InvalidFormat
 from dsp_vre._models.problem_types import InvalidRestrictedView
@@ -70,7 +69,6 @@ __all__ = [
     "EmptyText",
     "EmptyValue",
     "Failure",
-    "FileVisibilityInPrivateProject",
     "FileVisibilityOnPrivateClass",
     "GroupContext",
     "InvalidFormat",

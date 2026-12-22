@@ -75,8 +75,44 @@ CONTEXTS = [
     "ControlledVocabularyContext",
     "NodeContext",
 ]
-PROBLEM_TYPES = [
+RESULTS = [
+    "Result",
+    "Success",
+    "Failure",
+    "Problem",
+    "Done",
+    "Created",
+    "Written",
+    "Existing",
+    "Report",
+    "Entry",
+    "Progress",
+]
+PROBLEMS = [
+    "AlreadyExists",
     "BadCredentials",
+    "InvalidInput",
+    "MissingRight",
+    "RequiredRole",
+    "NotAttempted",
+    "NotFound",
+    "OutcomeUnknown",
+    "Rejected",
+    "Stopped",
+]
+EXCEPTIONS = [
+    "ExpectationFailedError",
+    *(f"{kind}Error" for kind in PROBLEMS if kind not in {"RequiredRole", "Stopped"}),
+    "DefectError",
+    "ConnectionLostError",
+    "NotLoggedInError",
+    "ServerError",
+    "InternalError",
+    "UnexpectedStatusError",
+    "MalformedAnswerError",
+    "UnsupportedDataError",
+]
+PROBLEM_TYPES = [
     "ServerUnreachable",
     "RejectedByServer",
     "OperationNotAllowed",
@@ -106,7 +142,7 @@ PROBLEM_TYPES = [
 ]
 
 EXPECTED_NAMES = {
-    "vre_session": ["connect", "Session", "Connected"],
+    "vre_session": ["connect", "Session"],
     "vre_project": [
         "create_project",
         "set_legal_settings",
@@ -178,6 +214,9 @@ EXPECTED_NAMES = {
         "ControlledVocabularyNode",
     ],
     "vre_results": [
+        *RESULTS,
+        *PROBLEMS,
+        *EXCEPTIONS,
         "SummaryResult",
         "SummarySuccess",
         "PartialSuccess",

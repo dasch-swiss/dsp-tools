@@ -19,6 +19,7 @@ dependencies = [
     "rdflib",
     "regex",
     "requests",
+    "urllib3",
     "rustworkx>=0.17.1,<0.19.0",
 ]
 
@@ -48,6 +49,7 @@ filterwarnings = [
 python_version = "3.12"
 show_column_numbers = true
 strict = true
+warn_unreachable = true
 enable_error_code = ["possibly-undefined"]
 
 
@@ -89,6 +91,9 @@ extend-select = [
     "INP001",  # flake8-no-pep420: implicit namespace package
 ]
 
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"  # `test_conventions.py` reads only absolute imports
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # The dependency goes in one direction only: dsp-tools uses dsp-vre, never the reverse.

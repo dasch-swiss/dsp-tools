@@ -274,7 +274,7 @@ The model distinguishes two ways in which something can go wrong:
 6. **Only `expect()` and `expect_report()` raise exceptions.** Every other call returns a result. This includes
    `connect`, which returns `Stopped` if it can't reach the server.
 7. **Each problem kind is a final class.** With the mypy option `warn_unreachable`, mypy then also reports code that
-   handles a problem the operation can't return. This repository doesn't use the option today.
+   handles a problem the operation can't return. The mypy configuration of `dsp-vre` sets the option.
 
 ### Exceptions
 
@@ -325,6 +325,9 @@ the problem in its field `problem`. mypy knows the exact type, so `error.problem
 
 Most callers only need the four groups. We can add subclasses later without breaking them.
 
+If a write was answered with a 401, you can also call the operation again with the same session, because the session has
+logged in again by then (see [Running the Writes](#running-the-writes)).
+
 `NotAttemptedError` and `OutcomeUnknownError` are rare. You only see them if you call `expect()` on the `outcome` of a
 single entry in a report.
 
@@ -342,11 +345,14 @@ If you need the report after a lost connection, use `match` and read it from `St
 3. **The entries are a flat list, in the order of the writes.** Each entry has a `step` (what was written), an `item`
    (the input item it belongs to) and an `outcome`. A successful outcome is `Created` with the IRI of the new item,
    `Existing`, or `Written` for something that has no IRI, such as a setting or a cardinality.
-4. **The input is checked completely before the first write.**
-5. **`expect()` is the strict method, and has the short name.** A `Success` can contain failed writes. If `expect()` let
+4. **The input is checked completely, and all writes are planned, before the first write.**
+5. **There is one progress event for each entry of the report.** If your progress callback raises an exception, the
+   exception is logged, the callback gets no more events, and the operation carries on. Otherwise, you would lose the
+   report because of a bug in the callback.
+6. **`expect()` is the strict method, and has the short name.** A `Success` can contain failed writes. If `expect()` let
    those through, a script could carry on after a failure without anyone noticing. Whoever wants to continue with an
    incomplete report has to say so with `expect_report()`.
-6. **Creating resources is different, and returns a `Batch`.** It has one result per resource and also knows the links
+7. **Creating resources is different, and returns a `Batch`.** It has one result per resource and also knows the links
    between them. Calling the operation again after a lost connection would create duplicates, because resources have no
    unique name. The operation therefore returns `Failure(StoppedBatch(...))` with a resume state, which you pass to the
    next call. Take it from the result before you call `expect()`, which raises only the defect.
@@ -411,19 +417,16 @@ What it costs:
 
 ## Open Questions
 
-1. **Running the writes.** How does one write pass a value to a later one, and how are the writes ordered if they form a
-   tree? Can `create_project` plan everything up front?
-2. **`part_of` and circular links.** Both need a second write after the item exists. How
+1. **`part_of` and circular links.** Both need a second write after the item exists. How
    should an operation write them?
-3. **`set_legal_settings`.** A `set` operation should replace the old value. This one keeps a different value that is
+2. **`set_legal_settings`.** A `set` operation should replace the old value. This one keeps a different value that is
    already on the server, and reports `Existing`. Should we change its behaviour or its name?
-4. **"Exists, but differs".** `UserMismatch` and `OtherVisibility` are two problems of this type. Should one
+3. **"Exists, but differs".** `UserMismatch` and `OtherVisibility` are two problems of this type. Should one
    general kind replace them if a third comes up?
-5. **`warn_unreachable`.** Should this repository switch on the mypy option?
-6. **The meaning of a 500.** DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs.
+4. **The meaning of a 500.** DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs.
    `ServerError` can't tell them apart. Can DSP-API use another status for the lock
    ([DEV-8714](https://linear.app/dasch/issue/DEV-8714))?
-7. **Long-running tasks, updates, deletes and file uploads.** The model has only been worked out for operations that
+5. **Long-running tasks, updates, deletes and file uploads.** The model has only been worked out for operations that
    create items or replace settings. Does it also fit these?
 
 ## Alternatives
@@ -483,11 +486,24 @@ the server directly when they write. They check the input, plan the writes, and 
 4. **A primitive can be given values that are already known.** DSP-API wants the date of the last change with every
    write to a data model. Each successful write returns the new date, so the operation passes it to the next primitive
    as `version`. Without it, the primitive reads the date from the server. These values are immutable, and
-   primitives share no other state.
+   primitives share no other state. [Running the Writes](#running-the-writes) explains how a value gets from one write
+   to the next.
 5. **A primitive raises a defect, and the operation catches it.** A single write has nothing to report, so an exception
    is the simplest solution there. The operation turns it into `Stopped` with the report.
 6. **Primitives are not public.** They live in modules with an underscore, and no `vre_*` module exports them. A
-   convention test will make sure that only the operations import them.
+   convention test makes sure that only the operations import them.
+
+### Running the Writes
+
+An operation plans all its writes first, and then runs them one after the other.
+
+1. **The order follows the dependencies, depth first.** A write runs directly after the last write it depends on. For
+   example, the visibility of a class is set right after the class is created.
+2. **A write can pass a value to a later one.** It keeps the value as a **known value**, for example the version of a
+   data model, and the later write looks it up. The later write also has to work without the known value, by reading
+   from the server.
+3. **After a 401, the session logs in again, once.** If the refused request was a read, it is sent again. A write is not
+   sent again: it raises `NotLoggedInError`, but the session then has a new login token, so the next call works.
 
 ### A Primitive in Code
 

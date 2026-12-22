@@ -58,6 +58,7 @@ testpaths = ["scripts/test"]
 python_version = "3.12"
 show_column_numbers = true
 strict = true
+warn_unreachable = true
 enable_error_code = ["possibly-undefined"]
 
 

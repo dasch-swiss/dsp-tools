@@ -692,9 +692,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
   This entry also holds the package files, docs and tests.
 - **Key entities**: `connect()`, `Session`, `create_project()`, `set_legal_settings()`, `add_user()`, `add_group()`,
   `add_membership()`, `set_permission_settings()`, `allowed_operations()`, `add_data_model()`,
-  `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`, `Result` (`Success`,
-  `PartialSuccess`, `Failure`), `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
-  (`custom_properties()` in `_part_of.py`); in `_create/`: `WriteContext`, `StepTracker` (`models/steps.py`),
+  `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
+  `SummaryResult`, `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
+  (`custom_properties()` in `_part_of.py`); in `_core/`: `Result`
+  (`Success`, `Failure`), `Report`, `Stopped`,
+  `DefectError`, `ExpectationFailedError`, `Step`, `run_steps()`, `call()`;
+  in `_create/`: `WriteContext`, `StepTracker` (`models/steps.py`),
   `data_model_items()` (`writes.py`), `write_users()`, `write_memberships()` (`users.py`), `ProjectIris`,
   `unsupported_problems()`, `to_result()`; `NullHandler` on the logger `dsp_vre`
 - **Public interface**: the `__all__` of the modules `vre_session`, `vre_project`, `vre_permissions`,
@@ -704,10 +707,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Local-context kit**: `CLAUDE.md`, `CONVENTIONS.md`, `docs/developers/adr/0001-public-interface.md`,
   `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_create/writes.py`, `src/dsp_vre/_create/to_parsed.py`,
   `test/unittests/test_public_modules.py`
-- **Depends on**: `clients` (`_session.py`: authentication client; `_create/`, `_project/`, `_permissions/` and
+- **Depends on**: `clients` (`_core/`: the authentication protocol, `exceptions`,
+  `request_utils`; `_create/`, `_project/`, `_permissions/` and
   `_server_errors.py`: the project, legal info, list, group, user, ontology and permissions clients, plus
-  `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (through `clients` only),
-  `rdflib`, `regex`, `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
+  `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
+  `urllib3` (its exceptions), `rdflib`, `regex`,
+  `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
   `requests-mock`.
 - **Used by**: dsp-tools declares it as a dependency (`packages/dsp-tools/pyproject.toml`, source: the uv
   workspace) and imports `clients`. `setup` configures the loggers `dsp_vre` and `dsp_vre.notices` by name.
@@ -725,9 +730,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
     (enforcement: docs-only, `packages/dsp-vre/CONVENTIONS.md`)
     - In a domain package, dataclasses and enums are in `models/`, factories in the module above it, operations
     in `operations.py`. (enforcement: docs-only, `packages/dsp-vre/CONVENTIONS.md`)
-    - No console output, no prompt, no `sys.exit`: an operation returns a `Result` and reports progress
+    - No console output, no prompt, no `sys.exit`: an operation returns a result and reports progress
     through `on_progress`. (enforcement: review)
-    - The engine package `_create/` is imported only by an `operations.py`. Its copy of the server code of
+    - A primitive (`primitives.py` or `primitives/` of a domain) is imported only by an `operations.py` or a
+    primitive. `_core/http.py` and `_core/refusals.py` are imported only by the primitives, the login and `_core/`.
+    (enforcement: static-analysis, `test_conventions.py`)
+    - The engine package `_create/` is imported only by an `operations.py` or a primitive. Its copy of the server code of
     `dsp-tools create` changes only where dsp-vre needs other behaviour, until dsp-tools `create` uses dsp-vre.
     (enforcement: static-analysis, `ENGINE_PACKAGES` in `test_conventions.py`; the copy rule is docs-only)
     - An input feature that the copied server code cannot write gives `NotSupportedYet`, and nothing is

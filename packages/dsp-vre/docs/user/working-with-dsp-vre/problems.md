@@ -1,5 +1,17 @@
 # Problems
 
+A [`Failure`][dsp_vre.vre_results.Failure] holds one problem. A [`SummaryResult`][dsp_vre.vre_results.SummaryResult] and
+an [`InvalidInput`][dsp_vre.vre_results.InvalidInput] problem hold a list of
+[`ProblemDetails`][dsp_vre.vre_results.ProblemDetails].
+
+## The Problem of a Failure
+
+Each kind of problem is a class of its own, for example [`BadCredentials`][dsp_vre.vre_results.BadCredentials].
+`context` says where the problem is. The other fields depend on the kind.
+`to_string()` gives a message for a person.
+
+## Problem Details
+
 [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] holds one issue of one item:
 
 - `detail` says what is wrong, for example [`DuplicateName`][dsp_vre.vre_results.DuplicateName]
@@ -13,6 +25,28 @@ Each item has a `validate()` method. It returns the problems of the item alone.
 Each operation also validates the references between the items. You do not need to call `validate()` before it.
 
 ## Reference
+
+::: dsp_vre.vre_results.Problem
+
+::: dsp_vre.vre_results.BadCredentials
+
+::: dsp_vre.vre_results.InvalidInput
+
+::: dsp_vre.vre_results.AlreadyExists
+
+::: dsp_vre.vre_results.NotFound
+
+::: dsp_vre.vre_results.MissingRight
+
+::: dsp_vre.vre_results.RequiredRole
+
+::: dsp_vre.vre_results.Rejected
+
+::: dsp_vre.vre_results.NotAttempted
+
+::: dsp_vre.vre_results.OutcomeUnknown
+
+::: dsp_vre.vre_results.Stopped
 
 ::: dsp_vre.vre_results.ProblemDetails
 

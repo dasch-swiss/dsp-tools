@@ -16,12 +16,8 @@ def check(result: vre_results.SummaryResult) -> None:
             raise SystemExit("\n".join(p.to_string() for p in problems))
 
 
-# Connect to the server. Stop if the login fails.
-match vre_session.connect(server="http://localhost:3333", email="root@example.com", password="test"):
-    case vre_results.SummaryFailure(problems=problems):
-        raise SystemExit("\n".join(p.to_string() for p in problems))
-    case connected:
-        session = connected.session
+# Connect to the server. A failed login raises an exception.
+session = vre_session.connect(server="http://localhost:3333", email="root@example.com", password="test").expect()
 
 shortcode = "4123"
 biblio = vre_data_model.names("biblio")

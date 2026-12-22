@@ -153,9 +153,7 @@ class SetUp:
 
 @pytest.fixture(scope="module")
 def session(creds: ServerCredentials) -> vre_session.Session:
-    connected = vre_session.connect(server=creds.server, email=creds.user, password=creds.password)
-    assert isinstance(connected, vre_session.Connected)
-    return connected.session
+    return vre_session.connect(server=creds.server, email=creds.user, password=creds.password).expect()
 
 
 @pytest.fixture(scope="module")

@@ -37,8 +37,8 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] A new public name is in the `__all__` of one `vre_*` module and in `test_public_modules.py` ("Structure")
 - [ ] A new module is internal: its name at the top level of `dsp_vre` starts with an underscore. A new top-level
       module is in the `banned-api` list of `packages/dsp-tools/pyproject.toml` ("Structure")
-- [ ] Only an `operations.py` imports an engine package (`_create/`) ("Structure")
-- [ ] Each class of an engine package is in its `models/` package ("Structure")
+- [ ] Only an `operations.py` or a primitive imports an engine package (`_create/`) or a primitive ("Structure")
+- [ ] Each class of an engine package or of `_core/` is in its `models/` package ("Structure")
 - [ ] A fixed IRI is in `_constants.py`. A function or regex that builds or parses an IRI is in
       `_iris.py` ("Structure")
 
@@ -48,9 +48,15 @@ Paths are relative to `packages/dsp-vre/`.
       `_models/_type_check.py` ("Dataclasses and factories")
 - [ ] A new factory has keyword-only parameters that mirror its dataclass, and it is in `FACTORIES` of
       `test/unittests/test_factory_signatures.py` ("Dataclasses and factories")
-- [ ] An operation returns a `Result` for each runtime condition, and no client exception leaves it
-      ("Operations")
-- [ ] `add_*` skips existing items and reports them. An operation writes one kind of item ("Operations")
+- [ ] A new or changed operation returns a `Result` and is built on primitives and `run_steps`, not on `clients/`
+      ("Operations and Primitives")
+- [ ] An operation returns a result for each runtime condition. No exception of a client and no defect leaves it
+      ("Operations", "Operations and Primitives")
+- [ ] The plan holds each step, and each step names all steps that it needs ("Operations and Primitives")
+- [ ] A primitive does one write, is strict, raises defects, and reads only after a refusal
+      ("Operations and Primitives")
+- [ ] A new kind of problem is final and has one exception ("Operations and Primitives")
+- [ ] An operation that returns a `SummaryResult`: `add_*` skips existing items and reports them ("Operations")
 - [ ] The input has no IRI, route or JSON-LD. Items refer to each other by name ("Operations")
 - [ ] A planned option returns `NotSupportedYet`. A planned operation has no stub ("Operations")
 - [ ] Public names, docstrings, docs and messages use only the terms of `CONTEXT.md` ("Vocabulary")
@@ -67,7 +73,8 @@ Paths are relative to `packages/dsp-vre/`.
 
 - [ ] Logging only with `logging`. A notice only with `notify()` ("Logging, Messages and Errors")
 - [ ] No message names a dsp-tools command ("Logging, Messages and Errors")
-- [ ] A new exception subclasses `DspVreUserError` or `DspVreInternalError` and ends in `Error`
+- [ ] A new exception ends in `Error`. In `_core/`, it subclasses `ExpectationFailedError` or a category of
+      `DefectError`, in `clients/` `DspVreUserError` or `DspVreInternalError`
       ("Logging, Messages and Errors")
 
 ### Code
@@ -80,8 +87,8 @@ Paths are relative to `packages/dsp-vre/`.
 ### Tests
 
 - [ ] Each new behaviour has a test. Assertions are bare ("Tests")
-- [ ] An operation test compares the whole `Result` and replaces `*ClientLive` in the module that uses it
-      ("Tests")
+- [ ] An operation test compares the whole result and replaces the primitives or the `*ClientLive` in the module
+      that uses them ("Tests")
 - [ ] Each problem type that a new or changed operation returns has a unit test ("Tests")
 - [ ] A new public operation runs in the e2e test ("Tests")
 

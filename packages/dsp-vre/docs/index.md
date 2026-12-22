@@ -13,7 +13,8 @@ The interface has these properties:
 - **Names instead of IRIs**: the items refer to each other by name. The server gives the IRIs, and the result
   holds them.
 - **Results instead of exceptions**: each operation returns a result that holds what it created, what it skipped
-  and what failed. Invalid input and errors of the server do not raise an exception.
+  and what failed. Invalid input and errors of the server do not raise an exception. Call `expect()` on the result
+  of [`connect`][dsp_vre.vre_session.connect] if you want one.
 
 ## Import
 
@@ -25,12 +26,12 @@ Import the public modules, not the names. Each name is in one module only:
 
 | Module                        | Content                                                                                                                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vre_session`                 | [`connect`][dsp_vre.vre_session.connect], [`Session`][dsp_vre.vre_session.Session], [`Connected`][dsp_vre.vre_session.Connected]                                                         |
+| `vre_session`                 | [`connect`][dsp_vre.vre_session.connect], [`Session`][dsp_vre.vre_session.Session]                                                                                                       |
 | `vre_project`                 | The project and its legal settings                                                                                                                                                       |
 | `vre_permissions`             | Users, groups, memberships, visibility, permission settings                                                                                                                              |
 | `vre_data_model`              | Names and references, data models, classes, properties, cardinalities                                                                                                                    |
 | `vre_controlled_vocabularies` | Controlled vocabularies and their nodes                                                                                                                                                  |
-| `vre_results`                 | Results, created and skipped items, progress events, contexts, problems                                                                                                                  |
+| `vre_results`                 | Results, reports, problems, exceptions, progress events, contexts                                                                                                                        |
 | `vre_texts`                   | [`Language`][dsp_vre.vre_texts.Language], [`Label`][dsp_vre.vre_texts.Label], [`Comment`][dsp_vre.vre_texts.Comment], [`Description`][dsp_vre.vre_texts.Description] and their factories |
 
 All other modules start with an underscore. They are internal and can change in each release.
@@ -44,7 +45,8 @@ The package is in an early stage. The interface can change in each release befor
 | [Connect](user/working-with-dsp-vre/connect.md)            | Log in, and the rights that each operation needs                      |
 | [Progress](user/working-with-dsp-vre/progress.md)          | Progress events of an operation                                       |
 | [Results](user/working-with-dsp-vre/results.md)            | Results instead of exceptions                                         |
-| [Problems](user/working-with-dsp-vre/problems.md)          | How to read [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails]    |
+| [Problems](user/working-with-dsp-vre/problems.md)          | The kinds of problems, and how to read them                           |
+| [Exceptions](user/working-with-dsp-vre/exceptions.md)      | The exceptions of `expect()`                                          |
 | [Project](user/project.md)                                 | The project and its legal settings                                    |
 | [Permissions](user/permissions.md)                         | Users, groups, memberships, visibility, permission settings           |
 | [Data model](user/data-model.md)                           | Names and references, data models, classes, properties, cardinalities |

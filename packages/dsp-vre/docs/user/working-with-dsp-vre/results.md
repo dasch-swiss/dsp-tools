@@ -2,7 +2,40 @@
 
 Each operation returns a result. It does not raise an exception for invalid input or for an error of the server.
 A wrong type of an argument raises a `TypeError` when you build the item.
-Use `match` on the result. See the [example](../workflows/set-up-project.md#example).
+See the [example](../workflows/set-up-project.md#example).
+
+The type of the result depends on the operation:
+
+| Operation                                                          | Type of the result                                                                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| [`connect`][dsp_vre.vre_session.connect]                           | [`Result`](#result)                                                                                                            |
+| [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] | A `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation], or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] |
+| Each other operation                                               | [`SummaryResult`](#summaryresult)                                                                                              |
+
+## Result
+
+A [`Result`][dsp_vre.vre_results.Result] is one of these types:
+
+| Type                                     | Meaning                     | Field     |
+| ---------------------------------------- | --------------------------- | --------- |
+| [`Success`][dsp_vre.vre_results.Success] | The operation has a value.  | `value`   |
+| [`Failure`][dsp_vre.vre_results.Failure] | The operation has no value. | `problem` |
+
+The signature of the operation names the type of the value and each kind of problem that the operation can return.
+A caller has two ways to use a result:
+
+- `expect()` gives the value. For a [`Failure`][dsp_vre.vre_results.Failure], it raises an [exception](exceptions.md).
+- `match` on the result handles each case. With `assert_never` in the last case, mypy reports a kind of problem that
+  the `match` does not handle.
+
+[`Stopped`][dsp_vre.vre_results.Stopped] is the problem of an operation that a defect ended, for example a lost
+connection.
+It holds the defect as `cause`, and a [`Report`][dsp_vre.vre_results.Report] with one
+[`Entry`][dsp_vre.vre_results.Entry] for each step.
+The report is empty if the operation had no steps.
+`to_string()` of a report gives a message for a person, with the outcome of each step.
+
+## SummaryResult
 
 [`SummaryResult`][dsp_vre.vre_results.SummaryResult] is a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
 a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure]:
@@ -41,6 +74,26 @@ The rules of all operations:
 ```
 
 ## Reference
+
+::: dsp_vre.vre_results.Result
+
+::: dsp_vre.vre_results.Success
+
+::: dsp_vre.vre_results.Failure
+
+::: dsp_vre.vre_results.Report
+
+::: dsp_vre.vre_results.Entry
+
+::: dsp_vre.vre_results.Created
+
+::: dsp_vre.vre_results.Written
+
+::: dsp_vre.vre_results.Existing
+
+::: dsp_vre.vre_results.Done
+
+::: dsp_vre.vre_results.Progress
 
 ::: dsp_vre.vre_results.CreatedItem
 

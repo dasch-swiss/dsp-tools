@@ -102,10 +102,17 @@ The rule does not apply to code, names, paths and commands.
     - The dataclasses and enums are in its `models/` package, for example `ClassName` in `_models/names.py`.
     - The factories are in the module above it, for example `class_name` in `_names.py`.
     - The operations are in its `operations.py`, for example `add_group` in `_permissions/operations.py`.
+    - The primitives are in its `primitives.py`, or in the modules of its package `primitives/`,
+      for example `read_project` in `_project/primitives.py`.
+- Only an `operations.py` or another primitive imports a primitive. No `vre_*` module exports one.
+- `_core/` holds what all domains share: the results, problems, exceptions and the report (`_core/models/`),
+  the run of the steps (`run.py`), and the requests (`http.py`, `refusals.py`).
+  Only the primitives and the login import `http.py` and `refusals.py`.
 - An engine package implements operations, for example `_create/` writes the items to the server.
-  Only the `operations.py` modules import an engine package (`ENGINE_PACKAGES` in `test/unittests/test_conventions.py`).
-- Each class of an engine package is in its `models/` package, for example `_create/models/`.
-  The other modules of an engine package hold functions.
+  Only an `operations.py` or a primitive imports an engine package.
+- `test/unittests/test_conventions.py` checks the rules for the imports of primitives, `_core/` and engine packages.
+- Each class of an engine package or of `_core/` is in its `models/` package, for example `_create/models/`.
+  The other modules hold functions.
 - The fixed IRIs and prefixes of the server (built-in groups, licenses, `knora-api`) are in `src/dsp_vre/_constants.py`.
   Import them from there.
 - Each function or regex that builds or parses an IRI is in `src/dsp_vre/_iris.py`, for all internal modules.
@@ -131,21 +138,46 @@ the engine packages, which can hold mutable dataclasses and lists.
 
 ### Operations (ADR 0001)
 
-- An operation returns a `Result` for each runtime condition: invalid input, a rejection by the server, an
-  unreachable server, an existing item, a feature that is not supported yet. It does not raise
-  (principles 6, 11).
-- An operation converts each exception of a client into a `Failure` or a failed item. No client exception
-  leaves an operation (principle 11).
+`_core/` implements the result model of ADR 0001: `Result`, `Report`, primitives and `run_steps`.
+Write each new or changed operation on it, with the rules of "Operations and Primitives" below.
+An operation that returns a `SummaryResult` follows these rules:
+
+- It returns a `SummaryResult` for each runtime condition: invalid input, a rejection by the server, an
+  unreachable server, an existing item, a feature that is not supported yet. It does not raise.
+- It converts each exception of a client into a `SummaryFailure` or a failed item. No client exception leaves it.
 - `create_*` fails if the container exists. `add_*` skips the items that exist, does not change them, and
-  reports them as `SkippedItem` (principle 7).
-- An operation writes one kind of item. Do not add an operation that combines several kinds (principle 7).
-- An `add_*` operation accepts one item or a sequence of items (principle 5).
+  reports them as `SkippedItem`.
+- It writes one kind of item.
+- An `add_*` operation accepts one item or a sequence of items.
+
+These rules apply to all operations:
+
 - The input refers to other items by name. The input has no IRI, route, JSON-LD or API version.
   The result holds the IRIs (principles 2, 4).
 - A visibility does not refer to a group (principle 9).
 - A planned option of an operation that exists is accepted in the input. The operation returns a
   `NotSupportedYet` problem (`_create/unsupported.py`). A planned operation has no stub in the code: the docs
   list it under "Not Supported Yet".
+
+### Operations and Primitives
+
+- An operation returns a `Result`. Its signature names the success type and each kind of problem.
+- An operation that writes validates the input, makes one plan with all its steps (`Step`), and gives the plan to
+  `run_steps`. It gets a `Report`. Each step calls one primitive.
+- A step names each step that it needs in `needs`. The order of the steps alone protects nothing.
+- A step passes a value to a later step only with `KnownValues`. A step also works without the known value.
+- Each other request of an operation, for example a read before the plan, is in `read_or_stop`.
+  Thus no defect leaves an operation as an exception.
+- A primitive takes one item, does one write and returns one `Result`. It returns each problem and raises each defect.
+- A primitive writes first, and reads only after a refusal, with the functions of `_core/refusals.py`.
+- A primitive is strict: an item that exists is `AlreadyExists`. The operation treats it with `skip_existing` or
+  `treat_existing`.
+- A primitive sends each request with `call`, reads JSON only with `JsonObject`, and wraps each other parser in
+  `reading`. An answer that it cannot read is then `MalformedAnswerError`.
+- Do not write a retry in a primitive or an operation.
+- A kind of problem is a final class with `to_error()`, in `_core/models/problems.py`.
+  Its exception is in `_core/models/errors.py`: the name of the kind with the suffix `Error`.
+- A new kind of defect is a subclass of a category, for example of `InternalError`.
 
 ### Vocabulary
 
@@ -171,7 +203,7 @@ mkdocstrings renders the docstrings of the public interface as user docs.
 - Mandatory: each type in a rendered `Args:`, `Returns:` or `Attributes:` table links to its docs.
   A type links only if a page renders it: a class, an enum or a `type` alias with a docstring below it.
   After `just vre-docs-build`, `site/` has no `<span title="dsp_vre....">` for a class or a type alias.
-  Exceptions: a type parameter such as `P`, and the clients of `dsp_vre.clients`.
+  Exceptions: a type parameter such as `P`, the internal class `Login`, and the names of `dsp_vre.clients`.
 
 ## Logging, Messages and Errors
 
@@ -180,13 +212,15 @@ mkdocstrings renders the docstrings of the public interface as user docs.
 - A notice for the user of a long operation (for example a retry) goes only through `notify(logger, msg)` in
   `src/dsp_vre/clients/request_utils.py`, to the logger `dsp_vre.notices`.
 - Messages and exceptions do not name dsp-tools commands. dsp-tools adds such hints where it catches the exception.
-- Each exception subclasses `DspVreUserError` (the user can solve the problem) or `DspVreInternalError`
-  (the user cannot). Both subclass `DspVreBaseError`. Do not import the exceptions of dsp-tools.
+- Each exception of `clients/` subclasses `DspVreUserError` (the user can solve the problem) or
+  `DspVreInternalError` (the user cannot). Both subclass `DspVreBaseError`.
+- Each exception of `_core/` subclasses `ExpectationFailedError` (a problem) or a category of `DefectError` (a defect).
+- Do not import the exceptions of dsp-tools.
 
 ## Code
 
 - Put behaviour in stateless functions. Use classes only to bundle data, with `@dataclass`.
-- Annotate all code. mypy runs strict.
+- Annotate all code. mypy runs strict, with `warn_unreachable`.
 - Use the `regex` package for regular expressions, never the standard-library `re`. This holds for tests too.
 - Use modern Python syntax.
 - Put an import that only type annotations need under `if TYPE_CHECKING:`.
@@ -222,9 +256,11 @@ The rule binds every format: `.py`, `.toml`, CI yaml and the docs.
 - Test every feature. "It runs" is not coverage.
 - Write bare assertions, with no custom message.
 - The unit tests are in `test/unittests/`. Run them with `just vre-unittests`.
-- An operation test compares the whole `Result` with `==`, never one field.
-- An operation unit test replaces each `*ClientLive` with `monkeypatch` in the module that uses it, for example
-  `operations.UserClientLive`. It does not mock `requests`.
+- An operation test compares the whole result with `==`, never one field.
+- A unit test of an operation on primitives replaces the primitives in the module of the operation.
+  A unit test of a primitive uses `requests_mock` for the answers of the server.
+- A unit test of an operation that returns a `SummaryResult` replaces each `*ClientLive` with `monkeypatch` in the
+  module that uses it, for example `operations.UserClientLive`. It does not mock `requests`.
 - Each problem type that an operation can return has a unit test that triggers it.
 - Each public operation runs at least one time against a server in an e2e test. The e2e tests are in
   `packages/dsp-tools/test/e2e/commands/project/test_vre_set_up_project.py`, because the testcontainers set-up is

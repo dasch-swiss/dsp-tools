@@ -24,17 +24,6 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class BadCredentials:
-    """[`connect`][dsp_vre.vre_session.connect] got an email or a password that the server rejected."""
-
-    def to_string(self) -> str:
-        return "The server rejected the credentials."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
 class ServerUnreachable:
     """The server cannot be reached."""
 
@@ -502,8 +491,7 @@ class LinkTargetWithoutFile:
 
 
 type ProblemType = (
-    BadCredentials
-    | ServerUnreachable
+    ServerUnreachable
     | RejectedByServer
     | OperationNotAllowed
     | UnsupportedByServer

@@ -7,7 +7,7 @@ from dataclasses import field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dsp_vre.clients.authentication_client import AuthenticationClient
+    from dsp_vre._core.models.login import Login
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -21,17 +21,4 @@ class Session:
     """
 
     server: str
-    authentication: AuthenticationClient = field(repr=False, compare=False)
-
-
-@dataclass(frozen=True, kw_only=True)
-class Connected:
-    """
-    The result of a successful login. [`connect`][dsp_vre.vre_session.connect] returns it or a
-    [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
-
-    Attributes:
-        session: The session for each operation.
-    """
-
-    session: Session
+    authentication: Login = field(repr=False, compare=False)

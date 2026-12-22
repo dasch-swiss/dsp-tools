@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from dsp_vre._core.http import log_in
+from dsp_vre._core.models.login import Login
+from dsp_vre._core.models.results import Failure
+from dsp_vre._core.models.results import Success
+from dsp_vre._core.run import read_or_stop
 from dsp_vre._models.contexts import ServerContext
-from dsp_vre._models.problem_types import BadCredentials
-from dsp_vre._models.problems import ProblemDetails
-from dsp_vre._models.results import SummaryFailure
-from dsp_vre._models.session import Connected
 from dsp_vre._models.session import Session
-from dsp_vre._server_errors import SERVER_ERRORS
-from dsp_vre._server_errors import server_problem
-from dsp_vre.clients.authentication_client_live import AuthenticationClientLive
-from dsp_vre.clients.exceptions import BadCredentialsError
+
+if TYPE_CHECKING:
+    from typing import Never
+
+    from dsp_vre._core.models.problems import BadCredentials
+    from dsp_vre._core.models.problems import Stopped
+    from dsp_vre._core.models.results import Result
 
 
-def connect(*, server: str, email: str, password: str) -> Connected | SummaryFailure:
+def connect(*, server: str, email: str, password: str) -> Result[Session, BadCredentials | Stopped[Never, Never]]:
     """
-    Log in. Bad credentials or an unreachable server return a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
+    Log in.
 
     Args:
         server: The URL of the DSP-API of the server, for example `http://localhost:3333`.
@@ -24,14 +30,15 @@ def connect(*, server: str, email: str, password: str) -> Connected | SummaryFai
         password: The password of the user account.
 
     Returns:
-        [`Connected`][dsp_vre.vre_session.Connected] with the session, or a
-        [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
+        A [`Success`][dsp_vre.vre_results.Success] with the [`Session`][dsp_vre.vre_session.Session], or a
+        [`Failure`][dsp_vre.vre_results.Failure]. The problem is [`BadCredentials`][dsp_vre.vre_results.BadCredentials]
+        if the server did not accept
+        the email and the password. It is [`Stopped`][dsp_vre.vre_results.Stopped] if the server gave no answer, or an
+        answer that is no login.
+        The report of [`Stopped`][dsp_vre.vre_results.Stopped] is always empty, because `connect` writes nothing.
     """
-    authentication = AuthenticationClientLive(server, email, password)
-    try:
-        authentication.get_token()
-    except BadCredentialsError:
-        return SummaryFailure(problems=(ProblemDetails(detail=BadCredentials(), context=ServerContext(server=server)),))
-    except SERVER_ERRORS as error:
-        return SummaryFailure(problems=(server_problem(error, server),))
-    return Connected(session=Session(server=server, authentication=authentication))
+    token = read_or_stop(ServerContext(server=server), lambda: log_in(server=server, email=email, password=password))
+    if isinstance(token, Failure):
+        return token
+    login = Login(server=server, email=email, password=password, token=token.value)
+    return Success(Session(server=server, authentication=login))

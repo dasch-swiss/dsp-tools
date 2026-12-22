@@ -1,10 +1,17 @@
 # Connect
 
 [`connect`][dsp_vre.vre_session.connect] logs in to a DSP server.
-It returns a [`Connected`][dsp_vre.vre_session.Connected] object,
-which holds the [`Session`][dsp_vre.vre_session.Session].
+It returns a [`Result`](results.md#result). `expect()` gives the [`Session`][dsp_vre.vre_session.Session],
+or raises an exception if the login failed.
 Give the [`Session`][dsp_vre.vre_session.Session] to each operation.
-Bad credentials and an unreachable server give a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
+
+If you do not want an exception, use `match` on the result:
+
+- [`Success`][dsp_vre.vre_results.Success] holds the [`Session`][dsp_vre.vre_session.Session].
+- [`Failure`][dsp_vre.vre_results.Failure] holds the problem. [`BadCredentials`][dsp_vre.vre_results.BadCredentials]
+  means that the server did not accept the email and the password.
+  [`Stopped`][dsp_vre.vre_results.Stopped] means that the server gave no answer, or an answer that is no login.
+
 See the [example](../workflows/set-up-project.md#example).
 
 ## Rights
@@ -40,5 +47,3 @@ that the user can do in a project, as in the table.
 ## Dataclasses
 
 ::: dsp_vre.vre_session.Session
-
-::: dsp_vre.vre_session.Connected

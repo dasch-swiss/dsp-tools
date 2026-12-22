@@ -43,7 +43,8 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-Each operation returns a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
+Each operation after [`connect`][dsp_vre.vre_session.connect] returns a
+[`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
 a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 The `match` statement covers all cases.
 

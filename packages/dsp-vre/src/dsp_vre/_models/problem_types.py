@@ -375,24 +375,6 @@ class FileVisibilityOnPrivateClass:
 
 
 @dataclass(frozen=True, kw_only=True)
-class FileVisibilityInPrivateProject:
-    """
-    A file visibility is not PRIVATE, but the project is private.
-
-    Attributes:
-        file_visibility: The file visibility of the class.
-    """
-
-    file_visibility: FileVisibility
-
-    def to_string(self) -> str:
-        return f"The file visibility is {self.file_visibility.name}, but the project is private."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
 class DuplicateCardinality:
     """
     A class has more than one cardinality on one property.
@@ -522,7 +504,6 @@ type ProblemType = (
     | DataLicenseNotCreativeCommons
     | InvalidRestrictedView
     | FileVisibilityOnPrivateClass
-    | FileVisibilityInPrivateProject
     | DuplicateCardinality
     | LimitedViewNotAllowed
     | PartOfTargetNotPlain

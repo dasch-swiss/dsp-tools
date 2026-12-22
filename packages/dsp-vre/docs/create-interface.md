@@ -106,7 +106,7 @@ class ProblemDetails:
 ```
 
 `ProblemType` is a union of one dataclass for each kind of problem, for example `AlreadyExists()` or
-`FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC)`.
+`FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC)`.
 Each dataclass holds the values that describe the problem.
 Its `to_string()` gives the message, and its `to_dict()` gives the values and the name of the kind as `type`.
 A union lets `dsp-tools` check with `match` that it handles each kind.
@@ -119,13 +119,13 @@ Its `to_string()` gives the prefixed name, for example `biblio:Book`. Its `to_di
 
 ```python
 problem = ProblemDetails(
-    detail=FileVisibilityInPrivateProject(file_visibility=FileVisibility.PUBLIC),
+    detail=FileVisibilityOnPrivateClass(file_visibility=FileVisibility.PUBLIC),
     context=ClassName(data_model="biblio", name="Page"),
 )
 problem.to_string()
-# "biblio:Page: The file visibility is PUBLIC, but the project is private."
+# "biblio:Page: The class is private, thus it cannot have the file visibility PUBLIC."
 problem.to_dict()
-# {"detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityInPrivateProject"},
+# {"detail": {"file_visibility": "PUBLIC", "type": "FileVisibilityOnPrivateClass"},
 #  "context": {"data_model": "biblio", "name": "Page"}}
 ```
 
@@ -154,7 +154,8 @@ A problem without context comes first.
 | Field                                                                   | Rule                                              | Problem            |
 |-------------------------------------------------------------------------|---------------------------------------------------|--------------------|
 | `data_model` and `name` of `ClassName` and `PropertyName`               | NCName: `[a-zA-Z_][\w.-]*`                        | `InvalidFormat`    |
-| `DataModel.name`, `Project.shortname`                                   | NCName                                            | `InvalidFormat`    |
+| `DataModel.name`                                                        | NCName                                            | `InvalidFormat`    |
+| `Project.shortname`                                                     | `[a-zA-Z][a-zA-Z0-9_-]{2,19}`, the server rule    | `InvalidFormat`    |
 | `Project.shortcode`                                                     | 4 hexadecimal digits in upper case                | `InvalidShortcode` |
 | `Project.longname`                                                      | 3 to 256 characters, without a line break         | `InvalidFormat`    |
 | `User.username`                                                         | 3 to 50 characters of `[a-zA-Z0-9._-]`, see below | `InvalidFormat`    |
@@ -1008,9 +1009,8 @@ For example, a public property on a private class is private.
 
 An explicit value that is less restricted than its parent is a problem.
 `validate()` of a class checks that a private class has no `file_visibility`.
-`dsp-vre` checks this rule on the complete input:
-
-- If `ProjectPermissionSettings.visibility` is `PRIVATE`, no class has `file_visibility` `PUBLIC` or `LIMITED_VIEW`.
+`dsp-vre` does not compare the `file_visibility` of a class with the visibility of the project.
+The visibility of the project can change after the class exists.
 
 On the server, a visibility is a default object access permission (DOAP).
 The server applies a DOAP only to data that it creates after the DOAP.

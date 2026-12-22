@@ -113,3 +113,20 @@ def test_valid_longname(longname: str) -> None:
 def test_invalid_longname(longname: str) -> None:
     expected = (ProblemDetails(detail=InvalidFormat(field="longname", value=longname), context=CONTEXT),)
     assert _project_with_longname(longname).validate() == expected
+
+
+def _project_with_shortname(shortname: str) -> Project:
+    return Project(
+        shortcode="0854", shortname=shortname, longname="Daschland", description=Description(en="A"), keywords=("art",)
+    )
+
+
+@pytest.mark.parametrize("shortname", ["abc", "Bi-Z_1", "a" * 20])
+def test_valid_shortname(shortname: str) -> None:
+    assert _project_with_shortname(shortname).validate() == ()
+
+
+@pytest.mark.parametrize("shortname", ["ab", "a" * 21, "a.b.c", "_abc", "-abc", "1abc", "dasch land"])
+def test_invalid_shortname(shortname: str) -> None:
+    expected = (ProblemDetails(detail=InvalidFormat(field="shortname", value=shortname), context=CONTEXT),)
+    assert _project_with_shortname(shortname).validate() == expected

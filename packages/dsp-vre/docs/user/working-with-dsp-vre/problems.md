@@ -58,8 +58,6 @@ Each operation also validates the references between the items. You do not need 
 
 ::: dsp_vre.vre_results.FileVisibilityOnPrivateClass
 
-::: dsp_vre.vre_results.FileVisibilityInPrivateProject
-
 ::: dsp_vre.vre_results.DuplicateCardinality
 
 ::: dsp_vre.vre_results.LimitedViewNotAllowed

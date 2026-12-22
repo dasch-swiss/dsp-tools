@@ -18,7 +18,6 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
-from dsp_vre._permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre._permissions.models.users import Group
 from dsp_vre._permissions.models.users import ProjectMembership
 from dsp_vre._permissions.models.users import User
@@ -30,7 +29,6 @@ class ProjectInput:
     """The complete input of one operation. `shortcode` gives the context of the memberships."""
 
     shortcode: str
-    permission_settings: ProjectPermissionSettings | None = None
     controlled_vocabularies: tuple[ControlledVocabulary, ...] = ()
     data_models: tuple[DataModel, ...] = ()
     classes: tuple[ResourceClass, ...] = ()
@@ -42,7 +40,6 @@ class ProjectInput:
     def __post_init__(self) -> None:
         errors = [
             type_error(self.shortcode, str, "shortcode"),
-            type_error(self.permission_settings, ProjectPermissionSettings | None, "permission_settings"),
             tuple_type_error(self.controlled_vocabularies, ControlledVocabulary, "controlled_vocabularies"),
             tuple_type_error(self.data_models, DataModel, "data_models"),
             tuple_type_error(self.classes, ResourceClass.__value__, "classes"),

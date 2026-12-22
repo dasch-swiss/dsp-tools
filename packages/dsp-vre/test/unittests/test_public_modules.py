@@ -96,7 +96,6 @@ PROBLEM_TYPES = [
     "DataLicenseNotCreativeCommons",
     "InvalidRestrictedView",
     "FileVisibilityOnPrivateClass",
-    "FileVisibilityInPrivateProject",
     "DuplicateCardinality",
     "LimitedViewNotAllowed",
     "IsPartOfWithSeveralTargets",

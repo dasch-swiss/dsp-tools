@@ -50,6 +50,8 @@ Each operation also validates the references between the items. You do not need 
 
 ::: dsp_vre.vre_results.EmptyValue
 
+::: dsp_vre.vre_results.MissingValue
+
 ::: dsp_vre.vre_results.InvalidShortcode
 
 ::: dsp_vre.vre_results.DataLicenseNotEnabled

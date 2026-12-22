@@ -19,7 +19,7 @@ def project(
     shortname: str,
     longname: str,
     description: Description,
-    keywords: Sequence[str] = (),
+    keywords: Sequence[str],
 ) -> Project:
     """
     Build a project for [`create_project`][dsp_vre.vre_project.create_project].
@@ -30,7 +30,7 @@ def project(
             `-`. The first character is a letter.
         longname: The full name of the project. 3 to 256 characters, without a line break.
         description: The description of the project. Give the text in one or more languages.
-        keywords: Optional.
+        keywords: The keywords of the project. Give at least one keyword.
 
     Returns:
         The project.

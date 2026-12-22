@@ -21,6 +21,7 @@ The rights depend on the operation:
 | Operation                                                                                    | Right         |
 | -------------------------------------------------------------------------------------------- | ------------- |
 | [`create_project`][dsp_vre.vre_project.create_project]                                       | System admin  |
+| [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project]                       | System admin  |
 | [`add_user`][dsp_vre.vre_permissions.add_user]                                               | System admin  |
 | [`add_membership`][dsp_vre.vre_permissions.add_membership]                                   | System admin  |
 | [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                               | Project admin |
@@ -33,6 +34,8 @@ The rights depend on the operation:
 [`add_membership`][dsp_vre.vre_permissions.add_membership] read all users of the server, to find the users that
 exist.
 The server gives the usernames and emails of other users only to a system admin.
+
+If the project exists, [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] needs no right.
 
 A system admin can do all operations. A project admin can do the operations with "Project admin" in the table.
 Other users can do none.

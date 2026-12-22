@@ -8,7 +8,7 @@ from dsp_vre import vre_texts
 
 
 def check(result: vre_results.SummaryResult) -> None:
-    """Print what the operation wrote. Stop at the first problem."""
+    """Print what the operation wrote. Stop at the first problem. For the operations that return a `SummaryResult`."""
     match result:
         case vre_results.SummarySuccess(created=created, updated=updated, skipped=skipped):
             print(f"Created {len(created)}, updated {len(updated)}, skipped {len(skipped)}.")
@@ -22,7 +22,7 @@ session = vre_session.connect(server="http://localhost:3333", email="root@exampl
 shortcode = "4123"
 biblio = vre_data_model.names("biblio")
 
-# 1. The project. Only a system admin can create it.
+# 1. The project with its legal settings. Only a system admin can create it.
 project = vre_project.project(
     shortcode=shortcode,
     shortname="biblio-demo",
@@ -30,13 +30,12 @@ project = vre_project.project(
     description=vre_texts.description(en="Books and their genres."),
     keywords=["bibliography"],
 )
-check(vre_project.create_project(session, project=project))
-
-# 2. The settings of the project.
 legal_settings = vre_project.legal_settings(
     enabled_media_licenses=[vre_project.License.CC_BY_4_0], data_copyright_holder="DaSCH"
 )
-check(vre_project.set_legal_settings(session, shortcode=shortcode, settings=legal_settings))
+vre_project.create_project(session, project, legal_settings).expect()
+
+# 2. The permission settings of the project.
 permission_settings = vre_permissions.permission_settings(visibility=vre_permissions.Visibility.PUBLIC)
 check(vre_permissions.set_permission_settings(session, shortcode=shortcode, settings=permission_settings))
 

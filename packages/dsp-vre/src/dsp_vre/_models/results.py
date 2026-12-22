@@ -57,9 +57,6 @@ class ProgressStep(Enum):
     The steps of the operations, in the order of a set-up of a project.
 
     Attributes:
-        PROJECT: [`create_project`][dsp_vre.vre_project.create_project] writes the project.
-        LEGAL_SETTINGS: [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] writes the legal
-            settings.
         CONTROLLED_VOCABULARIES:
             [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] writes
             the controlled vocabularies.
@@ -76,8 +73,6 @@ class ProgressStep(Enum):
             of the new private classes and properties, and of the files of the new classes.
     """
 
-    PROJECT = auto()
-    LEGAL_SETTINGS = auto()
     CONTROLLED_VOCABULARIES = auto()
     GROUPS = auto()
     USERS = auto()

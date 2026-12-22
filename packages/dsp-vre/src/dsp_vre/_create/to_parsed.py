@@ -136,15 +136,15 @@ def license_iri(license_: License) -> str:
     return f"{LICENSE_PREFIX}{_LICENSE_SLUGS[license_]}"
 
 
-def project_metadata(project: Project) -> ParsedProjectMetadata:
-    """Without legal settings: the server enables its recommended licenses."""
+def project_metadata(project: Project, enabled_media_licenses: Sequence[License] = ()) -> ParsedProjectMetadata:
+    """Without licenses, the server enables the licenses that it recommends."""
     return ParsedProjectMetadata(
         shortcode=project.shortcode,
         shortname=project.shortname,
         longname=project.longname,
         descriptions=_texts(project.description),
         keywords=list(project.keywords),
-        enabled_licenses=[],
+        enabled_licenses=[license_iri(x) for x in enabled_media_licenses],
         data_license=None,
         data_copyright_holder=None,
         default_data_authorship=[],

@@ -1,6 +1,6 @@
 # Set Up a Project
 
-Each operation writes one kind of item. To set up a project, call the operations in the order of this page.
+To set up a project, call the operations in the order of this page.
 The domain pages describe the items:
 [Project](../project.md), [Permissions](../permissions.md), [Data model](../data-model.md) and
 [Controlled vocabularies](../controlled-vocabularies.md).
@@ -20,7 +20,7 @@ flowchart LR
     membership[add_membership]
     cv[add_controlled_vocabulary]
     datamodel[add_data_model]
-    project --> legal
+    project -.-> legal
     project --> perms
     project --> group
     project --> cv
@@ -31,6 +31,9 @@ flowchart LR
     project --> datamodel
 ```
 
+[`create_project`][dsp_vre.vre_project.create_project] also takes the legal settings.
+Thus the dashed arrow is optional: call [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] to change them
+later.
 [`add_user`][dsp_vre.vre_permissions.add_user] needs no project.
 [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the data models, their properties and classes
 together.
@@ -43,20 +46,31 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-Each operation after [`connect`][dsp_vre.vre_session.connect] returns a
-[`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
+[`connect`][dsp_vre.vre_session.connect] and [`create_project`][dsp_vre.vre_project.create_project] return a
+[`Result`][dsp_vre.vre_results.Result]. `expect()` raises an exception for a problem.
+Each other operation returns a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
 a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
-The `match` statement covers all cases.
+The `match` statement covers these cases.
 
 ## Items That Exist
 
-An operation does not change an item that exists. The result lists it in `skipped`.
+If the project exists, [`create_project`][dsp_vre.vre_project.create_project] in the example raises an exception.
+To run the script again, use [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project].
+It does not change the legal settings of a project that exists.
+The page [Project](../project.md#server-operations) shows the difference.
+
+The `add_*` operations do not change an item that exists. The result lists it in `skipped`.
 The section "Server Operations" of each domain page says when an item exists.
 
 ## Errors
 
-Each operation validates its input first. A problem gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure], and
-the operation writes nothing.
+Each operation validates its input first. If the input has a problem, the operation writes nothing.
+
+The rules of a [`Result`][dsp_vre.vre_results.Result] and its report are on the page
+[Results](../working-with-dsp-vre/results.md#result).
+These rules apply to the operations that return a [`SummaryResult`][dsp_vre.vre_results.SummaryResult]:
+
+A problem of the input gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 An operation on a project that does not exist gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] with
 [`ProjectNotFound`][dsp_vre.vre_results.ProjectNotFound].
 

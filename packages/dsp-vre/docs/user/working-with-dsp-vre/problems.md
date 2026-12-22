@@ -62,8 +62,6 @@ Each operation also validates the references between the items. You do not need 
 
 ::: dsp_vre.vre_results.UnsupportedByServer
 
-::: dsp_vre.vre_results.ProjectAlreadyExists
-
 ::: dsp_vre.vre_results.ProjectNotFound
 
 ::: dsp_vre.vre_results.NotSupportedYet

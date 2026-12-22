@@ -70,7 +70,6 @@ from dsp_vre._models.problem_types import OperationNotAllowed
 from dsp_vre._models.problem_types import PartOfPropertyInCardinalities
 from dsp_vre._models.problem_types import PartOfTargetNotPlain
 from dsp_vre._models.problem_types import ProblemType
-from dsp_vre._models.problem_types import ProjectAlreadyExists
 from dsp_vre._models.problem_types import ProjectNotFound
 from dsp_vre._models.problem_types import RejectedByServer
 from dsp_vre._models.problem_types import ServerUnreachable
@@ -155,7 +154,6 @@ __all__ = [
     "Progress",
     "ProgressEvent",
     "ProgressStep",
-    "ProjectAlreadyExists",
     "ProjectContext",
     "ProjectNotFound",
     "Rejected",

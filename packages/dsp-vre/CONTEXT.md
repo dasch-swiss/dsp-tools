@@ -61,7 +61,7 @@ _Avoid_: permission, default permission, DOAP
 The logged-in connection to one server, which each operation takes as its first argument.
 
 **Operation**:
-A public function that writes or reads one kind of item on the server, for example `add_group`.
+A public function that writes or reads items on the server, for example `add_group`.
 
 **Factory**:
 A public function that builds one input dataclass, for example `vre_permissions.group`.

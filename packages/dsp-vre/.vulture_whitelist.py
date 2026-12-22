@@ -95,8 +95,6 @@ _.add_membership
 _.add_user
 _.allowed_operations
 _.connect
-_.create_project
-_.set_legal_settings
 _.set_permission_settings
 _.dry_run
 _.on_progress
@@ -104,7 +102,6 @@ _.on_progress
 _.created
 _.skipped
 # ProgressStep members
-_.PROJECT
 _.CARDINALITIES
 _.PERMISSIONS
 _.CONTROLLED_VOCABULARIES

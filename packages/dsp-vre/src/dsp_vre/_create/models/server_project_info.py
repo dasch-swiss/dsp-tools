@@ -89,15 +89,3 @@ class ListNameToIriLookup:
 
     def get_iri(self, name: str) -> str | None:
         return self.name2iri.get(name)
-
-
-@dataclass(frozen=True)
-class ProjectCreated:
-    iri: str
-
-
-@dataclass(frozen=True)
-class ProjectExists:
-    """The project was on the server before `create_project`."""
-
-    iri: str

@@ -4,6 +4,7 @@ It is in dsp-tools, because the testcontainers set-up is here. The e2e set-up of
 """
 
 from dataclasses import dataclass
+from dataclasses import replace
 from urllib.parse import quote_plus
 
 import pytest
@@ -141,8 +142,10 @@ PROPERTIES = [
 class SetUp:
     """The result of each operation of the set-up, in their order."""
 
-    project: vre_results.SummaryResult
-    legal_settings: vre_results.SummaryResult
+    project: vre_results.Report[
+        vre_results.Created | vre_results.Written, vre_results.AlreadyExists | vre_project.ProjectProblem
+    ]
+    legal_settings: vre_results.Report[vre_results.Written, vre_project.ProjectProblem]
     permission_settings: vre_results.SummaryResult
     controlled_vocabulary: vre_results.SummaryResult
     group: vre_results.SummaryResult
@@ -159,8 +162,8 @@ def session(creds: ServerCredentials) -> vre_session.Session:
 @pytest.fixture(scope="module")
 def set_up(session: vre_session.Session) -> SetUp:
     return SetUp(
-        project=vre_project.create_project(session, project=PROJECT),
-        legal_settings=vre_project.set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS),
+        project=vre_project.create_project(session, PROJECT).expect(),
+        legal_settings=vre_project.set_legal_settings(session, SHORTCODE, LEGAL_SETTINGS).expect(),
         permission_settings=vre_permissions.set_permission_settings(
             session, shortcode=SHORTCODE, settings=PERMISSION_SETTINGS
         ),
@@ -186,9 +189,9 @@ def _created(result: vre_results.SummaryResult) -> list[object]:
 
 
 def test_each_operation_creates_its_items(set_up: SetUp) -> None:
-    assert _created(set_up.project) == [vre_results.ProjectContext(shortcode=SHORTCODE)]
-    assert isinstance(set_up.legal_settings, vre_results.SummarySuccess), set_up.legal_settings
-    assert set_up.legal_settings.created == ()
+    assert [x.context for x in set_up.project.succeeded] == [vre_results.ProjectContext(shortcode=SHORTCODE)]
+    # the server enables other licenses for a new project, thus the operation also disables licenses
+    assert {x.context for x in set_up.legal_settings.succeeded} >= set(_legal_steps(SHORTCODE))
     assert _created(set_up.permission_settings) == [vre_results.PermissionSettingsContext(shortcode=SHORTCODE)]
     assert _created(set_up.controlled_vocabulary) == [
         vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
@@ -213,9 +216,25 @@ def test_the_items_are_on_the_server(set_up: SetUp, session: vre_session.Session
     assert read_groups(session, iri).groups == {"editors"}
 
 
+def _license_iri(slug: str) -> str:
+    return f"http://rdfh.ch/licenses/{slug}"
+
+
+LEGAL_SETTINGS_ON_SERVER: dict[str, object] = {
+    "enabledLicenses": {_license_iri("cc-by-4.0"), _license_iri("boris")},
+    "dataLicense": _license_iri("cc-by-4.0"),
+    "dataCopyrightHolder": "DaSCH",
+    "defaultDataAuthorship": [],
+}
+
+
+def _legal_settings_on_server(session: vre_session.Session, shortcode: str) -> dict[str, object]:
+    project = requests.get(f"{session.server}/admin/projects/shortcode/{shortcode}", timeout=10).json()["project"]
+    return {x: project[x] for x in LEGAL_SETTINGS_ON_SERVER} | {"enabledLicenses": set(project["enabledLicenses"])}
+
+
 def test_the_legal_settings_are_on_the_server(set_up: SetUp, session: vre_session.Session) -> None:  # noqa: ARG001  # the fixture writes the items
-    project = requests.get(f"{session.server}/admin/projects/shortcode/{SHORTCODE}", timeout=10).json()["project"]
-    assert (project["dataLicense"], project["dataCopyrightHolder"]) == ("http://rdfh.ch/licenses/cc-by-4.0", "DaSCH")
+    assert _legal_settings_on_server(session, SHORTCODE) == LEGAL_SETTINGS_ON_SERVER
 
 
 def _doaps(session: vre_session.Session) -> list[dict[str, str]]:
@@ -249,36 +268,125 @@ def test_part_of_adds_the_cardinalities_of_its_properties(set_up: SetUp, session
     assert (plate["biblio:isPlateOf"], plate["biblio:plateNumber"]) == (1, 1)
 
 
-@pytest.mark.usefixtures("set_up")
-def test_the_project_cannot_be_created_again(session: vre_session.Session) -> None:
-    assert vre_project.create_project(session, project=PROJECT) == vre_results.SummaryFailure(
-        problems=(
-            vre_results.ProblemDetails(
-                detail=vre_results.ProjectAlreadyExists(), context=vre_results.ProjectContext(shortcode=SHORTCODE)
-            ),
-        )
-    )
-
-
 def _legal(
-    setting: vre_results.LegalSetting, media_license: vre_project.License | None = None
-) -> vre_results.SkippedItem:
-    return vre_results.SkippedItem(
-        context=vre_results.LegalSettingsContext(shortcode=SHORTCODE, setting=setting, media_license=media_license)
-    )
+    shortcode: str, setting: vre_results.LegalSetting, media_license: vre_project.License | None = None
+) -> vre_results.LegalSettingsContext:
+    return vre_results.LegalSettingsContext(shortcode=shortcode, setting=setting, media_license=media_license)
+
+
+def _legal_steps(shortcode: str) -> list[vre_results.LegalSettingsContext]:
+    """The steps of `LEGAL_SETTINGS`, without the licenses that the operation disables."""
+    return [
+        _legal(shortcode, vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.CC_BY_4_0),
+        _legal(shortcode, vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.BORIS),
+        _legal(shortcode, vre_results.LegalSetting.ALLOWED_COPYRIGHT_HOLDER),
+        _legal(shortcode, vre_results.LegalSetting.DATA_SETTINGS),
+    ]
+
+
+def _other_project(shortcode: str, shortname: str) -> vre_project.Project:
+    return replace(PROJECT, shortcode=shortcode, shortname=shortname)
+
+
+OTHER_SETTINGS = vre_project.legal_settings(
+    enabled_media_licenses=[vre_project.License.CC_0_1_0],
+    data_license=vre_project.License.CC_BY_SA_4_0,
+    data_copyright_holder="Basel",
+    default_data_authorship=["Ada"],
+)
+
+
+def test_a_new_project_enables_only_the_licenses_of_the_input(session: vre_session.Session) -> None:
+    project = _other_project("4127", "vre-e2e-new")
+    done = vre_project.create_project(session, project, LEGAL_SETTINGS).expect().succeeded
+    assert [x.context for x in done] == [project.as_context(), *_legal_steps("4127")]
+    assert _legal_settings_on_server(session, "4127") == LEGAL_SETTINGS_ON_SERVER
 
 
 @pytest.mark.usefixtures("set_up")
-def test_the_legal_settings_on_the_server_are_skipped(session: vre_session.Session) -> None:
-    result = vre_project.set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS)
-    assert result == vre_results.SummarySuccess(
-        skipped=(
-            _legal(vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.CC_BY_4_0),
-            _legal(vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.BORIS),
-            _legal(vre_results.LegalSetting.DATA_LICENSE),
-            _legal(vre_results.LegalSetting.DATA_COPYRIGHT_HOLDER),
-        )
+def test_create_project_does_not_change_a_project_that_exists(session: vre_session.Session) -> None:
+    before = _legal_settings_on_server(session, SHORTCODE)
+    report = vre_project.create_project(session, PROJECT, OTHER_SETTINGS).expect_report()
+    exists, *settings = report.failed
+    iri = read_project_iri(session, SHORTCODE)
+    assert exists == vre_results.AlreadyExists(context=PROJECT.as_context(), iri=str(iri))
+    assert len(settings) == 3
+    assert all(isinstance(x, vre_results.NotAttempted) for x in settings)
+    assert report.succeeded == ()
+    assert _legal_settings_on_server(session, SHORTCODE) == before
+
+
+def test_create_or_skip_project_does_not_change_a_project_that_exists(session: vre_session.Session) -> None:
+    project = _other_project("4128", "vre-e2e-skip")
+    created, *settings = vre_project.create_or_skip_project(session, project, LEGAL_SETTINGS).expect().succeeded
+    assert isinstance(created, vre_results.Created)
+    assert [x.context for x in settings] == _legal_steps("4128")
+    other_name = replace(project, longname="Another name")
+    skipped = vre_project.create_or_skip_project(session, other_name, OTHER_SETTINGS).expect().succeeded
+    assert skipped == (vre_results.Existing(context=project.as_context(), iri=created.iri),)
+    assert _legal_settings_on_server(session, "4128") == LEGAL_SETTINGS_ON_SERVER
+
+
+def test_set_legal_settings_replaces_the_settings_of_the_server(session: vre_session.Session) -> None:
+    project = _other_project("4150", "vre-e2e-replace")
+    vre_project.create_project(session, project, LEGAL_SETTINGS).expect()
+    settings = vre_project.set_legal_settings(session, "4150", OTHER_SETTINGS).expect().succeeded
+    assert {x.context for x in settings} == {
+        _legal("4150", vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.CC_0_1_0),
+        _legal("4150", vre_results.LegalSetting.DISABLED_MEDIA_LICENSE, vre_project.License.CC_BY_4_0),
+        _legal("4150", vre_results.LegalSetting.DISABLED_MEDIA_LICENSE, vre_project.License.BORIS),
+        _legal("4150", vre_results.LegalSetting.ALLOWED_COPYRIGHT_HOLDER),
+        _legal("4150", vre_results.LegalSetting.DATA_SETTINGS),
+    }
+    assert _legal_settings_on_server(session, "4150") == {
+        "enabledLicenses": {_license_iri("cc-0-1.0")},
+        "dataLicense": _license_iri("cc-by-sa-4.0"),
+        "dataCopyrightHolder": "Basel",
+        "defaultDataAuthorship": ["Ada"],
+    }
+
+
+def test_set_legal_settings_keeps_the_omitted_settings(session: vre_session.Session) -> None:
+    vre_project.create_project(session, _other_project("4129", "vre-e2e-set"), LEGAL_SETTINGS).expect()
+    settings = vre_project.legal_settings(data_copyright_holder="Basel")
+    vre_project.set_legal_settings(session, "4129", settings).expect()
+    expected = LEGAL_SETTINGS_ON_SERVER | {"dataCopyrightHolder": "Basel"}
+    assert _legal_settings_on_server(session, "4129") == expected
+    # the server cannot remove an allowed copyright holder
+    holders = requests.get(
+        f"{session.server}/admin/projects/shortcode/4129/legal-info/copyright-holders",
+        headers={"Authorization": f"Bearer {session.authentication.get_token()}"},
+        timeout=10,
+    ).json()["data"]
+    assert {"DaSCH", "Basel"} <= set(holders)
+
+
+@pytest.mark.usefixtures("set_up")
+def test_a_shortname_that_is_in_use_is_rejected(session: vre_session.Session) -> None:
+    project = replace(PROJECT, shortcode="4130")
+    [rejected] = vre_project.create_project(session, project).expect_report().failed
+    assert isinstance(rejected, vre_results.Rejected)
+    assert rejected.context == project.as_context()
+    assert PROJECT.shortname in rejected.reason
+
+
+@pytest.mark.usefixtures("set_up")
+def test_the_problems_of_a_user_without_rights(session: vre_session.Session) -> None:
+    member = vre_session.connect(server=session.server, email=USER.email, password=USER.password).expect()
+    project = _other_project("4131", "vre-e2e-right")
+    assert vre_project.create_project(member, project).expect_report().failed == (
+        vre_results.MissingRight(context=project.as_context(), needs=vre_results.RequiredRole.SYSTEM_ADMIN),
     )
+    settings = vre_project.legal_settings(default_data_authorship=["Ada"])
+    context = _legal(SHORTCODE, vre_results.LegalSetting.DATA_SETTINGS)
+    assert vre_project.set_legal_settings(member, SHORTCODE, settings).expect_report().failed == (
+        vre_results.MissingRight(context=context, needs=vre_results.RequiredRole.PROJECT_ADMIN),
+    )
+    # a project that exists needs no right
+    [existing] = vre_project.create_or_skip_project(member, PROJECT, LEGAL_SETTINGS).expect().succeeded
+    assert existing == vre_results.Existing(context=PROJECT.as_context(), iri=str(read_project_iri(session, SHORTCODE)))
+    not_found = vre_results.NotFound(context=project.as_context())
+    assert vre_project.set_legal_settings(member, "4131", settings) == vre_results.Failure(not_found)
 
 
 @pytest.mark.usefixtures("set_up")
@@ -361,6 +469,10 @@ def test_a_member_gets_the_missing_admin_role_and_group(session: vre_session.Ses
     assert [item.context for item in result.updated] == [MEMBERSHIP_CONTEXT]
     again = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=admin)
     assert again == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
+    # a project admin has the right for the legal settings
+    admin_session = vre_session.connect(server=session.server, email=USER.email, password=USER.password).expect()
+    settings = vre_project.set_legal_settings(admin_session, SHORTCODE, LEGAL_SETTINGS).expect().succeeded
+    assert [x.context for x in settings] == _legal_steps(SHORTCODE)
 
 
 @pytest.mark.usefixtures("set_up")

@@ -73,10 +73,13 @@ it under "Not Supported Yet". This way, the code shows only what works, and the 
     - All items can be deleted. On Data, delete marks an item as deleted and doesn't erase it.
 8. **A second call completes an interrupted operation.**
    The caller calls the skip or the verified variant with the same input, and this call writes the items and the parts
-   of items that are still missing. For a `set` operation, the caller calls the same operation again. Creating resources
-   is the exception. A resource has no name by which the server could find it again, so a second call would create
-   duplicates. If the creation of resources is interrupted, it therefore returns a resume state, which the user passes
-   to the next call to continue.
+   of items that are still missing. For a `set` operation, the caller calls the same operation again.
+   There are two exceptions:
+    - If a new project lacks some of its legal settings, `set_legal_settings` writes them. A second call of the
+      operation that creates the project doesn't.
+    - Creating resources needs a resume state. A resource has no name by which the server could find it again, so a
+      second call would create duplicates. If the creation of resources is interrupted, it therefore returns a resume
+      state, which the user passes to the next call to continue.
 9. **Permissions through a user-friendly abstraction layer.**
    The interface gives easy-to-understand options for the permissions:
    the project roles read, write and admin, and a visibility on the items of the data model.
@@ -133,8 +136,8 @@ The variant says what happens if the item already exists:
   The name always shows the behaviour, even if an operation has only one variant.
 - Skipping applies to each write, not to the whole item. An existing item still gets its missing children, for example
   an existing class gets its missing cardinalities.
-- `create_project` is strict. If the project exists, the operation doesn't write the legal settings, so a mistyped
-  shortcode can't change somebody else's project. `create_or_skip_project` doesn't give this protection.
+- `create_project` and `create_or_skip_project` write the legal settings only for a project that the call created, so a
+  mistyped shortcode can't change somebody else's project. `set_legal_settings` changes an existing project.
 - A skip variant still verifies one part of an item where a silent difference would be dangerous.
   For example, `create_or_skip_data_model` verifies the visibility of a class.
 - The docstring of the operation says what it compares.
@@ -181,7 +184,7 @@ stateDiagram-v2
     Running --> success: no defect
     Running --> refused: a problem before the first write
     Running --> stopped: a defect
-    stopped --> Running: second call of a skip or verified variant
+    stopped --> Running: second call, see principle 8
     success --> [*]
     refused --> [*]
     stopped --> [*]
@@ -216,6 +219,8 @@ Each entry says what the step wrote, which input item the step belongs to, and w
 
 - An operation checks the input completely and plans all its steps before the first write.
   This is also true for `create_project`, where one plan contains the project and its legal settings.
+  The exception is `create_or_skip_project`, whose plan depends on its first write. If the project exists, the plan
+  contains no legal settings.
 - A failed step only blocks the steps that depend on it. All others are still tried.
   A blocked step gets the problem `NotAttempted`, which names the step that blocked it.
   There is no parameter to change this. A different behaviour would be a separate function.

@@ -21,11 +21,17 @@ def legal_settings(
     default_data_authorship: Sequence[str] = (),
 ) -> ProjectLegalSettings:
     """
-    Build the legal settings for [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]. Omit a setting to leave
-    the server value unchanged.
+    Build the legal settings for [`create_project`][dsp_vre.vre_project.create_project],
+    [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] and
+    [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]. The operations that create a project
+    write the settings only for a project that the call created.
+
+    A setting that you give replaces the value on the server. Omit a setting to leave the server value unchanged.
+    You cannot delete a value.
 
     Args:
-        enabled_media_licenses: The licenses to enable for the files of the project. Enabled licenses stay enabled.
+        enabled_media_licenses: All licenses that the files of the project can have. The operation disables each other
+            license.
         data_license: The license of the data of the project. It must be a Creative Commons license:
             `CC_BY_4_0`, `CC_BY_SA_4_0`, `CC_BY_NC_4_0`, `CC_BY_NC_SA_4_0`, `CC_BY_ND_4_0` or `CC_BY_NC_ND_4_0`.
             It does not need to be in `enabled_media_licenses`.

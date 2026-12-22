@@ -59,7 +59,7 @@ The checks have three steps:
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
 2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
-3. `add_data_model` checks the complete input.
+3. `create_or_skip_data_model` checks the complete input.
    For this, it gets the items of the project from the server.
    This check finds the references that do not resolve and the other problems across items.
 
@@ -83,7 +83,6 @@ The check also reports these problems across items:
   See [Not Supported Yet](#not-supported-yet).
 
 If there are problems, the operation returns `Failure` with all problems and writes nothing.
-`add_data_model(..., dry_run=True)` runs all checks and writes nothing.
 Runtime conditions are also a result, not an exception (ADR principle 11):
 
 - `connect()` returns a `Failure` for bad credentials or an unreachable server.
@@ -182,7 +181,7 @@ Each operation needs exactly one right (ADR principle 10).
 | Permissions             | `create_or_ensure_users`                 | Project admin |
 | Permissions             | `create_or_skip_groups`                  | Project admin |
 | Permissions             | `add_or_skip_memberships`                | Project admin |
-| Data Model              | `add_data_model`                         | Project admin |
+| Data Model              | `create_or_skip_data_model`              | Project admin |
 | Controlled Vocabularies | `create_or_skip_controlled_vocabularies` | Project admin |
 
 A project admin of any project can create users.
@@ -205,13 +204,12 @@ create_or_skip_controlled_vocabularies(session, "0854", [controlled_vocabulary_1
 create_or_skip_groups(session, "0854", [...])
 create_or_ensure_users(session, [...])  # a user exists without a project
 add_or_skip_memberships(session, "0854", [...])
-add_data_model(
+create_or_skip_data_model(
     session,
-    shortcode="0854",
-    data_models=(data_model_1, data_model_2),
-    classes=(...),
-    properties=(...),
-    dry_run=False,  # True: run all checks, write nothing
+    "0854",
+    data_models=[data_model_1, data_model_2],
+    properties=[...],
+    classes=[...],
 )
 ```
 
@@ -228,10 +226,8 @@ The operations have these rules for the project:
 `on_progress` gets a `ProgressEvent` for each step and for each item.
 The steps are a `ProgressStep` enum, in the order of the set-up:
 `PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license),
-`DATA_MODELS`, `CLASSES`, `PROPERTIES`,
-`CARDINALITIES` (one item for each class with cardinalities) and `PERMISSIONS` (one item).
+`DATA_MODELS`, `CLASSES`, `PROPERTIES`, `CARDINALITIES` and `PERMISSIONS`.
 Each operation sends the steps of its own items.
-`add_data_model` sends `PERMISSIONS` for the overrules of its new private items.
 An item that exists counts as done.
 A step with no items in the input sends no events.
 
@@ -248,7 +244,9 @@ A progress event does not name the item. The result names the created and skippe
 An operation adds items only. It skips each item of the input that exists on the server, and does not change it:
 
 - A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
-- A class or a property that exists is skipped. A class that exists gets no cardinalities.
+- A property that exists is skipped. A class that exists gets its missing cardinalities.
+- A private class, a private property and the files of a class get a missing visibility.
+  Another visibility on the server is the problem `VisibilityMismatch`.
 - A controlled vocabulary or a node that exists is skipped. Its missing nodes are added.
   Each comes directly after the nearest sibling before it in the input that the server has, or first if there is none.
 - A group that exists is skipped.
@@ -295,16 +293,12 @@ class SkippedItem:
 SkippedItem(context=ClassName(data_model="biblio", name="Book"))
 ```
 
-A created class is one `CreatedItem`, not one item for each of its cardinalities.
-The result lists the items in the order of the writes.
-If the server rejects a data model, the run writes no classes, properties and cardinalities of it.
-The problem of the data model is the only problem for them.
+Each cardinality and each visibility has its own entry in the report.
+If the server rejects a data model, its classes, properties and cardinalities are `NotAttempted`.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
 The same operation with the same input continues an interrupted run, because it adds the items that are missing.
 Exception: `set_legal_settings` writes the missing legal settings of a new project.
-Only the cardinalities of a class are not completed: if the run stopped after it created a class and before it added
-the cardinalities of the class, `add_data_model()` skips the class. An update operation adds the missing cardinalities.
 `allowed_operations(session, "0854")` returns a `Result` with the operations that the current user can do.
 
 The names of the operations are working names.
@@ -1184,12 +1178,8 @@ permission_settings = project_permissions.settings(restricted_view=restricted_vi
 # One operation after the other. A script checks each result before the next operation
 create_project(session, project=project)
 set_permission_settings(session, "0854", permission_settings)
-result = add_data_model(
-    session,
-    shortcode="0854",
-    data_models=data_model,
-    classes=(book, page),
-    properties=(title, publication_date, note),
+create_or_skip_data_model(
+    session, "0854", data_models=[data_model], properties=[title, publication_date, note], classes=[book, page]
 )
 ```
 

@@ -15,10 +15,8 @@ from typing import TYPE_CHECKING
 from typing import Any
 from urllib.parse import quote
 
-from dsp_vre._constants import KNOWN_USER
 from dsp_vre._constants import PROJECT_ADMIN
 from dsp_vre._constants import PROJECT_MEMBER
-from dsp_vre._constants import UNKNOWN_USER
 from dsp_vre._core.http import call
 from dsp_vre._core.models.problems import MissingRight
 from dsp_vre._core.models.problems import RequiredRole
@@ -30,9 +28,9 @@ from dsp_vre._core.refusals import project_path
 from dsp_vre._core.refusals import refused_in_project
 from dsp_vre._models.contexts import PermissionSetting
 from dsp_vre._models.contexts import PermissionSettingsContext
+from dsp_vre._permissions.grants import serialise_grants
 from dsp_vre._permissions.models.project_permission_settings import RestrictedPercent
 from dsp_vre._permissions.models.project_permission_settings import RestrictedSquare
-from dsp_vre._permissions.models.visibility import Visibility
 from dsp_vre._permissions.models.visibility_on_server import VisibilityOnServer
 from dsp_vre._project.primitives import read_project
 
@@ -44,15 +42,9 @@ if TYPE_CHECKING:
     from dsp_vre._models.session import Session
     from dsp_vre._permissions.models.problems import PermissionSettingsProblem
     from dsp_vre._permissions.models.project_permission_settings import RestrictedView
+    from dsp_vre._permissions.models.visibility import Visibility
 
 _PERMISSIONS = "/admin/permissions"
-
-# the pairs of a permission and a group: `CR` changes the rights, `D` deletes, `V` views
-_PRIVATE = (("CR", PROJECT_ADMIN), ("D", PROJECT_MEMBER))
-_GRANTS = {
-    Visibility.PRIVATE: _PRIVATE,
-    Visibility.PUBLIC: (*_PRIVATE, ("V", KNOWN_USER), ("V", UNKNOWN_USER)),
-}
 
 
 def read_visibility(session: Session, shortcode: str) -> Result[VisibilityOnServer, NotFound | MissingRight]:
@@ -167,9 +159,7 @@ def _given_or_read(
 
 
 def _write_visibility(session: Session, on_server: VisibilityOnServer, visibility: Visibility) -> Answer:
-    grants = [
-        {"additionalInformation": group, "name": name, "permissionCode": None} for name, group in _GRANTS[visibility]
-    ]
+    grants = serialise_grants(visibility)
     if on_server.member_permission_iri:
         path = f"{_PERMISSIONS}/doap/{quote(on_server.member_permission_iri, safe='')}"
         return call(session, "PUT", path, payload={"hasPermissions": grants})

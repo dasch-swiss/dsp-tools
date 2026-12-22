@@ -125,13 +125,14 @@ vocabulary of its values.
 An image class can be part of a compound object, for example a page of a book.
 [`part_of(target=...)`][dsp_vre.vre_data_model.part_of] builds the setting. Give it to the image class as
 `part_of`.
-The target is a plain class. [`add_data_model`][dsp_vre.vre_data_model.add_data_model] adds the cardinalities of
-`isPartOf` and `seqnum` to the image class.
+The target is a plain class.
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] adds the cardinalities of `isPartOf` and
+`seqnum` to the image class.
 [`is_part_of_property`][dsp_vre.vre_data_model.is_part_of_property] and
 [`seqnum_property`][dsp_vre.vre_data_model.seqnum_property] build custom properties.
 Use them only in `part_of`, when you want your own names for the link and for the order of the images.
-They are not standalone properties: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] does not take them
-in `properties`.
+They are not standalone properties:
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] does not take them in `properties`.
 
 ::: dsp_vre.vre_data_model.part_of
 
@@ -158,7 +159,25 @@ The order in the list of the class is the order in the user interface.
 
 ## Server Operations
 
-::: dsp_vre.vre_data_model.add_data_model
+One operation writes the data models, the properties, the classes with their cardinalities, and the visibilities.
+Each write has its own entry in the report. The table shows the entries and the
+[`Context`][dsp_vre.vre_results.Context] of each one:
+
+| Write                                                         | `step` of the entry                                                  | An item that exists                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Data model                                                    | [`DataModelContext`][dsp_vre.vre_results.DataModelContext]           | [`Existing`][dsp_vre.vre_results.Existing]. Its new items are written. |
+| Class                                                         | [`ClassName`][dsp_vre.vre_data_model.ClassName]                      | [`Existing`][dsp_vre.vre_results.Existing]. Its new parts are written. |
+| Property                                                      | [`PropertyName`][dsp_vre.vre_data_model.PropertyName]                | [`Existing`][dsp_vre.vre_results.Existing]                             |
+| Cardinality                                                   | [`CardinalityContext`][dsp_vre.vre_results.CardinalityContext]       | [`Existing`][dsp_vre.vre_results.Existing], also with another number   |
+| Visibility of a private class or a private property           | [`VisibilityContext`][dsp_vre.vre_results.VisibilityContext]         | [`Existing`][dsp_vre.vre_results.Existing] for the same visibility     |
+| Visibility of the files of a private class, or `LIMITED_VIEW` | [`FileVisibilityContext`][dsp_vre.vre_results.FileVisibilityContext] | [`Existing`][dsp_vre.vre_results.Existing] for the same visibility     |
+
+!!! attention
+
+    A visibility applies only to the data that you create after it. If a visibility failed, solve the problem before you
+    create resources.
+
+::: dsp_vre.vre_data_model.create_or_skip_data_model
 
 ## Dataclasses
 
@@ -235,3 +254,5 @@ The order in the list of the class is the order in the user interface.
 ::: dsp_vre.vre_data_model.CardinalityNumber
 
 ::: dsp_vre.vre_data_model.Cardinality
+
+::: dsp_vre.vre_data_model.DataModelProblem

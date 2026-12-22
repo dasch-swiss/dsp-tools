@@ -1,10 +1,14 @@
-"""The custom properties of `part_of`, for the check of the complete input and for the writes."""
+"""What `part_of` adds to a data model, for the check of the complete input and for the writes."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dsp_vre._constants import KNORA_API_NAME
+from dsp_vre._data_model.models.cardinality import Cardinality
+from dsp_vre._data_model.models.cardinality import CardinalityNumber
 from dsp_vre._data_model.models.classes import ImageClass
+from dsp_vre._models.names import PropertyName
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -14,6 +18,9 @@ if TYPE_CHECKING:
     from dsp_vre._data_model.models.properties import IsPartOfProperty
     from dsp_vre._data_model.models.properties import SeqnumProperty
     from dsp_vre._models.names import ClassName
+
+DEFAULT_IS_PART_OF = PropertyName(data_model=KNORA_API_NAME, name="isPartOf")
+DEFAULT_SEQNUM = PropertyName(data_model=KNORA_API_NAME, name="seqnum")
 
 
 def custom_properties(classes: Iterable[ResourceClass]) -> tuple[IsPartOfProperty | SeqnumProperty, ...]:
@@ -29,6 +36,18 @@ def is_part_of_targets(classes: Iterable[ResourceClass]) -> dict[IsPartOfPropert
         if part_of.is_part_of is not None:
             targets.setdefault(part_of.is_part_of, {})[part_of.target] = None
     return {prop: tuple(found) for prop, found in targets.items()}
+
+
+def part_of_cardinalities(cls: ResourceClass) -> tuple[Cardinality, ...]:
+    """The two cardinalities that `part_of` adds to the class. They are always `ONE`."""
+    if not isinstance(cls, ImageClass) or cls.part_of is None:
+        return ()
+    is_part_of, seqnum = cls.part_of.is_part_of, cls.part_of.seqnum
+    names = (
+        DEFAULT_IS_PART_OF if is_part_of is None else is_part_of.name,
+        DEFAULT_SEQNUM if seqnum is None else seqnum.name,
+    )
+    return tuple(Cardinality(property_name=x, cardinality=CardinalityNumber.ONE) for x in names)
 
 
 def _parts_of(classes: Iterable[ResourceClass]) -> tuple[PartOf, ...]:

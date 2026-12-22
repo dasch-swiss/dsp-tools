@@ -25,7 +25,8 @@ def data_model(
         comment: The comment of the data model, a text in one language.
 
     Returns:
-        The data model. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `data_models`.
+        The data model. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `data_models`.
 
     Raises:
         TypeError: If `names` is not a [`DataModelNames`][dsp_vre.vre_data_model.DataModelNames].

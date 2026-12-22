@@ -19,8 +19,11 @@ from dsp_vre import vre_project
 from dsp_vre import vre_results
 from dsp_vre import vre_session
 from dsp_vre import vre_texts
-from dsp_vre._create.existing import read_data_models
-from dsp_vre._create.existing import read_project_iri
+from dsp_vre._data_model.models.definitions import ClassDefinition
+from dsp_vre._data_model.primitives.classes import create_class
+from dsp_vre._data_model.primitives.data_models import read_data_models
+from dsp_vre._models.complete_input import ExistingItems
+from dsp_vre._project.primitives import read_project
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 
 SHORTCODE = "4126"
@@ -135,6 +138,26 @@ PROPERTIES = [
     BIBLIO.prop("isPlateOf"),
     BIBLIO.prop("plateNumber"),
 ]
+BUILT_IN = vre_data_model.names("knora-api")
+CARDINALITIES = [
+    vre_results.CardinalityContext(class_name=BIBLIO.cls(cls), property_name=prop)
+    for cls, prop in [
+        ("Book", BIBLIO.prop("title")),
+        ("Book", BIBLIO.prop("hasColour")),
+        ("Book", BIBLIO.prop("hasAuthor")),
+        ("Page", BIBLIO.prop("title")),
+        ("Page", BUILT_IN.prop("isPartOf")),
+        ("Page", BUILT_IN.prop("seqnum")),
+        ("Plate", BIBLIO.prop("isPlateOf")),
+        ("Plate", BIBLIO.prop("plateNumber")),
+    ]
+] + [vre_results.CardinalityContext(class_name=PERSONS.cls("Person"), property_name=PERSONS.prop("name"))]
+VISIBILITIES = [
+    vre_results.VisibilityContext(item=PERSONS.prop("name")),
+    vre_results.VisibilityContext(item=BIBLIO.cls("Letter")),
+    vre_results.FileVisibilityContext(class_name=BIBLIO.cls("Letter")),
+    vre_results.FileVisibilityContext(class_name=BIBLIO.cls("Page")),
+]
 
 
 @dataclass(frozen=True)
@@ -152,7 +175,9 @@ class SetUp:
     group: vre_results.Report[vre_results.Created | vre_results.Existing, vre_permissions.GroupProblem]
     user: vre_results.Report[vre_results.Created, vre_results.AlreadyExists | vre_permissions.UserProblem]
     membership: vre_results.Report[vre_results.Written | vre_results.Existing, vre_permissions.MembershipProblem]
-    data_model: vre_results.SummaryResult
+    data_model: vre_results.Report[
+        vre_results.Created | vre_results.Written | vre_results.Existing, vre_data_model.DataModelProblem
+    ]
 
 
 @pytest.fixture(scope="module")
@@ -172,19 +197,14 @@ def set_up(session: vre_session.Session) -> SetUp:
         group=vre_permissions.create_or_skip_groups(session, SHORTCODE, [EDITORS]).expect(),
         user=vre_permissions.create_users(session, [USER]).expect(),
         membership=vre_permissions.add_or_skip_memberships(session, SHORTCODE, [MEMBERSHIP]).expect(),
-        data_model=vre_data_model.add_data_model(
-            session,
-            shortcode=SHORTCODE,
-            data_models=DATA_MODELS_INPUT,
-            classes=CLASSES_INPUT,
-            properties=PROPERTIES_INPUT,
-        ),
+        data_model=vre_data_model.create_or_skip_data_model(
+            session, SHORTCODE, data_models=DATA_MODELS_INPUT, classes=CLASSES_INPUT, properties=PROPERTIES_INPUT
+        ).expect(),
     )
 
 
-def _created(result: vre_results.SummaryResult) -> list[object]:
-    assert isinstance(result, vre_results.SummarySuccess), result
-    return [item.context for item in result.created]
+def _items_on_server(session: vre_session.Session, shortcode: str = SHORTCODE) -> ExistingItems:
+    return read_data_models(session, shortcode).expect().items
 
 
 def test_each_operation_creates_its_items(set_up: SetUp) -> None:
@@ -204,18 +224,21 @@ def test_each_operation_creates_its_items(set_up: SetUp) -> None:
     ]
     assert [x.context for x in set_up.user.succeeded] == [vre_results.UserContext(username="vre-e2e-user")]
     assert set_up.membership.succeeded == (vre_results.Written(context=MEMBERSHIP_CONTEXT),)
-    assert _created(set_up.data_model) == [*DATA_MODELS, *CLASSES, *PROPERTIES]
+    data_model = set_up.data_model.succeeded
+    created = [x.context for x in data_model if isinstance(x, vre_results.Created)]
+    written = [x.context for x in data_model if isinstance(x, vre_results.Written)]
+    assert sorted(map(str, created)) == sorted(map(str, [*DATA_MODELS, *CLASSES, *PROPERTIES]))
+    assert sorted(map(str, written)) == sorted(map(str, [*CARDINALITIES, *VISIBILITIES]))
+    assert len(data_model) == len(created) + len(written)
 
 
 def test_the_items_are_on_the_server(set_up: SetUp, session: vre_session.Session) -> None:  # noqa: ARG001  # the fixture writes the items
-    iri = read_project_iri(session, SHORTCODE)
-    assert isinstance(iri, str)
-    existing = read_data_models(session, SHORTCODE)
+    iri = read_project(session, SHORTCODE).expect().iri
+    existing = _items_on_server(session)
     assert existing.data_models == {"biblio", "persons"}
     assert existing.plain_classes == {PERSONS.cls("Person"), BIBLIO.cls("Book")}
     assert existing.classes_with_file == {BIBLIO.cls("Page"), BIBLIO.cls("Letter"), BIBLIO.cls("Plate")}
     assert existing.properties >= set(PROPERTIES)
-    assert existing.controlled_vocabularies == {"colours"}
     assert _vocabulary_on_server(session, SHORTCODE, "colours") == {"red": {}, "blue": {}}
     groups = requests.get(f"{session.server}/admin/groups", headers=_headers(session), timeout=10).json()["groups"]
     assert [x["name"] for x in groups if x["project"]["id"] == iri] == ["editors"]
@@ -266,8 +289,7 @@ def test_the_legal_settings_are_on_the_server(set_up: SetUp, session: vre_sessio
 
 
 def _doaps(session: vre_session.Session, shortcode: str = SHORTCODE) -> list[dict[str, Any]]:
-    iri = read_project_iri(session, shortcode)
-    assert isinstance(iri, str)
+    iri = read_project(session, shortcode).expect().iri
     client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=iri)
     doaps = client.get_project_doaps()
     assert isinstance(doaps, list)
@@ -281,12 +303,15 @@ def test_a_private_class_with_a_file_hides_the_file(set_up: SetUp, session: vre_
     assert {x.get("forProperty") for x in letter} == {None, file_value}
 
 
-def _cardinalities(session: vre_session.Session, cls: str) -> dict[str, int]:
-    """The cardinalities of a class of biblio on the server: the property, then the number."""
-    onto = quote_plus(f"{session.server}/ontology/{SHORTCODE}/biblio/v2")
+def _cardinalities(session: vre_session.Session, cls: str, shortcode: str = SHORTCODE) -> dict[str, int]:
+    """The cardinalities of a class of biblio on the server in their display order: the property, then the number."""
+    onto = quote_plus(f"{session.server}/ontology/{shortcode}/biblio/v2")
     graph = requests.get(f"{session.server}/v2/ontologies/allentities/{onto}", timeout=10).json()["@graph"]
     supers = next(x for x in graph if x["@id"] == f"biblio:{cls}")["rdfs:subClassOf"]
-    return {x["owl:onProperty"]["@id"]: x["owl:cardinality"] for x in supers if "owl:cardinality" in x}
+    cardinalities = sorted(
+        (x for x in supers if "owl:cardinality" in x), key=lambda x: x.get("salsah-gui:guiOrder", -1)
+    )
+    return {x["owl:onProperty"]["@id"]: x["owl:cardinality"] for x in cardinalities}
 
 
 def test_part_of_adds_the_cardinalities_of_its_properties(set_up: SetUp, session: vre_session.Session) -> None:  # noqa: ARG001  # the fixture writes the items
@@ -340,8 +365,8 @@ def test_create_project_does_not_change_a_project_that_exists(session: vre_sessi
     before = _legal_settings_on_server(session, SHORTCODE)
     report = vre_project.create_project(session, PROJECT, OTHER_SETTINGS).expect_report()
     exists, *settings = report.failed
-    iri = read_project_iri(session, SHORTCODE)
-    assert exists == vre_results.AlreadyExists(context=PROJECT.as_context(), iri=str(iri))
+    iri = read_project(session, SHORTCODE).expect().iri
+    assert exists == vre_results.AlreadyExists(context=PROJECT.as_context(), iri=iri)
     assert len(settings) == 3
     assert all(isinstance(x, vre_results.NotAttempted) for x in settings)
     assert report.succeeded == ()
@@ -416,7 +441,9 @@ def test_the_problems_of_a_user_without_rights(session: vre_session.Session) -> 
     )
     # a project that exists needs no right
     [existing] = vre_project.create_or_skip_project(member, PROJECT, LEGAL_SETTINGS).expect().succeeded
-    assert existing == vre_results.Existing(context=PROJECT.as_context(), iri=str(read_project_iri(session, SHORTCODE)))
+    assert existing == vre_results.Existing(
+        context=PROJECT.as_context(), iri=read_project(session, SHORTCODE).expect().iri
+    )
     not_found = vre_results.NotFound(context=project.as_context())
     assert vre_project.set_legal_settings(member, "4131", settings) == vre_results.Failure(not_found)
 
@@ -530,26 +557,150 @@ def test_a_caller_without_the_right_writes_no_controlled_vocabulary(session: vre
 
 
 @pytest.mark.usefixtures("set_up")
-def test_add_data_model_adds_a_class_and_skips_the_items_that_exist(session: vre_session.Session) -> None:
-    result = vre_data_model.add_data_model(
-        session,
-        shortcode=SHORTCODE,
-        data_models=DATA_MODELS_INPUT,
-        classes=[*CLASSES_INPUT, NOVEL],
-        properties=PROPERTIES_INPUT,
+def test_a_second_run_of_the_data_model_adds_only_the_new_class(session: vre_session.Session) -> None:
+    done = (
+        vre_data_model.create_or_skip_data_model(
+            session,
+            SHORTCODE,
+            data_models=DATA_MODELS_INPUT,
+            classes=[*CLASSES_INPUT, NOVEL],
+            properties=PROPERTIES_INPUT,
+        )
+        .expect()
+        .succeeded
     )
-    assert isinstance(result, vre_results.SummarySuccess), result
-    assert [item.context for item in result.created] == [BIBLIO.cls("Novel")]
-    assert [item.context for item in result.skipped] == [*DATA_MODELS, *CLASSES, *PROPERTIES]
-    assert BIBLIO.cls("Novel") in read_data_models(session, SHORTCODE).plain_classes
+    title = vre_results.CardinalityContext(class_name=NOVEL.name, property_name=BIBLIO.prop("title"))
+    assert [x.context for x in done if not isinstance(x, vre_results.Existing)] == [NOVEL.name, title]
+    existing = [x.context for x in done if isinstance(x, vre_results.Existing)]
+    expected = [*DATA_MODELS, *CLASSES, *PROPERTIES, *CARDINALITIES, *VISIBILITIES]
+    assert sorted(map(str, existing)) == sorted(map(str, expected))
+    assert NOVEL.name in _items_on_server(session).plain_classes
+
+
+def _biblio_project(session: vre_session.Session, shortcode: str) -> None:
+    vre_project.create_project(session, _other_project(shortcode, f"vre-e2e-{shortcode}")).expect()
+    model = vre_data_model.data_model(BIBLIO, label="Bibliography")
+    vre_data_model.create_or_skip_data_model(session, shortcode, data_models=[model]).expect()
+
+
+def _text(
+    name: str, visibility: vre_permissions.Visibility = vre_permissions.Visibility.PUBLIC
+) -> vre_data_model.TextOneLineProperty:
+    return vre_data_model.text_one_line_property(
+        BIBLIO.prop(name), label=vre_texts.Label(en=name), visibility=visibility
+    )
+
+
+def _book(*names: str) -> vre_data_model.PlainClass:
+    return vre_data_model.plain_class(
+        BIBLIO.cls("Book"),
+        label=vre_texts.Label(en="Book"),
+        cardinalities=[vre_data_model.one_cardinality(BIBLIO.prop(x)) for x in names],
+    )
+
+
+def test_a_class_that_exists_gets_its_missing_cardinality(session: vre_session.Session) -> None:
+    _biblio_project(session, "4139")
+    create = vre_data_model.create_or_skip_data_model
+    first, second = [_text("title"), _text("note")], [_text("subtitle")]
+    create(session, "4139", properties=first, classes=[_book("title", "note")]).expect()
+    done = create(session, "4139", properties=second, classes=[_book("subtitle", "title")]).expect().succeeded
+    missing, title = (
+        vre_results.CardinalityContext(class_name=BIBLIO.cls("Book"), property_name=BIBLIO.prop(x))
+        for x in ("subtitle", "title")
+    )
+    assert {x.context: type(x) for x in done} == {
+        BIBLIO.cls("Book"): vre_results.Existing,
+        title: vre_results.Existing,
+        BIBLIO.prop("subtitle"): vre_results.Created,
+        missing: vre_results.Written,
+    }
+    own = [x for x in _cardinalities(session, "Book", "4139") if x.startswith("biblio:")]
+    assert own == ["biblio:title", "biblio:note", "biblio:subtitle"]
+
+
+def test_the_visibility_of_items_that_exist(session: vre_session.Session) -> None:
+    _biblio_project(session, "413A")
+    create = vre_data_model.create_or_skip_data_model
+    diary, letter = (
+        vre_data_model.image_class(
+            BIBLIO.cls(name), label=vre_texts.Label(en=name), visibility=vre_permissions.Visibility.PRIVATE
+        )
+        for name in ("Diary", "Letter")
+    )
+    public_diary, public_letter = (replace(x, visibility=vre_permissions.Visibility.PUBLIC) for x in (diary, letter))
+    note = _text("note", vre_permissions.Visibility.PRIVATE)
+    create(session, "413A", classes=[diary, public_letter], properties=[note]).expect()
+    before = len(_doaps(session, "413A"))
+
+    # the server has the visibility of the diary and of the note, but none of the letter
+    report = create(session, "413A", classes=[public_diary, letter], properties=[_text("note")]).expect_report()
+    diary_visibility, letter_visibility = (vre_results.VisibilityContext(item=x.name) for x in (diary, letter))
+    diary_files, letter_files = (vre_results.FileVisibilityContext(class_name=x.name) for x in (diary, letter))
+    assert report.failed == (
+        vre_results.VisibilityMismatch(context=diary_visibility),
+        vre_results.VisibilityMismatch(context=diary_files),
+        vre_results.VisibilityMismatch(context=vre_results.VisibilityContext(item=note.name)),
+    )
+    assert [x.context for x in report.succeeded if isinstance(x, vre_results.Written)] == [
+        letter_visibility,
+        letter_files,
+    ]
+    assert len(_doaps(session, "413A")) == before + 2
+
+
+def test_a_rejected_property_blocks_only_its_cardinality(session: vre_session.Session) -> None:
+    _biblio_project(session, "413B")
+    link = vre_data_model.link_property(
+        BIBLIO.prop("link"), label=vre_texts.Label(en="Link"), target_restriction=BIBLIO.cls("Book")
+    )
+    # the values of the super-property are links, and the values of this property are texts
+    note = replace(_text("note"), project_super_properties=(link.name,))
+    report = vre_data_model.create_or_skip_data_model(
+        session, "413B", properties=[link, note, _text("title")], classes=[_book("note", "title")]
+    ).expect_report()
+    rejected, blocked = report.failed
+    assert isinstance(rejected, vre_results.Rejected)
+    assert (rejected.context, bool(rejected.reason)) == (note.name, True)
+    cardinality = vre_results.CardinalityContext(class_name=BIBLIO.cls("Book"), property_name=note.name)
+    assert blocked == vre_results.NotAttempted(context=cardinality, blocked_by=note.name)
+    assert _items_on_server(session, "413B").properties == {link.name, BIBLIO.prop("linkValue"), BIBLIO.prop("title")}
+    assert "biblio:title" in _cardinalities(session, "Book", "413B")
+
+
+def test_a_write_with_an_old_version_is_a_conflict(session: vre_session.Session) -> None:
+    _biblio_project(session, "413C")
+    old = read_data_models(session, "413C").expect().versions["biblio"]
+    vre_data_model.create_or_skip_data_model(session, "413C", classes=[_book()]).expect()
+    page = ClassDefinition.from_class(replace(_book(), name=BIBLIO.cls("Page")))
+    conflict = vre_results.Conflict(context=BIBLIO.cls("Page"))
+    assert create_class(session, "413C", page, version=old) == vre_results.Failure(conflict)
+    # without a version, the primitive reads the version of the data model
+    assert isinstance(create_class(session, "413C", page).expect().done, vre_results.Created)
 
 
 @pytest.mark.usefixtures("set_up")
-def test_add_data_model_dry_run_writes_nothing(session: vre_session.Session) -> None:
-    thesis = vre_data_model.plain_class(BIBLIO.cls("Thesis"), label=vre_texts.Label(en="Thesis"))
-    result = vre_data_model.add_data_model(session, shortcode=SHORTCODE, classes=[thesis], dry_run=True)
-    assert result == vre_results.SummarySuccess()
-    assert BIBLIO.cls("Thesis") not in read_data_models(session, SHORTCODE).plain_classes
+def test_a_caller_without_the_right_writes_no_data_model(session: vre_session.Session) -> None:
+    caller = _new_admin(session, "413D")
+    create = vre_data_model.create_or_skip_data_model
+    needs = vre_results.RequiredRole.PROJECT_ADMIN
+    atlas = vre_data_model.names("atlas")
+    model = vre_data_model.data_model(atlas, label="Atlas")
+    diary = vre_data_model.plain_class(
+        BIBLIO.cls("Diary"), label=vre_texts.Label(en="Diary"), visibility=vre_permissions.Visibility.PRIVATE
+    )
+    before = _items_on_server(session)
+    report = create(caller, SHORTCODE, data_models=[DATA_MODELS_INPUT[0], model], classes=[diary]).expect_report()
+    assert [type(x) for x in report.succeeded] == [vre_results.Existing]
+    visibility = vre_results.VisibilityContext(item=diary.name)
+    assert set(report.failed) == {
+        vre_results.MissingRight(context=vre_results.DataModelContext(data_model="atlas"), needs=needs),
+        vre_results.MissingRight(context=diary.name, needs=needs),
+        vre_results.NotAttempted(context=visibility, blocked_by=diary.name),
+    }
+    assert _items_on_server(session) == before
+    no_project = vre_results.NotFound(context=vre_results.ProjectContext(shortcode="4199"))
+    assert create(session, "4199", data_models=[model]) == vre_results.Failure(no_project)
 
 
 def _user(username: str, email: str) -> vre_permissions.User:
@@ -805,22 +956,15 @@ def _tried_operations(caller: vre_session.Session, shortcode: str, name: str) ->
         operations.CREATE_CONTROLLED_VOCABULARIES: vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(
             caller, shortcode, [vocabulary]
         ),
-    }
-    summaries = {
-        operations.ADD_DATA_MODEL: vre_data_model.add_data_model(
-            caller,
-            shortcode=shortcode,
-            data_models=vre_data_model.data_model(model, label=name),
-            classes=[private_class],
+        operations.CREATE_DATA_MODEL: vre_data_model.create_or_skip_data_model(
+            caller, shortcode, data_models=[vre_data_model.data_model(model, label=name)], classes=[private_class]
         ),
     }
-    assert reports.keys() | summaries.keys() == set(operations)
+    assert reports.keys() == set(operations)
     refused = {x: _first_problem(result) for x, result in reports.items() if not _has_written_all(result)}
     # another problem, for example an invalid name, does not prove that the right is missing
     assert {type(x) for x in refused.values()} <= {vre_results.MissingRight}
-    written = {x for x, summary in summaries.items() if isinstance(summary, vre_results.SummarySuccess)}
-    assert all("permissions are insufficient" in str(summaries[x]) for x in summaries.keys() - written)
-    return (reports.keys() - refused.keys()) | written
+    return reports.keys() - refused.keys()
 
 
 @pytest.mark.usefixtures("set_up")

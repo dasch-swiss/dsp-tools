@@ -5,27 +5,17 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import asdict
 
-from dsp_vre._constants import KNORA_API_HAS_ARCHIVE_FILE_VALUE
-from dsp_vre._constants import KNORA_API_HAS_AUDIO_FILE_VALUE
-from dsp_vre._constants import KNORA_API_HAS_DOCUMENT_FILE_VALUE
-from dsp_vre._constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
-from dsp_vre._constants import KNORA_API_HAS_STILL_IMAGE_FILE_VALUE
-from dsp_vre._constants import KNORA_API_HAS_TEXT_FILE_VALUE
 from dsp_vre._constants import KNORA_API_PREFIX
 from dsp_vre._constants import LICENSE_PREFIX
 from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
 from dsp_vre._create.models.parsed_ontology import KnoraObjectType
 from dsp_vre._create.models.parsed_ontology import ParsedClass
-from dsp_vre._create.models.parsed_ontology import ParsedClassCardinalities
 from dsp_vre._create.models.parsed_ontology import ParsedOntology
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
-from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.parsed_project import ParsedGroupDescription
-from dsp_vre._create.models.parsed_project import ParsedPermissions
 from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
 from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._data_model.models.cardinality import CardinalityNumber
@@ -34,10 +24,12 @@ from dsp_vre._data_model.models.classes import CompressedArchiveClass
 from dsp_vre._data_model.models.classes import DocumentClass
 from dsp_vre._data_model.models.classes import ImageClass
 from dsp_vre._data_model.models.classes import PlainClass
-from dsp_vre._data_model.models.classes import ResourceClass
 from dsp_vre._data_model.models.classes import TextClass
 from dsp_vre._data_model.models.classes import VideoClass
 from dsp_vre._data_model.models.data_model import DataModel
+from dsp_vre._data_model.models.definitions import CardinalityDefinition
+from dsp_vre._data_model.models.definitions import ClassDefinition
+from dsp_vre._data_model.models.definitions import PropertyDefinition
 from dsp_vre._data_model.models.properties import BooleanProperty
 from dsp_vre._data_model.models.properties import ColorProperty
 from dsp_vre._data_model.models.properties import CommentProperty
@@ -50,7 +42,6 @@ from dsp_vre._data_model.models.properties import IntegerProperty
 from dsp_vre._data_model.models.properties import IsPartOfProperty
 from dsp_vre._data_model.models.properties import LinkProperty
 from dsp_vre._data_model.models.properties import LinkToClassWithFileProperty
-from dsp_vre._data_model.models.properties import Property
 from dsp_vre._data_model.models.properties import RegionPreviewProperty
 from dsp_vre._data_model.models.properties import SeqnumProperty
 from dsp_vre._data_model.models.properties import TextFormattedProperty
@@ -58,15 +49,10 @@ from dsp_vre._data_model.models.properties import TextMultiLineProperty
 from dsp_vre._data_model.models.properties import TextOneLineProperty
 from dsp_vre._data_model.models.properties import TimeProperty
 from dsp_vre._data_model.models.properties import UriProperty
-from dsp_vre._models.names import ClassName
 from dsp_vre._models.texts import Comment
 from dsp_vre._models.texts import Description
 from dsp_vre._models.texts import Label
-from dsp_vre._part_of import custom_properties
-from dsp_vre._part_of import is_part_of_targets
 from dsp_vre._permissions.models.users import Group
-from dsp_vre._permissions.models.visibility import FileVisibility
-from dsp_vre._permissions.models.visibility import Visibility
 from dsp_vre._project.models.legal_settings import License
 from dsp_vre._project.models.project import Project
 
@@ -108,11 +94,19 @@ _VALUE_PROPERTIES: dict[type, tuple[str, KnoraObjectType, GuiElement]] = {
     GeonameProperty: ("hasValue", KnoraObjectType.GEONAME, GuiElement.GEONAMES),
     IntegerProperty: ("hasValue", KnoraObjectType.INT, GuiElement.SPINBOX),
     RegionPreviewProperty: ("hasRegionPreview", KnoraObjectType.REGION_PREVIEW, GuiElement.REGION_PREVIEW),
+    SeqnumProperty: ("seqnum", KnoraObjectType.INT, GuiElement.SPINBOX),
     TextFormattedProperty: ("hasValue", KnoraObjectType.TEXT, GuiElement.RICHTEXT),
     TextMultiLineProperty: ("hasValue", KnoraObjectType.TEXT, GuiElement.TEXTAREA),
     TextOneLineProperty: ("hasValue", KnoraObjectType.TEXT, GuiElement.SIMPLETEXT),
     TimeProperty: ("hasValue", KnoraObjectType.TIME, GuiElement.TIME_STAMP),
     UriProperty: ("hasValue", KnoraObjectType.URI, GuiElement.SIMPLETEXT),
+}
+
+# the super-property, and the object of a link without a target
+_LINK_PROPERTIES: dict[type, tuple[str, str]] = {
+    IsPartOfProperty: ("isPartOf", "Resource"),
+    LinkProperty: ("hasLinkTo", "Resource"),
+    LinkToClassWithFileProperty: ("hasRepresentation", "Representation"),
 }
 
 _CARDINALITIES = {
@@ -152,118 +146,36 @@ def groups(items: Sequence[Group]) -> list[ParsedGroup]:
     ]
 
 
-def ontologies(
-    *,
-    data_models: Sequence[DataModel],
-    classes: Sequence[ResourceClass],
-    properties: Sequence[Property],
-    iris: ProjectIris,
-) -> list[ParsedOntology]:
-    return [
-        ParsedOntology(
-            name=model.name,
-            label=model.label,
-            comment=model.comment,
-            classes=[parsed_class(x, iris) for x in classes if x.name.data_model == model.name],
-            properties=[parsed_property(x, iris) for x in properties if x.name.data_model == model.name],
-            cardinalities=[
-                class_cardinalities(x, iris)
-                for x in classes
-                if x.name.data_model == model.name and has_cardinalities(x)
-            ],
-        )
-        for model in data_models
-    ]
+def parsed_data_model(model: DataModel) -> ParsedOntology:
+    """The data model alone. The classes, the properties and the cardinalities each have their own write."""
+    return ParsedOntology(
+        name=model.name, label=model.label, comment=model.comment, classes=[], properties=[], cardinalities=[]
+    )
 
 
-def cardinalities_by_data_model(classes: Sequence[ResourceClass], iris: ProjectIris) -> list[ParsedOntology]:
-    """
-    The cardinalities of the classes, one ontology for each data model.
-    The data model can be on the server only. `add_all_cardinalities` reads only the name and the cardinalities.
-    """
-    data_models = list(dict.fromkeys(x.name.data_model for x in classes if has_cardinalities(x)))
-    return [
-        ParsedOntology(
-            name=model,
-            label=model,
-            comment=None,
-            classes=[],
-            properties=[],
-            cardinalities=[
-                class_cardinalities(x, iris) for x in classes if x.name.data_model == model and has_cardinalities(x)
-            ],
-        )
-        for model in data_models
-    ]
-
-
-def parsed_class(cls: ResourceClass, iris: ProjectIris) -> ParsedClass:
+def parsed_class(cls: ClassDefinition, iris: ProjectIris) -> ParsedClass:
     project_supers = [iris.name(x) for x in cls.project_super_classes]
-    knora_supers = [] if project_supers else [f"{KNORA_API_PREFIX}{_KNORA_CLASSES[type(cls)]}"]
+    knora_supers = [] if project_supers else [f"{KNORA_API_PREFIX}{_KNORA_CLASSES[cls.kind]}"]
     return ParsedClass(
         name=iris.name(cls.name),
         labels=_texts(cls.label),
         comments=_texts(cls.comment) or None,
         supers=knora_supers + project_supers + [x.iri for x in cls.external_mappings],
-        onto_iri=iris.data_model(cls.name.data_model),
+        onto_iri=iris.data_model(cls.data_model),
     )
 
 
-def has_cardinalities(cls: ResourceClass) -> bool:
-    """A part of a compound object has the cardinalities of `part_of`, also without its own cardinalities."""
-    return bool(cls.cardinalities) or (isinstance(cls, ImageClass) and cls.part_of is not None)
-
-
-def class_cardinalities(cls: ResourceClass, iris: ProjectIris) -> ParsedClassCardinalities:
-    """The order of the cardinalities is the GUI order. The ones of `part_of` come last."""
-    own = [(iris.name(x.property_name), _CARDINALITIES[x.cardinality]) for x in cls.cardinalities]
-    return ParsedClassCardinalities(
-        class_iri=iris.name(cls.name),
-        cards=[
-            ParsedPropertyCardinality(propname=prop, cardinality=cardinality, gui_order=position)
-            for position, (prop, cardinality) in enumerate(own + _part_of_cardinalities(cls, iris))
-        ],
+def parsed_cardinality(
+    cardinality: CardinalityDefinition, iris: ProjectIris, *, position: int
+) -> ParsedPropertyCardinality:
+    return ParsedPropertyCardinality(
+        propname=iris.name(cardinality.property_name),
+        cardinality=_CARDINALITIES[cardinality.number],
+        gui_order=position,
     )
 
 
-def _part_of_cardinalities(cls: ResourceClass, iris: ProjectIris) -> list[tuple[str, Cardinality]]:
-    """The cardinality of the properties of `part_of` is always `ONE`."""
-    if not isinstance(cls, ImageClass) or cls.part_of is None:
-        return []
-    is_part_of, seqnum = cls.part_of.is_part_of, cls.part_of.seqnum
-    return [
-        (f"{KNORA_API_PREFIX}isPartOf" if is_part_of is None else iris.name(is_part_of.name), Cardinality.C_1),
-        (f"{KNORA_API_PREFIX}seqnum" if seqnum is None else iris.name(seqnum.name), Cardinality.C_1),
-    ]
-
-
-def part_of_properties(classes: Sequence[ResourceClass], iris: ProjectIris) -> list[ParsedProperty]:
-    """The custom properties of `part_of`. The object of a custom `is_part_of` is its target."""
-    targets = is_part_of_targets(classes)
-    return [_parsed_part_property(x, targets, iris) for x in custom_properties(classes)]
-
-
-def _parsed_part_property(
-    prop: IsPartOfProperty | SeqnumProperty, targets: dict[IsPartOfProperty, tuple[ClassName, ...]], iris: ProjectIris
-) -> ParsedProperty:
-    if isinstance(prop, IsPartOfProperty):
-        knora_super, object_type, gui_element = "isPartOf", iris.name(targets[prop][0]), GuiElement.SEARCHBOX
-    else:
-        knora_super, object_type, gui_element = "seqnum", KnoraObjectType.INT, GuiElement.SPINBOX
-    return ParsedProperty(
-        name=iris.name(prop.name),
-        labels=_texts(prop.label),
-        comments=_texts(prop.comment) or None,
-        supers=[f"{KNORA_API_PREFIX}{knora_super}", *(x.iri for x in prop.external_mappings)],
-        object=object_type,
-        subject=None,
-        gui_element=gui_element,
-        node_name=None,
-        onto_iri=iris.data_model(prop.name.data_model),
-    )
-
-
-def parsed_property(prop: Property, iris: ProjectIris) -> ParsedProperty:
+def parsed_property(prop: PropertyDefinition, iris: ProjectIris) -> ParsedProperty:
     knora_super, object_type, gui_element = _knora_super_object_and_gui(prop, iris)
     project_supers = [iris.name(x) for x in prop.project_super_properties]
     knora_supers = [] if project_supers else [f"{KNORA_API_PREFIX}{knora_super}"]
@@ -275,80 +187,19 @@ def parsed_property(prop: Property, iris: ProjectIris) -> ParsedProperty:
         object=object_type,
         subject=None if prop.subject_class is None else iris.name(prop.subject_class),
         gui_element=gui_element,
-        node_name=prop.controlled_vocabulary.name if isinstance(prop, ControlledVocabularyProperty) else None,
-        onto_iri=iris.data_model(prop.name.data_model),
+        node_name=prop.controlled_vocabulary,
+        onto_iri=iris.data_model(prop.data_model),
     )
 
 
-def overrules(
-    classes: Sequence[ResourceClass],
-    properties: Sequence[Property | IsPartOfProperty | SeqnumProperty],
-    iris: ProjectIris,
-) -> ParsedPermissions:
-    """
-    The overrules of the private items and of the files with a limited view.
-    A private class with a file gets an overrule of its file value. In a private project, it changes nothing.
-    """
-    private_items = [x for x in [*classes, *properties] if x.visibility == Visibility.PRIVATE]
-    return ParsedPermissions(
-        overrule_private=[iris.name(x.name) for x in private_items] or None,
-        overrule_limited_view=_limited_view(classes, iris),
-        private_file_values=_private_file_values(classes, iris),
-    )
-
-
-_FILE_VALUE_BY_CLASS: dict[type, str] = {
-    ImageClass: KNORA_API_HAS_STILL_IMAGE_FILE_VALUE,
-    VideoClass: KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE,
-    AudioClass: KNORA_API_HAS_AUDIO_FILE_VALUE,
-    DocumentClass: KNORA_API_HAS_DOCUMENT_FILE_VALUE,
-    TextClass: KNORA_API_HAS_TEXT_FILE_VALUE,
-    CompressedArchiveClass: KNORA_API_HAS_ARCHIVE_FILE_VALUE,
-}
-
-
-def _private_file_values(classes: Sequence[ResourceClass], iris: ProjectIris) -> dict[str, str]:
-    return {
-        iris.name(x.name): _FILE_VALUE_BY_CLASS[type(x)]
-        for x in classes
-        if x.visibility == Visibility.PRIVATE and type(x) in _FILE_VALUE_BY_CLASS
-    }
-
-
-def _limited_view(
-    classes: Sequence[ResourceClass], iris: ProjectIris
-) -> LimitedViewClasses | GlobalLimitedViewPermission:
-    def limited(kind: type) -> set[str]:
-        return {
-            iris.name(x.name)
-            for x in classes
-            if isinstance(x, kind) and getattr(x, "file_visibility", None) == FileVisibility.LIMITED_VIEW
-        }
-
-    selection = LimitedViewClasses(
-        still_image=limited(ImageClass), moving_image=limited(VideoClass), audio=limited(AudioClass)
-    )
-    if selection.still_image or selection.moving_image or selection.audio:
-        return selection
-    return GlobalLimitedViewPermission.NONE
-
-
-def _knora_super_object_and_gui(prop: Property, iris: ProjectIris) -> tuple[str, KnoraObjectType | str, GuiElement]:
-    match prop:
-        case LinkProperty():
-            return "hasLinkTo", _link_target(prop.target_restriction, "Resource", iris), GuiElement.SEARCHBOX
-        case LinkToClassWithFileProperty():
-            return (
-                "hasRepresentation",
-                _link_target(prop.target_restriction, "Representation", iris),
-                GuiElement.SEARCHBOX,
-            )
-        case _:
-            return _VALUE_PROPERTIES[type(prop)]
-
-
-def _link_target(target: ClassName | None, knora_class: str, iris: ProjectIris) -> str:
-    return f"{KNORA_API_PREFIX}{knora_class}" if target is None else iris.name(target)
+def _knora_super_object_and_gui(
+    prop: PropertyDefinition, iris: ProjectIris
+) -> tuple[str, KnoraObjectType | str, GuiElement]:
+    if prop.kind not in _LINK_PROPERTIES:
+        return _VALUE_PROPERTIES[prop.kind]
+    knora_super, knora_class = _LINK_PROPERTIES[prop.kind]
+    target = f"{KNORA_API_PREFIX}{knora_class}" if prop.target is None else iris.name(prop.target)
+    return knora_super, target, GuiElement.SEARCHBOX
 
 
 def _texts(texts: Label | Comment | Description | None) -> dict[str, str]:

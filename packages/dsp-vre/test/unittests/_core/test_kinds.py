@@ -13,6 +13,7 @@ from dsp_vre._core.models.errors import ExpectationFailedError
 from dsp_vre._core.models.errors import InternalError
 from dsp_vre._core.models.problems import AlreadyExists
 from dsp_vre._core.models.problems import BadCredentials
+from dsp_vre._core.models.problems import Conflict
 from dsp_vre._core.models.problems import InvalidInput
 from dsp_vre._core.models.problems import MissingRight
 from dsp_vre._core.models.problems import NotAttempted
@@ -22,6 +23,7 @@ from dsp_vre._core.models.problems import Rejected
 from dsp_vre._core.models.problems import RequiredRole
 from dsp_vre._core.models.problems import Stopped
 from dsp_vre._core.models.problems import UserMismatch
+from dsp_vre._core.models.problems import VisibilityMismatch
 from dsp_vre._core.models.report import Report
 from dsp_vre._core.models.results import Created
 from dsp_vre._core.models.results import Done
@@ -44,6 +46,7 @@ INPUT_PROBLEM = ProblemDetails(detail=EmptyValue(field="name"), context=ITEM)
 PROBLEMS: list[tuple[Problem, str]] = [
     (AlreadyExists(context=ITEM, iri="iri"), f"{NAME}: exists on the server."),
     (BadCredentials(context=ITEM), f"{NAME}: the server did not accept the email and the password."),
+    (Conflict(context=ITEM), f"{NAME}: not written, because another client changed the data model."),
     (
         InvalidInput(context=ITEM, problems=(INPUT_PROBLEM, INPUT_PROBLEM)),
         f"{NAME}: the input is not valid.\n- {INPUT_PROBLEM.to_string()}\n- {INPUT_PROBLEM.to_string()}",
@@ -62,6 +65,7 @@ PROBLEMS: list[tuple[Problem, str]] = [
         f"{NAME}: not written, because the run stopped before this step.",
     ),
     (NotFound(context=ITEM), f"{NAME}: does not exist on the server."),
+    (VisibilityMismatch(context=ITEM), f"{NAME}: the server has another visibility than the input."),
     (OutcomeUnknown(context=ITEM), f"{NAME}: it is not known if the server did the write."),
     (Rejected(context=ITEM, reason="Too long."), f"{NAME}: the server rejected the item. Too long."),
     (

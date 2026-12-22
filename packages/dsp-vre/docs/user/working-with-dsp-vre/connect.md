@@ -30,7 +30,7 @@ The rights depend on the operation:
 | [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                                                         | Project admin                |
 | [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]                                               | Project admin                |
 | [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies] | Project admin                |
-| [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                                              | Project admin                |
+| [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model]                                        | Project admin                |
 
 If the project exists, [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] needs no right.
 If the input has only a restricted view,
@@ -40,8 +40,12 @@ A system admin can do all operations. A project admin can do the operations with
 Other users can do none of them. But if all items of the input exist, these operations write nothing, thus
 they need no right: [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users],
 [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users],
-[`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups] and
-[`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies].
+[`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups],
+[`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies]
+and [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model].
+But [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] cannot find the visibility of a
+private item without the right. It then tries to write the visibility, and the problem is
+[`MissingRight`][dsp_vre.vre_results.MissingRight].
 
 [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] in `vre_permissions` returns the operations
 that the user can do in a project. Each user can call it. For a set of variants, for example the operations for users,

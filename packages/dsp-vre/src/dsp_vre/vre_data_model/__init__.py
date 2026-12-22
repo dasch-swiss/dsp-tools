@@ -27,6 +27,7 @@ from dsp_vre._data_model.models.classes import ResourceClass
 from dsp_vre._data_model.models.classes import TextClass
 from dsp_vre._data_model.models.classes import VideoClass
 from dsp_vre._data_model.models.data_model import DataModel
+from dsp_vre._data_model.models.problems import DataModelProblem
 from dsp_vre._data_model.models.properties import BooleanProperty
 from dsp_vre._data_model.models.properties import ColorProperty
 from dsp_vre._data_model.models.properties import CommentProperty
@@ -47,7 +48,7 @@ from dsp_vre._data_model.models.properties import TextMultiLineProperty
 from dsp_vre._data_model.models.properties import TextOneLineProperty
 from dsp_vre._data_model.models.properties import TimeProperty
 from dsp_vre._data_model.models.properties import UriProperty
-from dsp_vre._data_model.operations import add_data_model
+from dsp_vre._data_model.operations import create_or_skip_data_model
 from dsp_vre._data_model.properties import boolean_property
 from dsp_vre._data_model.properties import color_property
 from dsp_vre._data_model.properties import comment_property
@@ -89,6 +90,7 @@ __all__ = [
     "ControlledVocabularyRef",
     "DataModel",
     "DataModelNames",
+    "DataModelProblem",
     "DateProperty",
     "DecimalProperty",
     "DocumentClass",
@@ -114,7 +116,6 @@ __all__ = [
     "TimeProperty",
     "UriProperty",
     "VideoClass",
-    "add_data_model",
     "audio_class",
     "boolean_property",
     "class_name",
@@ -123,6 +124,7 @@ __all__ = [
     "compressed_archive_class",
     "controlled_vocabulary_property",
     "controlled_vocabulary_ref",
+    "create_or_skip_data_model",
     "data_model",
     "date_property",
     "decimal_property",

@@ -17,6 +17,8 @@ from typing import Protocol
 from dsp_vre._models import _serialisation
 
 if TYPE_CHECKING:
+    from dsp_vre._models.names import ClassName
+    from dsp_vre._models.names import PropertyName
     from dsp_vre._project.models.legal_settings import License
 
 
@@ -268,6 +270,64 @@ class DataModelContext:
 
     def to_string(self) -> str:
         return _serialisation.to_string(self)
+
+
+@dataclass(frozen=True, kw_only=True)
+class CardinalityContext:
+    """
+    The cardinality of one property in one class.
+
+    Attributes:
+        class_name: The name of the class.
+        property_name: The name of the property. For a property of
+            [`part_of(target=...)`][dsp_vre.vre_data_model.part_of] without a custom property, the data model is
+            `knora-api`.
+    """
+
+    class_name: ClassName
+    property_name: PropertyName
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
+
+    def to_string(self) -> str:
+        return f"{self.class_name.to_string()} / {self.property_name.to_string()}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class VisibilityContext:
+    """
+    The visibility of a class or a property.
+
+    Attributes:
+        item: The name of the class or the property.
+    """
+
+    item: ClassName | PropertyName
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
+
+    def to_string(self) -> str:
+        return f"visibility of {self.item.to_string()}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class FileVisibilityContext:
+    """
+    The visibility of the files of a class.
+
+    Attributes:
+        class_name: The name of the class.
+    """
+
+    class_name: ClassName
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
+
+    def to_string(self) -> str:
+        return f"visibility of the files of {self.class_name.to_string()}"
 
 
 @dataclass(frozen=True, kw_only=True)

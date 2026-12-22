@@ -2,19 +2,8 @@ from dsp_vre import vre_controlled_vocabularies
 from dsp_vre import vre_data_model
 from dsp_vre import vre_permissions
 from dsp_vre import vre_project
-from dsp_vre import vre_results
 from dsp_vre import vre_session
 from dsp_vre import vre_texts
-
-
-def check(result: vre_results.SummaryResult) -> None:
-    """Print what the operation wrote. Stop at the first problem. For the operations that return a `SummaryResult`."""
-    match result:
-        case vre_results.SummarySuccess(created=created, skipped=skipped):
-            print(f"Created {len(created)}, skipped {len(skipped)}.")
-        case vre_results.PartialSuccess(failed=problems) | vre_results.SummaryFailure(problems=problems):
-            raise SystemExit("\n".join(p.to_string() for p in problems))
-
 
 # Connect to the server. A failed login raises an exception.
 session = vre_session.connect(server="http://localhost:3333", email="root@example.com", password="test").expect()
@@ -63,24 +52,22 @@ membership = vre_permissions.membership(
 vre_permissions.add_or_skip_memberships(session, shortcode, [membership]).expect()
 
 # 5. The data model with its properties and classes.
-check(
-    vre_data_model.add_data_model(
-        session,
-        shortcode=shortcode,
-        data_models=vre_data_model.data_model(biblio, label="Bibliography"),
-        properties=[
-            vre_data_model.controlled_vocabulary_property(
-                biblio.prop("hasGenre"),
-                label=vre_texts.label(en="Genre"),
-                controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="genres"),
-            )
-        ],
-        classes=[
-            vre_data_model.plain_class(
-                biblio.cls("Book"),
-                label=vre_texts.label(en="Book"),
-                cardinalities=[vre_data_model.one_cardinality(biblio.prop("hasGenre"))],
-            )
-        ],
-    )
-)
+vre_data_model.create_or_skip_data_model(
+    session,
+    shortcode,
+    data_models=[vre_data_model.data_model(biblio, label="Bibliography")],
+    properties=[
+        vre_data_model.controlled_vocabulary_property(
+            biblio.prop("hasGenre"),
+            label=vre_texts.label(en="Genre"),
+            controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="genres"),
+        )
+    ],
+    classes=[
+        vre_data_model.plain_class(
+            biblio.cls("Book"),
+            label=vre_texts.label(en="Book"),
+            cardinalities=[vre_data_model.one_cardinality(biblio.prop("hasGenre"))],
+        )
+    ],
+).expect()

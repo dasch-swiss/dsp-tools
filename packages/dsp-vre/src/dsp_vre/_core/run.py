@@ -80,8 +80,9 @@ def run_steps[A: Done, P: Problem](
 def depth_first[A: Done, P: Problem](steps: Sequence[Step[A, P]]) -> list[Step[A, P]]:
     """
     Put each step after the steps that it needs, and directly after the last of them if possible.
-    Thus a visibility follows its class, and the children of a node follow the node before its next sibling.
-    The steps that become possible at the same time keep the order of the input.
+    Thus the children of a node follow the node before its next sibling.
+    The steps that become possible at the same time keep the order of the input. If a step must directly follow another
+    one, put it before the other dependents, for example the visibility of a class before its sub-classes.
 
     Raises:
         ValueError: Two steps have the same context, or steps need each other in a circle.

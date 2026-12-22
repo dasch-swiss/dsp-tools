@@ -142,16 +142,35 @@ def read_controlled_vocabulary(
     Raises:
         UnexpectedStatusError: The primitive does not expect the status.
     """
+    found = read_controlled_vocabularies(session, shortcode)
+    if isinstance(found, Failure):
+        return found
+    if name not in found.value:
+        return Failure(NotFound(context=ControlledVocabularyContext(controlled_vocabulary=name)))
+    return Success(found.value[name])
+
+
+def read_controlled_vocabularies(
+    session: Session, shortcode: str
+) -> Result[dict[str, ControlledVocabularyHandle], NotFound]:
+    """
+    Read the handles of all controlled vocabularies of the project, by name. Needs no right.
+    The name is optional on the server. The input cannot refer to a vocabulary without a name.
+
+    Raises:
+        UnexpectedStatusError: The primitive does not expect the status.
+    """
     path = f"/admin/lists?projectShortcode={quote(shortcode, safe='')}"
     answer = known_answer(call(session, "GET", path), *ABSENT)
     if not answer.ok:
         return Failure(NotFound(context=ProjectContext(shortcode=shortcode)))
-    for item in answer.json().objects("lists"):
-        if item.optional_text("name") == name:
-            return Success(
-                ControlledVocabularyHandle(server=session.server, shortcode=shortcode, name=name, iri=item.text("id"))
-            )
-    return Failure(NotFound(context=ControlledVocabularyContext(controlled_vocabulary=name)))
+    return Success(
+        {
+            name: ControlledVocabularyHandle(server=session.server, shortcode=shortcode, name=name, iri=x.text("id"))
+            for x in answer.json().objects("lists")
+            if (name := x.optional_text("name")) is not None
+        }
+    )
 
 
 def read_nodes(

@@ -14,6 +14,7 @@ from typing import final
 
 from dsp_vre._core.models.errors import AlreadyExistsError
 from dsp_vre._core.models.errors import BadCredentialsError
+from dsp_vre._core.models.errors import ConflictError
 from dsp_vre._core.models.errors import InvalidInputError
 from dsp_vre._core.models.errors import MissingRightError
 from dsp_vre._core.models.errors import NotAttemptedError
@@ -21,6 +22,7 @@ from dsp_vre._core.models.errors import NotFoundError
 from dsp_vre._core.models.errors import OutcomeUnknownError
 from dsp_vre._core.models.errors import RejectedError
 from dsp_vre._core.models.errors import UserMismatchError
+from dsp_vre._core.models.errors import VisibilityMismatchError
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.errors import DefectError
@@ -167,6 +169,46 @@ class Rejected:
 
     def to_error(self) -> RejectedError:
         return RejectedError(self)
+
+
+@final
+@dataclass(frozen=True, kw_only=True)
+class Conflict:
+    """
+    Another client changed the data model at the same time. The server did not write the item.
+
+    Call the operation again. The second run writes the item.
+
+    Attributes:
+        context: The item.
+    """
+
+    context: Context
+
+    def to_string(self) -> str:
+        return f"{self.context.to_string()}: not written, because another client changed the data model."
+
+    def to_error(self) -> ConflictError:
+        return ConflictError(self)
+
+
+@final
+@dataclass(frozen=True, kw_only=True)
+class VisibilityMismatch:
+    """
+    The class, the property or the files have another visibility on the server. The operation did not change it.
+
+    Attributes:
+        context: The visibility of the input.
+    """
+
+    context: Context
+
+    def to_string(self) -> str:
+        return f"{self.context.to_string()}: the server has another visibility than the input."
+
+    def to_error(self) -> VisibilityMismatchError:
+        return VisibilityMismatchError(self)
 
 
 @final

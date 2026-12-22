@@ -34,7 +34,6 @@ Each operation validates its input before its first write.
 If the input is invalid, it returns `Failure` and writes nothing.
 But an operation does not validate the input of the next operations.
 Thus a problem in a data model stops the command after the project, the groups and the users are on the server.
-`add_data_model(..., dry_run=True)` validates the data models without a write, but the project must exist.
 
 ## The Input
 
@@ -119,7 +118,7 @@ def _operations(
         yield partial(add_or_skip_memberships, session, memberships=parsed.memberships, **project)
     if parsed.data_models or parsed.classes or parsed.properties:
         yield partial(
-            add_data_model,
+            create_or_skip_data_model,
             session,
             data_models=parsed.data_models,
             classes=parsed.classes,
@@ -235,7 +234,7 @@ def _print_items(results: Sequence[Result]) -> None:
 
 ## Case 1: Happy Path
 
-The project does not exist on the server. `dsp-tools` calls `create_project()`, then `add_data_model()`.
+The project does not exist on the server. `dsp-tools` calls `create_project()`, then `create_or_skip_data_model()`.
 The console shows:
 
 ```text
@@ -250,7 +249,6 @@ The project is set up.
 ```
 
 The exit code is `0`.
-The input has no private items, thus `add_data_model()` sends no `PERMISSIONS` step.
 
 A second run finds the project. Thus, `dsp-tools` calls the other operations, which add only.
 For example, the user adds the data model `persons` with the property `name` and the class `Person` to the file.
@@ -287,7 +285,7 @@ The command stopped. The items before this operation are on the server.
 The exit code is `1`. No operation wrote to the server.
 
 The shortcode is valid now. The class `Book` has no label and refers to the property `author`, which does not exist.
-`create_project()` creates the project. Then `add_data_model()` finds all problems of the data model in one call,
+`create_project()` creates the project. Then `create_or_skip_data_model()` finds all problems of the data model in one call,
 before its first write:
 
 ```text

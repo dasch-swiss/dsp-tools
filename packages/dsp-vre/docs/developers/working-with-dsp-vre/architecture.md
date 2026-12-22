@@ -6,8 +6,7 @@ Two internal packages do the work for the operations:
 
 - `_core/` holds the result model, the run of the steps and the requests.
   [`connect`][dsp_vre.vre_session.connect] uses it.
-- The engine package `_create/` writes the items of the operations that return a
-  [`SummaryResult`][dsp_vre.vre_results.SummaryResult].
+- `_create/` holds the validation of the complete input, and the conversion of the input into the requests.
 
 The boundaries are in `ARCH-MAP.md` at the root of the repository.
 
@@ -54,14 +53,13 @@ stateDiagram-v2
 
 ## The Engine
 
-The server code in `_create/server/` and `_create/serialisation/` is a copy of the code of `dsp-tools create`.
-It does not know the public dataclasses. Two modules connect the two sides:
+The code in `_create/serialisation/` is a copy of the code of `dsp-tools create`. It builds the requests, and it does
+not know the public dataclasses.
+`_create/to_parsed.py` converts the public dataclasses, or the narrow input classes of the primitives, into the
+`Parsed*` models of this code. The domain pages show the conversions of each domain.
 
-- `_create/to_parsed.py` converts the public dataclasses into the `Parsed*` models of the server code.
-  The domain pages show the conversions of each domain.
-- `_create/to_result.py` converts the outcome of the server code into the public
-  [`SummaryResult`][dsp_vre.vre_results.SummaryResult].
-  See [Problems](problems.md).
+`_create/validation.py` joins `validate()` of each item, `check_complete_input` and `unsupported_problems`.
+No operation uses the code in `_create/server/`.
 
 These conversions of `to_parsed` are the same in all domains:
 

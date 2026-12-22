@@ -120,13 +120,13 @@ if not report.is_complete(book.name):
 Suppose the data model and the class are already on the server, but the class has a different visibility there. The
 server also rejects the new property. The report then looks like this:
 
-| `step` (what was written)       | `item` (what it belongs to) | `outcome`                  |
-| ------------------------------- | --------------------------- | -------------------------- |
-| The data model `biblio`         | The data model              | `Success(Existing)`        |
-| `biblio:Book`                   | `biblio:Book`               | `Success(Existing)`        |
-| `visibility of biblio:Book`     | `biblio:Book`               | `Failure(OtherVisibility)` |
-| `biblio:hasTitle`               | `biblio:hasTitle`           | `Failure(Rejected)`        |
-| `biblio:Book / biblio:hasTitle` | `biblio:Book`               | `Failure(NotAttempted)`    |
+| `step` (what was written)       | `item` (what it belongs to) | `outcome`                     |
+| ------------------------------- | --------------------------- | ----------------------------- |
+| The data model `biblio`         | The data model              | `Success(Existing)`           |
+| `biblio:Book`                   | `biblio:Book`               | `Success(Existing)`           |
+| `visibility of biblio:Book`     | `biblio:Book`               | `Failure(VisibilityMismatch)` |
+| `biblio:hasTitle`               | `biblio:hasTitle`           | `Failure(Rejected)`           |
+| `biblio:Book / biblio:hasTitle` | `biblio:Book`               | `Failure(NotAttempted)`       |
 
 `Book` has three entries because the class, its visibility and its cardinality are three separate writes. The property
 was still tried after the visibility failed, because it doesn't depend on it. The cardinality does depend on the
@@ -291,11 +291,11 @@ ExpectationFailedError        There was a problem
 ├── MissingRightError
 ├── NotAttemptedError
 ├── NotFoundError
-├── OtherVisibilityError
 ├── OutcomeUnknownError
 ├── RejectedError
 ├── UnresolvedLinkError
-└── UserMismatchError
+├── UserMismatchError
+└── VisibilityMismatchError
 
 DefectError                   There was a defect
 ├── ConnectionLostError
@@ -422,12 +422,10 @@ What it costs:
 
 1. **`part_of` and circular links.** Both need a second write after the item exists. How
    should an operation write them?
-2. **"Exists, but differs".** `UserMismatch` and `OtherVisibility` are two problems of this type. Should one
-   general kind replace them if a third comes up?
-3. **The meaning of a 500.** DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs.
+2. **The meaning of a 500.** DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs.
    `ServerError` can't tell them apart. Can DSP-API use another status for the lock
    ([DEV-8714](https://linear.app/dasch/issue/DEV-8714))?
-4. **Long-running tasks, updates, deletes and file uploads.** The model has only been worked out for operations that
+3. **Long-running tasks, updates, deletes and file uploads.** The model has only been worked out for operations that
    create items or replace settings. Does it also fit these?
 
 ## Alternatives

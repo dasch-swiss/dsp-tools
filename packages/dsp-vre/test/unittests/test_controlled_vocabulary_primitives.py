@@ -324,6 +324,12 @@ class TestReadControlledVocabulary:
         result = primitives.read_controlled_vocabulary(SESSION, SHORTCODE, "colours")
         assert result == Failure(NotFound(context=PROJECT))
 
+    def test_all_vocabularies_that_have_a_name(self, requests_mock: Mocker) -> None:
+        json = {"lists": [{"id": COLOURS_IRI, "name": "colours"}, {"id": "http://rdfh.ch/lists/0854/unnamed"}]}
+        requests_mock.get(ALL_LISTS_URL, json=json)
+        found = primitives.read_controlled_vocabularies(SESSION, SHORTCODE)
+        assert found == Success({"colours": COLOURS_HANDLE})
+
 
 class TestReadNodes:
     def test_all_levels_in_one_request_with_a_handle(self, requests_mock: Mocker) -> None:

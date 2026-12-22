@@ -60,7 +60,7 @@ After that, it calls the operations of `dsp-vre` in this order:
 1. `create_project`, `set_legal_settings` and `set_permission_settings` (Projects, Permissions).
 2. `create_or_skip_controlled_vocabularies` (Vocabularies).
 3. `create_or_skip_groups`, `create_or_ensure_users` and `add_or_skip_memberships` (Permissions).
-4. `add_data_model` with the classes, properties, cardinalities and their visibility (Data model).
+4. `create_or_skip_data_model` with the classes, properties, cardinalities and their visibility (Data model).
 
 If the project exists, `create_project` returns a `Failure`.
 Then `dsp-tools` stops, or it calls the other operations. `dsp-tools` makes this decision.

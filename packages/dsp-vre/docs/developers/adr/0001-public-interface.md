@@ -204,6 +204,9 @@ A **problem** is an answer: the operation did its job and found out that, for ex
 A **defect** means that there is no answer, for example because the connection was lost.
 
 - Each kind of problem is one final class, for example `NotFound`, `MissingRight` or `Rejected`.
+- If an existing item differs from the input, the problem has a specific kind whose name ends in `Mismatch`, for example
+  `UserMismatch` or `VisibilityMismatch`. There is no general kind for this, because each one has its own cause and its
+  own solution.
 - All input errors together are one problem. `InvalidInput` holds the complete list. Callers normally print the list and
   don't react to a single entry, so an individual input error has no exception of its own.
 - An operation returns a defect as `Failure(Stopped(...))`. This includes `connect`.

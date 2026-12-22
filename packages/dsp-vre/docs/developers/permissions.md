@@ -139,22 +139,15 @@ dsp-tools checks them with a project admin and a system admin.
 
 ## Visibility of Classes and Properties
 
-```mermaid
----
-title: Visibility of classes and properties
----
-stateDiagram-v2
-    state "written classes and properties" as pe_pub
-    state "ParsedPermissions" as pe_parsed
-    state "dict for each DOAP" as pe_req
-    pe_pub --> pe_parsed: overrules
-    pe_parsed --> pe_req: create_overrules
-```
+A visibility of a class, a property or the files of a class is a DOAP of its own.
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] writes it, with the primitive
+`add_visibility` in `_data_model/primitives/visibilities.py`. It only creates DOAPs.
+`_permissions/grants.py` holds the permissions of each visibility, for the project and for the data model:
 
-[`add_data_model`][dsp_vre.vre_data_model.add_data_model] calls `create_overrules` for its new private items and
-files.
-It only creates DOAPs.
+| Public value                                                            | Permissions in the DOAP                                  |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- |
+| [`Visibility`][dsp_vre.vre_permissions.Visibility]                      | The table in [Permission Settings](#permission-settings) |
+| [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] | `PRIVATE`, and `RV` for `KnownUser` and `UnknownUser`    |
 
-| Public value                                                                                                   | Server value                                                                       |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`Visibility`][dsp_vre.vre_permissions.Visibility], [`FileVisibility`][dsp_vre.vre_permissions.FileVisibility] | `ParsedPermissions`: overrules of private items, limited view, private file values |
+The DOAP of a file has the class and the file value property of its type, for example `hasStillImageFileValue`.
+If a class is private, its files also get a private DOAP.

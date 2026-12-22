@@ -75,6 +75,9 @@ CONTEXTS = [
     "ProjectAdminContext",
     "GroupMembershipContext",
     "DataModelContext",
+    "CardinalityContext",
+    "VisibilityContext",
+    "FileVisibilityContext",
     "ControlledVocabularyContext",
     "NodeContext",
 ]
@@ -94,6 +97,7 @@ RESULTS = [
 PROBLEMS = [
     "AlreadyExists",
     "BadCredentials",
+    "Conflict",
     "InvalidInput",
     "MissingRight",
     "RequiredRole",
@@ -103,6 +107,7 @@ PROBLEMS = [
     "Rejected",
     "Stopped",
     "UserMismatch",
+    "VisibilityMismatch",
 ]
 EXCEPTIONS = [
     "ExpectationFailedError",
@@ -191,7 +196,7 @@ EXPECTED_NAMES = {
         "FileVisibility",
     ],
     "vre_data_model": [
-        "add_data_model",
+        "create_or_skip_data_model",
         "data_model",
         "names",
         "class_name",
@@ -204,6 +209,7 @@ EXPECTED_NAMES = {
         *CARDINALITY_FACTORIES,
         "DataModel",
         "DataModelNames",
+        "DataModelProblem",
         "ClassName",
         "PropertyName",
         "ControlledVocabularyRef",

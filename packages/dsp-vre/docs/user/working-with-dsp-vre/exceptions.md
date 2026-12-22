@@ -29,6 +29,8 @@ The package raises only the subclasses of [`InternalError`][dsp_vre.vre_results.
 
 ::: dsp_vre.vre_results.BadCredentialsError
 
+::: dsp_vre.vre_results.ConflictError
+
 ::: dsp_vre.vre_results.InvalidInputError
 
 ::: dsp_vre.vre_results.MissingRightError
@@ -42,6 +44,8 @@ The package raises only the subclasses of [`InternalError`][dsp_vre.vre_results.
 ::: dsp_vre.vre_results.RejectedError
 
 ::: dsp_vre.vre_results.UserMismatchError
+
+::: dsp_vre.vre_results.VisibilityMismatchError
 
 ::: dsp_vre.vre_results.DefectError
 

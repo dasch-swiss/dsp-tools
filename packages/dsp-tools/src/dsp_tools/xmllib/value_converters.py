@@ -513,7 +513,7 @@ def _reformat_single_date(  # noqa: PLR0911 Too many return statements
             )
             emit_xmllib_input_warning(msg_info)
             return single_date
-    msg_info = MessageInfo(
+    msg_info = MessageInfo(  # type: ignore[unreachable]
         f"The provided date format '{date_format}' to reformat the date is invalid.",
         resource_id=resource_id,
     )

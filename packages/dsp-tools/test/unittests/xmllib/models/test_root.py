@@ -116,7 +116,7 @@ class TestSerialise:
         resource = found[0]
         res_attribs = {"label": "lbl", "restype": ":Restype", "id": "res_id"}
         assert resource.attrib == res_attribs
-        value_list = list(resource.iterchildren())
+        value_list = list(resource.iterchildren())  # type: ignore[unreachable]
         assert len(value_list) == 1
         bool_prop = value_list[0]
         assert bool_prop.tag == f"{DASCH_SCHEMA}boolean-prop"
@@ -144,7 +144,7 @@ class TestSerialise:
         resource = found[0]
         res_attribs = {"label": "lbl", "id": "region", "permissions": "private"}
         assert resource.attrib == res_attribs
-        assert len(resource) == 3
+        assert len(resource) == 3  # type: ignore[unreachable]
         # Check color
         all_colors = list(resource.iterchildren(tag=f"{DASCH_SCHEMA}color-prop"))
         assert len(all_colors) == 1
@@ -186,7 +186,7 @@ class TestSerialise:
         resource = found[0]
         res_attribs = {"label": "lbl", "id": "link_id"}
         assert resource.attrib == res_attribs
-        vals = list(resource.iterchildren())
+        vals = list(resource.iterchildren())  # type: ignore[unreachable]
         assert len(vals) == 2
         # link tos
         all_resptrs = list(resource.iterchildren(tag=f"{DASCH_SCHEMA}resptr-prop"))
@@ -222,7 +222,7 @@ class TestSerialise:
         resource = found[0]
         res_attribs = {"label": "lbl", "id": "audio_id"}
         assert resource.attrib == res_attribs
-        assert len(resource) == 7
+        assert len(resource) == 7  # type: ignore[unreachable]
         segment_of = next(resource.iter(tag=f"{DASCH_SCHEMA}isSegmentOf"))
         assert not segment_of.attrib
         assert segment_of.text == "segment_of"
@@ -263,7 +263,7 @@ class TestSerialise:
         resource = found[0]
         res_attribs = {"label": "lbl", "id": "video_id", "permissions": "private"}
         assert resource.attrib == res_attribs
-        assert len(resource) == 2
+        assert len(resource) == 2  # type: ignore[unreachable]
         segment_of = next(resource.iter(tag=f"{DASCH_SCHEMA}isSegmentOf"))
         assert segment_of.attrib == {"permissions": "private"}
         assert segment_of.text == "segment_of"

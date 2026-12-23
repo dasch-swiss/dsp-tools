@@ -69,7 +69,11 @@ DSP-API (a remote/local Scala service). Linting: `ruff` (format + check), `mypy`
 
 ### Types and paths
 
-- All new code is fully type-annotated (mypy runs strict). Run `just mypy`; use `dmypy restart` if it misbehaves.
+- All new code is fully type-annotated (mypy runs strict, with `warn_unreachable`). Run `just mypy`; use `dmypy restart`
+  if it misbehaves.
+- If mypy calls code unreachable that can run, keep the code and add `# type: ignore[unreachable]` to the line.
+  This happens if a user can pass a value that the annotation excludes (a script that uses `xmllib`, an Excel cell),
+  or if a type stub is too narrow. Delete code that can never run.
 - Always use `pathlib.Path`, never `os.path`, and never pass paths around as strings.
 - Use the `regex` package for regular expressions, never the standard-library `re`. This holds for source code and
   tests. `regex` is a dependency of `dsp-tools`.

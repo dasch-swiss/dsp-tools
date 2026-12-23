@@ -1,5 +1,20 @@
 # Changelog
 
+## [22.1.0](https://github.com/dasch-swiss/dsp-tools/compare/v22.0.0...v22.1.0) (2026-12-23)
+
+
+### Enhancements
+
+* **dsp-vre:** require at least one keyword in a project (DEV-8643) ([#2581](https://github.com/dasch-swiss/dsp-tools/issues/2581)) ([f771ca6](https://github.com/dasch-swiss/dsp-tools/commit/f771ca6412a1b08ccfd1d9e79db60b64f109d1b9))
+* **migration:** request the admin data in the project export (DEV-8043) ([#2598](https://github.com/dasch-swiss/dsp-tools/issues/2598)) ([4011092](https://github.com/dasch-swiss/dsp-tools/commit/40110921fd2a2d8f04344ebe772aeed63026c26f))
+
+
+### Bug Fixes
+
+* **dsp-vre:** check the longname with the rule of the server (DEV-8647) ([#2583](https://github.com/dasch-swiss/dsp-tools/issues/2583)) ([445819a](https://github.com/dasch-swiss/dsp-tools/commit/445819a117d8402c368f923f3ff85b5a2c43108d))
+* **dsp-vre:** check the shortname with the rule of the server (DEV-8632) ([#2582](https://github.com/dasch-swiss/dsp-tools/issues/2582)) ([b8e5e27](https://github.com/dasch-swiss/dsp-tools/commit/b8e5e27fdffd417cb972d7869412ad2afbe441e3))
+* **start-stack:** publish the ports of the local stack on loopback only ([#2576](https://github.com/dasch-swiss/dsp-tools/issues/2576)) ([39d93c8](https://github.com/dasch-swiss/dsp-tools/commit/39d93c8d4db6a5c9dee67a57c9fe80b3f8a57de7))
+
 ## [22.0.0](https://github.com/dasch-swiss/dsp-tools/compare/v21.0.0...v22.0.0) (2026-12-17)
 
 

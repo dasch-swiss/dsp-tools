@@ -90,7 +90,8 @@ source-server:
 
 During the migration, two files are created locally in the `export-savepath` directory.
 
-Unless you specified to keep the files after the import, both of these will be removed.
+`migration complete`, if it succeeds, and `migration clean-up` delete both files,
+unless you specified to keep them.
 
 - `export-0806.zip` — the project export downloaded from the source server
 - `migration-references-0806.json` — internal reference data used across migration steps
@@ -99,6 +100,11 @@ Unless you specified to keep the files after the import, both of these will be r
 
     Do not rename, move, or modify these files.
     The migration commands rely on fixed filenames and will fail if the files have been changed.
+
+!!! Warning "Personal Data"
+
+    The export zip contains the email addresses and password hashes of the project's users.
+    Store it only where nobody else has access, do not pass it on, and delete it as soon as you no longer need it.
 
 ## Step 2: Run the Migration
 

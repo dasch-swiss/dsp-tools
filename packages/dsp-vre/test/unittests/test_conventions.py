@@ -84,6 +84,87 @@ def test_only_the_primitives_and_the_login_send_requests() -> None:
     assert offenders == []
 
 
+def _functions(path: Path) -> dict[str, ast.FunctionDef]:
+    return {x.name: x for x in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(x, ast.FunctionDef)}
+
+
+def _reachable_functions(path: Path, function: str) -> dict[str, ast.FunctionDef]:
+    """The function and the functions of its module that it uses, directly or not."""
+    functions, reached, to_visit = _functions(path), {}, [function]
+    while to_visit:
+        name = to_visit.pop()
+        if name not in reached:
+            reached[name] = functions[name]
+            names = {x.id for x in ast.walk(functions[name]) if isinstance(x, ast.Name)}
+            to_visit.extend(names & functions.keys())
+    return reached
+
+
+def _reachable_primitives(path: Path, function: str) -> set[str]:
+    """
+    The primitives that the function uses, directly or through other functions of its module.
+    A module of primitives that is used in another way than `module.primitive` is in the result with its own name.
+    """
+    imports = [x for x in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(x, ast.ImportFrom)]
+    from_primitives = {
+        alias.asname or alias.name: f"{node.module}.{alias.name}"
+        for node in imports
+        for alias in node.names
+        if "primitives" in f"{node.module}.{alias.name}".split(".")
+    }
+    modules = {
+        x for x, source in from_primitives.items() if Path("src", *source.split(".")).with_suffix(".py").is_file()
+    }
+    found = set()
+    for reached in _reachable_functions(path, function).values():
+        attributes = {
+            node.value: node.attr
+            for node in ast.walk(reached)
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules
+        }
+        names = {x for x in ast.walk(reached) if isinstance(x, ast.Name) and x.id in from_primitives}
+        found |= set(attributes.values()) | {x.id for x in names - attributes.keys()}
+    return found
+
+
+def test_an_operation_that_validates_reaches_only_primitives_that_read() -> None:
+    validating = [
+        (path, name)
+        for path in PACKAGE.rglob("operations.py")
+        for name in _functions(path)
+        if name.startswith("validate_")
+    ]
+    assert [name for _, name in validating] == ["validate_data_model"]
+    for path, name in validating:
+        reached = _reachable_primitives(path, name)
+        assert reached == {"read_data_models", "read_visibilities", "read_controlled_vocabularies"}
+        assert not any("operations" in x.split(".") for x in _imported_modules(path))
+    # the search finds the writes of an operation that has them
+    assert {"create_class", "add_cardinality", "add_visibility"} <= _reachable_primitives(
+        PACKAGE / "_data_model/operations.py", "create_or_skip_data_model"
+    )
+
+
+def test_a_primitive_that_reads_sends_only_get_requests() -> None:
+    methods, others = set(), set()
+    for path in _source_files():
+        if not _is_primitive(path.relative_to(PACKAGE)):
+            continue
+        for name in _functions(path):
+            if not name.startswith("read_"):
+                continue
+            others |= _reachable_primitives(path, name)
+            for function in _reachable_functions(path, name).values():
+                methods |= {
+                    (name, ast.unparse(x.args[1]))
+                    for x in ast.walk(function)
+                    if isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == "call"
+                }
+    assert ("read_visibilities", "'GET'") in methods
+    assert {method for _, method in methods} == {"'GET'"}
+    assert {x for x in others if not x.startswith("read_")} <= {"project_or_read"}
+
+
 @pytest.mark.parametrize(
     "line",
     [

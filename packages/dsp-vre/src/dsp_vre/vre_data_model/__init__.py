@@ -27,6 +27,7 @@ from dsp_vre._data_model.models.classes import ResourceClass
 from dsp_vre._data_model.models.classes import TextClass
 from dsp_vre._data_model.models.classes import VideoClass
 from dsp_vre._data_model.models.data_model import DataModel
+from dsp_vre._data_model.models.preview import DataModelPreview
 from dsp_vre._data_model.models.problems import DataModelProblem
 from dsp_vre._data_model.models.properties import BooleanProperty
 from dsp_vre._data_model.models.properties import ColorProperty
@@ -49,6 +50,7 @@ from dsp_vre._data_model.models.properties import TextOneLineProperty
 from dsp_vre._data_model.models.properties import TimeProperty
 from dsp_vre._data_model.models.properties import UriProperty
 from dsp_vre._data_model.operations import create_or_skip_data_model
+from dsp_vre._data_model.operations import validate_data_model
 from dsp_vre._data_model.properties import boolean_property
 from dsp_vre._data_model.properties import color_property
 from dsp_vre._data_model.properties import comment_property
@@ -90,6 +92,7 @@ __all__ = [
     "ControlledVocabularyRef",
     "DataModel",
     "DataModelNames",
+    "DataModelPreview",
     "DataModelProblem",
     "DateProperty",
     "DecimalProperty",
@@ -151,6 +154,7 @@ __all__ = [
     "text_one_line_property",
     "time_property",
     "uri_property",
+    "validate_data_model",
     "video_class",
     "zero_or_more_cardinality",
     "zero_or_one_cardinality",

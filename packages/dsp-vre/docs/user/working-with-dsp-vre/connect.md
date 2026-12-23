@@ -31,14 +31,15 @@ The rights depend on the operation:
 | [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]                                               | Project admin                |
 | [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies] | Project admin                |
 | [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model]                                        | Project admin                |
+| [`validate_data_model`][dsp_vre.vre_data_model.validate_data_model]                                                    | None                         |
 
 If the project exists, [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] needs no right.
 If the input has only a restricted view,
 [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] needs only a project admin.
 
 A system admin can do all operations. A project admin can do the operations with "Project admin" in the table.
-Other users can do none of them. But if all items of the input exist, these operations write nothing, thus
-they need no right: [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users],
+Other users can do only the operation with "None" in the table. But if all items of the input exist, these operations
+write nothing, thus they need no right: [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users],
 [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users],
 [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups],
 [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies]
@@ -48,7 +49,7 @@ private item without the right. It then tries to write the visibility, and the p
 [`MissingRight`][dsp_vre.vre_results.MissingRight].
 
 [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] in `vre_permissions` returns the operations
-that the user can do in a project. Each user can call it. For a set of variants, for example the operations for users,
+that the user can do in a project. It also needs no right. For a set of variants, for example the operations for users,
 it returns one [`Operation`][dsp_vre.vre_permissions.Operation].
 
 ## Server Operations

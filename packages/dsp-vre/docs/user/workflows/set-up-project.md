@@ -19,6 +19,7 @@ flowchart LR
     user[create_or_ensure_users]
     membership[add_or_skip_memberships]
     cv[create_or_skip_controlled_vocabularies]
+    validate[validate_data_model]
     datamodel[create_or_skip_data_model]
     project -.-> legal
     project --> perms
@@ -27,16 +28,32 @@ flowchart LR
     project --> membership
     user --> membership
     group --> membership
+    cv --> validate
+    project --> validate
+    validate -.-> datamodel
     cv --> datamodel
     project --> datamodel
 ```
 
 [`create_project`][dsp_vre.vre_project.create_project] also takes the legal settings.
-Thus the dashed arrow is optional: call [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] to change them
+Thus its dashed arrow is optional: call [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] to change them
 later.
 [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users] needs no project.
 [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] writes the data models, their
 properties and classes together.
+[`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] is optional: it does the checks of
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model], but writes nothing.
+
+## Validate First
+
+Use [`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] at one of these times:
+
+- After the controlled vocabularies, directly before the data model. Then each check has all the items that it needs.
+- Before a change of a project that exists, for example a new class. The preview tells what the change writes.
+
+Before the project exists, the function cannot check the input: the problem is
+[`NotFound`][dsp_vre.vre_results.NotFound].
+The other operations have no function that validates. They check their own input before the first write.
 
 ## Example
 

@@ -58,6 +58,8 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] A new kind of problem is final and has one exception ("Operations and Primitives")
 - [ ] The name of an operation tells how it treats an item that exists. No parameter does ("Operations")
 - [ ] The docstring of a skip or a verified variant tells what the operation compares ("Operations")
+- [ ] A `validate_<object>` operation shares its checks and its plan with the operation that writes. Its docstring
+      tells what it cannot find ("Operations")
 - [ ] The input has no IRI, route or JSON-LD. Items refer to each other by name ("Operations")
 - [ ] A planned option returns `NotSupportedYet`. A planned operation has no stub ("Operations")
 - [ ] Public names, docstrings, docs and messages use only the terms of `CONTEXT.md` ("Vocabulary")

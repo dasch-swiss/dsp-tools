@@ -101,6 +101,10 @@ One planned write in the run of an operation, with one primitive. If a read foun
 **Report**:
 What an operation wrote: one entry for each step, with the item of the input and the outcome.
 
+**Preview**:
+What an operation would do with a valid input: which writes are missing, which items exist, and the known problems.
+_Avoid_: report (it tells what an operation wrote), dry run
+
 **Known value**:
 A value of the server that a step keeps for a later step, for example the version of a data model.
 _Avoid_: token (only the login has a token)

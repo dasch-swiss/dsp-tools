@@ -1,4 +1,4 @@
-"""The primitives of the data model."""
+"""The primitives of the data model, and the requests of the operation that only validates."""
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ from dsp_vre._data_model.primitives.visibilities import read_visibilities
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._project.models.handle import ProjectHandle
 from dsp_vre.vre_data_model import names
+from dsp_vre.vre_data_model import validate_data_model
 from dsp_vre.vre_permissions import FileVisibility
 from dsp_vre.vre_permissions import Visibility
 from dsp_vre.vre_results import AlreadyExists
@@ -735,3 +736,29 @@ class TestVisibilities:
         _mock_permissions(requests_mock)
         _mock_project(requests_mock)
         assert add_visibility(SESSION, SHORTCODE, PRIVATE_TITLE, project=HANDLE) == Failure(NotFound(context=TITLE))
+
+
+@pytest.mark.parametrize("status", [200, 403])
+@pytest.mark.parametrize("iris", [(), (BIBLIO_IRI, ATLAS_IRI)])
+def test_the_validation_sends_only_get_requests(requests_mock: Mocker, iris: tuple[str, ...], status: int) -> None:
+    """The server has an answer only for the reads."""
+    _mock_data_models(requests_mock)
+    _mock_project(requests_mock, *iris)
+    requests_mock.get(READ_PERMISSIONS_URL, status_code=status, json={"default_object_access_permissions": []})
+    requests_mock.get(LISTS_URL, json={"lists": [{"id": "iri", "name": "genres"}]})
+    genre = vre_data_model.controlled_vocabulary_property(
+        BIBLIO.prop("genre"), label=LABEL, controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="genres")
+    )
+    novel = vre_data_model.plain_class(
+        NOVEL,
+        label=LABEL,
+        cardinalities=[vre_data_model.one_cardinality(genre.name)],
+        visibility=Visibility.PRIVATE,
+    )
+    result = validate_data_model(SESSION, SHORTCODE, data_models=[BIBLIO_MODEL], properties=[genre], classes=[novel])
+    assert isinstance(result, Success)
+    preview = result.value
+    assert {NOVEL, genre.name} <= set(preview.missing)
+    assert (BIBLIO_CONTEXT in preview.existing) == bool(iris)
+    assert [type(x) for x in preview.problems] == ([] if status == 200 else [MissingRight])
+    assert _requests(requests_mock) == [("GET", x) for x in (PROJECT_URL, *iris, LISTS_URL, READ_PERMISSIONS_URL)]

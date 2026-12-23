@@ -6,12 +6,23 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field
 from typing import TYPE_CHECKING
+from typing import Protocol
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.results import Done
     from dsp_vre._core.models.results import Problem
     from dsp_vre._core.models.results import Result
     from dsp_vre._models.contexts import Context
+
+
+class Ordered(Protocol):
+    """What the order of a plan depends on."""
+
+    @property
+    def context(self) -> Context: ...
+
+    @property
+    def needs(self) -> tuple[Context, ...]: ...
 
 
 @dataclass

@@ -22,6 +22,7 @@ from dsp_vre import vre_texts
 from dsp_vre._data_model.models.definitions import ClassDefinition
 from dsp_vre._data_model.primitives.classes import create_class
 from dsp_vre._data_model.primitives.data_models import read_data_models
+from dsp_vre._data_model.primitives.visibilities import read_visibilities
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._project.primitives import read_project
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
@@ -701,6 +702,97 @@ def test_a_caller_without_the_right_writes_no_data_model(session: vre_session.Se
     assert _items_on_server(session) == before
     no_project = vre_results.NotFound(context=vre_results.ProjectContext(shortcode="4199"))
     assert create(session, "4199", data_models=[model]) == vre_results.Failure(no_project)
+
+
+def test_a_valid_data_model_for_an_empty_project(session: vre_session.Session) -> None:
+    shortcode = "413E"
+    vre_project.create_project(session, _other_project(shortcode, "vre-e2e-413E")).expect()
+    vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(session, shortcode, [COLOURS]).expect()
+    before = _state(session, shortcode)
+    preview = vre_data_model.validate_data_model(
+        session, shortcode, data_models=DATA_MODELS_INPUT, classes=CLASSES_INPUT, properties=PROPERTIES_INPUT
+    ).expect()
+    assert (preview.existing, preview.problems) == ((), ())
+    assert _state(session, shortcode) == before
+    done = vre_data_model.create_or_skip_data_model(
+        session, shortcode, data_models=DATA_MODELS_INPUT, classes=CLASSES_INPUT, properties=PROPERTIES_INPUT
+    ).expect()
+    assert tuple(x.context for x in done.succeeded) == preview.missing
+
+
+def test_a_valid_data_model_for_a_project_with_a_part_of_it(session: vre_session.Session) -> None:
+    shortcode = "413F"
+    _biblio_project(session, shortcode)
+    private_book = replace(_book("title"), visibility=vre_permissions.Visibility.PRIVATE)
+    vre_data_model.create_or_skip_data_model(
+        session, shortcode, classes=[private_book], properties=[_text("title")]
+    ).expect()
+    before = _state(session, shortcode)
+    items: dict[str, Any] = {"classes": [_book("title", "note")], "properties": [_text("title"), _text("note")]}
+    result = vre_data_model.validate_data_model(session, shortcode, **items)
+    assert isinstance(result, vre_results.Success)
+    preview = result.value
+    title, note = (
+        vre_results.CardinalityContext(class_name=BIBLIO.cls("Book"), property_name=BIBLIO.prop(x))
+        for x in ("title", "note")
+    )
+    mismatch = vre_results.VisibilityMismatch(context=vre_results.VisibilityContext(item=BIBLIO.cls("Book")))
+    assert set(preview.missing) == {BIBLIO.prop("note"), note}
+    assert set(preview.existing) == {BIBLIO.cls("Book"), BIBLIO.prop("title"), title}
+    assert preview.problems == (mismatch,)
+    assert _state(session, shortcode) == before
+    report = vre_data_model.create_or_skip_data_model(session, shortcode, **items).expect_report()
+    assert report.failed == preview.problems
+    assert tuple(x.context for x in report.succeeded if isinstance(x, vre_results.Existing)) == preview.existing
+    assert tuple(x.context for x in report.succeeded if not isinstance(x, vre_results.Existing)) == preview.missing
+
+
+@pytest.mark.usefixtures("set_up")
+def test_the_validation_finds_the_problems_before_the_first_write(session: vre_session.Session) -> None:
+    before = _state(session)
+    colour = vre_data_model.controlled_vocabulary_property(
+        BIBLIO.prop("shade"),
+        label=vre_texts.Label(en="Shade"),
+        controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="shades"),
+    )
+    diary = replace(_book("missing"), name=BIBLIO.cls("Diary"))
+    result = vre_data_model.validate_data_model(session, SHORTCODE, classes=[diary], properties=[colour])
+    problems = (
+        vre_results.ProblemDetails(detail=vre_results.UnresolvedReference(target="biblio:missing"), context=diary.name),
+        vre_results.ProblemDetails(detail=vre_results.UnresolvedReference(target="shades"), context=colour.name),
+    )
+    project = vre_results.ProjectContext(shortcode=SHORTCODE)
+    assert result == vre_results.Failure(vre_results.InvalidInput(context=project, problems=problems))
+    assert result == vre_data_model.create_or_skip_data_model(session, SHORTCODE, classes=[diary], properties=[colour])
+    assert _state(session) == before
+    no_project = vre_results.NotFound(context=vre_results.ProjectContext(shortcode="4199"))
+    assert vre_data_model.validate_data_model(session, "4199") == vre_results.Failure(no_project)
+
+
+@pytest.mark.usefixtures("set_up")
+def test_a_caller_without_a_right_can_validate(session: vre_session.Session) -> None:
+    outsider = _user("vre-e2e-validate", "vre-e2e-validate@example.com")
+    vre_permissions.create_users(session, [outsider]).expect()
+    caller = vre_session.connect(server=session.server, email=outsider.email, password=outsider.password).expect()
+    assert vre_permissions.allowed_operations(caller, SHORTCODE).expect() == frozenset()
+    before = _state(session)
+    essay = replace(NOVEL, name=BIBLIO.cls("Essay"))
+    result = vre_data_model.validate_data_model(caller, SHORTCODE, data_models=DATA_MODELS_INPUT, classes=[essay])
+    title = vre_results.CardinalityContext(class_name=essay.name, property_name=BIBLIO.prop("title"))
+    missing_right = vre_results.MissingRight(
+        context=vre_results.ProjectContext(shortcode=SHORTCODE), needs=vre_results.RequiredRole.PROJECT_ADMIN
+    )
+    assert result == vre_results.Success(
+        vre_data_model.DataModelPreview(
+            missing=(essay.name, title), existing=tuple(DATA_MODELS), problems=(missing_right,)
+        )
+    )
+    assert _state(session) == before
+
+
+def _state(session: vre_session.Session, shortcode: str = SHORTCODE) -> tuple[object, ...]:
+    """The data models with their versions, the cardinalities with their positions, and the visibilities."""
+    return read_data_models(session, shortcode).expect(), read_visibilities(session, shortcode).expect()
 
 
 def _user(username: str, email: str) -> vre_permissions.User:

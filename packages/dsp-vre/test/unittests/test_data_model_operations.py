@@ -1,4 +1,4 @@
-"""The operation that writes a data model."""
+"""The operation that writes a data model, and the one that only validates it."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from collections import defaultdict
 from dataclasses import replace
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import ClassVar
+from typing import Never
 from typing import assert_type
 from unittest.mock import Mock
 
@@ -28,9 +30,11 @@ from dsp_vre._data_model.primitives import visibilities as visibility_primitives
 from dsp_vre._models.complete_input import ExistingItems
 from dsp_vre._permissions.grants import GRANTS
 from dsp_vre._project.models.handle import ProjectHandle
+from dsp_vre.vre_data_model import DataModelPreview
 from dsp_vre.vre_data_model import DataModelProblem
 from dsp_vre.vre_data_model import create_or_skip_data_model
 from dsp_vre.vre_data_model import names
+from dsp_vre.vre_data_model import validate_data_model
 from dsp_vre.vre_permissions import FileVisibility
 from dsp_vre.vre_permissions import Visibility
 from dsp_vre.vre_results import AlreadyExists
@@ -48,6 +52,7 @@ from dsp_vre.vre_results import FileVisibilityContext
 from dsp_vre.vre_results import InvalidInput
 from dsp_vre.vre_results import MalformedAnswerError
 from dsp_vre.vre_results import MissingRight
+from dsp_vre.vre_results import MissingRightError
 from dsp_vre.vre_results import NotAttempted
 from dsp_vre.vre_results import NotFound
 from dsp_vre.vre_results import NotSupportedYet
@@ -63,6 +68,7 @@ from dsp_vre.vre_results import Success
 from dsp_vre.vre_results import UnresolvedReference
 from dsp_vre.vre_results import VisibilityContext
 from dsp_vre.vre_results import VisibilityMismatch
+from dsp_vre.vre_results import VisibilityMismatchError
 from dsp_vre.vre_results import Written
 from dsp_vre.vre_session import Session
 from dsp_vre.vre_texts import label
@@ -403,6 +409,15 @@ class TestExistingItems:
         result = create_or_skip_data_model(SESSION, SHORTCODE, classes=[_plain(BOOK, TITLE)])
         assert result == Success(_report(_created(BOOK), _written(_card(BOOK, TITLE))))
         assert server.options("version") == [None, _version(1)]
+
+    def test_a_failed_new_super_class_does_not_block_a_class_that_exists(self, server: Server) -> None:
+        server.has(data_models=("biblio",), classes={BOOK: {}})
+        rejected = Failure(Rejected(context=NOVEL, reason="no"))
+        server.outcomes[NOVEL] = rejected
+        result = create_or_skip_data_model(
+            SESSION, SHORTCODE, classes=[_plain(NOVEL), _plain(BOOK, project_super_classes=[NOVEL])]
+        )
+        assert result == Success(_report(rejected, _existing(BOOK)))
 
     @pytest.mark.parametrize("context", [BIBLIO_CONTEXT, BOOK, TITLE])
     def test_an_item_that_appears_during_the_run_exists(self, server: Server, context: Context) -> None:
@@ -773,3 +788,178 @@ def test_the_types_name_each_problem() -> None:
         Report[Created | Written | Existing, NotFound | MissingRight | Rejected | Conflict | VisibilityMismatch],
     )
     assert_type(result.expect().succeeded, tuple[Created | Written | Existing, ...])
+
+
+NO_VISIBILITIES = Failure(MissingRight(context=PermissionSettingsContext(shortcode=SHORTCODE)))
+GENRE = vre_data_model.controlled_vocabulary_property(
+    BIBLIO.prop("genre"), label=LABEL, controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="genres")
+)
+
+
+def _preview(
+    *,
+    missing: tuple[Context, ...] = (),
+    existing: tuple[Context, ...] = (),
+    problems: tuple[MissingRight | VisibilityMismatch, ...] = (),
+) -> Success[DataModelPreview]:
+    return Success(DataModelPreview(missing=missing, existing=existing, problems=problems))
+
+
+class TestValidate:
+    INPUT: ClassVar[dict[str, Any]] = {
+        "data_models": [BIBLIO_MODEL],
+        "classes": [
+            _plain(NOVEL, project_super_classes=[BOOK]),
+            _plain(BOOK, TITLE, NOTE, visibility=Visibility.PRIVATE),
+            _image(PAGE, part_of=TestPartOf.CUSTOM),
+        ],
+        "properties": [_text(TITLE), _text(NOTE, visibility=Visibility.PRIVATE)],
+    }
+
+    def test_an_empty_project(self, server: Server) -> None:
+        result = validate_data_model(
+            SESSION,
+            SHORTCODE,
+            data_models=[BIBLIO_MODEL],
+            classes=[_plain(BOOK, TITLE, visibility=Visibility.PRIVATE)],
+            properties=[_text(TITLE)],
+        )
+        assert result == _preview(missing=(BIBLIO_CONTEXT, BOOK, _vis(BOOK), TITLE, _card(BOOK, TITLE)))
+        assert result == Success(result.expect())
+        assert server.calls == []
+
+    def test_a_part_exists(self, server: Server) -> None:
+        server.has(data_models=("biblio",), classes={BOOK: {TITLE: 0}}, properties=(TITLE,))
+        server.visibilities = Success({VisibilityTarget(class_name=BOOK): frozenset(GRANTS[Visibility.PRIVATE])})
+        result = validate_data_model(
+            SESSION,
+            SHORTCODE,
+            data_models=[BIBLIO_MODEL],
+            classes=[_plain(BOOK, TITLE, NOTE)],
+            properties=[_text(TITLE), _text(NOTE)],
+        )
+        mismatch = VisibilityMismatch(context=_vis(BOOK))
+        assert result == _preview(
+            missing=(NOTE, _card(BOOK, NOTE)),
+            existing=(BIBLIO_CONTEXT, BOOK, _card(BOOK, TITLE), TITLE),
+            problems=(mismatch,),
+        )
+        assert server.calls == []
+
+    def test_expect_raises_the_first_problem(self, server: Server) -> None:
+        server.has(data_models=("biblio",), classes={BOOK: {}, NOVEL: {}})
+        private = frozenset(GRANTS[Visibility.PRIVATE])
+        server.visibilities = Success({VisibilityTarget(class_name=x): private for x in (BOOK, NOVEL)})
+        result = validate_data_model(SESSION, SHORTCODE, classes=[_plain(BOOK), _plain(NOVEL)])
+        first, second = (VisibilityMismatch(context=_vis(x)) for x in (BOOK, NOVEL))
+        assert result == _preview(existing=(BOOK, NOVEL), problems=(first, second))
+        with pytest.raises(VisibilityMismatchError) as raised:
+            result.expect()
+        assert raised.value.problem == first
+
+    def test_a_user_without_the_right_to_write_what_is_missing(self, server: Server) -> None:
+        server.visibilities = NO_VISIBILITIES
+        result = validate_data_model(SESSION, SHORTCODE, data_models=[BIBLIO_MODEL])
+        missing_right = MissingRight(context=PROJECT, needs=RequiredRole.PROJECT_ADMIN)
+        assert result == _preview(missing=(BIBLIO_CONTEXT,), problems=(missing_right,))
+        with pytest.raises(MissingRightError):
+            result.expect()
+
+    def test_a_user_without_rights_needs_none_if_all_items_exist(self, server: Server) -> None:
+        server.has(data_models=("biblio",))
+        server.visibilities = NO_VISIBILITIES
+        result = validate_data_model(SESSION, SHORTCODE, data_models=[BIBLIO_MODEL])
+        assert result == _preview(existing=(BIBLIO_CONTEXT,))
+
+    @pytest.mark.usefixtures("server")
+    def test_no_items(self) -> None:
+        assert validate_data_model(SESSION, SHORTCODE) == _preview()
+
+    @pytest.mark.parametrize(
+        "on_server",
+        [
+            {},
+            {"data_models": ("biblio",)},
+            {"data_models": ("biblio",), "classes": {BOOK: {TITLE: 0}}, "properties": (TITLE,)},
+            {
+                "data_models": ("biblio",),
+                "classes": {BOOK: {TITLE: 0, NOTE: 1}, NOVEL: {}},
+                "properties": (TITLE, NOTE, BIBLIO.prop("isPartOfBook")),
+            },
+        ],
+    )
+    @pytest.mark.parametrize(
+        "visibilities",
+        [
+            {},
+            {
+                VisibilityTarget(class_name=BOOK): frozenset(GRANTS[Visibility.PRIVATE]),
+                VisibilityTarget(property_name=TITLE): frozenset(GRANTS[Visibility.PRIVATE]),
+                VisibilityTarget(property_name=NOTE): frozenset(GRANTS[Visibility.PUBLIC]),
+            },
+        ],
+    )
+    def test_the_preview_is_the_report_of_a_run_that_the_server_accepts(
+        self,
+        server: Server,
+        on_server: dict[str, Any],
+        visibilities: dict[VisibilityTarget, frozenset[tuple[str, str]]],
+    ) -> None:
+        server.has(**on_server)
+        server.visibilities = Success(visibilities)
+        result = validate_data_model(SESSION, SHORTCODE, **self.INPUT)
+        assert isinstance(result, Success)
+        assert server.calls == []
+        report = create_or_skip_data_model(SESSION, SHORTCODE, **self.INPUT).expect_report()
+        assert result.value == DataModelPreview(
+            missing=tuple(x.context for x in report.succeeded if not isinstance(x, Existing)),
+            existing=tuple(x.context for x in report.succeeded if isinstance(x, Existing)),
+            problems=report.failed,  # type: ignore[arg-type]  # only the reads find problems here
+        )
+        assert set(server.written) == set(result.value.missing)
+
+    @pytest.mark.parametrize(
+        ("items", "detail"),
+        [
+            ({"data_models": [replace(BIBLIO_MODEL, label="")]}, EmptyValue(field="label")),
+            ({"classes": [_plain(BOOK)]}, UnresolvedReference(target="biblio")),
+            ({"data_models": [BIBLIO_MODEL], "properties": [GENRE]}, UnresolvedReference(target="genres")),
+            (
+                {"data_models": [BIBLIO_MODEL], "classes": [_plain(BOOK, project_super_classes=[BOOK])]},
+                CircularInheritance(super_name=BOOK),
+            ),
+            (
+                {"data_models": [BIBLIO_MODEL], "classes": [_image(PAGE, file_visibility=FileVisibility.PRIVATE)]},
+                NotSupportedYet(feature="the file visibility PRIVATE"),
+            ),
+        ],
+    )
+    def test_an_invalid_input_gives_the_problem_of_the_operation_that_writes(
+        self, server: Server, items: dict[str, Any], detail: Any
+    ) -> None:
+        result = validate_data_model(SESSION, SHORTCODE, **items)
+        assert isinstance(result, Failure)
+        assert isinstance(result.problem, InvalidInput)
+        assert [x.detail for x in result.problem.problems] == [detail]
+        assert result == create_or_skip_data_model(SESSION, SHORTCODE, **items)
+        assert server.calls == []
+
+    def test_no_project(self, server: Server) -> None:
+        server.read_data_models.return_value = Failure(NotFound(context=PROJECT))
+        result = validate_data_model(SESSION, SHORTCODE, data_models=[BIBLIO_MODEL])
+        assert result == Failure(NotFound(context=PROJECT))
+        assert result == create_or_skip_data_model(SESSION, SHORTCODE, data_models=[BIBLIO_MODEL])
+
+    def test_a_defect_of_the_read(self, server: Server) -> None:
+        server.read_data_models.side_effect = DEFECT
+        result = validate_data_model(SESSION, SHORTCODE, data_models=[BIBLIO_MODEL])
+        assert result == Failure(Stopped(context=PROJECT, report=Report(()), cause=DEFECT))
+
+    @pytest.mark.usefixtures("server")
+    def test_the_types_name_each_problem(self) -> None:
+        result = validate_data_model(SESSION, SHORTCODE)
+        if isinstance(result, Failure):
+            assert_type(result.problem, InvalidInput | NotFound | Stopped[Never, Never])
+            pytest.fail("the input is valid")
+        assert_type(result.value, DataModelPreview)
+        assert_type(result.expect(), DataModelPreview)

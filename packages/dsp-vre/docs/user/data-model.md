@@ -160,6 +160,7 @@ The order in the list of the class is the order in the user interface.
 ## Server Operations
 
 One operation writes the data models, the properties, the classes with their cardinalities, and the visibilities.
+Another operation [validates](#validate-before-you-write) the same input and writes nothing.
 Each write has its own entry in the report. The table shows the entries and the
 [`Context`][dsp_vre.vre_results.Context] of each one:
 
@@ -178,6 +179,26 @@ Each write has its own entry in the report. The table shows the entries and the
     create resources.
 
 ::: dsp_vre.vre_data_model.create_or_skip_data_model
+
+### Validate before You Write
+
+[`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] finds the problems of the input
+in a short time, and it changes nothing on the server. Call it before
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model], with the same input.
+
+The script shows the [`DataModelPreview`][dsp_vre.vre_data_model.DataModelPreview] of a valid input.
+An invalid input has no preview, for example if the data model `biblio` is not on the server:
+
+```python
+{% include "../examples/validate_data_model.py" %}
+```
+
+!!! attention
+
+    A preview without problems does not mean that each write succeeds. Always read the report of
+    [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] too.
+
+::: dsp_vre.vre_data_model.validate_data_model
 
 ## Dataclasses
 
@@ -254,5 +275,7 @@ Each write has its own entry in the report. The table shows the entries and the
 ::: dsp_vre.vre_data_model.CardinalityNumber
 
 ::: dsp_vre.vre_data_model.Cardinality
+
+::: dsp_vre.vre_data_model.DataModelPreview
 
 ::: dsp_vre.vre_data_model.DataModelProblem

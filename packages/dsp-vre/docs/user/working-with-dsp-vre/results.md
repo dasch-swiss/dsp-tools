@@ -21,6 +21,7 @@ The type of the result depends on the operation:
 | [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations]                                                     | [`Result`](#result) with a `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation] |
 | [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies] | [`Result`](#result) with a [`Report`](#report)                                             |
 | [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model]                                        | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`validate_data_model`][dsp_vre.vre_data_model.validate_data_model]                                                    | [`Result`](#result) with a [`DataModelPreview`][dsp_vre.vre_data_model.DataModelPreview]   |
 
 ## Result
 
@@ -79,6 +80,13 @@ visibility there. The server rejects the property `hasTitle`:
 
 No write needs the visibility. Thus the operation tries the property after the visibility failed.
 The class is not complete, because two of its entries failed.
+
+### Preview
+
+[`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] writes nothing, thus it returns no report.
+Its value is a [`DataModelPreview`][dsp_vre.vre_data_model.DataModelPreview]. Like a report, it can hold problems:
+`expect()` then raises the exception of the first one. To read all problems, use `match` or `isinstance` on the result,
+as in this [example](../data-model.md#validate-before-you-write).
 
 ## Handle a Result
 

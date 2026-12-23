@@ -1,3 +1,4 @@
+import logging
 from http import HTTPStatus
 from pathlib import Path
 from unittest.mock import Mock
@@ -56,7 +57,8 @@ class TestMigrationExportClientLive:
         mock_response = Mock(status_code=HTTPStatus.ACCEPTED, ok=True, headers={})
         mock_response.json.return_value = {"id": "export-123", "status": "in_progress"}
         expected_url = (
-            "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports?skipAssets=false"
+            "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports"
+            "?skipAssets=false&includeAdmin=true"
         )
         with patch("dsp_vre.clients.migration_clients_live.requests.post", return_value=mock_response) as mock_post:
             result = export_client.post_export(False)
@@ -67,7 +69,8 @@ class TestMigrationExportClientLive:
         mock_response = Mock(status_code=HTTPStatus.ACCEPTED, ok=True, headers={})
         mock_response.json.return_value = {"id": "export-123", "status": "in_progress"}
         expected_url = (
-            "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports?skipAssets=true"
+            "http://localhost:3333/v3/projects/http%3A%2F%2Frdfh.ch%2Fprojects%2F0001/exports"
+            "?skipAssets=true&includeAdmin=true"
         )
         with patch("dsp_vre.clients.migration_clients_live.requests.post", return_value=mock_response) as mock_post:
             result = export_client.post_export(True)
@@ -252,6 +255,18 @@ class TestMigrationImportClientLive:
         with patch("dsp_vre.clients.migration_clients_live.requests.get", return_value=mock_response):
             result = import_client.get_status(ImportId("import-456"))
         assert result == ExportImportStatus.FAILED
+
+    def test_get_status_failed_shows_server_message(
+        self, import_client: MigrationImportClientLive, notice_records: list[logging.LogRecord]
+    ) -> None:
+        server_message = "Required file 'data/rdf/admin.nq' is missing from the BagIt payload"
+        mock_response = Mock(status_code=HTTPStatus.OK, ok=True, headers={})
+        mock_response.json.return_value = {"id": "import-456", "status": "failed", "errorMessage": server_message}
+        with patch("dsp_vre.clients.migration_clients_live.requests.get", return_value=mock_response):
+            result = import_client.get_status(ImportId("import-456"))
+        assert result == ExportImportStatus.FAILED
+        notices = [r.getMessage() for r in notice_records if r.name == "dsp_vre.notices"]
+        assert notices == [f"Error message of the server: {server_message}"]
 
     def test_get_status_forbidden(self, import_client: MigrationImportClientLive) -> None:
         mock_response = Mock(status_code=HTTPStatus.FORBIDDEN, ok=False, headers={}, text="Forbidden")

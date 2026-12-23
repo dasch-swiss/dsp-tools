@@ -21,6 +21,13 @@ which can be created with the command `migration config`.
 - Maximum 200 GB size limitation on assets and data
 - Currently only able to migrate with assets
 
+## Personal Data
+
+The import needs the users, groups and permissions of the project.
+The export is therefore always requested with `includeAdmin=true`, which only system administrators may send.
+The zip file contains the email addresses and password hashes of the project's users.
+It must be protected accordingly, and deleted when it is no longer needed.
+
 ## Process
 
 ```mermaid
@@ -84,11 +91,11 @@ stateDiagram-v2
 **Download Failure:**
 
 - Delete partial download file
-- No server-side cleanup (can retry manually)
+- No server-side cleanup (can retry manually). The export stays on the source server until `migration clean-up`
 
 **Import Failure:**
 
-- Local zip file remains (for manual retry)
+- Local zip file remains (for manual retry), including the personal data in it
 - No server-side cleanup (for potential debugging)
 
 **Manual Cleanup:**

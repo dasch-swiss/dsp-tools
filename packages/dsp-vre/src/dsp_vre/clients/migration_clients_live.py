@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
@@ -23,6 +24,9 @@ from dsp_vre.clients.request_utils import RequestParameters
 from dsp_vre.clients.request_utils import log_and_raise_request_exception
 from dsp_vre.clients.request_utils import log_request
 from dsp_vre.clients.request_utils import log_response
+from dsp_vre.clients.request_utils import notify
+
+logger = logging.getLogger(__name__)
 
 TIMEOUT_60 = 60
 
@@ -43,7 +47,8 @@ class MigrationExportClientLive(MigrationExportClient):
 
     def post_export(self, skip_assets: bool) -> ExportId:
         encoded_iri = quote(self.project_iri, safe="")
-        url = f"{self.server}/v3/projects/{encoded_iri}/exports?skipAssets={str(skip_assets).lower()}"
+        query = f"skipAssets={str(skip_assets).lower()}&includeAdmin=true"
+        url = f"{self.server}/v3/projects/{encoded_iri}/exports?{query}"
         headers = {"Authorization": f"Bearer {self.auth.get_token()}"}
         params = RequestParameters("POST", url, TIMEOUT_60, headers=headers)
         log_request(params)
@@ -168,7 +173,10 @@ def _make_status_check_call(params: RequestParameters) -> ExportImportStatus:
 
     match response.status_code:
         case HTTPStatus.OK:
-            return STATUS_MAPPER[response.json()["status"]]
+            content = response.json()
+            if error_message := content.get("errorMessage"):
+                notify(logger, f"Error message of the server: {error_message}")
+            return STATUS_MAPPER[content["status"]]
         case HTTPStatus.FORBIDDEN:
             raise BadCredentialsError("You don't have permission to check the status.")
         case _:

@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.4.0...dsp-vre-v0.5.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dsp-vre:** remove the check for a public file in a private project (DEV-8634) ([#2578](https://github.com/dasch-swiss/dsp-tools/issues/2578))
+
+### Enhancements
+
+* **dsp-vre:** require at least one keyword in a project (DEV-8643) ([#2581](https://github.com/dasch-swiss/dsp-tools/issues/2581)) ([f771ca6](https://github.com/dasch-swiss/dsp-tools/commit/f771ca6412a1b08ccfd1d9e79db60b64f109d1b9))
+* **migration:** request the admin data in the project export (DEV-8043) ([#2598](https://github.com/dasch-swiss/dsp-tools/issues/2598)) ([4011092](https://github.com/dasch-swiss/dsp-tools/commit/40110921fd2a2d8f04344ebe772aeed63026c26f))
+
+
+### Bug Fixes
+
+* **dsp-vre:** accept only a Creative Commons license as data license (DEV-8633) ([#2580](https://github.com/dasch-swiss/dsp-tools/issues/2580)) ([d718c1e](https://github.com/dasch-swiss/dsp-tools/commit/d718c1edd7114d0ab04391d43ef80b6c61f41188))
+* **dsp-vre:** check the longname with the rule of the server (DEV-8647) ([#2583](https://github.com/dasch-swiss/dsp-tools/issues/2583)) ([445819a](https://github.com/dasch-swiss/dsp-tools/commit/445819a117d8402c368f923f3ff85b5a2c43108d))
+* **dsp-vre:** check the shortname with the rule of the server (DEV-8632) ([#2582](https://github.com/dasch-swiss/dsp-tools/issues/2582)) ([b8e5e27](https://github.com/dasch-swiss/dsp-tools/commit/b8e5e27fdffd417cb972d7869412ad2afbe441e3))
+
+
+### Maintenance
+
+* **dsp-vre:** remove the check for a public file in a private project (DEV-8634) ([#2578](https://github.com/dasch-swiss/dsp-tools/issues/2578)) ([d8e7da1](https://github.com/dasch-swiss/dsp-tools/commit/d8e7da179534cf15619b6432ac74f5312f63210d))
+
+
+### Documentation
+
+* **dsp-vre:** document the parameters and fields in the reference and add the docs rules ([#2575](https://github.com/dasch-swiss/dsp-tools/issues/2575)) ([e50869c](https://github.com/dasch-swiss/dsp-tools/commit/e50869cefa0eff50adec84f08d9c4320d65e1023))
+
 ## [0.4.0](https://github.com/dasch-swiss/dsp-tools/compare/dsp-vre-v0.3.0...dsp-vre-v0.4.0) (2026-12-17)
 
 

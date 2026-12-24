@@ -219,7 +219,8 @@ class Stopped[A: Done, P: Problem]:
     A defect stopped the operation. `expect()` raises `cause`.
 
     The operation can have written a part of the input. To complete the run, call an operation that accepts items
-    that exist, with the same input.
+    that exist, with the same input. Exception: [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]
+    completes the legal settings of a project that the run created.
 
     Attributes:
         context: The operation as a whole, for example the project that it writes to.

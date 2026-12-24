@@ -145,8 +145,7 @@ An operation that returns a `SummaryResult` follows these rules:
 - It returns a `SummaryResult` for each runtime condition: invalid input, a rejection by the server, an
   unreachable server, an existing item, a feature that is not supported yet. It does not raise.
 - It converts each exception of a client into a `SummaryFailure` or a failed item. No client exception leaves it.
-- `create_*` fails if the container exists. `add_*` skips the items that exist, does not change them, and
-  reports them as `SkippedItem`.
+- `add_*` skips the items that exist, does not change them, and reports them as `SkippedItem`.
 - It writes one kind of item.
 - An `add_*` operation accepts one item or a sequence of items.
 
@@ -164,6 +163,8 @@ These rules apply to all operations:
 - An operation returns a `Result`. Its signature names the success type and each kind of problem.
 - An operation that writes validates the input, makes one plan with all its steps (`Step`), and gives the plan to
   `run_steps`. It gets a `Report`. Each step calls one primitive.
+  If the outcome of the first write decides which steps the plan has, the operation sends this write before the plan.
+  Its step then returns the outcome, or raises the defect.
 - A step names each step that it needs in `needs`. The order of the steps alone protects nothing.
 - A step passes a value to a later step only with `KnownValues`. A step also works without the known value.
 - Each other request of an operation, for example a read before the plan, is in `read_or_stop`.

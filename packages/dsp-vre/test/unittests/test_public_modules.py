@@ -117,7 +117,6 @@ PROBLEM_TYPES = [
     "RejectedByServer",
     "OperationNotAllowed",
     "UnsupportedByServer",
-    "ProjectAlreadyExists",
     "ProjectNotFound",
     "NotSupportedYet",
     "CircularInheritance",
@@ -145,11 +144,13 @@ EXPECTED_NAMES = {
     "vre_session": ["connect", "Session"],
     "vre_project": [
         "create_project",
+        "create_or_skip_project",
         "set_legal_settings",
         "project",
         "legal_settings",
         "Project",
         "ProjectLegalSettings",
+        "ProjectProblem",
         "License",
     ],
     "vre_permissions": [

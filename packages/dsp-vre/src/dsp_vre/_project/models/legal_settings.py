@@ -75,7 +75,7 @@ class ProjectLegalSettings:
     [`legal_settings`][dsp_vre.vre_project.legal_settings], which gives the rules of the fields.
 
     Attributes:
-        enabled_media_licenses: The licenses to enable for the files of the project.
+        enabled_media_licenses: All licenses that the files of the project can have.
         data_license: The license of the data of the project.
         data_copyright_holder: The copyright holder of the data of the project.
         default_data_authorship: The default authors of the data of the project.

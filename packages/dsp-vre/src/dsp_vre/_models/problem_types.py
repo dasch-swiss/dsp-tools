@@ -89,22 +89,6 @@ class UnsupportedByServer:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ProjectAlreadyExists:
-    """
-    The project exists on the server.
-
-    Only [`create_project`][dsp_vre.vre_project.create_project] gives this problem. An `add_*` operation skips an item
-    that exists.
-    """
-
-    def to_string(self) -> str:
-        return "The item already exists on the server."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
 class ProjectNotFound:
     """
     The project of the shortcode does not exist on the server.
@@ -495,7 +479,6 @@ type ProblemType = (
     | RejectedByServer
     | OperationNotAllowed
     | UnsupportedByServer
-    | ProjectAlreadyExists
     | ProjectNotFound
     | NotSupportedYet
     | CircularInheritance

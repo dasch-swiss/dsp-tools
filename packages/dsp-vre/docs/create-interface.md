@@ -300,6 +300,7 @@ The problem of the data model is the only problem for them.
 
 An operation has no resume. If the user stops a run, for example with Ctrl-C, the exception goes to the caller.
 The same operation with the same input continues an interrupted run, because it adds the items that are missing.
+Exception: `set_legal_settings` writes the missing legal settings of a new project.
 Only the cardinalities of a class are not completed: if the run stopped after it created a class and before it added
 the cardinalities of the class, `add_data_model()` skips the class. An update operation adds the missing cardinalities.
 `allowed_operations(session, shortcode=...)` returns the operations that the current user can do, or a `Failure`.
@@ -478,13 +479,12 @@ legal.settings(
 )
 ```
 
-The creation of the project sends no licenses. The server then enables the DaSCH recommended licenses.
-`set_legal_settings` then enables the licenses in `enabled_media_licenses`.
+`create_project` sends the licenses in `enabled_media_licenses`. Without them, the server enables the DaSCH recommended
+licenses. `set_legal_settings` enables the licenses in `enabled_media_licenses` and disables each other license.
 `validate()` reports `DataLicenseNotCreativeCommons` if `data_license` is not one of the 6 Creative Commons licenses.
 The server accepts only these licenses as data license.
 `data_license` does not need to be in `enabled_media_licenses`: the server does not compare them.
-The server accepts only a `data_copyright_holder` that is in the allowed copyright holders of the project.
-Thus, `set_legal_settings` adds it to the allowed copyright holders first.
+`set_legal_settings` adds the `data_copyright_holder` to the allowed copyright holders of the project first.
 
 | JSON project file (`project`)                                      | Proposed field                                |
 |--------------------------------------------------------------------|-----------------------------------------------|

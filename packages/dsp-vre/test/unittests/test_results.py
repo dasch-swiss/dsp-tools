@@ -49,8 +49,6 @@ def test_a_step_finishes_without_counts() -> None:
 
 def test_the_steps_are_in_the_order_of_the_writes() -> None:
     assert [step.name for step in ProgressStep] == [
-        "PROJECT",
-        "LEGAL_SETTINGS",
         "CONTROLLED_VOCABULARIES",
         "GROUPS",
         "USERS",

@@ -12,7 +12,6 @@ stateDiagram-v2
     state "exception in SERVER_ERRORS" as exception
     state "server_problem" as server_problem
     state "ServerUnreachable or RejectedByServer<br/>with ServerContext" as server_detail
-    state "UnableToCreateProjectError<br/>ProjectExists" as project_failed
     state "CollectedProblems" as collected
     state "rejections" as rejections
     state "RejectedByServer<br/>with the context of the item" as item_detail
@@ -27,7 +26,6 @@ stateDiagram-v2
     server_problem --> server_detail
     server_detail --> failure: before the first write
     server_detail --> failed: during the writes<br/>stops the run
-    project_failed --> failure
     collected --> rejections: listed
     rejections --> item_detail
     item_detail --> failed
@@ -43,5 +41,5 @@ stateDiagram-v2
   object.
 - `to_result` gives [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] if a step has a failed item. Otherwise it
   gives [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess].
-  Only the validation, the read before the writes and the project step give a
+  Only the validation and the read before the writes give a
   [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].

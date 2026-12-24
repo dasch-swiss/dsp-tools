@@ -6,11 +6,14 @@ See the [example](../workflows/set-up-project.md#example).
 
 The type of the result depends on the operation:
 
-| Operation                                                          | Type of the result                                                                                                             |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| [`connect`][dsp_vre.vre_session.connect]                           | [`Result`](#result)                                                                                                            |
-| [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] | A `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation], or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] |
-| Each other operation                                               | [`SummaryResult`](#summaryresult)                                                                                              |
+| Operation                                                              | Type of the result                                                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [`connect`][dsp_vre.vre_session.connect]                               | [`Result`](#result) with a [`Session`][dsp_vre.vre_session.Session]                                                            |
+| [`create_project`][dsp_vre.vre_project.create_project]                 | [`Result`](#result) with a [`Report`](#report)                                                                                 |
+| [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] | [`Result`](#result) with a [`Report`](#report)                                                                                 |
+| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]         | [`Result`](#result) with a [`Report`](#report)                                                                                 |
+| [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations]     | A `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation], or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] |
+| Each other operation                                                   | [`SummaryResult`](#summaryresult)                                                                                              |
 
 ## Result
 
@@ -27,6 +30,19 @@ A caller has two ways to use a result:
 - `expect()` gives the value. For a [`Failure`][dsp_vre.vre_results.Failure], it raises an [exception](exceptions.md).
 - `match` on the result handles each case. With `assert_never` in the last case, mypy reports a kind of problem that
   the `match` does not handle.
+
+### Report
+
+An operation that writes returns a [`Report`][dsp_vre.vre_results.Report] as the value of the
+[`Success`][dsp_vre.vre_results.Success]. The report has one [`Entry`][dsp_vre.vre_results.Entry] for each write.
+The rules are:
+
+- The report can hold failures. `expect()` then raises the exception of the first one.
+- `expect_report()` gives the report, also if it holds failures. `failed` lists all of them.
+- A failure blocks only the writes that need the failed one.
+  A blocked write is [`NotAttempted`][dsp_vre.vre_results.NotAttempted].
+- [`InvalidInput`][dsp_vre.vre_results.InvalidInput] and [`NotFound`][dsp_vre.vre_results.NotFound] as the problem of
+  the operation mean that it wrote nothing.
 
 [`Stopped`][dsp_vre.vre_results.Stopped] is the problem of an operation that a defect ended, for example a lost
 connection.
@@ -46,15 +62,13 @@ a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`]
 | [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] | The run wrote some items. Others failed. | `created`, `updated`, `skipped`, `failed` |
 | [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] | The run wrote nothing.                   | `problems`                                |
 
-The rules of all operations:
+The rules of the operations that return a [`SummaryResult`][dsp_vre.vre_results.SummaryResult]:
 
 - An operation validates the input and reads the server before the first write.
   A problem there gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure], and nothing is written.
 - An error of the server during the writes stops the run and gives a
   [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess].
   The same call again writes the missing items.
-  [`create_project`][dsp_vre.vre_project.create_project] writes one item only:
-  an error of the server there gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 - An item that exists on the server is listed in `skipped`. The reference of each operation says when an item exists.
 - The `add_*` operations remove nothing.
   [`add_membership`][dsp_vre.vre_permissions.add_membership] adds the missing parts to a membership that exists

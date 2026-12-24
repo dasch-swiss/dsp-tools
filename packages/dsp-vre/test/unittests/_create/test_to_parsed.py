@@ -56,7 +56,7 @@ def test_iris_of_a_class_and_a_property() -> None:
     assert IRIS.name(BIBLIO.prop("title")) == f"{BIBLIO_IRI}#title"
 
 
-def test_project_metadata_without_legal_settings() -> None:
+def test_project_metadata() -> None:
     project = projects.project(
         shortcode="0854",
         shortname="daschland",
@@ -66,6 +66,8 @@ def test_project_metadata_without_legal_settings() -> None:
     )
     result = to_parsed.project_metadata(project)
     assert (result.enabled_licenses, result.data_license, result.default_data_authorship) == ([], None, [])
+    with_license = to_parsed.project_metadata(project, [License.BORIS])
+    assert with_license.enabled_licenses == ["http://rdfh.ch/licenses/boris"]
 
 
 @pytest.mark.parametrize("license_", list(License))

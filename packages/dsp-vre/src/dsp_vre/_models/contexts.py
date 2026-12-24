@@ -80,30 +80,31 @@ class ProjectContext:
 
 class LegalSetting(Enum):
     """
-    One setting of the legal settings of a project.
+    What one write of the legal settings of a project sets.
 
     Attributes:
-        ENABLED_MEDIA_LICENSE: The licenses that the project enables for its files.
-        DATA_LICENSE: The license of the data of the project.
-        DATA_COPYRIGHT_HOLDER: The copyright holder of the data of the project.
-        DEFAULT_DATA_AUTHORSHIP: The default authors of the data of the project.
+        ENABLED_MEDIA_LICENSE: The write enables a license for the files of the project.
+        DISABLED_MEDIA_LICENSE: The write disables a license for the files of the project.
+        ALLOWED_COPYRIGHT_HOLDER: The write adds a copyright holder to the ones that the project allows.
+        DATA_SETTINGS: The write sets the license, the copyright holder and the default authorship of the data of the
+            project together.
     """
 
     ENABLED_MEDIA_LICENSE = auto()
-    DATA_LICENSE = auto()
-    DATA_COPYRIGHT_HOLDER = auto()
-    DEFAULT_DATA_AUTHORSHIP = auto()
+    DISABLED_MEDIA_LICENSE = auto()
+    ALLOWED_COPYRIGHT_HOLDER = auto()
+    DATA_SETTINGS = auto()
 
 
 @dataclass(frozen=True, kw_only=True)
 class LegalSettingsContext:
     """
-    The legal settings of a project, or one setting of them.
+    The legal settings of a project, or one write of them.
 
     Attributes:
         shortcode: The shortcode of the project.
-        setting: The setting. `None` means all settings.
-        media_license: One license of `ENABLED_MEDIA_LICENSE`. `None` if `setting` is not `ENABLED_MEDIA_LICENSE`.
+        setting: What the write sets. `None` means the legal settings as a whole.
+        media_license: The license that the write enables or disables. `None` for each other `setting`.
     """
 
     shortcode: str

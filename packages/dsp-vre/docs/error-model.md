@@ -165,9 +165,10 @@ compare anything.
 vre_project.create_or_skip_project(session, project, legal_settings).expect()
 ```
 
-The strict `create_project` is safer against a mistyped shortcode. If the project exists, it reports `AlreadyExists` and
-leaves the legal settings alone (`NotAttempted`), so you can't change somebody else's project by accident.
-`create_or_skip_project` doesn't protect you from that.
+Both functions write the legal settings only if this call created the project, so a mistyped shortcode can't change
+somebody else's project by accident. They differ in how they report a project that exists. With `create_project`, it is
+the problem `AlreadyExists`, and the legal settings are `NotAttempted`. With `create_or_skip_project`, it is the success
+`Existing`, and the report has no entry for the legal settings.
 
 ### Reacting to One Particular Problem
 
@@ -270,7 +271,8 @@ The model distinguishes two ways in which something can go wrong:
    can leave some of these out or add others. All other problems are in the report.
 5. **After `Stopped`, call the operation again to finish the work.** Use a variant that accepts existing items (see
    [the variants](#one-function-for-each-way-to-treat-an-existing-item)). Repeating a strict operation would report
-   `AlreadyExists` for everything the first call created.
+   `AlreadyExists` for everything the first call created. There is one exception: if a new project lacks some of its
+   legal settings, call `set_legal_settings`, because a second call that creates the project doesn't write them.
 6. **Only `expect()` and `expect_report()` raise exceptions.** Every other call returns a result. This includes
    `connect`, which returns `Stopped` if it can't reach the server.
 7. **Each problem kind is a final class.** With the mypy option `warn_unreachable`, mypy then also reports code that
@@ -346,6 +348,8 @@ If you need the report after a lost connection, use `match` and read it from `St
    (the input item it belongs to) and an `outcome`. A successful outcome is `Created` with the IRI of the new item,
    `Existing`, or `Written` for something that has no IRI, such as a setting or a cardinality.
 4. **The input is checked completely, and all writes are planned, before the first write.**
+   The exception is `create_or_skip_project`, whose plan depends on its first write. If the project exists, the plan
+   contains no legal settings.
 5. **There is one progress event for each entry of the report.** If your progress callback raises an exception, the
    exception is logged, the callback gets no more events, and the operation carries on. Otherwise, you would lose the
    report because of a bug in the callback.
@@ -380,8 +384,7 @@ There can be up to three variants of an operation:
 6. **A skip variant still compares where ignoring a difference would be dangerous.** `add_or_skip_memberships` checks
    that username and email belong to the same person, and `create_or_skip_data_model` checks the visibility.
 
-There is one exception to the first point. The server enables some licenses for every new project, so the report of
-`create_project` can contain `Existing` for those. The entry for the project itself is never `Existing`.
+A `set` operation never reports `Existing`. Its writes are `Written`, even if the server already had the same value.
 
 A name consists of the verb, then the variant, then the object: `create_or_skip_users`. The verb has a fixed meaning:
 
@@ -419,14 +422,12 @@ What it costs:
 
 1. **`part_of` and circular links.** Both need a second write after the item exists. How
    should an operation write them?
-2. **`set_legal_settings`.** A `set` operation should replace the old value. This one keeps a different value that is
-   already on the server, and reports `Existing`. Should we change its behaviour or its name?
-3. **"Exists, but differs".** `UserMismatch` and `OtherVisibility` are two problems of this type. Should one
+2. **"Exists, but differs".** `UserMismatch` and `OtherVisibility` are two problems of this type. Should one
    general kind replace them if a third comes up?
-4. **The meaning of a 500.** DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs.
+3. **The meaning of a 500.** DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs.
    `ServerError` can't tell them apart. Can DSP-API use another status for the lock
    ([DEV-8714](https://linear.app/dasch/issue/DEV-8714))?
-5. **Long-running tasks, updates, deletes and file uploads.** The model has only been worked out for operations that
+4. **Long-running tasks, updates, deletes and file uploads.** The model has only been worked out for operations that
    create items or replace settings. Does it also fit these?
 
 ## Alternatives

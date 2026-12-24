@@ -690,7 +690,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   a DSP server. It holds the input dataclasses and factories of a project, their validation, and the operations
   that write a project to a server. The public modules `vre_*` re-export the names of the internal modules `_*`.
   This entry also holds the package files, docs and tests.
-- **Key entities**: `connect()`, `Session`, `create_project()`, `set_legal_settings()`, `add_user()`, `add_group()`,
+- **Key entities**: `connect()`, `Session`, `create_project()`, `create_or_skip_project()`,
+  `set_legal_settings()`, `add_user()`, `add_group()`,
   `add_membership()`, `set_permission_settings()`, `allowed_operations()`, `add_data_model()`,
   `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
   `SummaryResult`, `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
@@ -708,8 +709,8 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_create/writes.py`, `src/dsp_vre/_create/to_parsed.py`,
   `test/unittests/test_public_modules.py`
 - **Depends on**: `clients` (`_core/`: the authentication protocol, `exceptions`,
-  `request_utils`; `_create/`, `_project/`, `_permissions/` and
-  `_server_errors.py`: the project, legal info, list, group, user, ontology and permissions clients, plus
+  `request_utils`; `_create/`, `_permissions/` and
+  `_server_errors.py`: the project, list, group, user, ontology and permissions clients, plus
   `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
   `urllib3` (its exceptions), `rdflib`, `regex`,
   `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
@@ -747,11 +748,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: writes only to the DSP server, through the clients. Three writers, one for each kind of
-  item: `_create/writes.py` (project, controlled vocabularies, groups, data models, classes, properties,
+- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. Three of them write
+  through the clients: `_create/writes.py` (controlled vocabularies, groups, data models, classes, properties,
   cardinalities, DOAP overrules, in the order of `ProgressStep`), `_create/users.py` (users, memberships) and
-  `_create/server/default_permissions.py` (group DOAPs). Two operations also write directly through a client:
-  `set_legal_settings` (legal info client) and `set_permission_settings` (`set_restricted_view`).
+  `_create/server/default_permissions.py` (group DOAPs). `set_permission_settings` also writes directly through a client
+  (`set_restricted_view`). The fourth, `_project/primitives.py`, writes the project and its legal settings with
+  `_core/http.py`, without a client.
 - **Fingerprint**: `a3b2578d3d99`
 
 ## Cross-cutting concerns

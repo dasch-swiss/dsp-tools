@@ -13,8 +13,8 @@ The interface has these properties:
 - **Names instead of IRIs**: the items refer to each other by name. The server gives the IRIs, and the result
   holds them.
 - **Results instead of exceptions**: each operation returns a result that holds what it created, what it skipped
-  and what failed. Invalid input and errors of the server do not raise an exception. Call `expect()` on the result
-  of [`connect`][dsp_vre.vre_session.connect] if you want one.
+  and what failed. Invalid input and errors of the server do not raise an exception. Call `expect()`
+  on a [`Result`][dsp_vre.vre_results.Result] if you want one.
 
 ## Import
 

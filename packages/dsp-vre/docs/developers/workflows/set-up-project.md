@@ -1,7 +1,14 @@
 # Set Up a Project
 
-Each operation of the set-up writes one kind of item. The user guide gives their order.
+The user guide gives the order of the operations.
 Each operation has its own code, in the module of its domain. Each one reads only what it needs from the server.
+
+[`create_project`][dsp_vre.vre_project.create_project],
+[`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] and
+[`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] run a plan of steps on
+[the core](../working-with-dsp-vre/architecture.md#the-core).
+Their plan is on the page [Project](../project.md).
+Each other operation returns a [`SummaryResult`][dsp_vre.vre_results.SummaryResult] and works as this page shows:
 
 ```mermaid
 ---
@@ -36,12 +43,10 @@ stateDiagram-v2
 - `WriteContext` (`_create/models/steps.py`) holds what each write step needs: the session, the project IRI, the input,
   the existing items and the receiver of the progress events.
 
-## The Steps of Each Operation
+## The Steps of the Other Operations
 
 | Operation                                                                                    | Steps in `_create/writes.py` or its own code                                        |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`create_project`][dsp_vre.vre_project.create_project]                                       | `new_project`                                                                       |
-| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                               | Its own code in `project/legal.py`                                                  |
 | [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | `read_group_doaps`, `replace_group_doaps` (`_create/server/default_permissions.py`) |
 | [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | `controlled_vocabularies`                                                           |
 | [`add_group`][dsp_vre.vre_permissions.add_group]                                             | `groups`                                                                            |

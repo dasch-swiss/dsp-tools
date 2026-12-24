@@ -23,8 +23,6 @@ stateDiagram-v2
     StepFinished --> [*]
 ```
 
-[`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] sends the events of its
-step `CONTROLLED_VOCABULARIES`.
 [`add_data_model`][dsp_vre.vre_data_model.add_data_model] sends `DATA_MODELS`, `CLASSES`, `PROPERTIES`,
 `CARDINALITIES`, then `PERMISSIONS` for the overrules.
 Its `PERMISSIONS` has one item, or none if the input has no overrules.

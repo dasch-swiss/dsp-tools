@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
-from typing import Any
 
 from rdflib import OWL
 from rdflib import RDF
@@ -34,7 +33,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dsp_vre._models.session import Session
-    from dsp_vre.clients.list_client import ListInfo
 
 
 def read_project_iri(session: Session, shortcode: str) -> str | SummaryFailure:
@@ -49,18 +47,12 @@ def read_project_iri(session: Session, shortcode: str) -> str | SummaryFailure:
         return SummaryFailure(problems=(server_problem(error, session.server),))
 
 
-def read_controlled_vocabularies(session: Session, shortcode: str) -> ExistingItems:
-    lists, nodes = list_and_node_names(ListGetClientLive(session.server, shortcode).get_all_lists_and_nodes())
-    return ExistingItems(controlled_vocabularies=lists, node_names=nodes)
-
-
 def read_data_models(session: Session, shortcode: str) -> ExistingItems:
     """With the controlled vocabularies, because the properties refer to them."""
-    vocabularies = read_controlled_vocabularies(session, shortcode)
+    vocabularies = ListGetClientLive(session.server, shortcode).get_all_list_iris_and_names()
     return replace(
         parse_ontologies(_read_ontologies(session.server, shortcode)),
-        controlled_vocabularies=vocabularies.controlled_vocabularies,
-        node_names=vocabularies.node_names,
+        controlled_vocabularies=frozenset(vocabularies),
     )
 
 
@@ -120,14 +112,3 @@ def _property_names(iris: Iterable[URIRef]) -> frozenset[PropertyName]:
 def _split(iris: Iterable[URIRef]) -> list[tuple[str, str]]:
     """The data model and the name of each IRI of a project ontology. Other IRIs are left out."""
     return [split for iri in iris if (split := split_project_iri(str(iri)))]
-
-
-def list_and_node_names(lists: Iterable[ListInfo]) -> tuple[frozenset[str], frozenset[str]]:
-    """The names of the controlled vocabularies, and the names of all their nodes on all levels."""
-    vocabularies = [lst.listinfo["name"] for lst in lists]
-    nodes = [name for lst in lists for name in _node_names(lst.children)]
-    return frozenset(vocabularies), frozenset(nodes)
-
-
-def _node_names(nodes: list[dict[str, Any]]) -> list[str]:
-    return [name for node in nodes for name in [node["name"], *_node_names(node.get("children", []))]]

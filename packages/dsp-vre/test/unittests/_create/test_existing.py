@@ -1,9 +1,7 @@
 from unittest.mock import Mock
 from unittest.mock import patch
 
-from dsp_vre._create.existing import list_and_node_names
 from dsp_vre._create.existing import parse_ontologies
-from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_project_iri
 from dsp_vre._models.complete_input import ExistingItems
@@ -17,7 +15,6 @@ from dsp_vre._models.session import Session
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
-from dsp_vre.clients.list_client import ListInfo
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
 
@@ -66,17 +63,6 @@ def test_parse_no_ontologies() -> None:
     assert items.plain_classes == frozenset()
 
 
-def test_list_and_node_names_include_all_levels() -> None:
-    lists = [
-        ListInfo(
-            listinfo={"name": "colours"},
-            children=[{"name": "warm", "children": [{"name": "red"}]}, {"name": "cold"}],
-        ),
-        ListInfo(listinfo={"name": "shapes"}, children=[]),
-    ]
-    assert list_and_node_names(lists) == (frozenset({"colours", "shapes"}), frozenset({"warm", "red", "cold"}))
-
-
 def _session() -> Session:
     return Session(server="http://localhost:3333", authentication=Mock())
 
@@ -102,20 +88,10 @@ def test_project_iri_with_a_server_error_is_a_failure(mock_project: Mock) -> Non
 
 
 @patch("dsp_vre._create.existing.ListGetClientLive")
-def test_read_controlled_vocabularies(mock_lists: Mock) -> None:
-    mock_lists.return_value.get_all_lists_and_nodes.return_value = [
-        ListInfo(listinfo={"name": "colours"}, children=[{"name": "red"}])
-    ]
-    assert read_controlled_vocabularies(_session(), "0854") == ExistingItems(
-        controlled_vocabularies=frozenset({"colours"}), node_names=frozenset({"red"})
-    )
-
-
-@patch("dsp_vre._create.existing.ListGetClientLive")
 @patch("dsp_vre._create.existing.OntologyGetClientLive")
 def test_read_data_models_with_the_controlled_vocabularies(mock_ontologies: Mock, mock_lists: Mock) -> None:
     mock_ontologies.return_value.get_ontologies.return_value = ([BIBLIO], [])
-    mock_lists.return_value.get_all_lists_and_nodes.return_value = [ListInfo(listinfo={"name": "colours"}, children=[])]
+    mock_lists.return_value.get_all_list_iris_and_names.return_value = {"colours": "colours-iri"}
     result = read_data_models(_session(), "0854")
     assert result.data_models == frozenset({"biblio"})
     assert result.controlled_vocabularies == frozenset({"colours"})
@@ -125,5 +101,5 @@ def test_read_data_models_with_the_controlled_vocabularies(mock_ontologies: Mock
 @patch("dsp_vre._create.existing.OntologyGetClientLive")
 def test_read_data_models_of_a_project_without_data_models(mock_ontologies: Mock, mock_lists: Mock) -> None:
     mock_ontologies.return_value.get_ontologies.side_effect = ProjectOntologyNotFoundError("0854")
-    mock_lists.return_value.get_all_lists_and_nodes.return_value = []
+    mock_lists.return_value.get_all_list_iris_and_names.return_value = {}
     assert read_data_models(_session(), "0854") == ExistingItems()

@@ -11,16 +11,6 @@ class CollectedProblems:
 
 
 @dataclass
-class UserInformation:
-    focus_object: str
-    msg: UserInformationMessage
-
-
-class UserInformationMessage(StrEnum):
-    LIST_EXISTS_ON_SERVER = "The list already exists on the server, therefore it is skipped entirely."
-
-
-@dataclass
 class CreateProblem:
     problematic_object: str
     problem: ProblemType | str
@@ -35,9 +25,6 @@ class ProblemType(StrEnum): ...
 
 
 class UploadProblemType(ProblemType):
-    # Lists
-    LIST_COULD_NOT_BE_CREATED = "The list could not be created on the server."
-    LIST_NODE_COULD_NOT_BE_CREATED = "The list node could not be created on the server."
     # Ontology
     CARDINALITY_COULD_NOT_BE_ADDED = "The cardinality could not be added."
     CARDINALITY_WITH_WRONG_SUBJECT_CONSTRAINT = (

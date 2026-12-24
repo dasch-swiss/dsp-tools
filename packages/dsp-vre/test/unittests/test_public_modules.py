@@ -217,11 +217,12 @@ EXPECTED_NAMES = {
         *PROPERTY_TYPES,
     ],
     "vre_controlled_vocabularies": [
-        "add_controlled_vocabulary",
         "controlled_vocabulary",
         "node",
         "ControlledVocabulary",
         "ControlledVocabularyNode",
+        "ControlledVocabularyProblem",
+        "create_or_skip_controlled_vocabularies",
     ],
     "vre_results": [
         *RESULTS,

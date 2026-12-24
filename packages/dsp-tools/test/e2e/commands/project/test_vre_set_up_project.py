@@ -19,7 +19,6 @@ from dsp_vre import vre_project
 from dsp_vre import vre_results
 from dsp_vre import vre_session
 from dsp_vre import vre_texts
-from dsp_vre._create.existing import read_controlled_vocabularies
 from dsp_vre._create.existing import read_data_models
 from dsp_vre._create.existing import read_project_iri
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
@@ -147,7 +146,9 @@ class SetUp:
     ]
     legal_settings: vre_results.Report[vre_results.Written, vre_project.ProjectProblem]
     permission_settings: vre_results.Report[vre_results.Written, vre_permissions.PermissionSettingsProblem]
-    controlled_vocabulary: vre_results.SummaryResult
+    controlled_vocabulary: vre_results.Report[
+        vre_results.Created | vre_results.Existing, vre_controlled_vocabularies.ControlledVocabularyProblem
+    ]
     group: vre_results.Report[vre_results.Created | vre_results.Existing, vre_permissions.GroupProblem]
     user: vre_results.Report[vre_results.Created, vre_results.AlreadyExists | vre_permissions.UserProblem]
     membership: vre_results.Report[vre_results.Written | vre_results.Existing, vre_permissions.MembershipProblem]
@@ -165,9 +166,9 @@ def set_up(session: vre_session.Session) -> SetUp:
         project=vre_project.create_project(session, PROJECT).expect(),
         legal_settings=vre_project.set_legal_settings(session, SHORTCODE, LEGAL_SETTINGS).expect(),
         permission_settings=vre_permissions.set_permission_settings(session, SHORTCODE, PERMISSION_SETTINGS).expect(),
-        controlled_vocabulary=vre_controlled_vocabularies.add_controlled_vocabulary(
-            session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
-        ),
+        controlled_vocabulary=vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(
+            session, SHORTCODE, [COLOURS]
+        ).expect(),
         group=vre_permissions.create_or_skip_groups(session, SHORTCODE, [EDITORS]).expect(),
         user=vre_permissions.create_users(session, [USER]).expect(),
         membership=vre_permissions.add_or_skip_memberships(session, SHORTCODE, [MEMBERSHIP]).expect(),
@@ -194,8 +195,9 @@ def test_each_operation_creates_its_items(set_up: SetUp) -> None:
     assert set_up.permission_settings.succeeded == tuple(
         vre_results.Written(context=_permission(SHORTCODE, x)) for x in vre_results.PermissionSetting
     )
-    assert _created(set_up.controlled_vocabulary) == [
-        vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
+    assert [(type(x), x.context) for x in set_up.controlled_vocabulary.succeeded] == [
+        (vre_results.Created, COLOURS.as_context()),
+        *((vre_results.Created, x.as_context()) for x in COLOURS.nodes),
     ]
     assert [(type(x), x.context) for x in set_up.group.succeeded] == [
         (vre_results.Created, vre_results.GroupContext(group="editors"))
@@ -213,12 +215,23 @@ def test_the_items_are_on_the_server(set_up: SetUp, session: vre_session.Session
     assert existing.plain_classes == {PERSONS.cls("Person"), BIBLIO.cls("Book")}
     assert existing.classes_with_file == {BIBLIO.cls("Page"), BIBLIO.cls("Letter"), BIBLIO.cls("Plate")}
     assert existing.properties >= set(PROPERTIES)
-    vocabularies = read_controlled_vocabularies(session, SHORTCODE)
-    assert vocabularies.controlled_vocabularies == {"colours"}
-    assert vocabularies.node_names >= {"red", "blue"}
+    assert existing.controlled_vocabularies == {"colours"}
+    assert _vocabulary_on_server(session, SHORTCODE, "colours") == {"red": {}, "blue": {}}
     groups = requests.get(f"{session.server}/admin/groups", headers=_headers(session), timeout=10).json()["groups"]
     assert [x["name"] for x in groups if x["project"]["id"] == iri] == ["editors"]
     assert _members(session) == {USER.username}
+
+
+def _vocabulary_on_server(session: vre_session.Session, shortcode: str, name: str) -> dict[str, Any]:
+    """The names of the nodes in the order of the server. The value of each name holds its sub-nodes."""
+
+    def names(nodes: list[dict[str, Any]]) -> dict[str, Any]:
+        return {x["name"]: names(x["children"]) for x in nodes}
+
+    url = f"{session.server}/admin/lists"
+    vocabularies = requests.get(url, params={"projectShortcode": shortcode}, timeout=10).json()["lists"]
+    [iri] = [x["id"] for x in vocabularies if x["name"] == name]
+    return names(requests.get(f"{url}/{quote_plus(iri)}", timeout=10).json()["list"]["children"])
 
 
 def _headers(session: vre_session.Session) -> dict[str, str]:
@@ -409,16 +422,111 @@ def test_the_problems_of_a_user_without_rights(session: vre_session.Session) -> 
 
 
 def test_the_items_on_the_server_are_skipped(set_up: SetUp, session: vre_session.Session) -> None:
-    vocabulary = vre_controlled_vocabularies.add_controlled_vocabulary(
-        session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
+    vocabulary = vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(session, SHORTCODE, [COLOURS])
+    assert vocabulary.expect().succeeded == tuple(
+        vre_results.Existing(context=x.context, iri=x.iri) for x in set_up.controlled_vocabulary.succeeded
     )
-    colours = vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
-    assert vocabulary == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=colours),))
     [editors] = set_up.group.succeeded
     groups = vre_permissions.create_or_skip_groups(session, SHORTCODE, [EDITORS]).expect().succeeded
     assert groups == (vre_results.Existing(context=editors.context, iri=editors.iri),)
     members = vre_permissions.add_or_skip_memberships(session, SHORTCODE, [MEMBERSHIP]).expect().succeeded
     assert members == (vre_results.Existing(context=MEMBERSHIP_CONTEXT),)
+
+
+def _node(
+    name: str, *nodes: vre_controlled_vocabularies.ControlledVocabularyNode
+) -> vre_controlled_vocabularies.ControlledVocabularyNode:
+    return vre_controlled_vocabularies.node(
+        name=name, label=vre_texts.Label(en=name, de=name), comment=vre_texts.Comment(en=name), nodes=nodes
+    )
+
+
+def test_a_controlled_vocabulary_gets_its_missing_nodes(session: vre_session.Session) -> None:
+    vre_project.create_project(session, _other_project("4136", "vre-e2e-tree")).expect()
+    first = replace(COLOURS, nodes=(_node("warm", _node("red", _node("crimson", _node("ruby")))), _node("cold")))
+    created = (
+        vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(session, "4136", [first]).expect().succeeded
+    )
+    assert {type(x) for x in created} == {vre_results.Created}
+    assert _vocabulary_on_server(session, "4136", "colours") == {"warm": {"red": {"crimson": {"ruby": {}}}}, "cold": {}}
+
+    second = replace(
+        COLOURS,
+        nodes=(
+            _node("grey"),
+            _node("warm", _node("orange", _node("amber")), _node("red", _node("crimson"), _node("scarlet"))),
+        ),
+    )
+    report = (
+        vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(session, "4136", [second]).expect().succeeded
+    )
+    assert [x.context for x in report if isinstance(x, vre_results.Existing)] == [
+        COLOURS.as_context(),
+        *(vre_results.NodeContext(node=x) for x in ("warm", "red", "crimson")),
+    ]
+    assert [x.context for x in report if isinstance(x, vre_results.Created)] == [
+        vre_results.NodeContext(node=x) for x in ("grey", "orange", "amber", "scarlet")
+    ]
+    on_server = _vocabulary_on_server(session, "4136", "colours")
+    # the comparison of two dictionaries ignores their order, but the order of the siblings is a part of the promise
+    assert str(on_server) == str(
+        {"grey": {}, "warm": {"orange": {"amber": {}}, "red": {"crimson": {"ruby": {}}, "scarlet": {}}}, "cold": {}}
+    )
+
+
+def test_a_new_node_follows_its_nearest_preceding_sibling(session: vre_session.Session) -> None:
+    vre_project.create_project(session, _other_project("4152", "vre-e2e-order")).expect()
+    create = vre_controlled_vocabularies.create_or_skip_controlled_vocabularies
+
+    def order(*names: str) -> list[str]:
+        """The order of the top-level nodes on the server after a call with these nodes."""
+        create(session, "4152", [replace(COLOURS, nodes=tuple(_node(x) for x in names))]).expect_report()
+        return list(_vocabulary_on_server(session, "4152", "colours"))
+
+    create(session, "4152", [replace(COLOURS, name="shapes", nodes=(_node("round"),))]).expect()
+    assert order("c", "a", "e") == ["c", "a", "e"]
+    assert order("c", "b", "a", "d", "e", "f") == ["c", "b", "a", "d", "e", "f"]
+    assert order("first", "c", "a", "g") == ["first", "c", "b", "a", "g", "d", "e", "f"]
+    # the name `round` is in use at another place, thus the server refuses this node
+    assert order("c", "round", "h") == ["first", "c", "h", "b", "a", "g", "d", "e", "f"]
+    assert order("i", "j") == ["i", "j", "first", "c", "h", "b", "a", "g", "d", "e", "f"]
+
+
+def test_a_name_of_the_project_at_another_place_is_rejected(session: vre_session.Session) -> None:
+    vre_project.create_project(session, _other_project("4137", "vre-e2e-names")).expect()
+    create = vre_controlled_vocabularies.create_or_skip_controlled_vocabularies
+    create(session, "4137", [replace(COLOURS, nodes=(_node("warm", _node("red")),))]).expect()
+    moved = replace(COLOURS, nodes=(_node("red", _node("crimson")), _node("cold", _node("warm"))))
+    shapes = replace(COLOURS, name="red", nodes=(_node("round"),))
+    vocabularies = [create(session, "4137", [x]).expect_report() for x in (moved, shapes)]
+    rejected = [x for report in vocabularies for x in report.failed if isinstance(x, vre_results.Rejected)]
+    assert [x.context for x in rejected] == [
+        vre_results.NodeContext(node="red"),
+        vre_results.NodeContext(node="warm"),
+        shapes.as_context(),
+    ]
+    assert all("already used" in x.reason for x in rejected)
+    assert _vocabulary_on_server(session, "4137", "colours") == {"warm": {"red": {}}, "cold": {}}
+
+
+@pytest.mark.usefixtures("set_up")
+def test_a_caller_without_the_right_writes_no_controlled_vocabulary(session: vre_session.Session) -> None:
+    caller = _new_admin(session, "4138")
+    create = vre_controlled_vocabularies.create_or_skip_controlled_vocabularies
+    needs = vre_results.RequiredRole.PROJECT_ADMIN
+    extended = replace(COLOURS, nodes=(*COLOURS.nodes, _node("green", _node("lime"))))
+    report = create(caller, SHORTCODE, [extended, replace(COLOURS, name="shapes", nodes=())]).expect_report()
+    green, lime = vre_results.NodeContext(node="green"), vre_results.NodeContext(node="lime")
+    assert [type(x) for x in report.succeeded] == [vre_results.Existing] * 3
+    assert report.failed == (
+        vre_results.MissingRight(context=green, needs=needs),
+        vre_results.NotAttempted(context=lime, blocked_by=green),
+        vre_results.MissingRight(
+            context=vre_results.ControlledVocabularyContext(controlled_vocabulary="shapes"), needs=needs
+        ),
+    )
+    no_project = vre_results.NotFound(context=vre_results.ProjectContext(shortcode="4199"))
+    assert create(session, "4199", [COLOURS]) == vre_results.Failure(no_project)
 
 
 @pytest.mark.usefixtures("set_up")
@@ -694,11 +802,11 @@ def _tried_operations(caller: vre_session.Session, shortcode: str, name: str) ->
             caller, shortcode, [replace(EDITORS, name=name)]
         ),
         operations.ADD_MEMBERSHIPS: vre_permissions.add_or_skip_memberships(caller, shortcode, [MEMBERSHIP]),
+        operations.CREATE_CONTROLLED_VOCABULARIES: vre_controlled_vocabularies.create_or_skip_controlled_vocabularies(
+            caller, shortcode, [vocabulary]
+        ),
     }
     summaries = {
-        operations.ADD_CONTROLLED_VOCABULARY: vre_controlled_vocabularies.add_controlled_vocabulary(
-            caller, shortcode=shortcode, controlled_vocabularies=vocabulary
-        ),
         operations.ADD_DATA_MODEL: vre_data_model.add_data_model(
             caller,
             shortcode=shortcode,

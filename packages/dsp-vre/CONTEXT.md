@@ -30,7 +30,7 @@ A tree of nodes that the values of a property must come from.
 _Avoid_: list, hierarchical list
 
 **Node**:
-One entry of a controlled vocabulary, with a name that is unique in the project.
+One entry of a controlled vocabulary, with a name that no other node and no controlled vocabulary of the project has.
 _Avoid_: list node
 
 ### Permissions

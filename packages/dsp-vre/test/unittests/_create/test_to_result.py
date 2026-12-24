@@ -30,9 +30,9 @@ def test_only_items_with_an_iri_are_created() -> None:
 
 
 def test_a_problem_gets_the_context_of_its_item() -> None:
-    problems = CollectedProblems("header", [UploadProblem("editors", UploadProblemType.LIST_COULD_NOT_BE_CREATED)])
+    problems = CollectedProblems("header", [UploadProblem("editors", UploadProblemType.CLASS_COULD_NOT_BE_CREATED)])
     assert rejections(listed(problems), {"editors": EDITORS}) == (
-        ProblemDetails(detail=RejectedByServer(reason="The list could not be created on the server."), context=EDITORS),
+        ProblemDetails(detail=RejectedByServer(reason="The class could not be created."), context=EDITORS),
     )
 
 

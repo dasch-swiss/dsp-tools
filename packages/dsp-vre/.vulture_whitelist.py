@@ -88,7 +88,6 @@ _.raw
 # Temporary: the operations of the create interface are stubs.
 # Remove this section when the operations and their tests exist.
 # Operations and their parameters
-_.add_controlled_vocabulary
 _.add_data_model
 _.connect
 _.dry_run
@@ -99,7 +98,6 @@ _.skipped
 # ProgressStep members
 _.CARDINALITIES
 _.PERMISSIONS
-_.CONTROLLED_VOCABULARIES
 _.DATA_MODELS
 _.PROPERTIES
 # License members: the internal mapping to the server values will use them
@@ -118,7 +116,6 @@ _.NOC_NC_1_0
 
 # Internal create code: the entry points and the server values that the operations modules (`*/operations.py`) use.
 _.make_dsp_ontology_prefix
-_.create_lists
 _.create_new_ontologies
 _.add_all_cardinalities
 _.limited_selection

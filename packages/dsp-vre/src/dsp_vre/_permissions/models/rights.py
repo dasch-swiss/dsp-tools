@@ -22,8 +22,8 @@ class Operation(Enum):
         ADD_MEMBERSHIPS: The right to run
             [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships].
         ADD_DATA_MODEL: The right to run [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
-        ADD_CONTROLLED_VOCABULARY: The right to run
-            [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary].
+        CREATE_CONTROLLED_VOCABULARIES: The right to run
+            [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies].
     """
 
     CREATE_PROJECT = auto()
@@ -33,4 +33,4 @@ class Operation(Enum):
     CREATE_GROUPS = auto()
     ADD_MEMBERSHIPS = auto()
     ADD_DATA_MODEL = auto()
-    ADD_CONTROLLED_VOCABULARY = auto()
+    CREATE_CONTROLLED_VOCABULARIES = auto()

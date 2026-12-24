@@ -18,7 +18,6 @@ from dsp_vre._create.models.steps import WrittenProperty
 from dsp_vre._create.server.cardinalities import add_all_cardinalities
 from dsp_vre._create.server.classes import create_all_classes
 from dsp_vre._create.server.default_permissions import create_overrules
-from dsp_vre._create.server.lists import create_lists
 from dsp_vre._create.server.lists import get_existing_lists_on_server
 from dsp_vre._create.server.ontology import create_new_ontologies
 from dsp_vre._create.server.properties import create_all_properties
@@ -29,33 +28,12 @@ from dsp_vre._create.to_result import rejections
 from dsp_vre._data_model.models.classes import ResourceClass
 from dsp_vre._data_model.models.properties import IsPartOfProperty
 from dsp_vre._data_model.models.properties import SeqnumProperty
-from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.results import ProgressStep
 from dsp_vre._models.results import SkippedItem
 from dsp_vre._part_of import custom_properties
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
-
-
-def controlled_vocabularies(ctx: WriteContext) -> tuple[StepResult, ListNameToIriLookup]:
-    vocabularies = ctx.project_input.controlled_vocabularies
-    tracker = ctx.tracker(ProgressStep.CONTROLLED_VOCABULARIES, len(vocabularies))
-    lookup, problems = create_lists(
-        to_parsed.lists(vocabularies),
-        ctx.project_input.shortcode,
-        ctx.session.authentication,
-        ctx.project_iri,
-        tracker.item_done,
-    )
-    new = [x for x in vocabularies if x.name not in ctx.existing.controlled_vocabularies]
-    nodes = {name: NodeContext(node=name) for x in new for name in x.node_names()}
-    result = StepResult(
-        created=created_items((x.as_context(), lookup.get_iri(x.name)) for x in new),
-        skipped=tuple(SkippedItem(context=x.as_context()) for x in vocabularies if x not in new),
-        failed=rejections(listed(problems), nodes | {x.name: x.as_context() for x in new}),
-    )
-    return result, lookup
 
 
 def data_models(ctx: WriteContext) -> DataModelOutcome:

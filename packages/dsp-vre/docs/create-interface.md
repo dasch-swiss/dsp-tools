@@ -59,8 +59,8 @@ The checks have three steps:
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
 2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
-3. `add_controlled_vocabulary` and `add_data_model` check the complete input.
-   For this, they get the items of the project from the server.
+3. `add_data_model` checks the complete input.
+   For this, it gets the items of the project from the server.
    This check finds the references that do not resolve and the other problems across items.
 
 `__post_init__` lists all fields with a wrong type in one `TypeError`. A `bool` is not an `int`.
@@ -174,16 +174,16 @@ Each domain has its own operations, named by their intent:
 
 Each operation needs exactly one right (ADR principle 10).
 
-| Domain                  | Operation                    | Right         |
-|-------------------------|------------------------------|---------------|
-| Projects                | `create_project`             | System admin  |
-| Projects                | `set_legal_settings`         | Project admin |
-| Permissions             | `set_permission_settings`    | System admin  |
-| Permissions             | `create_or_ensure_users`     | Project admin |
-| Permissions             | `create_or_skip_groups`      | Project admin |
-| Permissions             | `add_or_skip_memberships`    | Project admin |
-| Data Model              | `add_data_model`             | Project admin |
-| Controlled Vocabularies | `add_controlled_vocabulary`  | Project admin |
+| Domain                  | Operation                                | Right         |
+|-------------------------|------------------------------------------|---------------|
+| Projects                | `create_project`                         | System admin  |
+| Projects                | `set_legal_settings`                     | Project admin |
+| Permissions             | `set_permission_settings`                | System admin  |
+| Permissions             | `create_or_ensure_users`                 | Project admin |
+| Permissions             | `create_or_skip_groups`                  | Project admin |
+| Permissions             | `add_or_skip_memberships`                | Project admin |
+| Data Model              | `add_data_model`                         | Project admin |
+| Controlled Vocabularies | `create_or_skip_controlled_vocabularies` | Project admin |
 
 A project admin of any project can create users.
 One write of `set_permission_settings`, the restricted view, needs only a project admin.
@@ -201,7 +201,7 @@ because an item can refer only to items on the server. See [Set up a project](us
 create_project(session, project=projects.project(shortcode="0854", shortname="daschland", ...))
 set_legal_settings(session, shortcode="0854", settings=legal.settings(...))
 set_permission_settings(session, "0854", project_permissions.settings(...))
-add_controlled_vocabulary(session, shortcode="0854", controlled_vocabularies=(controlled_vocabulary_1,))
+create_or_skip_controlled_vocabularies(session, "0854", [controlled_vocabulary_1])
 create_or_skip_groups(session, "0854", [...])
 create_or_ensure_users(session, [...])  # a user exists without a project
 add_or_skip_memberships(session, "0854", [...])
@@ -227,7 +227,7 @@ The operations have these rules for the project:
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
 The steps are a `ProgressStep` enum, in the order of the set-up:
-`PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license), `CONTROLLED_VOCABULARIES`,
+`PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license),
 `DATA_MODELS`, `CLASSES`, `PROPERTIES`,
 `CARDINALITIES` (one item for each class with cardinalities) and `PERMISSIONS` (one item).
 Each operation sends the steps of its own items.
@@ -249,7 +249,8 @@ An operation adds items only. It skips each item of the input that exists on the
 
 - A data model that exists is skipped. Its new classes and properties of the input are added, with their cardinalities.
 - A class or a property that exists is skipped. A class that exists gets no cardinalities.
-- A controlled vocabulary that exists is skipped with all its nodes. The nodes are not compared.
+- A controlled vocabulary or a node that exists is skipped. Its missing nodes are added.
+  Each comes directly after the nearest sibling before it in the input that the server has, or first if there is none.
 - A group that exists is skipped.
 - A user exists if a user on the server has its username or its email. `create_or_ensure_users` skips it if both belong
   to one user. If not, the problem is `UserMismatch`.
@@ -1091,7 +1092,8 @@ colours = controlled_vocabularies.controlled_vocabulary(
 
 `validate()` of a vocabulary includes the problems of all nodes in the tree.
 It reports one `DuplicateName` for each node name that occurs more than once in the tree.
-A node name must also be unique in the project. The check on the complete input checks this rule.
+The name of a node or a controlled vocabulary must also be unique in the project.
+`create_or_skip_controlled_vocabularies` checks this rule for the input, and the server checks it for the project.
 
 DSP-API requires comments on a controlled vocabulary, but not on a node.
 The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must supply comments if the file has none.

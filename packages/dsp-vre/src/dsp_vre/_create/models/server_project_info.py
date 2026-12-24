@@ -5,7 +5,6 @@ from rdflib import Literal
 from rdflib import URIRef
 
 from dsp_vre._constants import KNORA_API_PREFIX
-from dsp_vre._create.exceptions import UnableToCreateProjectError
 
 
 @dataclass
@@ -53,14 +52,6 @@ class CreatedIriCollection:
 @dataclass
 class ListNameToIriLookup:
     name2iri: dict[str, str]
-
-    def check_list_exists(self, name: str) -> bool:
-        return name in self.name2iri.keys()
-
-    def add_iri(self, name: str, iri: str) -> None:
-        if self.check_list_exists(name):
-            raise UnableToCreateProjectError(f"List with the name '{name}' already exists in the lookup.")
-        self.name2iri[name] = iri
 
     def get_iri(self, name: str) -> str | None:
         return self.name2iri.get(name)

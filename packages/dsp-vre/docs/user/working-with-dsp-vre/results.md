@@ -6,20 +6,21 @@ See the [example](../workflows/set-up-project.md#example).
 
 The type of the result depends on the operation:
 
-| Operation                                                                    | Type of the result                                                                         |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [`connect`][dsp_vre.vre_session.connect]                                     | [`Result`](#result) with a [`Session`][dsp_vre.vre_session.Session]                        |
-| [`create_project`][dsp_vre.vre_project.create_project]                       | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project]       | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]               | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`create_users`][dsp_vre.vre_permissions.create_users]                       | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users]       | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users]   | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]     | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships] | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] | [`Result`](#result) with a [`Report`](#report)                                             |
-| [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations]           | [`Result`](#result) with a `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation] |
-| Each other operation                                                         | [`SummaryResult`](#summaryresult)                                                          |
+| Operation                                                                                                              | Type of the result                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`connect`][dsp_vre.vre_session.connect]                                                                               | [`Result`](#result) with a [`Session`][dsp_vre.vre_session.Session]                        |
+| [`create_project`][dsp_vre.vre_project.create_project]                                                                 | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project]                                                 | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                                                         | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`create_users`][dsp_vre.vre_permissions.create_users]                                                                 | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users]                                                 | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users]                                             | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]                                               | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships]                                           | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                                           | [`Result`](#result) with a [`Report`](#report)                                             |
+| [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations]                                                     | [`Result`](#result) with a `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation] |
+| [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies] | [`Result`](#result) with a [`Report`](#report)                                             |
+| Each other operation                                                                                                   | [`SummaryResult`](#summaryresult)                                                          |
 
 ## Result
 

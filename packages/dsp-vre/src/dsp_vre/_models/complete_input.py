@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from dsp_vre._controlled_vocabularies.models.controlled_vocabulary import ControlledVocabulary
 from dsp_vre._data_model.models.classes import ResourceClass
 from dsp_vre._data_model.models.data_model import DataModel
 from dsp_vre._data_model.models.properties import Property
@@ -25,7 +24,6 @@ class ProjectInput:
     """The complete input of one operation."""
 
     shortcode: str
-    controlled_vocabularies: tuple[ControlledVocabulary, ...] = ()
     data_models: tuple[DataModel, ...] = ()
     classes: tuple[ResourceClass, ...] = ()
     properties: tuple[Property, ...] = ()
@@ -33,7 +31,6 @@ class ProjectInput:
     def __post_init__(self) -> None:
         errors = [
             type_error(self.shortcode, str, "shortcode"),
-            tuple_type_error(self.controlled_vocabularies, ControlledVocabulary, "controlled_vocabularies"),
             tuple_type_error(self.data_models, DataModel, "data_models"),
             tuple_type_error(self.classes, ResourceClass.__value__, "classes"),
             tuple_type_error(self.properties, Property.__value__, "properties"),
@@ -50,7 +47,6 @@ class ExistingItems:
     classes_with_file: frozenset[ClassName] = frozenset()
     properties: frozenset[PropertyName] = frozenset()
     controlled_vocabularies: frozenset[str] = frozenset()
-    node_names: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         errors = [
@@ -59,6 +55,5 @@ class ExistingItems:
             frozenset_type_error(self.classes_with_file, ClassName, "classes_with_file"),
             frozenset_type_error(self.properties, PropertyName, "properties"),
             frozenset_type_error(self.controlled_vocabularies, str, "controlled_vocabularies"),
-            frozenset_type_error(self.node_names, str, "node_names"),
         ]
         raise_type_errors(self, errors)

@@ -53,22 +53,3 @@ class ParsedGroup:
 class ParsedGroupDescription:
     lang: str
     text: str
-
-
-@dataclass
-class ParsedList:
-    list_info: ParsedNodeInfo
-    children: list[ParsedListNode]
-
-
-@dataclass
-class ParsedNodeInfo:
-    name: str
-    labels: dict[str, str]
-    comments: dict[str, str] | None
-
-
-@dataclass
-class ParsedListNode:
-    node_info: ParsedNodeInfo
-    children: list[ParsedListNode]

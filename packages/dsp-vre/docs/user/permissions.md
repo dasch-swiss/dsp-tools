@@ -27,11 +27,11 @@ See the [example](workflows/set-up-project.md#example).
 
 ### Visibility and Permission Settings
 
-The default visibility is [`Visibility.PUBLIC`][dsp_vre.vre_permissions.Visibility]. These items have a
-visibility:
+These items have a visibility:
 
 - The project, in
   [`vre_permissions.permission_settings(visibility=...)`][dsp_vre.vre_permissions.permission_settings].
+  If you omit it, the project keeps its visibility.
 - A class or a property, in its factory.
 - The file of a class with a file, in `file_visibility`.
   [`FileVisibility.LIMITED_VIEW`][dsp_vre.vre_permissions.FileVisibility] shows the file with a
@@ -40,6 +40,8 @@ visibility:
   [`restricted_percent`][dsp_vre.vre_permissions.restricted_percent],
   [`restricted_square`][dsp_vre.vre_permissions.restricted_square] or
   [`watermark`][dsp_vre.vre_permissions.watermark].
+
+The default of a class, a property and a file is public.
 
 ::: dsp_vre.vre_permissions.permission_settings
 
@@ -127,3 +129,5 @@ A frequent task is to add users to a project, and to create the ones that are no
 ::: dsp_vre.vre_permissions.GroupProblem
 
 ::: dsp_vre.vre_permissions.MembershipProblem
+
+::: dsp_vre.vre_permissions.PermissionSettingsProblem

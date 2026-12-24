@@ -3,8 +3,8 @@
 The user guide gives the order of the operations.
 Each operation has its own code, in the module of its domain. Each one reads only what it needs from the server.
 
-The operations for the project, its legal settings, the users, the groups and the memberships run a plan of steps on
-[the core](../working-with-dsp-vre/architecture.md#the-core).
+The operations for the project, its legal and permission settings, the users, the groups and the memberships run a plan
+of steps on [the core](../working-with-dsp-vre/architecture.md#the-core).
 Their plans are on the pages [Project](../project.md) and [Permissions](../permissions.md).
 Each other operation returns a [`SummaryResult`][dsp_vre.vre_results.SummaryResult] and works as this page shows:
 
@@ -43,11 +43,10 @@ stateDiagram-v2
 
 ## The Steps of the Other Operations
 
-| Operation                                                                                    | Steps in `_create/writes.py` or its own code                                        |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | `read_group_doaps`, `replace_group_doaps` (`_create/server/default_permissions.py`) |
-| [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | `controlled_vocabularies`                                                           |
-| [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | `data_model_items`: data models, classes, properties, cardinalities, overrules      |
+| Operation                                                                                    | Steps in `_create/writes.py` or its own code                                   |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | `controlled_vocabularies`                                                      |
+| [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | `data_model_items`: data models, classes, properties, cardinalities, overrules |
 
 The domain pages show the conversions of each step:
 [Project](../project.md), [Permissions](../permissions.md), [Data model](../data-model.md) and

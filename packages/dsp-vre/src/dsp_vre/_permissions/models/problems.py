@@ -15,3 +15,6 @@ type GroupProblem = NotFound | MissingRight | Rejected
 
 type MembershipProblem = NotFound | UserMismatch | MissingRight | Rejected
 """What can go wrong for one part of a membership."""
+
+type PermissionSettingsProblem = NotFound | MissingRight | Rejected
+"""What can go wrong for one write of the permission settings."""

@@ -1,7 +1,6 @@
 # Permissions
 
-The operations are in `_permissions/operations.py`. The primitives of the users, the groups and the memberships are in
-the package `_permissions/primitives/`.
+The operations are in `_permissions/operations.py`. The primitives are in the package `_permissions/primitives/`.
 
 ## Users
 
@@ -89,11 +88,60 @@ project: a user with the wrong email gets no part of the membership.
 DSP-API refuses a change of a built-in user before it checks the right of the caller.
 The problem is then [`Rejected`][dsp_vre.vre_results.Rejected], also for a caller without the right.
 
-## Default Permissions
+## Permission Settings
+
+[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] reads the visibility of the
+project, then has one step for each write:
 
 ```mermaid
 ---
-title: Default permissions
+title: Plan of the permission settings
+---
+flowchart LR
+    visibility[set_project_visibility<br/>only if the input has a visibility]
+    admin[remove_admin_visibility<br/>only if the project also has an admin visibility]
+    view[set_restricted_view<br/>only if the input has a restricted view]
+    visibility --> admin
+```
+
+An arrow goes from a step to a step that needs it.
+
+A visibility is a DOAP on the server. The server copies it into each resource and value at their creation. It uses the
+first one of this list that exists:
+
+1. The DOAP of the group `ProjectAdmin`, if a project admin or a system admin creates the data.
+2. The DOAP of the class or the property.
+3. The DOAP of a custom group of the user who creates the data. `dsp-vre` writes none.
+4. The DOAP of the group `ProjectMember`.
+
+DSP-API gives a new project a DOAP for both groups.
+[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] replaces the one of `ProjectMember` and
+deletes the one of `ProjectAdmin`, if the input has a visibility. Thus the data of an admin also follows the visibility.
+The delete needs the replacement: without the DOAP of `ProjectAdmin`, the data of an admin has the
+visibility of the project, which is still public if the replacement failed.
+
+The primitive replaces the DOAP in one request. Thus the project is never without a visibility.
+
+As of December 2026, these rights apply in DSP-API: a project admin can create a DOAP and read the DOAPs of the project,
+but only a system admin can replace or delete one. A project admin can set the restricted view.
+
+| Public value                                               | Permissions in the DOAP                             |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| [`Visibility.PRIVATE`][dsp_vre.vre_permissions.Visibility] | `CR` for `ProjectAdmin`, `D` for `ProjectMember`    |
+| [`Visibility.PUBLIC`][dsp_vre.vre_permissions.Visibility]  | The same, and `V` for `KnownUser` and `UnknownUser` |
+
+## Rights
+
+[`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] reads the groups of the user of the session
+(`read_user_rights`) and the IRI of the project. The server has no request for the rights of an operation.
+Thus the operation holds the right of each [`Operation`][dsp_vre.vre_permissions.Operation], and the e2e test in
+dsp-tools checks them with a project admin and a system admin.
+
+## Visibility of Classes and Properties
+
+```mermaid
+---
+title: Visibility of classes and properties
 ---
 stateDiagram-v2
     state "written classes and properties" as pe_pub
@@ -105,10 +153,7 @@ stateDiagram-v2
 
 [`add_data_model`][dsp_vre.vre_data_model.add_data_model] calls `create_overrules` for its new private items and
 files.
-[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] calls `read_group_doaps`, then
-`replace_group_doaps`.
-They delete the DOAPs of the groups `ProjectAdmin` and `ProjectMember`, and write one DOAP for `ProjectMember`.
-The DOAPs of classes and properties stay.
+It only creates DOAPs.
 
 | Public value                                                                                                   | Server value                                                                       |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |

@@ -22,17 +22,19 @@ The rights depend on the operation:
 | -------------------------------------------------------------------------------------------- | ---------------------------- |
 | [`create_project`][dsp_vre.vre_project.create_project]                                       | System admin                 |
 | [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project]                       | System admin                 |
+| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | System admin                 |
 | [`create_users`][dsp_vre.vre_permissions.create_users]                                       | Project admin of any project |
 | [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_skip_users]                       | Project admin of any project |
 | [`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users]                   | Project admin of any project |
 | [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships]                 | Project admin                |
 | [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings]                               | Project admin                |
-| [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | Project admin                |
 | [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups]                     | Project admin                |
 | [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | Project admin                |
 | [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | Project admin                |
 
 If the project exists, [`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] needs no right.
+If the input has only a restricted view,
+[`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] needs only a project admin.
 
 A system admin can do all operations. A project admin can do the operations with "Project admin" in the table.
 Other users can do none of them. But if all users or groups of the input exist, these operations write nothing, thus
@@ -41,7 +43,8 @@ they need no right: [`create_or_skip_users`][dsp_vre.vre_permissions.create_or_s
 [`create_or_skip_groups`][dsp_vre.vre_permissions.create_or_skip_groups].
 
 [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations] in `vre_permissions` returns the operations
-that the user can do in a project. It does not list the operations for users and memberships for a project admin.
+that the user can do in a project. Each user can call it. For a set of variants, for example the operations for users,
+it returns one [`Operation`][dsp_vre.vre_permissions.Operation].
 
 ## Server Operations
 

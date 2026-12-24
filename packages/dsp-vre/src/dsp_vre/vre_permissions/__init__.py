@@ -4,6 +4,7 @@ from dsp_vre._permissions.groups import group
 from dsp_vre._permissions.memberships import membership
 from dsp_vre._permissions.models.problems import GroupProblem
 from dsp_vre._permissions.models.problems import MembershipProblem
+from dsp_vre._permissions.models.problems import PermissionSettingsProblem
 from dsp_vre._permissions.models.problems import UserProblem
 from dsp_vre._permissions.models.project_permission_settings import ProjectPermissionSettings
 from dsp_vre._permissions.models.project_permission_settings import RestrictedPercent
@@ -38,6 +39,7 @@ __all__ = [
     "GroupProblem",
     "MembershipProblem",
     "Operation",
+    "PermissionSettingsProblem",
     "ProjectMembership",
     "ProjectPermissionSettings",
     "ProjectRole",

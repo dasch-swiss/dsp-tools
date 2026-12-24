@@ -55,6 +55,12 @@ Who can see a project, a class, a property or a file: `PUBLIC` or `PRIVATE`, and
 `LIMITED_VIEW`.
 _Avoid_: permission, default permission, DOAP
 
+**Admin visibility**:
+The separate visibility of the data that a project admin or a system admin creates. It goes before each other visibility.
+
+**Restricted view**:
+How a file with `LIMITED_VIEW` looks for a user who is not a member: smaller, or with a watermark.
+
 ### Operations and results
 
 **Session**:

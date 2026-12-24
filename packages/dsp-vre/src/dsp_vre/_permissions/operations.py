@@ -7,13 +7,13 @@ classes and properties, and of their files.
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
 from dsp_vre._complete_input import duplicate_names
-from dsp_vre._constants import PROJECT_ADMIN
-from dsp_vre._constants import SYSTEM_ADMIN
-from dsp_vre._constants import SYSTEM_PROJECT
+from dsp_vre._core.models.problems import MissingRight
+from dsp_vre._core.models.problems import RequiredRole
 from dsp_vre._core.models.results import Existing
 from dsp_vre._core.models.results import Failure
 from dsp_vre._core.models.results import Success
@@ -23,16 +23,9 @@ from dsp_vre._core.run import run_steps
 from dsp_vre._core.run import skip_existing
 from dsp_vre._core.run import treat_existing
 from dsp_vre._core.validation import invalid_input
-from dsp_vre._create.existing import read_project_iri
-from dsp_vre._create.models.parsed_project import DefaultPermissions
-from dsp_vre._create.models.steps import StepTracker
-from dsp_vre._create.progress import ignore_event
-from dsp_vre._create.server.default_permissions import read_group_doaps
-from dsp_vre._create.server.default_permissions import replace_group_doaps
-from dsp_vre._create.to_parsed import restricted_view_payload
-from dsp_vre._create.to_result import rejection
 from dsp_vre._models.contexts import GroupMembershipContext
 from dsp_vre._models.contexts import MembershipContext
+from dsp_vre._models.contexts import PermissionSetting
 from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.contexts import ProjectAdminContext
 from dsp_vre._models.contexts import ProjectContext
@@ -40,32 +33,23 @@ from dsp_vre._models.contexts import ServerContext
 from dsp_vre._models.problem_types import DuplicateName
 from dsp_vre._models.problem_types import NotSupportedYet
 from dsp_vre._models.problems import ProblemDetails
-from dsp_vre._models.results import CreatedItem
-from dsp_vre._models.results import PartialSuccess
-from dsp_vre._models.results import ProgressStep
-from dsp_vre._models.results import SummaryFailure
-from dsp_vre._models.results import SummarySuccess
 from dsp_vre._permissions.models.group_membership import GroupMembership
 from dsp_vre._permissions.models.handles import UserHandle
 from dsp_vre._permissions.models.rights import Operation
 from dsp_vre._permissions.models.users import ProjectRole
 from dsp_vre._permissions.models.users import UserAccount
-from dsp_vre._permissions.models.visibility import Visibility
 from dsp_vre._permissions.primitives import groups as group_primitives
 from dsp_vre._permissions.primitives import memberships as membership_primitives
+from dsp_vre._permissions.primitives import permission_settings as settings_primitives
+from dsp_vre._permissions.primitives import rights as rights_primitives
 from dsp_vre._permissions.primitives import users as user_primitives
 from dsp_vre._project.primitives import read_project
 from dsp_vre._sequences import to_tuple
-from dsp_vre._server_errors import SERVER_ERRORS
-from dsp_vre._server_errors import server_problem
-from dsp_vre.clients.exceptions import ProjectNotFoundError
-from dsp_vre.clients.group_user_clients_live import UserClientLive
-from dsp_vre.clients.permissions_client_live import PermissionsClientLive
-from dsp_vre.clients.project_client_live import ProjectClientLive
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Sequence
+    from typing import Never
 
     from dsp_vre._core.models.problems import AlreadyExists
     from dsp_vre._core.models.problems import InvalidInput
@@ -80,17 +64,17 @@ if TYPE_CHECKING:
     from dsp_vre._core.models.results import Result
     from dsp_vre._core.models.results import Written
     from dsp_vre._core.models.step import KnownValues
-    from dsp_vre._models.results import ProgressEvent
-    from dsp_vre._models.results import SummaryResult
     from dsp_vre._models.session import Session
     from dsp_vre._permissions.models.handles import GroupHandles
     from dsp_vre._permissions.models.problems import GroupProblem
     from dsp_vre._permissions.models.problems import MembershipProblem
+    from dsp_vre._permissions.models.problems import PermissionSettingsProblem
     from dsp_vre._permissions.models.problems import UserProblem
     from dsp_vre._permissions.models.project_permission_settings import ProjectPermissionSettings
     from dsp_vre._permissions.models.users import Group
     from dsp_vre._permissions.models.users import ProjectMembership
     from dsp_vre._permissions.models.users import User
+    from dsp_vre._permissions.models.visibility_on_server import VisibilityOnServer
     from dsp_vre._project.models.handle import ProjectHandle
 
 
@@ -383,98 +367,137 @@ def _membership_steps(
 
 def set_permission_settings(
     session: Session,
-    *,
     shortcode: str,
     settings: ProjectPermissionSettings,
-    on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> SummaryResult:
+    *,
+    on_progress: Callable[[Progress[Written, PermissionSettingsProblem]], None] | None = None,
+) -> Result[
+    Report[Written, PermissionSettingsProblem],
+    InvalidInput | NotFound | MissingRight | Stopped[Written, PermissionSettingsProblem],
+]:
     """
     Set the permission settings of the project. The project must exist.
+    A setting of the input replaces the value on the server. The server keeps the value of a setting that you omit.
+    The visibility needs a system admin. The restricted view needs only a project admin.
+    An input without a setting is [`InvalidInput`][dsp_vre.vre_results.InvalidInput].
+
     The visibility applies to the data that is created after the call. The data on the server keeps its visibility.
     The visibility of each class and property stays.
-    If `settings` has no restricted view, the project keeps its restricted view.
-    Each call writes the settings again and lists the project in `created`.
+
+    These are the writes, each with one entry in the report:
+
+    - If the input has a visibility, set the visibility of the project.
+    - If the input has a visibility, and the project has a separate visibility for the data of its admins, remove the
+      separate one. A new project has one. As long as it exists, the data that an admin creates ignores the visibility
+      of the project, its classes and its properties. This write needs the visibility of the project.
+    - If the input has a restricted view, set it.
+
+    The context of each entry is a [`PermissionSettingsContext`][dsp_vre.vre_results.PermissionSettingsContext].
+    The entry of a value that the server had before is also [`Written`][dsp_vre.vre_results.Written].
+
+    If a project admin calls the operation with a visibility, the entry of the visibility is
+    [`MissingRight`][dsp_vre.vre_results.MissingRight].
+    Exception: if the project has no visibility, a project admin can also set it.
+    If any other user calls the operation, it writes nothing.
+    [`MissingRight`][dsp_vre.vre_results.MissingRight] is then the problem of the whole operation.
+
+    Args:
+        session: The session from [`connect`][dsp_vre.vre_session.connect].
+        shortcode: The shortcode of the project. If no project has the shortcode, the problem is
+            [`NotFound`][dsp_vre.vre_results.NotFound].
+        settings: The permission settings to set. Build them with
+            [`vre_permissions.permission_settings`][dsp_vre.vre_permissions.permission_settings].
+        on_progress: A function that gets one event for each entry of the report. `None` sends no events.
+
+    Returns:
+        A report with one entry for each write.
+    """
+    context = ProjectContext(shortcode=shortcode)
+    if invalid := invalid_input(context, settings.validate(context)):
+        return invalid
+    on_server = read_or_stop(context, lambda: settings_primitives.read_visibility(session, shortcode))
+    if isinstance(on_server, Failure):
+        if settings.visibility and isinstance(on_server.problem, MissingRight):
+            # a project admin can read the visibility, but only a system admin can set it
+            return Failure(replace(on_server.problem, needs=RequiredRole.SYSTEM_ADMIN))
+        return on_server
+    steps = _permission_settings_steps(session, shortcode, settings, on_server.value)
+    return run_steps(context, steps, on_progress=on_progress)
+
+
+def _permission_settings_steps(
+    session: Session, shortcode: str, settings: ProjectPermissionSettings, on_server: VisibilityOnServer
+) -> list[Step[Written, PermissionSettingsProblem]]:
+    """
+    Without the admin visibility, the data of an admin has the visibility of the project.
+    If the project is still public then, data that must be private becomes public. Thus this step needs the visibility.
+    """
+    item = PermissionSettingsContext(shortcode=shortcode)
+    visibility, admin_visibility, restricted_view = (
+        PermissionSettingsContext(shortcode=shortcode, setting=x)
+        for x in (PermissionSetting.VISIBILITY, PermissionSetting.ADMIN_VISIBILITY, PermissionSetting.RESTRICTED_VIEW)
+    )
+    steps: list[Step[Written, PermissionSettingsProblem]] = []
+    if new := settings.visibility:
+        steps.append(
+            Step(
+                context=visibility,
+                item=item,
+                run=lambda _: settings_primitives.set_project_visibility(session, shortcode, new, on_server=on_server),
+            )
+        )
+    if new and on_server.admin_permission_iri:
+        steps.append(
+            Step(
+                context=admin_visibility,
+                item=item,
+                run=lambda _: settings_primitives.remove_admin_visibility(session, shortcode, on_server=on_server),
+                needs=(visibility,),
+            )
+        )
+    if view := settings.restricted_view:
+        steps.append(
+            Step(
+                context=restricted_view,
+                item=item,
+                run=lambda _: settings_primitives.set_restricted_view(session, shortcode, view),
+            )
+        )
+    return steps
+
+
+_WITHOUT_THE_PROJECT = frozenset({Operation.CREATE_PROJECT, Operation.CREATE_USERS})
+_FOR_A_SYSTEM_ADMIN_ONLY = frozenset({Operation.CREATE_PROJECT, Operation.SET_PERMISSION_SETTINGS})
+
+
+def allowed_operations(session: Session, shortcode: str) -> Result[frozenset[Operation], Stopped[Never, Never]]:
+    """
+    Return the operations that the user of the session can do in the project. Each user can call it.
+
+    - A system admin can do all operations.
+      If the project does not exist, these are only `CREATE_PROJECT` and `CREATE_USERS`.
+    - A project admin can do all operations without `CREATE_PROJECT` and `SET_PERMISSION_SETTINGS`.
+      A project admin can still set the restricted view with
+      [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings], but not the visibility.
+    - A project admin of another project can do only `CREATE_USERS`.
+    - Each other user can do none.
 
     Args:
         session: The session from [`connect`][dsp_vre.vre_session.connect].
         shortcode: The shortcode of the project.
-        settings: The permission settings of the project.
-        on_progress: A function that gets each progress event. `None` sends no events.
 
     Returns:
-        The result of the run.
+        The operations. If the server gives no useful answer, the problem is
+        [`Stopped`][dsp_vre.vre_results.Stopped].
     """
-    context = PermissionSettingsContext(shortcode=shortcode)
-    if problems := settings.validate(ProjectContext(shortcode=shortcode)):
-        return SummaryFailure(problems=problems)
-    if isinstance(project_iri := read_project_iri(session, shortcode), SummaryFailure):
-        return project_iri
-    project_client = ProjectClientLive(session.server, session.authentication)
-    perm_client = PermissionsClientLive(server=session.server, auth=session.authentication, project_iri=project_iri)
-    if isinstance(doap_iris := _read_group_doaps(perm_client, session.server, context), SummaryFailure):
-        return doap_iris
-    tracker = StepTracker(send=on_progress or ignore_event, step=ProgressStep.PERMISSIONS, total=1)
-    tracker.start()
-    try:
-        if not replace_group_doaps(perm_client, doap_iris, _default_permissions(settings)):
-            return PartialSuccess(failed=(rejection("The default permissions could not be replaced.", context),))
-        if settings.restricted_view is not None:
-            project_client.set_restricted_view(shortcode, restricted_view_payload(settings.restricted_view))
-    except SERVER_ERRORS as error:
-        return PartialSuccess(failed=(server_problem(error, session.server),))
-    tracker.item_done()
-    return SummarySuccess(created=(CreatedItem(context=context, iri=project_iri),))
 
+    def read() -> Result[frozenset[Operation], Never]:
+        rights = rights_primitives.read_user_rights(session)
+        project = read_project(session, shortcode)
+        if rights.is_system_admin:
+            return Success(frozenset(Operation) if isinstance(project, Success) else _WITHOUT_THE_PROJECT)
+        if isinstance(project, Success) and project.value.iri in rights.admin_of:
+            return Success(frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY)
+        return Success(frozenset({Operation.CREATE_USERS} if rights.admin_of else ()))
 
-def _read_group_doaps(
-    perm_client: PermissionsClientLive, server: str, context: PermissionSettingsContext
-) -> list[str] | SummaryFailure:
-    try:
-        doap_iris = read_group_doaps(perm_client)
-    except SERVER_ERRORS as error:
-        return SummaryFailure(problems=(server_problem(error, server),))
-    if doap_iris is None:
-        return SummaryFailure(problems=(rejection("The default permissions could not be read.", context),))
-    return doap_iris
-
-
-def _default_permissions(settings: ProjectPermissionSettings) -> DefaultPermissions:
-    return DefaultPermissions.PRIVATE if settings.visibility == Visibility.PRIVATE else DefaultPermissions.PUBLIC
-
-
-_FOR_A_SYSTEM_ADMIN_ONLY = frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER, Operation.ADD_MEMBERSHIP})
-_FOR_A_PROJECT_ADMIN = frozenset(Operation) - _FOR_A_SYSTEM_ADMIN_ONLY
-
-
-def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operation] | SummaryFailure:
-    """
-    Return the operations that the user of the session can do in the project.
-    A system admin gets all operations. A project admin gets the operations that need no system admin.
-    Other users get none. If the project does not exist, a system admin gets only `CREATE_PROJECT` and `ADD_USER`.
-
-    Args:
-        session: The session from [`connect`][dsp_vre.vre_session.connect].
-        shortcode: The shortcode of the project.
-
-    Returns:
-        The operations, or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] if the server gives an error.
-    """
-    auth = session.authentication
-    try:
-        user = UserClientLive(session.server, auth).get_user_by_email(auth.email)
-        project_iri = _project_iri(session, shortcode)
-    except SERVER_ERRORS as error:
-        return SummaryFailure(problems=(server_problem(error, session.server),))
-    groups = user.get("permissions", {}).get("groupsPerProject", {})
-    if SYSTEM_ADMIN in groups.get(SYSTEM_PROJECT, []):
-        return frozenset(Operation) if project_iri else frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})
-    if project_iri and PROJECT_ADMIN in groups.get(project_iri, []):
-        return _FOR_A_PROJECT_ADMIN
-    return frozenset()
-
-
-def _project_iri(session: Session, shortcode: str) -> str | None:
-    try:
-        return ProjectClientLive(session.server, session.authentication).get_project_iri(shortcode)
-    except ProjectNotFoundError:
-        return None
+    return read_or_stop(ProjectContext(shortcode=shortcode), read)

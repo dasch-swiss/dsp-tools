@@ -51,9 +51,8 @@ class ProgressStep(Enum):
         PROPERTIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the properties.
         CARDINALITIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the cardinalities of the
             classes.
-        PERMISSIONS: [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings] writes the
-            permission settings. [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the visibilities
-            of the new private classes and properties, and of the files of the new classes.
+        PERMISSIONS: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the visibilities of the new
+            private classes and properties, and of the files of the new classes.
     """
 
     CONTROLLED_VOCABULARIES = auto()

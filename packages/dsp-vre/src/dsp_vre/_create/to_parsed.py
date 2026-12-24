@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict
-from typing import Any
 
 from dsp_vre._constants import KNORA_API_HAS_ARCHIVE_FILE_VALUE
 from dsp_vre._constants import KNORA_API_HAS_AUDIO_FILE_VALUE
@@ -70,9 +69,6 @@ from dsp_vre._models.texts import Description
 from dsp_vre._models.texts import Label
 from dsp_vre._part_of import custom_properties
 from dsp_vre._part_of import is_part_of_targets
-from dsp_vre._permissions.models.project_permission_settings import RestrictedPercent
-from dsp_vre._permissions.models.project_permission_settings import RestrictedSquare
-from dsp_vre._permissions.models.project_permission_settings import RestrictedView
 from dsp_vre._permissions.models.users import Group
 from dsp_vre._permissions.models.visibility import FileVisibility
 from dsp_vre._permissions.models.visibility import Visibility
@@ -377,14 +373,3 @@ def _texts(texts: Label | Comment | Description | None) -> dict[str, str]:
     if texts is None:
         return {}
     return {language: text for language, text in asdict(texts).items() if text is not None}
-
-
-def restricted_view_payload(view: RestrictedView) -> dict[str, Any]:
-    """The request of the server: a IIIF size or a watermark."""
-    match view:
-        case RestrictedPercent():
-            return {"size": f"pct:{view.percent}"}
-        case RestrictedSquare():
-            return {"size": f"!{view.max_pixels},{view.max_pixels}"}
-        case _:
-            return {"watermark": True}

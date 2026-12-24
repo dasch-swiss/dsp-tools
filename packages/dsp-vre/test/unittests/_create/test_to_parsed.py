@@ -35,8 +35,6 @@ from dsp_vre._models.texts import Description
 from dsp_vre._models.texts import Label
 from dsp_vre._names import names
 from dsp_vre._permissions import groups
-from dsp_vre._permissions import restricted_view
-from dsp_vre._permissions.models.project_permission_settings import RestrictedView
 from dsp_vre._permissions.models.visibility import FileVisibility
 from dsp_vre._permissions.models.visibility import Visibility
 from dsp_vre._project import projects
@@ -357,15 +355,3 @@ class TestPartOf:
         )
         result = to_parsed.cardinalities_by_data_model([page], IRIS)
         assert [c.class_iri for o in result for c in o.cardinalities] == [f"{BIBLIO_IRI}#Page"]
-
-
-@pytest.mark.parametrize(
-    ("view", "payload"),
-    [
-        (restricted_view.restricted_percent(percent=50), {"size": "pct:50"}),
-        (restricted_view.restricted_square(max_pixels=512), {"size": "!512,512"}),
-        (restricted_view.watermark(), {"watermark": True}),
-    ],
-)
-def test_restricted_view_payload(view: RestrictedView, payload: dict[str, Any]) -> None:
-    assert to_parsed.restricted_view_payload(view) == payload

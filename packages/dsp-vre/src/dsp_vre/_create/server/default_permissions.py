@@ -1,7 +1,6 @@
 import logging
 import time
 from collections.abc import Callable
-from functools import partial
 
 from dsp_vre._constants import KNORA_API_HAS_AUDIO_FILE_VALUE
 from dsp_vre._constants import KNORA_API_HAS_MOVING_IMAGE_FILE_VALUE
@@ -11,7 +10,6 @@ from dsp_vre._constants import PROJECT_ADMIN
 from dsp_vre._constants import PROJECT_MEMBER
 from dsp_vre._constants import UNKNOWN_USER
 from dsp_vre._create.exceptions import UnreachableCodeError
-from dsp_vre._create.models.parsed_project import DefaultPermissions
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedPermissions
@@ -21,28 +19,6 @@ from dsp_vre.clients.request_utils import ResponseCodeAndText
 from dsp_vre.clients.request_utils import should_retry_request
 
 logger = logging.getLogger(__name__)
-
-
-def read_group_doaps(perm_client: PermissionsClient) -> list[str] | None:
-    """The IRIs of the DOAPs of `ProjectAdmin` and `ProjectMember`, or None if the server refuses the read."""
-    doaps = perm_client.get_project_doaps()
-    if isinstance(doaps, ResponseCodeAndText) and should_retry_request(doaps):
-        logger.warning("Server error encountered during get_project_doaps, retrying after 10 seconds...")
-        time.sleep(10)
-        doaps = perm_client.get_project_doaps()
-    if isinstance(doaps, ResponseCodeAndText):
-        return None
-    return [x["iri"] for x in doaps if x.get("forGroup") in {PROJECT_ADMIN, PROJECT_MEMBER}]
-
-
-def replace_group_doaps(
-    perm_client: PermissionsClient, doap_iris: list[str], default_permissions: DefaultPermissions
-) -> bool:
-    """Deletes the DOAPs `doap_iris`, then writes the DOAP of `ProjectMember`."""
-    for iri in doap_iris:
-        if not _execute_with_retry_on_server_error(partial(perm_client.delete_doap, iri), f"delete_doap({iri})"):
-            return False
-    return _create_new_doap(perm_client, default_permissions)
 
 
 def create_overrules(
@@ -59,24 +35,6 @@ def create_overrules(
             logger.warning("Cannot create default permissions overrules")
             return False
     return True
-
-
-def _create_new_doap(perm_client: PermissionsClient, default_permissions: DefaultPermissions) -> bool:
-    perm = [
-        {"additionalInformation": PROJECT_ADMIN, "name": "CR", "permissionCode": None},
-        {"additionalInformation": PROJECT_MEMBER, "name": "D", "permissionCode": None},
-    ]
-    if default_permissions == DefaultPermissions.PUBLIC:
-        perm.append({"additionalInformation": KNOWN_USER, "name": "V", "permissionCode": None})
-        perm.append({"additionalInformation": UNKNOWN_USER, "name": "V", "permissionCode": None})
-
-    payload = {
-        "forGroup": PROJECT_MEMBER,
-        "forProject": perm_client.project_iri,
-        "hasPermissions": perm,
-    }
-
-    return _execute_with_retry_on_server_error(lambda: perm_client.create_new_doap(payload), "create_new_doap")
 
 
 def _create_overrules(

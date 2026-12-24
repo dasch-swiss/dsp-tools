@@ -186,6 +186,20 @@ The variant says what happens if the item already exists:
   For example, `create_or_skip_data_model` verifies the visibility of a class.
 - The docstring of the operation says what it compares.
 
+An operation that only checks the input is called `validate_<object>`, for example `validate_data_model`.
+It only reads from the server, so it has no variants, and every user can call it.
+
+- It does all the checks that the writing operation does before its first write, with the same code.
+  The same input therefore leads to the same `InvalidInput` or `NotFound`.
+- Its success value is a preview: which writes are missing, which items exist, and which problems the reads revealed.
+  It is not a report, because a report says what an operation wrote.
+- If the preview contains problems, `expect()` raises the exception of the first one. Otherwise, it returns the preview.
+  A caller that wants to see the problems reads them from the `Success`.
+- It doesn't promise that the server will accept every write.
+- It is a function of its own, and not a parameter such as `dry_run`, because a parameter never changes the behaviour of
+  an operation (principle 7).
+- Only the data model has one. Other objects get one if a use case needs it.
+
 The verbs for update and delete are not decided.
 
 ### Result Model
@@ -464,8 +478,9 @@ Not yet in code: the migration of a project, and the check of the server version
 Not yet in code: `dsp-tools` calls the operations in place of `dsp_vre.clients` (not scheduled).
 
 Enforced by: `test_public_modules.py` (the public names), `test_conventions.py` (the imports of the primitives and of
-the modules that send requests), `test_no_dsp_tools_import.py` and the ruff rule `TID251` in both packages (the
-direction of the imports), and mypy with `warn_unreachable` in `dsp-vre` (the problems in a signature).
+the modules that send requests, and that a `validate_<object>` reaches only primitives that read),
+`test_no_dsp_tools_import.py` and the ruff rule `TID251` in both packages (the direction of the imports), and mypy with
+`warn_unreachable` in `dsp-vre` (the problems in a signature).
 
 ## Open Decisions
 

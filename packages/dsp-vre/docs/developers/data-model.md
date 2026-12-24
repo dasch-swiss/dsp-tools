@@ -1,12 +1,13 @@
 # Data Model
 
-The operation is in `_data_model/operations.py`, the primitives are in the package `_data_model/primitives/`.
+The operations are in `_data_model/operations.py`, the primitives are in the package `_data_model/primitives/`.
 
 [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] first reads the project: its data models
 (`read_data_models`), its visibilities (`read_visibilities`), and its controlled vocabularies if a property of the input
 needs one. The validation resolves the references with these items.
 `_data_model/validation.py` joins `validate()` of each item,
 the checks across the items (`check_complete_input`) and the features that no primitive writes (`unsupported_problems`).
+The plan is a list of `PlannedWrite`. If the read of the project gives the outcome of a write, `known` holds it.
 This is the plan for one class with one property:
 
 ```mermaid
@@ -36,6 +37,32 @@ A primitive takes one item without the items below it: a `ClassDefinition`, a `P
 a `CardinalityDefinition` or a `VisibilityDefinition`.
 The custom properties of [`part_of(target=...)`][dsp_vre.vre_data_model.part_of] are steps of their own. Several classes
 can share them. The two cardinalities of [`part_of(target=...)`][dsp_vre.vre_data_model.part_of] come last in the class.
+
+## The Operation That Validates
+
+[`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] and
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] call `_read_and_plan`:
+the reads, the validation and the plan. Then they differ:
+
+```mermaid
+---
+title: The two operations on one plan
+---
+flowchart LR
+    plan["_read_and_plan"]
+    preview["DataModelPreview"]
+    steps["_step for each PlannedWrite"]
+    run["run_steps"]
+    plan -->|validate_data_model| preview
+    plan -->|create_or_skip_data_model| steps --> run
+```
+
+The preview sorts the plan with `depth_first`, as `run_steps` does. Only `_step` leads to a primitive that
+writes. [`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] does not reach it, and
+`test_conventions.py` checks this.
+
+The [`MissingRight`][dsp_vre.vre_results.MissingRight] of the preview comes from `read_visibilities`.
+As of December 2026, DSP-API needs a project admin or a system admin for this read and for each write of the plan.
 
 ## Items That Exist
 

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from dsp_vre._core.models.results import Done
     from dsp_vre._core.models.results import Problem
     from dsp_vre._core.models.results import Result
+    from dsp_vre._core.models.step import Ordered
     from dsp_vre._core.models.step import Step
     from dsp_vre._models.contexts import Context
 
@@ -77,7 +78,7 @@ def run_steps[A: Done, P: Problem](
     return Success(Report(tuple(entries)))
 
 
-def depth_first[A: Done, P: Problem](steps: Sequence[Step[A, P]]) -> list[Step[A, P]]:
+def depth_first[S: Ordered](steps: Sequence[S]) -> list[S]:
     """
     Put each step after the steps that it needs, and directly after the last of them if possible.
     Thus the children of a node follow the node before its next sibling.

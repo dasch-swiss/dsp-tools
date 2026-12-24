@@ -83,12 +83,14 @@ class DataModelsOnServer:
 class ProjectOnServer:
     """
     What the plan of the operation needs. `vocabularies` is empty if no property of the input refers to one.
-    `visibilities` is empty if the user cannot read them.
+    `visibilities` is empty if the user cannot read them. `can_write` is `False` then: as of December 2026, DSP-API
+    needs the same right for this read and for each write of the plan.
     """
 
     data_models: DataModelsOnServer
     vocabularies: Mapping[str, ControlledVocabularyHandle]
     visibilities: Mapping[VisibilityTarget, frozenset[tuple[str, str]]]
+    can_write: bool
 
     @property
     def items(self) -> ExistingItems:

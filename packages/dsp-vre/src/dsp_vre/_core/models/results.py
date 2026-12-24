@@ -67,9 +67,11 @@ class Success[A]:
         """
         Give the value. If the value is a report that holds failures, raise the exception of the first one.
         The run ended before: it tried each step that did not need a failed step.
+        For a [`DataModelPreview`][dsp_vre.vre_data_model.DataModelPreview] that holds problems, raise the exception
+        of the first one.
 
         Returns:
-            The value. A report has no failures.
+            The value. A report has no failures, and a preview has no problems.
         """
         if isinstance(self.value, _CanHoldProblems) and (problem := self.value._first_problem()) is not None:
             _raise(problem.to_error())

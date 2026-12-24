@@ -8,6 +8,8 @@ class Operation(Enum):
     """
     The operations that need a right. [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations]
     returns the ones that the user can do. The variants of an operation need the same right.
+    An operation that only reads needs no right, thus it has no member, for example
+    [`validate_data_model`][dsp_vre.vre_data_model.validate_data_model].
 
     Attributes:
         CREATE_PROJECT: The right to run [`create_project`][dsp_vre.vre_project.create_project]. For a project that

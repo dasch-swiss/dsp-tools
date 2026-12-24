@@ -23,8 +23,8 @@ Each kind of problem is a class of its own, for example [`BadCredentials`][dsp_v
 
 Each item has a `validate()` method. It returns the problems of the item alone.
 Each operation validates its input before the first write. You do not need to call `validate()` before it.
-[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] also validates the references
-between the items.
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] and
+[`validate_data_model`][dsp_vre.vre_data_model.validate_data_model] also validate the references between the items.
 [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships] looks for the users and the groups on the
 server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] in the report.
 

@@ -192,6 +192,7 @@ EXPECTED_NAMES = {
     ],
     "vre_data_model": [
         "create_or_skip_data_model",
+        "validate_data_model",
         "data_model",
         "names",
         "class_name",
@@ -204,6 +205,7 @@ EXPECTED_NAMES = {
         *CARDINALITY_FACTORIES,
         "DataModel",
         "DataModelNames",
+        "DataModelPreview",
         "DataModelProblem",
         "ClassName",
         "PropertyName",

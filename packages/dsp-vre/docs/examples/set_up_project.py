@@ -51,23 +51,25 @@ membership = vre_permissions.membership(
 )
 vre_permissions.add_or_skip_memberships(session, shortcode, [membership]).expect()
 
-# 5. The data model with its properties and classes.
+# 5. The data model with its properties and classes. The validation writes nothing.
+data_models = [vre_data_model.data_model(biblio, label="Bibliography")]
+properties = [
+    vre_data_model.controlled_vocabulary_property(
+        biblio.prop("hasGenre"),
+        label=vre_texts.label(en="Genre"),
+        controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="genres"),
+    )
+]
+classes = [
+    vre_data_model.plain_class(
+        biblio.cls("Book"),
+        label=vre_texts.label(en="Book"),
+        cardinalities=[vre_data_model.one_cardinality(biblio.prop("hasGenre"))],
+    )
+]
+vre_data_model.validate_data_model(
+    session, shortcode, data_models=data_models, properties=properties, classes=classes
+).expect()
 vre_data_model.create_or_skip_data_model(
-    session,
-    shortcode,
-    data_models=[vre_data_model.data_model(biblio, label="Bibliography")],
-    properties=[
-        vre_data_model.controlled_vocabulary_property(
-            biblio.prop("hasGenre"),
-            label=vre_texts.label(en="Genre"),
-            controlled_vocabulary=vre_data_model.controlled_vocabulary_ref(name="genres"),
-        )
-    ],
-    classes=[
-        vre_data_model.plain_class(
-            biblio.cls("Book"),
-            label=vre_texts.label(en="Book"),
-            cardinalities=[vre_data_model.one_cardinality(biblio.prop("hasGenre"))],
-        )
-    ],
+    session, shortcode, data_models=data_models, properties=properties, classes=classes
 ).expect()

@@ -144,6 +144,10 @@ The public interface is:
 - An operation returns a result for each runtime condition. It raises only for a programming error.
 - The name has the verb first, then the variant, then the object: `create_or_skip_users`.
   Each way to treat an item that exists is an operation of its own, never a parameter.
+- `validate_<object>` does each check that the operation that writes the object does before its first write.
+  It writes nothing and needs no right. The two operations share the code of the checks and of the plan.
+  Its success tells what a run would do, and only what the reads show.
+  `test/unittests/test_conventions.py` checks that it reaches only primitives that read.
 - An operation that writes takes a sequence for each kind of item, also for one item.
 - The docstring of a skip or a verified variant tells what the operation compares.
 - The input refers to other items by name. The input has no IRI, route, JSON-LD or API version.

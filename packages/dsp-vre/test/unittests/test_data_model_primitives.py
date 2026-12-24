@@ -640,7 +640,7 @@ class TestVisibilities:
     ) -> None:
         requests_mock.post(PERMISSIONS_URL, json={})
         result = add_visibility(SESSION, SHORTCODE, definition, project=HANDLE)
-        assert result == Success(Written(context=definition.context))
+        assert result == Success(Written(context=definition.as_context()))
         assert [x.json() for x in requests_mock.request_history] == [
             {
                 "forProject": PROJECT_IRI,
@@ -704,9 +704,9 @@ class TestVisibilities:
     @pytest.mark.parametrize(
         ("grants", "problem"),
         [
-            (PRIVATE[::-1], AlreadyExists(context=PRIVATE_PAGE.context)),
-            (LIMITED_VIEW, VisibilityMismatch(context=PRIVATE_PAGE.context)),
-            ([("CR", PROJECT_ADMIN), ("D", KNOWN_USER)], VisibilityMismatch(context=PRIVATE_PAGE.context)),
+            (PRIVATE[::-1], AlreadyExists(context=PRIVATE_PAGE.as_context())),
+            (LIMITED_VIEW, VisibilityMismatch(context=PRIVATE_PAGE.as_context())),
+            ([("CR", PROJECT_ADMIN), ("D", KNOWN_USER)], VisibilityMismatch(context=PRIVATE_PAGE.as_context())),
         ],
     )
     def test_the_target_has_a_visibility(
@@ -720,8 +720,8 @@ class TestVisibilities:
     @pytest.mark.parametrize(
         ("status", "problem"),
         [
-            (400, Rejected(context=PRIVATE_TITLE.context, reason=INVALID)),
-            (403, MissingRight(context=PRIVATE_TITLE.context, needs=RequiredRole.PROJECT_ADMIN)),
+            (400, Rejected(context=PRIVATE_TITLE.as_context(), reason=INVALID)),
+            (403, MissingRight(context=PRIVATE_TITLE.as_context(), needs=RequiredRole.PROJECT_ADMIN)),
         ],
     )
     def test_a_refusal(self, requests_mock: Mocker, status: int, problem: Problem) -> None:

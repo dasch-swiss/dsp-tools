@@ -53,7 +53,7 @@ stateDiagram-v2
     state "Group" as g_pub
     state "ParsedGroup" as g_parsed
     state "dict" as g_req
-    g_pub --> g_parsed: groups
+    g_pub --> g_parsed: parsed_group
     g_parsed --> g_req: serialise_one_group
 ```
 

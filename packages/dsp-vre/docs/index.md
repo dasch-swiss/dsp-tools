@@ -7,7 +7,7 @@ You do not need to know the endpoints, the JSON-LD format or the IRIs of the DSP
 The interface has these properties:
 
 - **Domains**: the operations are grouped by domain, for example the project, the permissions or the data model.
-  A workflow combines the operations of several domains in one call.
+  A workflow page shows the order of the operations of several domains.
 - **Python objects in and out**: you build the input with factory functions, which give frozen dataclasses.
   The package reads and writes no files.
 - **Names instead of IRIs**: the items refer to each other by name. The server gives the IRIs, and the result

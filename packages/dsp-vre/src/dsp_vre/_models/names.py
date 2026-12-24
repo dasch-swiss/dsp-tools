@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 
 from dsp_vre._models import _formats
-from dsp_vre._models import _serialisation
+from dsp_vre._models import _rendering
 from dsp_vre._models._type_check import raise_type_errors
 from dsp_vre._models._type_check import type_error
 
@@ -45,7 +45,7 @@ class ClassName:
         raise_type_errors(self, errors)
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
         """
@@ -94,7 +94,7 @@ class PropertyName:
         raise_type_errors(self, errors)
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.to_dict(self)
+        return _rendering.to_dict(self)
 
     def to_string(self) -> str:
         """

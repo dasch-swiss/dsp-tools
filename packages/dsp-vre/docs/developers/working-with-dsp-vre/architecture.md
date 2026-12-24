@@ -6,7 +6,7 @@ Two internal packages do the work for the operations:
 
 - `_core/` holds the result model, the run of the steps and the requests.
   [`connect`][dsp_vre.vre_session.connect] uses it.
-- `_create/` holds the validation of the complete input, and the conversion of the input into the requests.
+- `_serialisation/` converts the input into the requests.
 
 The boundaries are in `ARCH-MAP.md` at the root of the repository.
 
@@ -21,8 +21,8 @@ The boundaries are in `ARCH-MAP.md` at the root of the repository.
 | `_core/validation.py` | `invalid_input` makes one failure of all problems of the input                                |
 
 A primitive does one write with `call`. It returns a problem and raises a defect.
-An operation makes one plan of steps, and each step calls one primitive.
-The step of a controlled vocabulary that exists also reads its nodes.
+An operation makes one plan of steps.
+A step does at most one write, with one primitive. It can also read. It sends no write if a read found the item.
 `run_steps` puts the steps in the order of their dependencies, depth first, and gives each step an outcome:
 
 ```mermaid
@@ -51,15 +51,12 @@ stateDiagram-v2
 - `call` sends no request again after a lost connection or a 5xx. After a 401 it logs in again one time.
   It then sends only a read again, because the server can have processed a write.
 
-## The Engine
+## The Serialisation
 
-The code in `_create/serialisation/` is a copy of the code of `dsp-tools create`. It builds the requests, and it does
-not know the public dataclasses.
-`_create/to_parsed.py` converts the public dataclasses, or the narrow input classes of the primitives, into the
-`Parsed*` models of this code. The domain pages show the conversions of each domain.
-
-`_create/validation.py` joins `validate()` of each item, `check_complete_input` and `unsupported_problems`.
-No operation uses the code in `_create/server/`.
+`project.py` and `ontology.py` in `_serialisation/` build the requests from the `Parsed*` models. They do not know the
+public dataclasses. `to_parsed.py` converts the public dataclasses, or the narrow input classes of the primitives, into
+the `Parsed*` models. The domain pages show the conversions of each domain.
+Some primitives build a small request directly, for example the one of a user.
 
 These conversions of `to_parsed` are the same in all domains:
 

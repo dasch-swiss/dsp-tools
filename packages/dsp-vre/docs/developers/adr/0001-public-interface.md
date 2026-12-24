@@ -1,23 +1,18 @@
----
-status: proposed
-date: 2026-11-11
----
-
 # ADR for the Python Package `dsp-vre`
 
 ## Summary
 
 `dsp-vre` is a Python client library for the DSP-API of a DSP server.
 DaSCH tools, DaSCH services and external researchers use it for all their access to the DSP-API.
-This ADR records the public interface of `dsp-vre`: its principles, the package name, the names of the operations, the
-result model and the domains.
+This ADR records the public interface of `dsp-vre`: its principles, the package name, the import paths, the names of
+the operations, the result model and the domains.
 The internals are out of scope, except for the split between public operations and internal primitives.
 
 ## Context
 
-Today, the server clients live in `src/dsp_tools/clients/`, and only `dsp-tools` uses them.
-Other DaSCH services and researchers need the same server access, but they can't use these clients.
-The clients also expose API concepts (routes, JSON-LD, the separate ingest service) to the caller.
+`dsp-tools` reaches the DSP-API with HTTP clients (`dsp_vre.clients`).
+Other DaSCH services and researchers need the same server access, but the clients expose API concepts (routes, JSON-LD,
+the separate ingest service) to the caller.
 
 The package has two user groups:
 
@@ -103,6 +98,55 @@ The PyPI name is `dsp-vre`. The import name is `dsp_vre`.
 The repository that holds the package at the end has the name `dsp-vre`.
 Thus the package needs a different name.
 
+### Import Paths
+
+`dsp-vre` and `dsp-tools` use the same names, for example `create_project`.
+If a caller imports only the function, the reader can't see which package it comes from.
+If a caller imports from a file path, the import breaks when a file of `dsp-vre` moves.
+
+1. **One public module for each group of names.**
+   The public modules are subpackages of `dsp_vre` with the prefix `vre_`:
+
+   | Module                        | Content                                                                                                     |
+   | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+   | `vre_session`                 | `connect` and `Session`. The domain Connection.                                                             |
+   | `vre_project`                 | The domain Projects.                                                                                        |
+   | `vre_permissions`             | The domain Permissions.                                                                                     |
+   | `vre_data_model`              | The domain Data model, with the names of classes and properties and the refs.                               |
+   | `vre_controlled_vocabularies` | The domain Controlled Vocabularies.                                                                         |
+   | `vre_data`                    | The domain Data.                                                                                            |
+   | `vre_results`                 | All that an operation returns or raises: results, reports, problems, exceptions, contexts, progress events. |
+   | `vre_texts`                   | `Language`, `Label`, `Comment`, `Description` and their factories.                                          |
+
+2. **The caller imports the module, not the name.**
+
+   ```python
+   from dsp_vre import vre_project
+
+   result = vre_project.create_project(session, project)
+   ```
+
+   The prefix shows the package at each call, and the caller doesn't need an alias.
+   A plain module name such as `project` would collide with local variables of the caller.
+3. **The `__init__.py` of each public module lists its names in `__all__`.**
+   It re-exports the names from the internal modules.
+   Each name is public in one module only.
+4. **All other modules are internal.** Their names start with an underscore, for example `_core` and
+   `_complete_input`. A file in an internal module can move without changing the public interface.
+5. **`dsp-tools` uses the public modules and `dsp_vre.clients` only.**
+   A ruff `banned-api` rule (TID251) in `dsp-tools` bans imports from `dsp_vre._*`.
+   The `clients` stay importable until `dsp-tools` uses the domain operations instead.
+   Then they become internal.
+
+#### Alternatives of the Import Paths
+
+- **Import the functions.** The call wouldn't show the package, and two packages with the same names would collide.
+- **One flat module `dsp_vre`.** All names would have to be unique across all domains.
+- **Plain domain names, for example `dsp_vre.project`.** The caller would have to define an alias,
+  or the module name would collide with local variables.
+- **The prefix `dsp_`.** "DSP" is the name of the platform, and `dsp-tools` uses it too.
+  The prefix would therefore not identify `dsp-vre`.
+
 ### Synchronous Interface Only
 
 The package has a synchronous interface only, for these reasons:
@@ -153,12 +197,14 @@ For example:
 ```python
 type Result[A, B] = Success[A] | Failure[B]
 
-type CreateUserProblem = AlreadyExists | MissingRight | Rejected
+type UserProblem = MissingRight | Rejected
 
 
 def create_users(
     session: Session, users: Sequence[User]
-) -> Result[Report[Created, CreateUserProblem], InvalidInput | Stopped[Created, CreateUserProblem]]: ...
+) -> Result[
+    Report[Created, AlreadyExists | UserProblem], InvalidInput | Stopped[Created, AlreadyExists | UserProblem]
+]: ...
 ```
 
 - The success of an operation that writes is a report. The problems of the single writes are inside the report, so a
@@ -277,7 +323,7 @@ When a public operation writes, it never talks to the server directly. It calls 
 - A primitive tries the write first and reads only if the server refuses. It then reads as much as it needs to name the
   precise problem. For example, a refusal because of a missing right becomes `AlreadyExists` if the item exists.
   The exception is a route that accepts only IRIs, where the primitive has to look up the IRIs first.
-- A primitive is always strict. The variants of an operation differ only in how they treat its answer.
+- A primitive is always strict. The variants of an operation differ in how they treat its answer.
 - A primitive raises a defect, because a single write has nothing to report. The operation catches it and returns
   `Stopped`.
 - No public module exports a primitive. Only the modules of the operations import them.
@@ -390,6 +436,7 @@ Positive:
 - The signature of an operation says what can go wrong. A new operation doesn't affect the problem lists of the others.
 - The name of an operation says what happens to an item that already exists.
 - After a lost connection, the caller knows what was written.
+- Each call shows the package and the group of the name, and the internal files can move without breaking the callers.
 
 Negative:
 
@@ -401,27 +448,42 @@ Negative:
 - A `Failure` doesn't always mean that nothing was written.
 - Every kind of problem needs two classes, the problem and its exception.
 - The variants add public names, and callers have to choose between them.
-- A run in which many items already exist sends more requests than the first run, because each refused write is followed
-  by a read.
+- A run in which many users, groups or memberships already exist sends more requests than the first run, because each
+  refused write is followed by a read.
 - After an interrupted strict operation, the caller needs a different variant to finish the work.
+- Defects follow two rules: a primitive raises them, and an operation returns them.
+- The prefix repeats the package name in the full path: `dsp_vre.vre_project`.
+- Each public `__init__.py` has an `__all__` that must stay in step with the internal modules.
+
+Not yet in code: the domain Data with `vre_data`, `StoppedBatch` and the resume state (not scheduled).
+
+Not yet in code: the operations that read, update and delete items (not scheduled).
+
+Not yet in code: the migration of a project, and the check of the server version (not scheduled).
+
+Not yet in code: `dsp-tools` calls the operations in place of `dsp_vre.clients` (not scheduled).
+
+Enforced by: `test_public_modules.py` (the public names), `test_conventions.py` (the imports of the primitives and of
+the modules that send requests), `test_no_dsp_tools_import.py` and the ruff rule `TID251` in both packages (the
+direction of the imports), and mypy with `warn_unreachable` in `dsp-vre` (the problems in a signature).
 
 ## Open Decisions
 
 ### Progress, Reporting and Continuation
 
-Status: not decided.
-
 The topics below are different mechanisms that don't compete with each other.
-The exact behaviour is not defined for any of them.
+Each topic says what is decided and what is still open.
 
 - **Callback.**
-  The user passes an optional function to a long operation, for example `on_progress`.
-  The package calls the function after each item with one progress event:
-  items done, items total, current item, and failures so far.
+  Each operation that returns a report takes an optional function `on_progress`.
+  The package calls it once for each entry of the report, with the entry, the count and the total.
+  If the function raises an exception, the run carries on, because otherwise the caller would lose the report.
+  The callback for creating resources is not decided.
 - **Standard logging.**
   The package writes to a Python logger with the fixed name `dsp_vre`.
   The caller configures handlers, formats and files.
-  Levels: `INFO` for start, end and summary of an operation, `DEBUG` for each item, `WARNING` for failed items.
+  The levels are not decided. One proposal is `INFO` for start, end and summary of an operation, `DEBUG` for each item,
+  and `WARNING` for failed items.
 - **Resume state.**
   Only creating resources returns a resume state (principle 8).
   The user passes the state back to the same operation, which doesn't create finished items again.
@@ -430,91 +492,28 @@ The exact behaviour is not defined for any of them.
   If the client process ends during a run, the operation can't return a state.
   Whether the package saves a state during the run is not decided.
 - **Server-side state (long term).**
-  Today, the client holds the state while it creates resources.
+  Without it, the client holds the state while it creates resources.
   If a defect ends the run, the user has to keep the resume state.
   In the long term, the server could run the creation and keep its state, for example with a streaming platform such as
   Kafka. The client would then only send the data and read the progress from the server.
   This needs significant infrastructure work and an asynchronous interface in the package.
   It is out of scope for the first release.
+- **The meaning of a 500.**
+  DSP-API answers 500 when a lock is taken, where trying again helps, but also for real bugs, so `ServerError` can't
+  tell them apart. The Linear issue [DEV-8714](https://linear.app/dasch/issue/DEV-8714) lists this and the other wishes
+  for DSP-API.
+- **Long-running tasks, updates, deletes and file uploads.**
+  The result model has not been tested for them and may need a change.
 - **Masking vs. Exposing.**
   In some cases, the package hides a behaviour, for example that `xmlupload` creates one resource after the other.
   In other cases, the package exposes a granular behaviour for the medium term, but not for the long term.
 
-Each topic gets evaluated against one real bulk-create use case before a decision.
-
-## Addendum: Import Paths
-
-Date: 2026-12-15. Status: proposed.
-
-### Context of the Addendum
-
-`dsp-vre` and `dsp-tools` use the same names, for example `create_project`.
-If a caller imports only the function, the reader can't see which package it comes from.
-Today, callers import from the file paths, for example `dsp_vre.project.operations`, so a change to the internal files
-of `dsp-vre` breaks them.
-
-### Decision of the Addendum
-
-1. **One public module for each group of names.**
-   The public modules are subpackages of `dsp_vre` with the prefix `vre_`:
-
-   | Module                        | Content                                                                                                     |
-   | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-   | `vre_session`                 | `connect` and `Session`. The domain Connection.                                                             |
-   | `vre_project`                 | The domain Projects.                                                                                        |
-   | `vre_permissions`             | The domain Permissions.                                                                                     |
-   | `vre_data_model`              | The domain Data model, with the names of classes and properties and the refs.                               |
-   | `vre_controlled_vocabularies` | The domain Controlled Vocabularies.                                                                         |
-   | `vre_data`                    | The domain Data.                                                                                            |
-   | `vre_results`                 | All that an operation returns or raises: results, reports, problems, exceptions, contexts, progress events. |
-   | `vre_texts`                   | `Language`, `Label`, `Comment`, `Description` and their factories.                                          |
-
-2. **The caller imports the module, not the name.**
-
-   ```python
-   from dsp_vre import vre_project
-
-   result = vre_project.create_project(session, project)
-   ```
-
-   The prefix shows the package at each call, and the caller doesn't need an alias.
-   A plain module name such as `project` would collide with local variables of the caller.
-3. **The `__init__.py` of each public module lists its names in `__all__`.**
-   It re-exports the names from the internal modules.
-   Each name is public in one module only.
-4. **All other modules are internal.** Their names start with an underscore, for example `_create` and
-   `_complete_input`. A file in an internal module can move without changing the public interface.
-5. **`dsp-tools` uses the public modules only.**
-   A ruff `banned-api` rule (TID251) in `dsp-tools` bans imports from `dsp_vre._*`
-   and from paths below a public module.
-   The `clients` stay public until `dsp-tools` uses the domain operations instead.
-   Then they become internal.
-
-### Alternatives of the Addendum
-
-- **Import the functions.** The call wouldn't show the package, and two packages with the same names would collide.
-- **One flat module `dsp_vre`.** All names would have to be unique across all domains.
-- **Plain domain names, for example `dsp_vre.project`.** The caller would have to define an alias,
-  or the module name would collide with local variables.
-- **The prefix `dsp_`.** "DSP" is the name of the platform, and `dsp-tools` uses it too.
-  The prefix would therefore not identify `dsp-vre`.
-
-### Consequences of the Addendum
-
-Positive:
-
-- Each call shows the package and the group of the name.
-- The internal files of `dsp-vre` can move without breaking the callers.
-
-Negative:
-
-- The prefix repeats the package name in the full path: `dsp_vre.vre_project`.
-- Each public `__init__.py` has an `__all__` that must stay in step with the internal modules.
+Each open topic about creating resources gets evaluated against one real use case before a decision.
 
 ## Related Documents
 
-- [Error model](https://github.com/dasch-swiss/dsp-tools/blob/main/packages/dsp-vre/docs/error-model.md):
-  the design of the result model, with examples for the caller.
+- [Results](../../user/working-with-dsp-vre/results.md): how a caller handles a result.
+- [Architecture](../working-with-dsp-vre/architecture.md): the code of the result model.
 - [Map: `dsp-vre` domains in `dsp-tools`](https://github.com/dasch-swiss/dsp-tools/blob/main/docs/dsp-tools-split/dsp-vre-to-tools-map.md):
   which `dsp-tools` command uses which domain, with the `dsp-tools create` worked example.
 - [Set-up for the split](https://github.com/dasch-swiss/dsp-tools/blob/main/docs/dsp-tools-split/dsp-tools-split-package-setup.md):

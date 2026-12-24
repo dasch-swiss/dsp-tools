@@ -78,7 +78,6 @@ _Avoid_: ID, IRI
 
 **Result**:
 The return value of an operation: a `Success` with a value, or a `Failure` with a problem.
-Until an operation is built on primitives, it returns a `SummaryResult`: lists of items and problems.
 
 **Problem**:
 A failure that is part of the meaning of an operation, for example a project that does not exist.
@@ -97,7 +96,7 @@ _Avoid_: failure (a `Failure` can also hold a problem)
 An internal function that takes one item, does one write to the server and returns one result.
 
 **Step**:
-One write in the run of an operation. It calls one primitive.
+One planned write in the run of an operation, with one primitive. If a read found the item, it writes nothing.
 
 **Report**:
 What an operation wrote: one entry for each step, with the item of the input and the outcome.
@@ -106,8 +105,9 @@ What an operation wrote: one entry for each step, with the item of the input and
 A value of the server that a step keeps for a later step, for example the version of a data model.
 _Avoid_: token (only the login has a token)
 
-**Skipped item**:
-An item of the input that exists on the server, so that an `add_*` operation does not write it.
+**Strict, skip and verified variant**:
+The three ways to treat an item that exists. `create_users` is strict: the item is a problem.
+`create_or_skip_users` skips it and does not compare it. `create_or_ensure_users` verifies that it matches the input.
 
 ## Relationships
 

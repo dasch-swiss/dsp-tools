@@ -86,7 +86,7 @@ def set_project_visibility(
         UnexpectedStatusError: The primitive does not expect the status.
     """
     context = PermissionSettingsContext(shortcode=shortcode, setting=PermissionSetting.VISIBILITY)
-    found = _given_or_read(session, context, on_server)
+    found = _visibility_or_read(session, context, on_server)
     if isinstance(found, Failure):
         return found
     answer = _write_visibility(session, found.value, visibility)
@@ -110,7 +110,7 @@ def remove_admin_visibility(
         UnexpectedStatusError: The primitive does not expect the status.
     """
     context = PermissionSettingsContext(shortcode=shortcode, setting=PermissionSetting.ADMIN_VISIBILITY)
-    found = _given_or_read(session, context, on_server)
+    found = _visibility_or_read(session, context, on_server)
     if isinstance(found, Failure):
         return found
     if found.value.admin_permission_iri is None:
@@ -143,7 +143,7 @@ def _iri_for_group(permissions: tuple[JsonObject, ...], group: str) -> str | Non
     return next((x.text("iri") for x in permissions if x.optional_text("forGroup") == group), None)
 
 
-def _given_or_read(
+def _visibility_or_read(
     session: Session, context: PermissionSettingsContext, on_server: VisibilityOnServer | None
 ) -> Result[VisibilityOnServer, NotFound | MissingRight]:
     """

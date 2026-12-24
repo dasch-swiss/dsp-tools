@@ -12,9 +12,6 @@ class ParsedOntology:
     name: str
     label: str
     comment: str | None
-    classes: list[ParsedClass]
-    properties: list[ParsedProperty]
-    cardinalities: list[ParsedClassCardinalities]
 
 
 @dataclass
@@ -35,7 +32,6 @@ class ParsedProperty:
     object: KnoraObjectType | str
     subject: str | None
     gui_element: GuiElement
-    node_name: str | None
     onto_iri: str
 
 
@@ -68,12 +64,6 @@ class GuiElement(StrEnum):
     SEARCHBOX = f"{SALSAH_GUI_PREFIX}Searchbox"
     REGION_PREVIEW = f"{SALSAH_GUI_PREFIX}RegionPreview"
     TIME_STAMP = f"{SALSAH_GUI_PREFIX}TimeStamp"
-
-
-@dataclass
-class ParsedClassCardinalities:
-    class_iri: str
-    cards: list[ParsedPropertyCardinality]
 
 
 @dataclass

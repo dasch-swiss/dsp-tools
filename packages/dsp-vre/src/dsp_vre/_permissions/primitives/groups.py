@@ -13,10 +13,10 @@ from dsp_vre._core.models.results import Failure
 from dsp_vre._core.models.results import Success
 from dsp_vre._core.refusals import known_answer
 from dsp_vre._core.refusals import refused_in_project
-from dsp_vre._create import to_parsed
-from dsp_vre._create.serialisation.project import serialise_one_group
 from dsp_vre._permissions.models.handles import GroupHandles
 from dsp_vre._project.primitives import project_or_read
+from dsp_vre._serialisation import to_parsed
+from dsp_vre._serialisation.project import serialise_one_group
 
 if TYPE_CHECKING:
     from dsp_vre._core.models.problems import NotFound
@@ -43,7 +43,7 @@ def create_group(
         return found
     handle = found.value
     context = group.as_context()
-    [parsed] = to_parsed.groups([group])
+    parsed = to_parsed.parsed_group(group)
     answer = call(session, "POST", "/admin/groups", payload=serialise_one_group(parsed, handle.iri))
     if answer.ok:
         return Success(Created(context=context, iri=answer.json().text("group", "id")))

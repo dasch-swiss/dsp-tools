@@ -18,7 +18,7 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] No `DeprecationWarning`, alias or shim for a removed or renamed name ("Versioning")
 - [ ] No "deprecated", "formerly", "removed in" or "renamed from" in code, docstrings or docs ("Versioning")
 - [ ] The nav docs show the code as it is, with no history ("Docs")
-- [ ] A change of the public interface or of an engine package updates the nav docs in the same PR ("Docs")
+- [ ] A change of the public interface or of the internal structure updates the nav docs in the same PR ("Docs")
 - [ ] A planned feature is only in "Not Supported Yet" or a "Planned" note ("Docs")
 - [ ] A Python code block of a nav doc is an included script in `docs/examples/` ("Docs")
 - [ ] A public name is explained one time, in its docstring. Other pages link to it ("Docs")
@@ -33,12 +33,12 @@ Paths are relative to `packages/dsp-vre/`.
 ### Structure
 
 - [ ] No import of `dsp_tools`, and no file format ("Structure")
-- [ ] A module holds only dataclasses, only factories or only operations ("Structure")
+- [ ] A module holds only one kind: dataclasses, factories, operations, primitives or checks ("Structure")
 - [ ] A new public name is in the `__all__` of one `vre_*` module and in `test_public_modules.py` ("Structure")
 - [ ] A new module is internal: its name at the top level of `dsp_vre` starts with an underscore. A new top-level
       module is in the `banned-api` list of `packages/dsp-tools/pyproject.toml` ("Structure")
-- [ ] Only an `operations.py` or a primitive imports an engine package (`_create/`) or a primitive ("Structure")
-- [ ] Each class of an engine package or of `_core/` is in its `models/` package ("Structure")
+- [ ] Only an `operations.py` or a primitive imports `_serialisation/` or a primitive ("Structure")
+- [ ] Each class of `_serialisation/` or of `_core/` is in its `models/` package ("Structure")
 - [ ] A fixed IRI is in `_constants.py`. A function or regex that builds or parses an IRI is in
       `_iris.py` ("Structure")
 
@@ -56,7 +56,8 @@ Paths are relative to `packages/dsp-vre/`.
 - [ ] A primitive does one write, is strict, raises defects, and reads only after a refusal
       ("Operations and Primitives")
 - [ ] A new kind of problem is final and has one exception ("Operations and Primitives")
-- [ ] An operation that returns a `SummaryResult`: `add_*` skips existing items and reports them ("Operations")
+- [ ] The name of an operation tells how it treats an item that exists. No parameter does ("Operations")
+- [ ] The docstring of a skip or a verified variant tells what the operation compares ("Operations")
 - [ ] The input has no IRI, route or JSON-LD. Items refer to each other by name ("Operations")
 - [ ] A planned option returns `NotSupportedYet`. A planned operation has no stub ("Operations")
 - [ ] Public names, docstrings, docs and messages use only the terms of `CONTEXT.md` ("Vocabulary")
@@ -87,8 +88,8 @@ Paths are relative to `packages/dsp-vre/`.
 ### Tests
 
 - [ ] Each new behaviour has a test. Assertions are bare ("Tests")
-- [ ] An operation test compares the whole result and replaces the primitives or the `*ClientLive` in the module
-      that uses them ("Tests")
+- [ ] An operation test compares the whole result and replaces the primitives in the module of the operation
+      ("Tests")
 - [ ] Each problem type that a new or changed operation returns has a unit test ("Tests")
 - [ ] A new public operation runs in the e2e test ("Tests")
 
@@ -100,4 +101,4 @@ Paths are relative to `packages/dsp-vre/`.
 
 - Formatting-only diffs (`just lint` enforces them)
 - `CHANGELOG.md` and version-bump commits (release-please writes them)
-- The internal models of the engine packages and of `clients/` for the rules of "Public interface"
+- The internal models of `_serialisation/` and of `clients/` for the rules of "Public interface"

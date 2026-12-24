@@ -18,8 +18,6 @@ from dsp_vre._core.run import read_or_stop
 from dsp_vre._core.run import run_steps
 from dsp_vre._core.run import skip_existing
 from dsp_vre._core.validation import invalid_input
-from dsp_vre._create.models.project_iris import ProjectIris
-from dsp_vre._create.validation import input_problems
 from dsp_vre._data_model.models.definitions import CardinalityDefinition
 from dsp_vre._data_model.models.definitions import ClassDefinition
 from dsp_vre._data_model.models.definitions import PropertyDefinition
@@ -33,6 +31,7 @@ from dsp_vre._data_model.primitives import classes as class_primitives
 from dsp_vre._data_model.primitives import data_models as data_model_primitives
 from dsp_vre._data_model.primitives import properties as property_primitives
 from dsp_vre._data_model.primitives import visibilities as visibility_primitives
+from dsp_vre._data_model.validation import input_problems
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.contexts import DataModelContext
 from dsp_vre._models.contexts import ProjectContext
@@ -40,6 +39,7 @@ from dsp_vre._part_of import custom_properties
 from dsp_vre._part_of import is_part_of_targets
 from dsp_vre._part_of import part_of_cardinalities
 from dsp_vre._sequences import to_tuple
+from dsp_vre._serialisation.models.project_iris import ProjectIris
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -285,7 +285,7 @@ def _visibility_steps(
     is_same = grants is not None and definition.has_grants(grants)
     if definition.is_public and (grants is None or is_same):
         return
-    context, project = definition.context, on_server.data_models.project
+    context, project = definition.as_context(), on_server.data_models.project
 
     def add(_: KnownValues) -> _Outcome:
         if is_same:

@@ -9,15 +9,3 @@ If the callback raises an exception, the run continues and sends no more events.
 ```python
 {% include "../../examples/progress.py" %}
 ```
-
-## Reference
-
-::: dsp_vre.vre_results.ProgressStep
-
-::: dsp_vre.vre_results.StepStarted
-
-::: dsp_vre.vre_results.ItemDone
-
-::: dsp_vre.vre_results.StepFinished
-
-::: dsp_vre.vre_results.ProgressEvent

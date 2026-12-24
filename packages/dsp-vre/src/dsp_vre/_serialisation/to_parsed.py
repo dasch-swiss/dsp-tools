@@ -1,4 +1,4 @@
-"""Translates the public dataclasses into the models of the server code."""
+"""Converts the public dataclasses, and the narrow input classes of the primitives, into the `Parsed*` models."""
 
 from __future__ import annotations
 
@@ -7,17 +7,6 @@ from dataclasses import asdict
 
 from dsp_vre._constants import KNORA_API_PREFIX
 from dsp_vre._constants import LICENSE_PREFIX
-from dsp_vre._create.models.parsed_ontology import Cardinality
-from dsp_vre._create.models.parsed_ontology import GuiElement
-from dsp_vre._create.models.parsed_ontology import KnoraObjectType
-from dsp_vre._create.models.parsed_ontology import ParsedClass
-from dsp_vre._create.models.parsed_ontology import ParsedOntology
-from dsp_vre._create.models.parsed_ontology import ParsedProperty
-from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import ParsedGroup
-from dsp_vre._create.models.parsed_project import ParsedGroupDescription
-from dsp_vre._create.models.parsed_project import ParsedProjectMetadata
-from dsp_vre._create.models.project_iris import ProjectIris
 from dsp_vre._data_model.models.cardinality import CardinalityNumber
 from dsp_vre._data_model.models.classes import AudioClass
 from dsp_vre._data_model.models.classes import CompressedArchiveClass
@@ -55,6 +44,17 @@ from dsp_vre._models.texts import Label
 from dsp_vre._permissions.models.users import Group
 from dsp_vre._project.models.legal_settings import License
 from dsp_vre._project.models.project import Project
+from dsp_vre._serialisation.models.parsed_ontology import Cardinality
+from dsp_vre._serialisation.models.parsed_ontology import GuiElement
+from dsp_vre._serialisation.models.parsed_ontology import KnoraObjectType
+from dsp_vre._serialisation.models.parsed_ontology import ParsedClass
+from dsp_vre._serialisation.models.parsed_ontology import ParsedOntology
+from dsp_vre._serialisation.models.parsed_ontology import ParsedProperty
+from dsp_vre._serialisation.models.parsed_ontology import ParsedPropertyCardinality
+from dsp_vre._serialisation.models.parsed_project import ParsedGroup
+from dsp_vre._serialisation.models.parsed_project import ParsedGroupDescription
+from dsp_vre._serialisation.models.parsed_project import ParsedProjectMetadata
+from dsp_vre._serialisation.models.project_iris import ProjectIris
 
 _LICENSE_SLUGS = {
     License.CC_BY_4_0: "cc-by-4.0",
@@ -130,27 +130,19 @@ def project_metadata(project: Project, enabled_media_licenses: Sequence[License]
         descriptions=_texts(project.description),
         keywords=list(project.keywords),
         enabled_licenses=[license_iri(x) for x in enabled_media_licenses],
-        data_license=None,
-        data_copyright_holder=None,
-        default_data_authorship=[],
     )
 
 
-def groups(items: Sequence[Group]) -> list[ParsedGroup]:
-    return [
-        ParsedGroup(
-            name=x.name,
-            descriptions=[ParsedGroupDescription(lang=k, text=v) for k, v in _texts(x.description).items()],
-        )
-        for x in items
-    ]
+def parsed_group(group: Group) -> ParsedGroup:
+    return ParsedGroup(
+        name=group.name,
+        descriptions=[ParsedGroupDescription(lang=k, text=v) for k, v in _texts(group.description).items()],
+    )
 
 
 def parsed_data_model(model: DataModel) -> ParsedOntology:
     """The data model alone. The classes, the properties and the cardinalities each have their own write."""
-    return ParsedOntology(
-        name=model.name, label=model.label, comment=model.comment, classes=[], properties=[], cardinalities=[]
-    )
+    return ParsedOntology(name=model.name, label=model.label, comment=model.comment)
 
 
 def parsed_class(cls: ClassDefinition, iris: ProjectIris) -> ParsedClass:
@@ -187,7 +179,6 @@ def parsed_property(prop: PropertyDefinition, iris: ProjectIris) -> ParsedProper
         object=object_type,
         subject=None if prop.subject_class is None else iris.name(prop.subject_class),
         gui_element=gui_element,
-        node_name=prop.controlled_vocabulary,
         onto_iri=iris.data_model(prop.data_model),
     )
 

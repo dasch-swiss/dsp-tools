@@ -13,4 +13,7 @@ type DataModelProblem = NotFound | MissingRight | Rejected | Conflict | Visibili
 [`VisibilityMismatch`][dsp_vre.vre_results.VisibilityMismatch]."""
 
 type DatedWriteProblem = NotFound | MissingRight | Rejected | Conflict
+"""What can go wrong for one write that needs the version of the data model."""
+
 type VisibilityProblem = NotFound | MissingRight | Rejected | VisibilityMismatch
+"""What can go wrong for the write of one visibility."""

@@ -7,26 +7,26 @@ from rdflib import URIRef
 
 from dsp_vre._constants import KNORA_API
 from dsp_vre._constants import SALSAH_GUI
-from dsp_vre._create.models.parsed_ontology import Cardinality
-from dsp_vre._create.models.parsed_ontology import GuiElement
-from dsp_vre._create.models.parsed_ontology import KnoraObjectType
-from dsp_vre._create.models.parsed_ontology import ParsedClass
-from dsp_vre._create.models.parsed_ontology import ParsedOntology
-from dsp_vre._create.models.parsed_ontology import ParsedProperty
-from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.serialisation.ontology import _make_one_cardinality_graph
-from dsp_vre._create.serialisation.ontology import _make_one_class_graph
-from dsp_vre._create.serialisation.ontology import _make_one_property_graph
-from dsp_vre._create.serialisation.ontology import _make_ontology_base_graph
-from dsp_vre._create.serialisation.ontology import serialise_cardinality_graph_for_request
-from dsp_vre._create.serialisation.ontology import serialise_class_graph_for_request
-from dsp_vre._create.serialisation.ontology import serialise_ontology_graph_for_request
-from dsp_vre._create.serialisation.ontology import serialise_property_graph_for_request
-from test.unittests._create.constants import LAST_MODIFICATION_DATE
-from test.unittests._create.constants import ONTO
-from test.unittests._create.constants import ONTO_IRI
-from test.unittests._create.constants import ONTO_IRI_STR
-from test.unittests._create.constants import PROJECT_IRI
+from dsp_vre._serialisation.models.parsed_ontology import Cardinality
+from dsp_vre._serialisation.models.parsed_ontology import GuiElement
+from dsp_vre._serialisation.models.parsed_ontology import KnoraObjectType
+from dsp_vre._serialisation.models.parsed_ontology import ParsedClass
+from dsp_vre._serialisation.models.parsed_ontology import ParsedOntology
+from dsp_vre._serialisation.models.parsed_ontology import ParsedProperty
+from dsp_vre._serialisation.models.parsed_ontology import ParsedPropertyCardinality
+from dsp_vre._serialisation.ontology import _make_one_cardinality_graph
+from dsp_vre._serialisation.ontology import _make_one_class_graph
+from dsp_vre._serialisation.ontology import _make_one_property_graph
+from dsp_vre._serialisation.ontology import _make_ontology_base_graph
+from dsp_vre._serialisation.ontology import serialise_cardinality_graph_for_request
+from dsp_vre._serialisation.ontology import serialise_class_graph_for_request
+from dsp_vre._serialisation.ontology import serialise_ontology_graph_for_request
+from dsp_vre._serialisation.ontology import serialise_property_graph_for_request
+from test.unittests._serialisation.constants import LAST_MODIFICATION_DATE
+from test.unittests._serialisation.constants import ONTO
+from test.unittests._serialisation.constants import ONTO_IRI
+from test.unittests._serialisation.constants import ONTO_IRI_STR
+from test.unittests._serialisation.constants import PROJECT_IRI
 
 RESOURCE_IRI = ONTO.Resource
 ONTO_HAS_TEXT = ONTO.hasText
@@ -154,7 +154,6 @@ class TestSerialiseProperty:
             object=KnoraObjectType.TEXT,
             subject=None,
             gui_element=GuiElement.SIMPLETEXT,
-            node_name=None,
             onto_iri=ONTO_IRI_STR,
         )
         result_graph = _make_one_property_graph(prop, None)
@@ -176,7 +175,6 @@ class TestSerialiseProperty:
             object=str(KNORA_API.RegionPreviewValue),
             subject=None,
             gui_element=GuiElement.REGION_PREVIEW,
-            node_name=None,
             onto_iri=ONTO_IRI_STR,
         )
         result_graph = _make_one_property_graph(prop, None)
@@ -195,7 +193,6 @@ class TestSerialiseProperty:
             object=KnoraObjectType.TEXT,
             subject=None,
             gui_element=GuiElement.SIMPLETEXT,
-            node_name=None,
             onto_iri=ONTO_IRI_STR,
         )
         result_graph = _make_one_property_graph(prop, None)
@@ -216,7 +213,6 @@ class TestSerialiseProperty:
             object=KnoraObjectType.TEXT,
             subject=None,
             gui_element=GuiElement.SIMPLETEXT,
-            node_name=None,
             onto_iri=ONTO_IRI_STR,
         )
         result_graph = _make_one_property_graph(prop, None)
@@ -232,7 +228,6 @@ class TestSerialiseProperty:
             object=KnoraObjectType.TEXT,
             subject=str(RESOURCE_IRI),
             gui_element=GuiElement.SIMPLETEXT,
-            node_name=None,
             onto_iri=ONTO_IRI_STR,
         )
         result_graph = _make_one_property_graph(prop, None)
@@ -247,7 +242,6 @@ class TestSerialiseProperty:
             object=KnoraObjectType.LIST,
             subject=None,
             gui_element=GuiElement.LIST,
-            node_name="node_name",
             onto_iri=ONTO_IRI_STR,
         )
         result_graph = _make_one_property_graph(prop, LIST_IRI)
@@ -264,7 +258,6 @@ class TestSerialiseProperty:
             object=KnoraObjectType.TEXT,
             subject=str(RESOURCE_IRI),
             gui_element=GuiElement.TEXTAREA,
-            node_name=None,
             onto_iri=ONTO_IRI_STR,
         )
         serialised = serialise_property_graph_for_request(prop, None, ONTO_IRI, LAST_MODIFICATION_DATE)
@@ -406,7 +399,7 @@ class TestSerialiseClass:
 
 class TestSerialiseOntology:
     def test_serialise_graph_without_comment(self):
-        onto = ParsedOntology("onto", "lbl", None, [], [], [])
+        onto = ParsedOntology("onto", "lbl", None)
         serialised = serialise_ontology_graph_for_request(onto, PROJECT_IRI)
         expected = {
             "http://api.knora.org/ontology/knora-api/v2#attachedToProject": {
@@ -418,7 +411,7 @@ class TestSerialiseOntology:
         assert serialised == expected
 
     def test_serialise_graph_with_comment(self):
-        onto = ParsedOntology("onto", "lbl", "comment", [], [], [])
+        onto = ParsedOntology("onto", "lbl", "comment")
         serialised = serialise_ontology_graph_for_request(onto, PROJECT_IRI)
         expected = {
             "http://api.knora.org/ontology/knora-api/v2#attachedToProject": {

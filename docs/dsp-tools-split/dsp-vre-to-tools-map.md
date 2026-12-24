@@ -2,7 +2,8 @@
 
 This document shows which `dsp-tools` command needs which `dsp-vre` domain.
 The domains and capabilities are in the [ADR for `dsp-vre`](../../packages/dsp-vre/docs/developers/adr/0001-public-interface.md).
-The column "Client modules today" names the modules in `src/dsp_tools/clients/` that `dsp-vre` replaces.
+The column "Client modules today" names the modules that the operations of `dsp-vre` replace, in
+`packages/dsp-vre/src/dsp_vre/clients/`.
 
 ## Commands with Server Interaction
 
@@ -19,7 +20,7 @@ The table does not repeat it.
 |                                                    | Permissions  | Read users, project roles, groups                | `connection` (legacy models), `permissions_client`                            |
 |                                                    | Data model   | Read ontologies                                  | `connection` (legacy models)                                                  |
 |                                                    | Vocabularies | Read lists                                       | `connection` (legacy models)                                                  |
-| `xmlupload`, `resume-xmlupload`                    | Data         | Create data, continuation state                  | `resource_client`, `value_client`, `ingest`                                   |
+| `xmlupload`, `resume-xmlupload`                    | Data         | Create data, resume state                        | `resource_client`, `value_client`, `ingest`                                   |
 |                                                    | Projects     | Read project, read legal info                    | `project_client`, `legal_info_client`                                         |
 |                                                    | Vocabularies | Read lists                                       | `list_client`                                                                 |
 | `upload-files`, `ingest-files`, `ingest-xmlupload` | Data         | Create data (bulk ingest, bulk data import)      | `bulk_ingest_client`, `ingest`, `data_import_client`                          |
@@ -57,15 +58,16 @@ These commands do not use `dsp-vre`:
 It then checks that the current user can create a project (Permissions).
 After that, it calls the operations of `dsp-vre` in this order:
 
-1. `create_project`, `set_legal_settings` and `set_permission_settings` (Projects, Permissions).
+1. `create_project` with the legal settings, and `set_permission_settings` (Projects, Permissions).
 2. `create_or_skip_controlled_vocabularies` (Vocabularies).
 3. `create_or_skip_groups`, `create_or_ensure_users` and `add_or_skip_memberships` (Permissions).
 4. `create_or_skip_data_model` with the classes, properties, cardinalities and their visibility (Data model).
 
-If the project exists, `create_project` returns a `Failure`.
-Then `dsp-tools` stops, or it calls the other operations. `dsp-tools` makes this decision.
+If the project exists, the report of `create_project` holds the problem `AlreadyExists`, and nothing is written.
+`dsp-tools` then stops. To continue with a project that exists, it calls `create_or_skip_project` in place of
+`create_project`. `dsp-tools` makes this decision.
 
 Each call has its own progress stream and result.
-Each result reports the created items, the skipped items that exist, and the failures (principles 6 and 7).
-The progress mechanism is an open decision in
+Each result holds a report with one entry for each write: created, existing or failed (principles 6 and 7).
+The open decisions about long operations are in
 [Progress, Reporting and Continuation](../../packages/dsp-vre/docs/developers/adr/0001-public-interface.md#progress-reporting-and-continuation).

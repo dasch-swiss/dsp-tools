@@ -62,18 +62,6 @@ server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] 
 
 ::: dsp_vre.vre_results.sort_problems
 
-::: dsp_vre.vre_results.BadCredentials
-
-::: dsp_vre.vre_results.ServerUnreachable
-
-::: dsp_vre.vre_results.RejectedByServer
-
-::: dsp_vre.vre_results.OperationNotAllowed
-
-::: dsp_vre.vre_results.UnsupportedByServer
-
-::: dsp_vre.vre_results.ProjectNotFound
-
 ::: dsp_vre.vre_results.NotSupportedYet
 
 ::: dsp_vre.vre_results.CircularInheritance

@@ -1,5 +1,5 @@
 """
-The kinds of problems. Each kind holds the values that describe it.
+The kinds of input problems. Each kind holds the values that describe it.
 
 `to_string()` gives the message. `to_dict()` gives all values and the name of the kind as `type`.
 The context of the [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] says where the problem is, not the
@@ -12,95 +12,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
 
-from dsp_vre._models import _serialisation
+from dsp_vre._models import _rendering
 
 if TYPE_CHECKING:
     from dsp_vre._models.names import ClassName
     from dsp_vre._models.names import PropertyName
     from dsp_vre._models.texts import Language
-    from dsp_vre._permissions.models.rights import Operation
     from dsp_vre._permissions.models.visibility import FileVisibility
     from dsp_vre._project.models.legal_settings import License
-
-
-@dataclass(frozen=True, kw_only=True)
-class ServerUnreachable:
-    """The server cannot be reached."""
-
-    def to_string(self) -> str:
-        return "The server cannot be reached."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class RejectedByServer:
-    """
-    The server rejected the input.
-
-    Attributes:
-        reason: The message of the server.
-    """
-
-    reason: str
-
-    def to_string(self) -> str:
-        return f"The server rejected the input: {self.reason}"
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class OperationNotAllowed:
-    """
-    The user has no right for the operation.
-
-    Attributes:
-        operation: The operation that the user cannot do.
-    """
-
-    operation: Operation
-
-    def to_string(self) -> str:
-        return f"The user has no right for the operation {self.operation.name}."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class UnsupportedByServer:
-    """
-    The server does not support a feature of the input.
-
-    Attributes:
-        feature: The feature that the server does not support.
-    """
-
-    feature: str
-
-    def to_string(self) -> str:
-        return f"The server does not support {self.feature}."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class ProjectNotFound:
-    """
-    The project of the shortcode does not exist on the server.
-
-    Create the project with [`create_project`][dsp_vre.vre_project.create_project] first.
-    """
-
-    def to_string(self) -> str:
-        return "The item does not exist on the server."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -118,7 +37,7 @@ class NotSupportedYet:
         return f"dsp-vre does not support {self.feature} yet."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -136,14 +55,13 @@ class CircularInheritance:
         return f"The inheritance from {self.super_name.to_string()} is circular."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
 class DuplicateName:
     """
     A name, or the email of a user, occurs more than once where it must be unique.
-    The name of a node must also differ from the names of the nodes of the project on the server.
 
     Attributes:
         name: The name or the email that occurs more than once.
@@ -155,7 +73,7 @@ class DuplicateName:
         return f"'{self.name}' occurs more than once."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -174,7 +92,7 @@ class UnresolvedReference:
         return f"The reference to '{self.target}' does not resolve."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -192,7 +110,7 @@ class MissingLanguage:
         return f"The {self.field} has no language."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -212,7 +130,7 @@ class EmptyText:
         return f"The {self.field} is empty in the language {self.language.name}."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -232,7 +150,7 @@ class InvalidFormat:
         return f"The {self.field} '{self.value}' has an invalid format."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -250,7 +168,7 @@ class EmptyValue:
         return f"The {self.field} is empty."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -268,7 +186,7 @@ class MissingValue:
         return f"The field {self.field} has no value."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -286,7 +204,7 @@ class InvalidShortcode:
         return f"The shortcode '{self.shortcode}' is not valid."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -305,7 +223,7 @@ class DataLicenseNotCreativeCommons:
         return f"The data license {self.data_license.name} is not a Creative Commons license."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -324,7 +242,7 @@ class InvalidRestrictedView:
         return f"The value {self.value} of the restricted view is out of range."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -342,7 +260,7 @@ class FileVisibilityOnPrivateClass:
         return f"The class is private, thus it cannot have the file visibility {self.file_visibility.name}."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -360,7 +278,7 @@ class DuplicateCardinality:
         return f"The property {self.property_name.to_string()} has more than one cardinality on the class."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -371,7 +289,7 @@ class LimitedViewNotAllowed:
         return "Only an image, video or audio class can have the file visibility LIMITED_VIEW."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -394,7 +312,7 @@ class IsPartOfWithSeveralTargets:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -415,7 +333,7 @@ class PartOfPropertyInCardinalities:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -433,7 +351,7 @@ class PartOfTargetNotPlain:
         return f"The target '{self.target}' of part_of is not a plain class."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -451,16 +369,11 @@ class LinkTargetWithoutFile:
         return f"The target class '{self.target}' has no file."
 
     def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
+        return _rendering.problem_to_dict(self)
 
 
 type ProblemType = (
-    ServerUnreachable
-    | RejectedByServer
-    | OperationNotAllowed
-    | UnsupportedByServer
-    | ProjectNotFound
-    | NotSupportedYet
+    NotSupportedYet
     | CircularInheritance
     | DuplicateName
     | UnresolvedReference
@@ -480,4 +393,4 @@ type ProblemType = (
     | IsPartOfWithSeveralTargets
     | LinkTargetWithoutFile
 )
-"""All problem kinds."""
+"""All kinds of input problems."""

@@ -83,7 +83,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `ingest-xmlupload` (incl.
   resume and `delete-data-import`), `other-commands` (mapping, migration, start_stack), `setup` (`warnings_config.py` imports
   `client_warnings`), `legacy_models` (`projectContext.py` imports `Connection`), `dsp-vre`
-  (`_create/`, `_session.py`, `_project/`, `_permissions/`, `_server_errors.py`), `tests`
+  (`_create/`, `_session.py`, `_project/`, `_permissions/`), `tests`
 - **Boundary rules**:
     - Never imports `dsp_tools`. (enforcement: static-analysis, ruff `TID251` banned-api in
     `packages/dsp-vre/pyproject.toml`, plus `test_no_dsp_tools_import.py`, which imports every module
@@ -693,24 +693,22 @@ this map found confirmed violations of both rules; see Conventions and each comp
 - **Key entities**: `connect()`, `Session`, `create_project()`, `create_or_skip_project()`,
   `set_legal_settings()`, `create_users()`, `create_or_skip_users()`, `create_or_ensure_users()`,
   `create_or_skip_groups()`, `add_or_skip_memberships()`, `set_permission_settings()`, `allowed_operations()`,
-  `add_data_model()`, `create_or_skip_controlled_vocabularies()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
+  `create_or_skip_data_model()`, `create_or_skip_controlled_vocabularies()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
   `SummaryResult`, `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
   (`custom_properties()` in `_part_of.py`); in `_core/`: `Result`
   (`Success`, `Failure`), `Report`, `Stopped`,
   `DefectError`, `ExpectationFailedError`, `Step`, `run_steps()`, `call()`;
-  in `_create/`: `WriteContext`, `StepTracker` (`models/steps.py`),
-  `data_model_items()` (`writes.py`), `ProjectIris`,
-  `unsupported_problems()`, `to_result()`; `NullHandler` on the logger `dsp_vre`
+  in `_data_model/models/`: `ClassDefinition`, `DataModelVersion`; in `_create/`: `ProjectIris`,
+  `unsupported_problems()`; `NullHandler` on the logger `dsp_vre`
 - **Public interface**: the `__all__` of the modules `vre_session`, `vre_project`, `vre_permissions`,
   `vre_data_model`, `vre_controlled_vocabularies`, `vre_results` and `vre_texts` (ADR 0001, addendum
   "Import Paths"), and the `validate()` method of each input dataclass. Each other top-level module starts with
   an underscore. It is not released yet. `dsp_vre.clients.__all__` is the interface that dsp-tools uses.
 - **Local-context kit**: `CLAUDE.md`, `CONVENTIONS.md`, `docs/developers/adr/0001-public-interface.md`,
-  `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_create/writes.py`, `src/dsp_vre/_create/to_parsed.py`,
+  `src/dsp_vre/vre_*/__init__.py`, `src/dsp_vre/_core/run.py`, `src/dsp_vre/_create/to_parsed.py`,
   `test/unittests/test_public_modules.py`
 - **Depends on**: `clients` (`_core/`: the authentication protocol, `exceptions`,
-  `request_utils`; `_create/` and
-  `_server_errors.py`: the project, list, ontology and permissions clients, plus
+  `request_utils`; `_create/server/`, which no operation uses: the ontology and permissions clients, plus
   `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
   `urllib3` (its exceptions), `rdflib`, `regex`,
   `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
@@ -724,7 +722,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - dsp-tools imports only `vre_*` and `clients`, never an internal module `dsp_vre._*`. (enforcement:
     static-analysis, ruff `TID251` banned-api in `packages/dsp-tools/pyproject.toml`, one entry for each
     top-level `_*` module; the e2e test `test_vre_set_up_project.py` is exempt, it reads the server state with
-    `_create/existing.py`)
+    the primitives)
     - A public name is in the `__all__` of one `vre_*` module only, and each `vre_*` package holds only its
     `__init__.py`. (enforcement: static-analysis, `test_public_modules.py`)
     - No file formats (JSON project file, XML data file, Excel). Input and output are Python objects.
@@ -739,7 +737,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
     - The engine package `_create/` is imported only by an `operations.py` or a primitive. Its copy of the server code of
     `dsp-tools create` changes only where dsp-vre needs other behaviour, until dsp-tools `create` uses dsp-vre.
     (enforcement: static-analysis, `ENGINE_PACKAGES` in `test_conventions.py`; the copy rule is docs-only)
-    - An input feature that the copied server code cannot write gives `NotSupportedYet`, and nothing is
+    - An input feature that no primitive can write gives `NotSupportedYet`, and nothing is
     written (`_create/unsupported.py`). (enforcement: structure)
     - The tests run with `packages/dsp-vre/` as the working directory (`just vre-unittests`). The two
     top-level `test` packages cannot import each other, so shared test helpers are copied.
@@ -748,13 +746,12 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. One of them writes
-  through the clients: `_create/writes.py` (data models, classes, properties,
-  cardinalities, DOAP overrules, in the order of `ProgressStep`).
-  The other three write with `_core/http.py`, without a client:
+- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. They write with
+  `_core/http.py`, without a client:
   `_project/primitives.py` (the project and its legal settings), `_permissions/primitives/` (users, groups,
-  memberships, group DOAPs, the restricted view) and `_controlled_vocabularies/primitives.py` (controlled
-  vocabularies and nodes).
+  memberships, group DOAPs, the restricted view), `_controlled_vocabularies/primitives.py` (controlled
+  vocabularies and nodes) and `_data_model/primitives/` (data models, classes, properties, cardinalities, and the
+  DOAPs of classes, properties and files).
 - **Fingerprint**: `a3b2578d3d99`
 
 ## Cross-cutting concerns

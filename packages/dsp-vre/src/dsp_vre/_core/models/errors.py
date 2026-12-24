@@ -17,6 +17,7 @@ from dsp_vre.clients.exceptions import DspVreUserError
 if TYPE_CHECKING:
     from dsp_vre._core.models.problems import AlreadyExists
     from dsp_vre._core.models.problems import BadCredentials
+    from dsp_vre._core.models.problems import Conflict
     from dsp_vre._core.models.problems import InvalidInput
     from dsp_vre._core.models.problems import MissingRight
     from dsp_vre._core.models.problems import NotAttempted
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from dsp_vre._core.models.problems import OutcomeUnknown
     from dsp_vre._core.models.problems import Rejected
     from dsp_vre._core.models.problems import UserMismatch
+    from dsp_vre._core.models.problems import VisibilityMismatch
     from dsp_vre._core.models.results import Problem
 
 
@@ -120,6 +122,17 @@ class BadCredentialsError(ExpectationFailedError):
     problem: BadCredentials
 
 
+class ConflictError(ExpectationFailedError):
+    """
+    Another client changed the data model during the write.
+
+    Attributes:
+        problem: The problem.
+    """
+
+    problem: Conflict
+
+
 class InvalidInputError(ExpectationFailedError):
     """
     The input is not valid.
@@ -162,6 +175,17 @@ class NotFoundError(ExpectationFailedError):
     """
 
     problem: NotFound
+
+
+class VisibilityMismatchError(ExpectationFailedError):
+    """
+    The item has another visibility on the server.
+
+    Attributes:
+        problem: The problem.
+    """
+
+    problem: VisibilityMismatch
 
 
 class OutcomeUnknownError(ExpectationFailedError):

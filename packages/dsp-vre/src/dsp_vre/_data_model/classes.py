@@ -57,7 +57,8 @@ def audio_class(
             [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet] problem.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return AudioClass(
         name=name,
@@ -102,7 +103,8 @@ def compressed_archive_class(
             class. Other values give a problem.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return CompressedArchiveClass(
         name=name,
@@ -147,7 +149,8 @@ def document_class(
             class. Other values give a problem.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return DocumentClass(
         name=name,
@@ -196,7 +199,8 @@ def image_class(  # noqa: PLR0913  # one parameter for each field of the datacla
             It adds the cardinalities of its two properties. Do not give them in `cardinalities`.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return ImageClass(
         name=name,
@@ -237,7 +241,8 @@ def plain_class(
         visibility: Who can see the resources of the class.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return PlainClass(
         name=name,
@@ -281,7 +286,8 @@ def text_class(
             class. Other values give a problem.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return TextClass(
         name=name,
@@ -326,7 +332,8 @@ def video_class(
             [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet] problem.
 
     Returns:
-        The class. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `classes`.
+        The class. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `classes`.
     """
     return VideoClass(
         name=name,

@@ -951,7 +951,8 @@ type Property = (
     | UriProperty
 )
 """
-All kinds of properties, for `properties` of [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
+All kinds of properties, for `properties` of
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model].
 [`IsPartOfProperty`][dsp_vre.vre_data_model.IsPartOfProperty] and
 [`SeqnumProperty`][dsp_vre.vre_data_model.SeqnumProperty] are not part of it: give them to
 [`part_of(target=...)`][dsp_vre.vre_data_model.part_of].

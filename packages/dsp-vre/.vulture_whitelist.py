@@ -88,9 +88,7 @@ _.raw
 # Temporary: the operations of the create interface are stubs.
 # Remove this section when the operations and their tests exist.
 # Operations and their parameters
-_.add_data_model
 _.connect
-_.dry_run
 _.on_progress
 # Fields of the results
 _.created

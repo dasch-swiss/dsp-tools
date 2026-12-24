@@ -2,6 +2,7 @@
 
 from dsp_vre._core.models.errors import AlreadyExistsError
 from dsp_vre._core.models.errors import BadCredentialsError
+from dsp_vre._core.models.errors import ConflictError
 from dsp_vre._core.models.errors import ConnectionLostError
 from dsp_vre._core.models.errors import DefectError
 from dsp_vre._core.models.errors import ExpectationFailedError
@@ -18,8 +19,10 @@ from dsp_vre._core.models.errors import ServerError
 from dsp_vre._core.models.errors import UnexpectedStatusError
 from dsp_vre._core.models.errors import UnsupportedDataError
 from dsp_vre._core.models.errors import UserMismatchError
+from dsp_vre._core.models.errors import VisibilityMismatchError
 from dsp_vre._core.models.problems import AlreadyExists
 from dsp_vre._core.models.problems import BadCredentials
+from dsp_vre._core.models.problems import Conflict
 from dsp_vre._core.models.problems import InvalidInput
 from dsp_vre._core.models.problems import MissingRight
 from dsp_vre._core.models.problems import NotAttempted
@@ -29,6 +32,7 @@ from dsp_vre._core.models.problems import Rejected
 from dsp_vre._core.models.problems import RequiredRole
 from dsp_vre._core.models.problems import Stopped
 from dsp_vre._core.models.problems import UserMismatch
+from dsp_vre._core.models.problems import VisibilityMismatch
 from dsp_vre._core.models.report import Entry
 from dsp_vre._core.models.report import Progress
 from dsp_vre._core.models.report import Report
@@ -40,9 +44,11 @@ from dsp_vre._core.models.results import Problem
 from dsp_vre._core.models.results import Result
 from dsp_vre._core.models.results import Success
 from dsp_vre._core.models.results import Written
+from dsp_vre._models.contexts import CardinalityContext
 from dsp_vre._models.contexts import Context
 from dsp_vre._models.contexts import ControlledVocabularyContext
 from dsp_vre._models.contexts import DataModelContext
+from dsp_vre._models.contexts import FileVisibilityContext
 from dsp_vre._models.contexts import GroupContext
 from dsp_vre._models.contexts import GroupMembershipContext
 from dsp_vre._models.contexts import LegalSetting
@@ -55,6 +61,7 @@ from dsp_vre._models.contexts import ProjectAdminContext
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.contexts import ServerContext
 from dsp_vre._models.contexts import UserContext
+from dsp_vre._models.contexts import VisibilityContext
 from dsp_vre._models.problem_types import CircularInheritance
 from dsp_vre._models.problem_types import DataLicenseNotCreativeCommons
 from dsp_vre._models.problem_types import DuplicateCardinality
@@ -99,7 +106,10 @@ __all__ = [
     "AlreadyExistsError",
     "BadCredentials",
     "BadCredentialsError",
+    "CardinalityContext",
     "CircularInheritance",
+    "Conflict",
+    "ConflictError",
     "ConnectionLostError",
     "Context",
     "ControlledVocabularyContext",
@@ -117,6 +127,7 @@ __all__ = [
     "Existing",
     "ExpectationFailedError",
     "Failure",
+    "FileVisibilityContext",
     "FileVisibilityOnPrivateClass",
     "GroupContext",
     "GroupMembershipContext",
@@ -186,6 +197,9 @@ __all__ = [
     "UserContext",
     "UserMismatch",
     "UserMismatchError",
+    "VisibilityContext",
+    "VisibilityMismatch",
+    "VisibilityMismatchError",
     "Written",
     "sort_problems",
 ]

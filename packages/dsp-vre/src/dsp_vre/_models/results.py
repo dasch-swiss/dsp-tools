@@ -43,13 +43,12 @@ class ProgressStep(Enum):
     The steps of the operations, in the order of a set-up of a project.
 
     Attributes:
-        DATA_MODELS: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the data models.
-        CLASSES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the classes.
-        PROPERTIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the properties.
-        CARDINALITIES: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the cardinalities of the
-            classes.
-        PERMISSIONS: [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the visibilities of the new
-            private classes and properties, and of the files of the new classes.
+        DATA_MODELS: The operation writes the data models.
+        CLASSES: The operation writes the classes.
+        PROPERTIES: The operation writes the properties.
+        CARDINALITIES: The operation writes the cardinalities of the classes.
+        PERMISSIONS: The operation writes the visibilities of the new private classes and properties, and of the files
+            of the new classes.
     """
 
     DATA_MODELS = auto()

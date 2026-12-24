@@ -480,7 +480,10 @@ class VideoClass:
 type ResourceClass = (
     AudioClass | CompressedArchiveClass | DocumentClass | ImageClass | PlainClass | TextClass | VideoClass
 )
-"""All kinds of classes, for `classes` of [`add_data_model`][dsp_vre.vre_data_model.add_data_model]."""
+"""
+All kinds of classes, for `classes` of
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model].
+"""
 
 
 def _shared_type_errors(cls: ResourceClass) -> list[str | None]:

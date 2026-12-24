@@ -61,7 +61,8 @@ def boolean_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return BooleanProperty(
         name=name,
@@ -100,7 +101,8 @@ def color_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return ColorProperty(
         name=name,
@@ -139,7 +141,8 @@ def comment_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return CommentProperty(
         name=name,
@@ -181,7 +184,8 @@ def controlled_vocabulary_property(
             Build the reference with [`controlled_vocabulary_ref`][dsp_vre.vre_data_model.controlled_vocabulary_ref].
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return ControlledVocabularyProperty(
         name=name,
@@ -221,7 +225,8 @@ def date_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return DateProperty(
         name=name,
@@ -260,7 +265,8 @@ def decimal_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return DecimalProperty(
         name=name,
@@ -299,7 +305,8 @@ def geolocation_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return GeolocationProperty(
         name=name,
@@ -338,7 +345,8 @@ def geoname_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return GeonameProperty(
         name=name,
@@ -377,7 +385,8 @@ def integer_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return IntegerProperty(
         name=name,
@@ -418,7 +427,8 @@ def link_property(
         target_restriction: The class of the resources that the link can target. `None` allows any resource.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return LinkProperty(
         name=name,
@@ -462,7 +472,8 @@ def link_to_class_with_file_property(
             [`LinkTargetWithoutFile`][dsp_vre.vre_results.LinkTargetWithoutFile] problem.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return LinkToClassWithFileProperty(
         name=name,
@@ -502,7 +513,8 @@ def region_preview_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return RegionPreviewProperty(
         name=name,
@@ -541,7 +553,8 @@ def text_formatted_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return TextFormattedProperty(
         name=name,
@@ -580,7 +593,8 @@ def text_multi_line_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return TextMultiLineProperty(
         name=name,
@@ -619,7 +633,8 @@ def text_one_line_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return TextOneLineProperty(
         name=name,
@@ -658,7 +673,8 @@ def time_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return TimeProperty(
         name=name,
@@ -697,7 +713,8 @@ def uri_property(
         visibility: Who can see the values of the property.
 
     Returns:
-        The property. Give it to [`add_data_model`][dsp_vre.vre_data_model.add_data_model] in `properties`.
+        The property. Give it to
+        [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] in `properties`.
     """
     return UriProperty(
         name=name,

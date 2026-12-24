@@ -1,7 +1,7 @@
 # Problems
 
-A [`Failure`][dsp_vre.vre_results.Failure] holds one problem. A [`SummaryResult`][dsp_vre.vre_results.SummaryResult] and
-an [`InvalidInput`][dsp_vre.vre_results.InvalidInput] problem hold a list of
+A [`Failure`][dsp_vre.vre_results.Failure] holds one problem. An
+[`InvalidInput`][dsp_vre.vre_results.InvalidInput] problem holds a list of
 [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails].
 
 ## The Problem of a Failure
@@ -15,7 +15,7 @@ Each kind of problem is a class of its own, for example [`BadCredentials`][dsp_v
 [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] holds one issue of one item:
 
 - `detail` says what is wrong, for example [`DuplicateName`][dsp_vre.vre_results.DuplicateName]
-  or [`RejectedByServer`][dsp_vre.vre_results.RejectedByServer].
+  or [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference].
 - `context` says where, for example [`GroupContext(name="editors")`][dsp_vre.vre_results.GroupContext]
   or a [`ClassName`][dsp_vre.vre_data_model.ClassName].
 
@@ -23,7 +23,8 @@ Each kind of problem is a class of its own, for example [`BadCredentials`][dsp_v
 
 Each item has a `validate()` method. It returns the problems of the item alone.
 Each operation validates its input before the first write. You do not need to call `validate()` before it.
-[`add_data_model`][dsp_vre.vre_data_model.add_data_model] also validates the references between the items.
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] also validates the references
+between the items.
 [`add_or_skip_memberships`][dsp_vre.vre_permissions.add_or_skip_memberships] looks for the users and the groups on the
 server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] in the report.
 
@@ -46,6 +47,10 @@ server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] 
 ::: dsp_vre.vre_results.Rejected
 
 ::: dsp_vre.vre_results.UserMismatch
+
+::: dsp_vre.vre_results.VisibilityMismatch
+
+::: dsp_vre.vre_results.Conflict
 
 ::: dsp_vre.vre_results.NotAttempted
 
@@ -134,6 +139,12 @@ server. A missing user or group is a [`NotFound`][dsp_vre.vre_results.NotFound] 
 ::: dsp_vre.vre_results.GroupMembershipContext
 
 ::: dsp_vre.vre_results.DataModelContext
+
+::: dsp_vre.vre_results.CardinalityContext
+
+::: dsp_vre.vre_results.VisibilityContext
+
+::: dsp_vre.vre_results.FileVisibilityContext
 
 ::: dsp_vre.vre_results.ControlledVocabularyContext
 

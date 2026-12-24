@@ -172,6 +172,7 @@ These rules apply to all operations:
   Thus no defect leaves an operation as an exception.
 - A primitive takes one item, does one write and returns one `Result`. It returns each problem and raises each defect.
 - A primitive writes first, and reads only after a refusal, with the functions of `_core/refusals.py`.
+  It reads a handle, a version or a position before the write only if the caller passes none.
 - A primitive is strict: an item that exists is `AlreadyExists`. The operation treats it with `skip_existing` or
   `treat_existing`.
 - A primitive sends each request with `call`, reads JSON only with `JsonObject`, and wraps each other parser in
@@ -179,6 +180,8 @@ These rules apply to all operations:
 - Do not write a retry in a primitive or an operation.
 - A kind of problem is a final class with `to_error()`, in `_core/models/problems.py`.
   Its exception is in `_core/models/errors.py`: the name of the kind with the suffix `Error`.
+- A problem that says "the item exists, but differs from the input" is a specific kind with the name `<What>Mismatch`,
+  for example `UserMismatch`. There is no general kind for this category.
 - A new kind of defect is a subclass of a category, for example of `InternalError`.
 
 ### Vocabulary

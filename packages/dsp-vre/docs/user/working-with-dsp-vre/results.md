@@ -20,7 +20,7 @@ The type of the result depends on the operation:
 | [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                                           | [`Result`](#result) with a [`Report`](#report)                                             |
 | [`allowed_operations`][dsp_vre.vre_permissions.allowed_operations]                                                     | [`Result`](#result) with a `frozenset` of [`Operation`][dsp_vre.vre_permissions.Operation] |
 | [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies] | [`Result`](#result) with a [`Report`](#report)                                             |
-| Each other operation                                                                                                   | [`SummaryResult`](#summaryresult)                                                          |
+| [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model]                                        | [`Result`](#result) with a [`Report`](#report)                                             |
 
 ## Result
 
@@ -57,31 +57,6 @@ It holds the defect as `cause`, and a [`Report`][dsp_vre.vre_results.Report] wit
 [`Entry`][dsp_vre.vre_results.Entry] for each step.
 The report is empty if the operation had no steps.
 `to_string()` of a report gives a message for a person, with the outcome of each step.
-
-## SummaryResult
-
-[`SummaryResult`][dsp_vre.vre_results.SummaryResult] is a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
-a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure]:
-
-| Type                                                   | Meaning                                  | Fields                         |
-| ------------------------------------------------------ | ---------------------------------------- | ------------------------------ |
-| [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess] | All items are written or exist.          | `created`, `skipped`           |
-| [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] | The run wrote some items. Others failed. | `created`, `skipped`, `failed` |
-| [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] | The run wrote nothing.                   | `problems`                     |
-
-The rules of the operations that return a [`SummaryResult`][dsp_vre.vre_results.SummaryResult]:
-
-- An operation validates the input and reads the server before the first write.
-  A problem there gives a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure], and nothing is written.
-- An error of the server during the writes stops the run and gives a
-  [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess].
-  The same call again writes the missing items.
-- An item that exists on the server is listed in `skipped`. The reference of each operation says when an item exists.
-- The `add_*` operations remove nothing.
-
-- [`CreatedItem`][dsp_vre.vre_results.CreatedItem] holds the `context` of the item and its `iri` on the server.
-- [`SkippedItem`][dsp_vre.vre_results.SkippedItem] holds the `context` of an item that exists on the server.
-- `failed` and `problems` hold [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails]. See [Problems](problems.md).
 
 ## Example
 

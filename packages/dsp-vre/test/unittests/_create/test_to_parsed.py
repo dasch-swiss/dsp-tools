@@ -8,10 +8,9 @@ from dsp_vre._create.models.parsed_ontology import Cardinality
 from dsp_vre._create.models.parsed_ontology import GuiElement
 from dsp_vre._create.models.parsed_ontology import KnoraObjectType
 from dsp_vre._create.models.parsed_ontology import ParsedClass
-from dsp_vre._create.models.parsed_ontology import ParsedClassCardinalities
+from dsp_vre._create.models.parsed_ontology import ParsedOntology
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_ontology import ParsedPropertyCardinality
-from dsp_vre._create.models.parsed_project import LimitedViewClasses
 from dsp_vre._create.models.parsed_project import ParsedGroup
 from dsp_vre._create.models.parsed_project import ParsedGroupDescription
 from dsp_vre._create.models.project_iris import ProjectIris
@@ -20,9 +19,11 @@ from dsp_vre._data_model import classes
 from dsp_vre._data_model import compound_objects
 from dsp_vre._data_model import data_models
 from dsp_vre._data_model import properties
-from dsp_vre._data_model.models.classes import ImageClass
-from dsp_vre._data_model.models.classes import PartOf
+from dsp_vre._data_model.models.cardinality import Cardinality as PublicCardinality
 from dsp_vre._data_model.models.classes import ResourceClass
+from dsp_vre._data_model.models.definitions import CardinalityDefinition
+from dsp_vre._data_model.models.definitions import ClassDefinition
+from dsp_vre._data_model.models.definitions import PropertyDefinition
 from dsp_vre._data_model.models.properties import Property
 from dsp_vre._models.refs import ControlledVocabularyRef
 from dsp_vre._models.refs import ExternalIri
@@ -30,9 +31,8 @@ from dsp_vre._models.texts import Comment
 from dsp_vre._models.texts import Description
 from dsp_vre._models.texts import Label
 from dsp_vre._names import names
+from dsp_vre._part_of import part_of_cardinalities
 from dsp_vre._permissions import groups
-from dsp_vre._permissions.models.visibility import FileVisibility
-from dsp_vre._permissions.models.visibility import Visibility
 from dsp_vre._project import projects
 from dsp_vre._project.models.legal_settings import License
 
@@ -90,7 +90,7 @@ def test_groups() -> None:
 )
 def test_each_kind_of_class_has_its_knora_super_class(factory: Callable[..., ResourceClass], knora_class: str) -> None:
     cls = factory(BIBLIO.cls("Book"), label=LABEL)
-    assert to_parsed.parsed_class(cls, IRIS).supers == [f"{KNORA}{knora_class}"]
+    assert to_parsed.parsed_class(ClassDefinition.from_class(cls), IRIS).supers == [f"{KNORA}{knora_class}"]
 
 
 def test_class_with_project_super_classes_and_external_mappings() -> None:
@@ -101,7 +101,7 @@ def test_class_with_project_super_classes_and_external_mappings() -> None:
         project_super_classes=[BIBLIO.cls("Book")],
         external_mappings=[ExternalIri(iri="http://www.cidoc-crm.org/cidoc-crm/E22")],
     )
-    assert to_parsed.parsed_class(cls, IRIS) == ParsedClass(
+    assert to_parsed.parsed_class(ClassDefinition.from_class(cls), IRIS) == ParsedClass(
         name=f"{BIBLIO_IRI}#Novel",
         labels={"en": "Label", "de": "Bezeichnung"},
         comments={"fr": "Roman"},
@@ -110,22 +110,32 @@ def test_class_with_project_super_classes_and_external_mappings() -> None:
     )
 
 
-def test_cardinalities_keep_the_order_as_gui_order() -> None:
-    cls = classes.plain_class(
-        BIBLIO.cls("Book"),
-        label=LABEL,
-        cardinalities=[
-            cardinalities.one_cardinality(BIBLIO.prop("title")),
-            cardinalities.zero_or_more_cardinality(BIBLIO.prop("note")),
-        ],
+@pytest.mark.parametrize(
+    ("factory", "expected"),
+    [
+        (cardinalities.zero_or_one_cardinality, Cardinality.C_0_1),
+        (cardinalities.one_cardinality, Cardinality.C_1),
+        (cardinalities.zero_or_more_cardinality, Cardinality.C_0_N),
+        (cardinalities.one_or_more_cardinality, Cardinality.C_1_N),
+    ],
+)
+def test_each_number_of_a_cardinality(factory: Callable[..., PublicCardinality], expected: Cardinality) -> None:
+    definition = CardinalityDefinition.from_cardinality(factory(BIBLIO.prop("title")), class_name=BIBLIO.cls("Book"))
+    assert to_parsed.parsed_cardinality(definition, IRIS, position=3) == ParsedPropertyCardinality(
+        propname=f"{BIBLIO_IRI}#title", cardinality=expected, gui_order=3
     )
-    assert to_parsed.class_cardinalities(cls, IRIS) == ParsedClassCardinalities(
-        class_iri=f"{BIBLIO_IRI}#Book",
-        cards=[
-            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#title", cardinality=Cardinality.C_1, gui_order=0),
-            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#note", cardinality=Cardinality.C_0_N, gui_order=1),
-        ],
+
+
+def test_a_cardinality_of_a_built_in_property() -> None:
+    page = classes.image_class(
+        BIBLIO.cls("Page"), label=LABEL, part_of=compound_objects.part_of(target=BIBLIO.cls("Book"))
     )
+    definitions = [CardinalityDefinition.from_cardinality(x, class_name=page.name) for x in part_of_cardinalities(page)]
+    parsed = [to_parsed.parsed_cardinality(x, IRIS, position=0) for x in definitions]
+    assert parsed == [
+        ParsedPropertyCardinality(propname=f"{KNORA}isPartOf", cardinality=Cardinality.C_1, gui_order=0),
+        ParsedPropertyCardinality(propname=f"{KNORA}seqnum", cardinality=Cardinality.C_1, gui_order=0),
+    ]
 
 
 def _prop(factory: Callable[..., Property], **kwargs: Any) -> Property:
@@ -170,7 +180,7 @@ def _prop(factory: Callable[..., Property], **kwargs: Any) -> Property:
     ],
 )
 def test_each_kind_of_property(prop: Property, knora_super: str, object_type: str, gui_element: GuiElement) -> None:
-    parsed = to_parsed.parsed_property(prop, IRIS)
+    parsed = to_parsed.parsed_property(PropertyDefinition.from_property(prop), IRIS)
     assert (parsed.supers, str(parsed.object), parsed.gui_element) == (
         [f"{KNORA}{knora_super}"],
         str(object_type),
@@ -186,7 +196,7 @@ def test_controlled_vocabulary_property_with_subject_and_project_super() -> None
         subject_class=BIBLIO.cls("Book"),
         project_super_properties=[BIBLIO.prop("hasCategory")],
     )
-    assert to_parsed.parsed_property(prop, IRIS) == ParsedProperty(
+    assert to_parsed.parsed_property(PropertyDefinition.from_property(prop), IRIS) == ParsedProperty(
         name=f"{BIBLIO_IRI}#hasGenre",
         labels={"en": "Label", "de": "Bezeichnung"},
         comments=None,
@@ -199,132 +209,31 @@ def test_controlled_vocabulary_property_with_subject_and_project_super() -> None
     )
 
 
-def test_ontologies_group_the_items_by_data_model() -> None:
-    book = classes.plain_class(
-        BIBLIO.cls("Book"), label=LABEL, cardinalities=[cardinalities.one_cardinality(BIBLIO.prop("title"))]
-    )
-    person = classes.plain_class(names("persons").cls("Person"), label=LABEL)
-    title = properties.text_one_line_property(BIBLIO.prop("title"), label=LABEL)
-    result = to_parsed.ontologies(
-        data_models=[
-            data_models.data_model(BIBLIO, label="Bibliography", comment="Books"),
-            data_models.data_model(names("persons"), label="Persons"),
-        ],
-        classes=[book, person],
-        properties=[title],
-        iris=IRIS,
-    )
-    assert [(o.name, o.label, o.comment) for o in result] == [
-        ("biblio", "Bibliography", "Books"),
-        ("persons", "Persons", None),
-    ]
-    assert [c.name for c in result[0].classes] == [f"{BIBLIO_IRI}#Book"]
-    assert [p.name for p in result[0].properties] == [f"{BIBLIO_IRI}#title"]
-    assert [c.class_iri for c in result[0].cardinalities] == [f"{BIBLIO_IRI}#Book"]
-    assert [c.name for c in result[1].classes] == ["http://api.dasch.swiss/ontology/0854/persons/v2#Person"]
-
-
-def test_overrules_of_private_items_and_limited_views() -> None:
-    private_class = classes.plain_class(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
-    photo = classes.image_class(BIBLIO.cls("Photo"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
-    film = classes.video_class(BIBLIO.cls("Film"), label=LABEL, file_visibility=FileVisibility.LIMITED_VIEW)
-    private_prop = properties.text_one_line_property(BIBLIO.prop("secret"), label=LABEL, visibility=Visibility.PRIVATE)
-    result = to_parsed.overrules([private_class, photo, film], [private_prop], IRIS)
-    assert result.overrule_private == [f"{BIBLIO_IRI}#Diary", f"{BIBLIO_IRI}#secret"]
-    assert result.overrule_limited_view == LimitedViewClasses(
-        still_image={f"{BIBLIO_IRI}#Photo"}, moving_image={f"{BIBLIO_IRI}#Film"}, audio=set()
+def test_a_data_model_has_no_items() -> None:
+    model = data_models.data_model(BIBLIO, label="Bibliography", comment="Books")
+    assert to_parsed.parsed_data_model(model) == ParsedOntology(
+        name="biblio", label="Bibliography", comment="Books", classes=[], properties=[], cardinalities=[]
     )
 
 
-def test_cardinalities_by_data_model_skip_the_classes_without_cardinalities() -> None:
-    book = classes.plain_class(
-        BIBLIO.cls("Book"), label=LABEL, cardinalities=[cardinalities.one_cardinality(BIBLIO.prop("title"))]
-    )
-    person = classes.plain_class(
-        names("persons").cls("Person"), label=LABEL, cardinalities=[cardinalities.one_cardinality(BIBLIO.prop("title"))]
-    )
-    plain = classes.plain_class(BIBLIO.cls("Note"), label=LABEL)
-    result = to_parsed.cardinalities_by_data_model([book, person, plain], IRIS)
-    assert [(o.name, [c.class_iri for c in o.cardinalities]) for o in result] == [
-        ("biblio", [f"{BIBLIO_IRI}#Book"]),
-        ("persons", ["http://api.dasch.swiss/ontology/0854/persons/v2#Person"]),
-    ]
-
-
-def test_overrules_of_private_classes_with_a_file() -> None:
-    private = Visibility.PRIVATE
-    items: list[ResourceClass] = [
-        classes.image_class(BIBLIO.cls("Photo"), label=LABEL, visibility=private),
-        classes.video_class(BIBLIO.cls("Film"), label=LABEL, visibility=private),
-        classes.audio_class(BIBLIO.cls("Song"), label=LABEL, visibility=private),
-        classes.document_class(BIBLIO.cls("Scan"), label=LABEL, visibility=private),
-        classes.text_class(BIBLIO.cls("Transcript"), label=LABEL, visibility=private),
-        classes.compressed_archive_class(BIBLIO.cls("Archive"), label=LABEL, visibility=private),
-        classes.plain_class(BIBLIO.cls("Diary"), label=LABEL, visibility=private),
-        classes.image_class(BIBLIO.cls("PublicPhoto"), label=LABEL),
-    ]
-    result = to_parsed.overrules(items, [], IRIS)
-    assert result.private_file_values == {
-        f"{BIBLIO_IRI}#Photo": f"{KNORA}hasStillImageFileValue",
-        f"{BIBLIO_IRI}#Film": f"{KNORA}hasMovingImageFileValue",
-        f"{BIBLIO_IRI}#Song": f"{KNORA}hasAudioFileValue",
-        f"{BIBLIO_IRI}#Scan": f"{KNORA}hasDocumentFileValue",
-        f"{BIBLIO_IRI}#Transcript": f"{KNORA}hasTextFileValue",
-        f"{BIBLIO_IRI}#Archive": f"{KNORA}hasArchiveFileValue",
-    }
-
-
-POSITION = compound_objects.seqnum_property(
-    BIBLIO.prop("position"),
-    label=LABEL,
-    external_mappings=[ExternalIri(iri="http://schema.org/position")],
-)
-IS_PART_OF_BOOK = compound_objects.is_part_of_property(BIBLIO.prop("isPartOfBook"), label=LABEL)
-
-
-def _page(part_of: PartOf) -> ImageClass:
-    return classes.image_class(
-        BIBLIO.cls("Page"),
-        label=LABEL,
-        cardinalities=[cardinalities.zero_or_one_cardinality(BIBLIO.prop("title"))],
-        part_of=part_of,
+def test_a_custom_is_part_of_is_a_link_to_its_target() -> None:
+    prop = compound_objects.is_part_of_property(BIBLIO.prop("isPartOfBook"), label=LABEL)
+    definition = PropertyDefinition.from_part_property(prop, target=BIBLIO.cls("Book"))
+    parsed = to_parsed.parsed_property(definition, IRIS)
+    assert (parsed.supers, parsed.object, parsed.gui_element) == (
+        [f"{KNORA}isPartOf"],
+        f"{BIBLIO_IRI}#Book",
+        GuiElement.SEARCHBOX,
     )
 
 
-class TestPartOf:
-    def test_without_custom_properties_the_class_uses_the_ones_of_knora_api(self) -> None:
-        page = _page(compound_objects.part_of(target=BIBLIO.cls("Book")))
-        assert to_parsed.class_cardinalities(page, IRIS).cards == [
-            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#title", cardinality=Cardinality.C_0_1, gui_order=0),
-            ParsedPropertyCardinality(propname=f"{KNORA}isPartOf", cardinality=Cardinality.C_1, gui_order=1),
-            ParsedPropertyCardinality(propname=f"{KNORA}seqnum", cardinality=Cardinality.C_1, gui_order=2),
-        ]
-        assert to_parsed.part_of_properties([page], IRIS) == []
-
-    def test_custom_properties_give_their_cardinalities(self) -> None:
-        page = _page(compound_objects.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
-        assert to_parsed.class_cardinalities(page, IRIS).cards[1:] == [
-            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#isPartOfBook", cardinality=Cardinality.C_1, gui_order=1),
-            ParsedPropertyCardinality(propname=f"{BIBLIO_IRI}#position", cardinality=Cardinality.C_1, gui_order=2),
-        ]
-
-    def test_the_custom_properties_are_sub_properties_of_knora_api(self) -> None:
-        page = _page(compound_objects.part_of(target=BIBLIO.cls("Book"), is_part_of=IS_PART_OF_BOOK, seqnum=POSITION))
-        result = to_parsed.part_of_properties([page], IRIS)
-        assert [(x.name, x.supers, str(x.object), x.gui_element, x.subject) for x in result] == [
-            (f"{BIBLIO_IRI}#isPartOfBook", [f"{KNORA}isPartOf"], f"{BIBLIO_IRI}#Book", GuiElement.SEARCHBOX, None),
-            (
-                f"{BIBLIO_IRI}#position",
-                [f"{KNORA}seqnum", "http://schema.org/position"],
-                str(KnoraObjectType.INT),
-                GuiElement.SPINBOX,
-                None,
-            ),
-        ]
-
-    def test_a_class_with_only_part_of_has_cardinalities(self) -> None:
-        page = classes.image_class(
-            BIBLIO.cls("Page"), label=LABEL, part_of=compound_objects.part_of(target=BIBLIO.cls("Book"))
-        )
-        result = to_parsed.cardinalities_by_data_model([page], IRIS)
-        assert [c.class_iri for o in result for c in o.cardinalities] == [f"{BIBLIO_IRI}#Page"]
+def test_a_custom_seqnum_is_a_number() -> None:
+    prop = compound_objects.seqnum_property(
+        BIBLIO.prop("position"), label=LABEL, external_mappings=[ExternalIri(iri="http://schema.org/position")]
+    )
+    parsed = to_parsed.parsed_property(PropertyDefinition.from_part_property(prop), IRIS)
+    assert (parsed.supers, parsed.object, parsed.gui_element) == (
+        [f"{KNORA}seqnum", "http://schema.org/position"],
+        KnoraObjectType.INT,
+        GuiElement.SPINBOX,
+    )

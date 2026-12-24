@@ -1,45 +1,27 @@
 # Problems
 
-The server code reports problems in three ways: exceptions of the clients, `CollectedProblems`, and a `bool`.
-Each step converts them into [`ProblemDetails`][dsp_vre.vre_results.ProblemDetails] in a `StepResult`.
+A primitive returns each problem as a [`Failure`][dsp_vre.vre_results.Failure] and raises each defect.
+`refused_write` in `_core/refusals.py` finds the problem of a write that the server refused:
 
 ```mermaid
 ---
-title: Problems to SummaryResult
+title: The problem of a refused write
 ---
 stateDiagram-v2
-    state "validation_problems" as validation
-    state "exception in SERVER_ERRORS" as exception
-    state "server_problem" as server_problem
-    state "ServerUnreachable or RejectedByServer<br/>with ServerContext" as server_detail
-    state "CollectedProblems" as collected
-    state "rejections" as rejections
-    state "RejectedByServer<br/>with the context of the item" as item_detail
-    state "False" as false
-    state "rejection" as rejection
-    state "StepResult.failed" as failed
-    state "to_result" as to_result
-    state "SummaryFailure" as failure
-    state "PartialSuccess" as partial
-    validation --> failure: problems
-    exception --> server_problem
-    server_problem --> server_detail
-    server_detail --> failure: before the first write
-    server_detail --> failed: during the writes<br/>stops the run
-    collected --> rejections: listed
-    rejections --> item_detail
-    item_detail --> failed
-    false --> rejection
-    rejection --> failed
-    failed --> to_result
-    to_result --> partial
+    state "status code" as status <<choice>>
+    state "find_reason reads the server" as reason
+    state "UnexpectedStatusError" as defect
+    state "a precise problem,<br/>for example AlreadyExists or NotFound" as precise
+    state "MissingRight" as right
+    state "Rejected with the message of the server" as rejected
+    [*] --> status
+    status --> reason: 400, 403 or a rejection of this request
+    status --> defect: else
+    reason --> precise: found a reason
+    reason --> right: no reason, 403
+    reason --> rejected: no reason, else
 ```
 
-- `rejections` maps the object that the server code names (an IRI, a name, or `"class / property"` for a
-  cardinality) to the public [`Context`][dsp_vre.vre_results.Context]. A problem of an unknown object gets
-  `context=None`, and its reason names the
-  object.
-- `to_result` gives [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] if a step has a failed item. Otherwise it
-  gives [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess].
-  Only the validation and the read before the writes give a
-  [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
+- The read comes only after a refusal. A write that succeeds needs one request.
+- `call` raises the other defects: a lost connection, a login that is not valid, and a 5xx.
+- `run_steps` catches a defect. The operation then returns [`Stopped`][dsp_vre.vre_results.Stopped].

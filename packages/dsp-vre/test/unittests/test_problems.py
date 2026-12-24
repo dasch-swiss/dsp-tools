@@ -1,10 +1,12 @@
 from dsp_vre.vre_data_model import ClassName
 from dsp_vre.vre_data_model import PropertyName
 from dsp_vre.vre_permissions import FileVisibility
+from dsp_vre.vre_results import CardinalityContext
 from dsp_vre.vre_results import CircularInheritance
 from dsp_vre.vre_results import DuplicateCardinality
 from dsp_vre.vre_results import EmptyText
 from dsp_vre.vre_results import EmptyValue
+from dsp_vre.vre_results import FileVisibilityContext
 from dsp_vre.vre_results import FileVisibilityOnPrivateClass
 from dsp_vre.vre_results import InvalidFormat
 from dsp_vre.vre_results import InvalidRestrictedView
@@ -15,6 +17,7 @@ from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import ProjectAdminContext
 from dsp_vre.vre_results import ProjectContext
 from dsp_vre.vre_results import ProjectNotFound
+from dsp_vre.vre_results import VisibilityContext
 from dsp_vre.vre_texts import Language
 
 
@@ -95,6 +98,15 @@ def test_cardinality_problem_has_the_class_as_context_and_the_property_in_the_de
 def test_the_context_of_a_project_admin_differs_from_the_membership() -> None:
     context = ProjectAdminContext(shortcode="0854", username="jdoe")
     assert context.to_string() == "project admin, shortcode='0854', username='jdoe'"
+
+
+def test_the_contexts_of_the_parts_of_a_class() -> None:
+    book, title = ClassName(data_model="biblio", name="Book"), PropertyName(data_model="biblio", name="title")
+    cardinality = CardinalityContext(class_name=book, property_name=title)
+    assert cardinality.to_string() == "biblio:Book / biblio:title"
+    assert cardinality.to_dict() == {"class_name": book.to_dict(), "property_name": title.to_dict()}
+    assert VisibilityContext(item=title).to_string() == "visibility of biblio:title"
+    assert FileVisibilityContext(class_name=book).to_string() == "visibility of the files of biblio:Book"
 
 
 def test_membership_context_has_the_shortcode_and_the_username() -> None:

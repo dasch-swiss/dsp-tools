@@ -1,7 +1,7 @@
 """
 The operations write users, custom groups, memberships and the permission settings of a project.
-[`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the default permissions of its new private
-classes and properties, and of their files.
+[`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] writes the visibility of the classes,
+of the properties and of the files.
 """
 
 from __future__ import annotations

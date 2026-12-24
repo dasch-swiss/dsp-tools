@@ -217,7 +217,7 @@ class TestAllowedOperations:
                     Operation.CREATE_USERS,
                     Operation.CREATE_GROUPS,
                     Operation.ADD_MEMBERSHIPS,
-                    Operation.ADD_DATA_MODEL,
+                    Operation.CREATE_DATA_MODEL,
                     Operation.CREATE_CONTROLLED_VOCABULARIES,
                 },
             ),

@@ -12,8 +12,8 @@ def controlled_vocabulary_ref(*, name: str) -> ControlledVocabularyRef:
 
     Add the controlled vocabulary with
     [`create_or_skip_controlled_vocabularies`][dsp_vre.vre_controlled_vocabularies.create_or_skip_controlled_vocabularies]
-    before [`add_data_model`][dsp_vre.vre_data_model.add_data_model].
-    Else [`add_data_model`][dsp_vre.vre_data_model.add_data_model] gives an
+    before [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model].
+    Else [`create_or_skip_data_model`][dsp_vre.vre_data_model.create_or_skip_data_model] gives an
     [`UnresolvedReference`][dsp_vre.vre_results.UnresolvedReference] problem.
 
     Args:

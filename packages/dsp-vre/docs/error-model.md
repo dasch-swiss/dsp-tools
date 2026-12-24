@@ -7,8 +7,8 @@ date: 2026-12-22
 
 ## Summary
 
-Today, every operation of `dsp-vre` returns the same result type, with one shared list of 27 problem kinds
-([ADR 0001](developers/adr/0001-public-interface.md)). This causes three difficulties:
+Today, every operation of `dsp-vre` returns the same result type, with one shared list of 27 problem kinds. This causes
+three difficulties:
 
 - The signature of an operation doesn't tell you which problems it can actually return.
 - The list grows with every new operation, for all callers.
@@ -21,6 +21,9 @@ This document proposes a different model:
 - An operation that writes several things returns a report with one entry per write.
 - What happens to an item that already exists depends on which function you call, and the function name says so.
 - If the connection is lost halfway, you still get the report of everything that was written before.
+
+[ADR 0001](developers/adr/0001-public-interface.md) records the decisions, and this document explains them in more
+detail.
 
 The first part of this document shows what it is like to use the model. The decisions and their reasons follow.
 How it works internally is at the end, and you don't need that part to judge the interface.
@@ -405,22 +408,6 @@ What it costs:
   has to be rewritten rather than moved.
 - A run in which many items already exist sends more requests than the first run, because each refused write is followed
   by a read.
-
-## Changes to ADR 0001 if the Proposal Is Accepted
-
-This document doesn't change ADR 0001. If the team accepts the proposal, a later change rewrites these parts:
-
-| Part of ADR 0001                | Today                                                                        | With this proposal                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Principle 5, one item or many   | An operation accepts one item or a collection.                               | An operation takes a sequence, or one project with its settings.                               |
-| Principle 6, results            | A bulk operation returns the created items and the failures.                 | An operation returns a report. Creating resources returns a batch.                             |
-| Principle 7, one kind of item   | Each operation writes one kind of item.                                      | An operation can write several kinds, for example a data model with its classes.               |
-| Principle 7, items that exist   | `create_project` fails if the project exists. `add_group` skips the group.   | The caller chooses a variant. Skipping still adds missing children.                            |
-| Principle 8, continuation       | An interrupted bulk operation returns a state.                               | Calling a skip or verified variant finishes the work. Only creating resources returns a state. |
-| Principle 11, functional errors | Every runtime condition is a result, including an unreachable server.        | The same, and `expect()` turns it into an exception.                                           |
-| Result Model                    | `Success`, `PartialSuccess`, `Failure` and `Interrupted` for all operations. | `Result[A, B]`. The report replaces `PartialSuccess`, and `Stopped` replaces `Interrupted`.    |
-
-The other principles, the package name, the domains and the import paths don't change.
 
 ## Open Questions
 

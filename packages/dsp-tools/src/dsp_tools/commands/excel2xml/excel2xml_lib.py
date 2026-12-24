@@ -1562,7 +1562,7 @@ def make_hasSegmentBounds_prop(
         an etree._Element that can be appended to an audio/video segment with `segment.append(make_hasSegmentBounds_prop(...))`
     """
     if not isinstance(segment_start, int | float) or not isinstance(segment_end, int | float):
-        try:
+        try:  # type: ignore[unreachable]
             segment_start = float(segment_start)
             segment_end = float(segment_end)
         except ValueError:

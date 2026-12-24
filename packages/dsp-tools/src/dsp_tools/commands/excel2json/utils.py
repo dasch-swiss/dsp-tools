@@ -89,7 +89,7 @@ def clean_data_frame(df: pd.DataFrame) -> pd.DataFrame:
     # Remove the values of all cells that do not at least contain one character of any known language and removes
     # leading and trailing spaces.
     df = df.map(
-        lambda x: str(x).strip() if pd.notna(x) and regex.search(r"[\w\p{L}]", str(x), flags=regex.U) else pd.NA
+        lambda x: str(x).strip() if pd.notna(x) and regex.search(r"[\w\p{L}]", str(x), flags=regex.U) else pd.NA  # type: ignore[unreachable]
     )
     # drop all the rows that are entirely empty
     df = df.dropna(axis=0, how="all")

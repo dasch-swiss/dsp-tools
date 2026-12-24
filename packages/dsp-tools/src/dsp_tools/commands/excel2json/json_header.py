@@ -407,7 +407,7 @@ def _extract_users(df: pd.DataFrame) -> Users:
 def _extract_one_user(row: pd.Series[str]) -> User:
     isProjectAdmin = row["role"].lower() == "projectadmin"
     if pd.isna(pw := row["password"]):
-        pw = None
+        pw = None  # type: ignore[unreachable]
     return User(
         username=row["username"],
         email=row["email"],

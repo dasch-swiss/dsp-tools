@@ -45,7 +45,7 @@ class TestCreateOneOntology:
         mock_serialise.return_value = {"@graph": []}
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert result is None
-        mock_client.post_new_ontology.assert_called_once()
+        mock_client.post_new_ontology.assert_called_once()  # type: ignore[unreachable]
 
     @patch("dsp_tools.commands.create.create_on_server.ontology.serialise_ontology_graph_for_request")
     @patch("dsp_tools.commands.create.create_on_server.ontology.should_retry_request")
@@ -57,7 +57,7 @@ class TestCreateOneOntology:
         mock_should_retry_request.return_value = True
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
         assert result is None
-        assert mock_client.post_new_ontology.call_count == 2
+        assert mock_client.post_new_ontology.call_count == 2  # type: ignore[unreachable]
         mock_should_retry_request.assert_called_once_with(first_response)
 
     @patch("dsp_tools.commands.create.create_on_server.ontology.serialise_ontology_graph_for_request")

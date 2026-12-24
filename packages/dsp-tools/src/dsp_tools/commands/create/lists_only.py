@@ -30,8 +30,8 @@ def _handle_parsed_project_result(
     match parsed_lists:
         case list():
             return _execute_list_creation(project_metadata, parsed_lists, creds)
-        case None:
-            msg = "Your file did not contain any lists, therefore no lists were created on the server."
+        case None:  # type: ignore[unreachable]
+            msg = "Your file did not contain any lists, therefore no lists were created on the server."  # type: ignore[unreachable]
             logger.info(msg)
             print(BACKGROUND_BOLD_YELLOW + msg + RESET_TO_DEFAULT)
             return False

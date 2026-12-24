@@ -66,7 +66,7 @@ def _normalise_optional_str(value: Any) -> str | None:
 def _normalise_row(value: Any) -> int | None:
     if not is_nonempty_value_internal(value):
         return None
-    if isinstance(value, numbers.Integral) and not isinstance(value, bool):
+    if isinstance(value, numbers.Integral) and not isinstance(value, bool):  # type: ignore[unreachable]
         return int(value)
     if isinstance(value, float) and value.is_integer():
         return int(value)

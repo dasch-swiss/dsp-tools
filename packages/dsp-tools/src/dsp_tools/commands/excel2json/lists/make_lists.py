@@ -161,7 +161,7 @@ def _create_auto_id_one_df(df: pd.DataFrame, preferred_language: str) -> pd.Data
     if not df["id (optional)"].isna().any():
         return df
     if pd.isna(df.at[0, "id (optional)"]):
-        df.loc[0, "auto_id"] = df.at[0, f"{preferred_language}_list"]
+        df.loc[0, "auto_id"] = df.at[0, f"{preferred_language}_list"]  # type: ignore[unreachable]
     column_names = sorted(get_columns_of_preferred_lang(df.columns, preferred_language, r"\d+"), reverse=True)
     for i, row in df.iterrows():
         if pd.isna(row["id (optional)"]):

@@ -53,7 +53,7 @@ class Metadata:
     ) -> Metadata:
         lic_ = license
         if license is not None and not isinstance(license, License):
-            emit_xmllib_input_type_mismatch_warning(
+            emit_xmllib_input_type_mismatch_warning(  # type: ignore[unreachable]
                 expected_type="xmllib.License",
                 value=license,
                 res_id=resource_id,

@@ -9,6 +9,7 @@ docs_dir: docs
 exclude_docs: |
   create-interface.md
   create-usage.md
+  problem-handling.md
   examples/
 
 # Combined with the `--strict` flag of `just vre-docs-build`, each warning is a build error.

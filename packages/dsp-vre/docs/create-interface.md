@@ -186,14 +186,10 @@ Each operation needs exactly one right (ADR principle 10).
 `add_user` and `add_membership` read all users of the server, to find the users that exist.
 DSP-API gives the usernames and emails of other users only to a system admin.
 
-Each operation needs a `Session`. `connect()` returns it, or a `Failure`:
+Each operation needs a `Session`. `connect()` returns a `Result` with it:
 
 ```python
-match connect(server="https://api.dasch.swiss", email="...", password="..."):
-    case Connected(session=session):
-        ...
-    case Failure(problems=problems):  # for example bad credentials or an unreachable server
-        ...
+session = connect(server="https://api.dasch.swiss", email="...", password="...").expect()
 ```
 
 Each operation writes one kind of item. The caller calls them in the order of the set-up,
@@ -1102,8 +1098,8 @@ The JSON project file makes `lists[].comments` optional. Thus, `dsp-tools` must 
 
 The stubs in `src/dsp_vre/` show these problems in the interaction of the parts:
 
-1. `connect()` returns `Connected | Failure`, and `allowed_operations()` returns `frozenset[Operation] | Failure`.
-   They are not a `Result`. Thus, the user handles two result shapes.
+1. `allowed_operations()` returns `frozenset[Operation] | SummaryFailure`. It is not a `Result`.
+   Thus, the user handles two result shapes.
 2. A successful dry run and a real run that creates nothing both return `Success()`. Do we need a separate variant?
 3. The factory `classes.image` has 9 parameters. The ruff limit is 8, thus it needs a `noqa`.
 4. Two ways build a name: `names.class_name(...)` and `names("biblio").cls(...)`.

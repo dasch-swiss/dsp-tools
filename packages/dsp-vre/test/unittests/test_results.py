@@ -9,7 +9,7 @@ from dsp_vre.vre_results import ProjectContext
 from dsp_vre.vre_results import SkippedItem
 from dsp_vre.vre_results import StepFinished
 from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_results import UpdatedItem
 
 
@@ -30,7 +30,7 @@ def test_items_have_no_part() -> None:
 
 
 def test_success_and_partial_success_list_the_updated_items() -> None:
-    assert "updated" in {f.name for f in fields(Success)}
+    assert "updated" in {f.name for f in fields(SummarySuccess)}
     assert "updated" in {f.name for f in fields(PartialSuccess)}
 
 

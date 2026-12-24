@@ -7,21 +7,17 @@ from dsp_vre import vre_session
 from dsp_vre import vre_texts
 
 
-def check(result: vre_results.Result) -> None:
+def check(result: vre_results.SummaryResult) -> None:
     """Print what the operation wrote. Stop at the first problem."""
     match result:
-        case vre_results.Success(created=created, updated=updated, skipped=skipped):
+        case vre_results.SummarySuccess(created=created, updated=updated, skipped=skipped):
             print(f"Created {len(created)}, updated {len(updated)}, skipped {len(skipped)}.")
-        case vre_results.PartialSuccess(failed=problems) | vre_results.Failure(problems=problems):
+        case vre_results.PartialSuccess(failed=problems) | vre_results.SummaryFailure(problems=problems):
             raise SystemExit("\n".join(p.to_string() for p in problems))
 
 
-# Connect to the server. Stop if the login fails.
-match vre_session.connect(server="http://localhost:3333", email="root@example.com", password="test"):
-    case vre_results.Failure(problems=problems):
-        raise SystemExit("\n".join(p.to_string() for p in problems))
-    case connected:
-        session = connected.session
+# Connect to the server. A failed login raises an exception.
+session = vre_session.connect(server="http://localhost:3333", email="root@example.com", password="test").expect()
 
 shortcode = "4123"
 biblio = vre_data_model.names("biblio")

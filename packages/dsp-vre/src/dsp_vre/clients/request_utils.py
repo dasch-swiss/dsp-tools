@@ -13,7 +13,6 @@ from typing import Any
 from typing import Literal
 from typing import Never
 
-from requests import JSONDecodeError
 from requests import ReadTimeout
 from requests import RequestException
 from requests import Response
@@ -140,7 +139,7 @@ def log_response(response: Response, status_code: int, include_response_content:
     if include_response_content:
         try:
             dumpobj["content"] = response.json()
-        except JSONDecodeError:
+        except (ValueError, RecursionError):
             dumpobj["content"] = response.text
     else:
         dumpobj["content"] = "too big to be logged"
@@ -160,9 +159,9 @@ def sanitize_headers(headers: dict[str, str | bytes]) -> dict[str, str]:
     def _mask(key: str, value: str | bytes) -> str:
         if isinstance(value, bytes):
             value = value.decode("utf-8")
-        if key == "Authorization" and value.startswith("Bearer "):
+        if key.lower() == "authorization" and value.startswith("Bearer "):
             return "Bearer ***"
-        if key == "Set-Cookie":
+        if key.lower() == "set-cookie":
             return "***"
         return value
 

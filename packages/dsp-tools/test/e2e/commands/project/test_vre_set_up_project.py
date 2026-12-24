@@ -141,21 +141,19 @@ PROPERTIES = [
 class SetUp:
     """The result of each operation of the set-up, in their order."""
 
-    project: vre_results.Result
-    legal_settings: vre_results.Result
-    permission_settings: vre_results.Result
-    controlled_vocabulary: vre_results.Result
-    group: vre_results.Result
-    user: vre_results.Result
-    membership: vre_results.Result
-    data_model: vre_results.Result
+    project: vre_results.SummaryResult
+    legal_settings: vre_results.SummaryResult
+    permission_settings: vre_results.SummaryResult
+    controlled_vocabulary: vre_results.SummaryResult
+    group: vre_results.SummaryResult
+    user: vre_results.SummaryResult
+    membership: vre_results.SummaryResult
+    data_model: vre_results.SummaryResult
 
 
 @pytest.fixture(scope="module")
 def session(creds: ServerCredentials) -> vre_session.Session:
-    connected = vre_session.connect(server=creds.server, email=creds.user, password=creds.password)
-    assert isinstance(connected, vre_session.Connected)
-    return connected.session
+    return vre_session.connect(server=creds.server, email=creds.user, password=creds.password).expect()
 
 
 @pytest.fixture(scope="module")
@@ -182,14 +180,14 @@ def set_up(session: vre_session.Session) -> SetUp:
     )
 
 
-def _created(result: vre_results.Result) -> list[object]:
-    assert isinstance(result, vre_results.Success), result
+def _created(result: vre_results.SummaryResult) -> list[object]:
+    assert isinstance(result, vre_results.SummarySuccess), result
     return [item.context for item in result.created]
 
 
 def test_each_operation_creates_its_items(set_up: SetUp) -> None:
     assert _created(set_up.project) == [vre_results.ProjectContext(shortcode=SHORTCODE)]
-    assert isinstance(set_up.legal_settings, vre_results.Success), set_up.legal_settings
+    assert isinstance(set_up.legal_settings, vre_results.SummarySuccess), set_up.legal_settings
     assert set_up.legal_settings.created == ()
     assert _created(set_up.permission_settings) == [vre_results.PermissionSettingsContext(shortcode=SHORTCODE)]
     assert _created(set_up.controlled_vocabulary) == [
@@ -253,10 +251,10 @@ def test_part_of_adds_the_cardinalities_of_its_properties(set_up: SetUp, session
 
 @pytest.mark.usefixtures("set_up")
 def test_the_project_cannot_be_created_again(session: vre_session.Session) -> None:
-    assert vre_project.create_project(session, project=PROJECT) == vre_results.Failure(
+    assert vre_project.create_project(session, project=PROJECT) == vre_results.SummaryFailure(
         problems=(
             vre_results.ProblemDetails(
-                detail=vre_results.AlreadyExists(), context=vre_results.ProjectContext(shortcode=SHORTCODE)
+                detail=vre_results.ProjectAlreadyExists(), context=vre_results.ProjectContext(shortcode=SHORTCODE)
             ),
         )
     )
@@ -273,7 +271,7 @@ def _legal(
 @pytest.mark.usefixtures("set_up")
 def test_the_legal_settings_on_the_server_are_skipped(session: vre_session.Session) -> None:
     result = vre_project.set_legal_settings(session, shortcode=SHORTCODE, settings=LEGAL_SETTINGS)
-    assert result == vre_results.Success(
+    assert result == vre_results.SummarySuccess(
         skipped=(
             _legal(vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.CC_BY_4_0),
             _legal(vre_results.LegalSetting.ENABLED_MEDIA_LICENSE, vre_project.License.BORIS),
@@ -289,17 +287,17 @@ def test_the_items_on_the_server_are_skipped(session: vre_session.Session) -> No
         session, shortcode=SHORTCODE, controlled_vocabularies=COLOURS
     )
     colours = vre_results.ControlledVocabularyContext(controlled_vocabulary="colours")
-    assert vocabulary == vre_results.Success(skipped=(vre_results.SkippedItem(context=colours),))
+    assert vocabulary == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=colours),))
     group = vre_permissions.add_group(session, shortcode=SHORTCODE, groups=EDITORS)
-    assert group == vre_results.Success(
+    assert group == vre_results.SummarySuccess(
         skipped=(vre_results.SkippedItem(context=vre_results.GroupContext(group="editors")),)
     )
     user = vre_permissions.add_user(session, users=USER)
-    assert user == vre_results.Success(
+    assert user == vre_results.SummarySuccess(
         skipped=(vre_results.SkippedItem(context=vre_results.UserContext(username="vre-e2e-user")),)
     )
     membership = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=MEMBERSHIP)
-    assert membership == vre_results.Success(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
+    assert membership == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
 
 
 @pytest.mark.usefixtures("set_up")
@@ -311,7 +309,7 @@ def test_add_data_model_adds_a_class_and_skips_the_items_that_exist(session: vre
         classes=[*CLASSES_INPUT, NOVEL],
         properties=PROPERTIES_INPUT,
     )
-    assert isinstance(result, vre_results.Success), result
+    assert isinstance(result, vre_results.SummarySuccess), result
     assert [item.context for item in result.created] == [BIBLIO.cls("Novel")]
     assert [item.context for item in result.skipped] == [*DATA_MODELS, *CLASSES, *PROPERTIES]
     assert BIBLIO.cls("Novel") in read_data_models(session, SHORTCODE).plain_classes
@@ -321,7 +319,7 @@ def test_add_data_model_adds_a_class_and_skips_the_items_that_exist(session: vre
 def test_add_data_model_dry_run_writes_nothing(session: vre_session.Session) -> None:
     thesis = vre_data_model.plain_class(BIBLIO.cls("Thesis"), label=vre_texts.Label(en="Thesis"))
     result = vre_data_model.add_data_model(session, shortcode=SHORTCODE, classes=[thesis], dry_run=True)
-    assert result == vre_results.Success()
+    assert result == vre_results.SummarySuccess()
     assert BIBLIO.cls("Thesis") not in read_data_models(session, SHORTCODE).plain_classes
 
 
@@ -341,7 +339,7 @@ def test_add_membership_of_a_user_that_is_not_in_the_set_up(session: vre_session
     assert _created(created) == [vre_results.UserContext(username="vre-e2e-other")]
     # the email is on the server, thus the user exists
     same_email = vre_permissions.add_user(session, users=_other_user("vre-e2e-other-2"))
-    assert same_email == vre_results.Success(
+    assert same_email == vre_results.SummarySuccess(
         skipped=(vre_results.SkippedItem(context=vre_results.UserContext(username="vre-e2e-other-2")),)
     )
     result = vre_permissions.add_membership(
@@ -359,10 +357,10 @@ def test_add_membership_of_a_user_that_is_not_in_the_set_up(session: vre_session
 def test_a_member_gets_the_missing_admin_role_and_group(session: vre_session.Session) -> None:
     admin = vre_permissions.membership(user=USER_ACCOUNT, role=vre_permissions.ProjectRole.ADMIN, groups=["editors"])
     result = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=admin)
-    assert isinstance(result, vre_results.Success), result
+    assert isinstance(result, vre_results.SummarySuccess), result
     assert [item.context for item in result.updated] == [MEMBERSHIP_CONTEXT]
     again = vre_permissions.add_membership(session, shortcode=SHORTCODE, memberships=admin)
-    assert again == vre_results.Success(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
+    assert again == vre_results.SummarySuccess(skipped=(vre_results.SkippedItem(context=MEMBERSHIP_CONTEXT),))
 
 
 @pytest.mark.usefixtures("set_up")

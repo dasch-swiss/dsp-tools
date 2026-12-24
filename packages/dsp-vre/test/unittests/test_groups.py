@@ -12,19 +12,19 @@ from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.vre_permissions import add_group
 from dsp_vre.vre_permissions import group
 from dsp_vre.vre_results import CreatedItem
-from dsp_vre.vre_results import Failure
 from dsp_vre.vre_results import GroupContext
 from dsp_vre.vre_results import ItemDone
-from dsp_vre.vre_results import NotFound
 from dsp_vre.vre_results import PartialSuccess
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import ProgressEvent
 from dsp_vre.vre_results import ProgressStep
 from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import ProjectNotFound
 from dsp_vre.vre_results import SkippedItem
 from dsp_vre.vre_results import StepFinished
 from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummaryFailure
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_session import Session
 from dsp_vre.vre_texts import Description
 
@@ -56,7 +56,7 @@ def read_project(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 @pytest.mark.usefixtures("read_project")
 def test_add_group_creates_one_group() -> None:
-    assert add_group(SESSION, shortcode="0854", groups=EDITORS) == Success(
+    assert add_group(SESSION, shortcode="0854", groups=EDITORS) == SummarySuccess(
         created=(CreatedItem(context=GroupContext(group="editors"), iri="http://rdfh.ch/groups/editors"),)
     )
 
@@ -64,7 +64,7 @@ def test_add_group_creates_one_group() -> None:
 def test_add_group_skips_a_group_that_exists(read_project: Mock) -> None:
     read_project.return_value = ExistingItems(groups=frozenset({"editors"}))
     result = add_group(SESSION, shortcode="0854", groups=[EDITORS, READERS])
-    assert result == Success(
+    assert result == SummarySuccess(
         created=(CreatedItem(context=GroupContext(group="readers"), iri="http://rdfh.ch/groups/readers"),),
         skipped=(SkippedItem(context=GroupContext(group="editors")),),
     )
@@ -72,7 +72,9 @@ def test_add_group_skips_a_group_that_exists(read_project: Mock) -> None:
 
 @pytest.mark.usefixtures("read_project")
 def test_add_group_to_a_project_that_does_not_exist_is_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    not_found = Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
+    not_found = SummaryFailure(
+        problems=(ProblemDetails(detail=ProjectNotFound(), context=ProjectContext(shortcode="0854")),)
+    )
     monkeypatch.setattr(operations, "read_project_iri", Mock(return_value=not_found))
     assert add_group(SESSION, shortcode="0854", groups=EDITORS) == not_found
 
@@ -80,13 +82,13 @@ def test_add_group_to_a_project_that_does_not_exist_is_a_failure(monkeypatch: py
 @pytest.mark.usefixtures("read_project")
 def test_add_group_with_invalid_input_writes_nothing() -> None:
     result = add_group(SESSION, shortcode="0854", groups=[EDITORS, EDITORS])
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
     writes.create_groups.assert_not_called()  # type: ignore[attr-defined]
 
 
 def test_a_server_error_before_the_writes_is_a_failure(read_project: Mock) -> None:
     read_project.side_effect = DspApiRequestError("down")
-    assert isinstance(add_group(SESSION, shortcode="0854", groups=EDITORS), Failure)
+    assert isinstance(add_group(SESSION, shortcode="0854", groups=EDITORS), SummaryFailure)
 
 
 @pytest.mark.usefixtures("read_project")

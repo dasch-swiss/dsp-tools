@@ -19,7 +19,6 @@ from dsp_vre.vre_data_model import names
 from dsp_vre.vre_permissions import Visibility
 from dsp_vre.vre_results import CreatedItem
 from dsp_vre.vre_results import DataModelContext
-from dsp_vre.vre_results import Failure
 from dsp_vre.vre_results import ItemDone
 from dsp_vre.vre_results import PartialSuccess
 from dsp_vre.vre_results import ProblemDetails
@@ -28,7 +27,8 @@ from dsp_vre.vre_results import ProgressStep
 from dsp_vre.vre_results import RejectedByServer
 from dsp_vre.vre_results import SkippedItem
 from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummaryFailure
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_session import Session
 from dsp_vre.vre_texts import Label
 
@@ -97,7 +97,7 @@ def test_add_data_model_creates_the_items_in_their_order(server: Server) -> None
     result = operations.add_data_model(
         SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[BOOK], properties=[TITLE]
     )
-    assert result == Success(
+    assert result == SummarySuccess(
         created=(
             CreatedItem(context=DataModelContext(data_model="biblio"), iri=BIBLIO_IRI),
             CreatedItem(context=BIBLIO.cls("Book"), iri=f"{BIBLIO_IRI}#Book"),
@@ -123,7 +123,7 @@ def test_add_data_model_adds_new_items_to_a_data_model_that_exists(server: Serve
         properties=[TITLE, SUBTITLE],
         on_progress=events.append,
     )
-    assert result == Success(
+    assert result == SummarySuccess(
         created=(
             CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),
             CreatedItem(context=BIBLIO.prop("subtitle"), iri=f"{BIBLIO_IRI}#subtitle"),
@@ -142,13 +142,13 @@ def test_a_class_can_go_into_a_data_model_on_the_server(server: Server) -> None:
     existing = ExistingItems(data_models=frozenset({"biblio"}), properties=frozenset({BIBLIO.prop("title")}))
     server.read_project.return_value = existing
     result = operations.add_data_model(SESSION, shortcode="0854", classes=[NOVEL])
-    assert result == Success(created=(CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),))
+    assert result == SummarySuccess(created=(CreatedItem(context=BIBLIO.cls("Novel"), iri=f"{BIBLIO_IRI}#Novel"),))
 
 
 def test_a_private_class_gets_its_overrules(server: Server) -> None:
     diary = vre_data_model.audio_class(BIBLIO.cls("Diary"), label=LABEL, visibility=Visibility.PRIVATE)
     result = operations.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, classes=[diary])
-    assert isinstance(result, Success)
+    assert isinstance(result, SummarySuccess)
     permissions = server.create_overrules.call_args.args[1]
     assert permissions.overrule_private == [f"{BIBLIO_IRI}#Diary"]
     assert f"{BIBLIO_IRI}#Diary" in permissions.private_file_values
@@ -169,13 +169,13 @@ def test_a_rejected_data_model_gives_partial_success(server: Server) -> None:
 
 def test_dry_run_validates_and_writes_nothing(server: Server) -> None:
     result = operations.add_data_model(SESSION, shortcode="0854", data_models=BIBLIO_MODEL, dry_run=True)
-    assert result == Success()
+    assert result == SummarySuccess()
     server.create_new_ontologies.assert_not_called()
 
 
 def test_dry_run_reports_the_problems(server: Server) -> None:
     result = operations.add_data_model(SESSION, shortcode="0854", classes=[NOVEL], dry_run=True)
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
     server.create_new_ontologies.assert_not_called()
 
 

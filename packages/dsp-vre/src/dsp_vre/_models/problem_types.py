@@ -24,17 +24,6 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class BadCredentials:
-    """[`connect`][dsp_vre.vre_session.connect] got an email or a password that the server rejected."""
-
-    def to_string(self) -> str:
-        return "The server rejected the credentials."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
 class ServerUnreachable:
     """The server cannot be reached."""
 
@@ -64,7 +53,7 @@ class RejectedByServer:
 
 
 @dataclass(frozen=True, kw_only=True)
-class MissingRight:
+class OperationNotAllowed:
     """
     The user has no right for the operation.
 
@@ -100,7 +89,7 @@ class UnsupportedByServer:
 
 
 @dataclass(frozen=True, kw_only=True)
-class AlreadyExists:
+class ProjectAlreadyExists:
     """
     The project exists on the server.
 
@@ -116,7 +105,7 @@ class AlreadyExists:
 
 
 @dataclass(frozen=True, kw_only=True)
-class NotFound:
+class ProjectNotFound:
     """
     The project of the shortcode does not exist on the server.
 
@@ -502,13 +491,12 @@ class LinkTargetWithoutFile:
 
 
 type ProblemType = (
-    BadCredentials
-    | ServerUnreachable
+    ServerUnreachable
     | RejectedByServer
-    | MissingRight
+    | OperationNotAllowed
     | UnsupportedByServer
-    | AlreadyExists
-    | NotFound
+    | ProjectAlreadyExists
+    | ProjectNotFound
     | NotSupportedYet
     | CircularInheritance
     | DuplicateName

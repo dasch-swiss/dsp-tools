@@ -76,10 +76,10 @@ def create(project_file: Path, creds: ServerCredentials, exit_if_exists: bool) -
     parsed = parse_project_file(project_file)  # gives the dsp-vre objects, not in this sketch
 
     match connect(server=creds.server, email=creds.user, password=creds.password):
-        case Failure(problems=problems):
-            _print_problems("Cannot log in.", problems)
+        case vre_results.Failure(problem=problem):
+            print(problem.to_string())
             return 1
-        case Connected(session=session):
+        case vre_results.Success(value=session):
             pass
 
     with _progress_bars() as on_progress:

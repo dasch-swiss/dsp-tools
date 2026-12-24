@@ -6,7 +6,7 @@ from dsp_vre._permissions import operations
 from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.vre_permissions import Operation
-from dsp_vre.vre_results import Failure
+from dsp_vre.vre_results import SummaryFailure
 from dsp_vre.vre_session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
@@ -72,7 +72,7 @@ def test_without_the_project_a_system_admin_can_create_it_and_add_users(
 @pytest.mark.usefixtures("project_client")
 def test_a_server_error_is_a_failure(user_client: Mock) -> None:
     user_client.get_user_by_email.side_effect = DspApiRequestError("down")
-    assert isinstance(operations.allowed_operations(SESSION, shortcode="0854"), Failure)
+    assert isinstance(operations.allowed_operations(SESSION, shortcode="0854"), SummaryFailure)
 
 
 def test_set_up_project_is_no_operation() -> None:

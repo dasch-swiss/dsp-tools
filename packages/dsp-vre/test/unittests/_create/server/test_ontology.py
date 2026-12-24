@@ -38,10 +38,10 @@ class TestCreateOneOntology:
     @patch("dsp_vre._create.server.ontology.serialise_ontology_graph_for_request")
     def test_success_on_first_attempt(self, mock_serialise, onto_1):
         mock_client = MagicMock()
-        mock_client.post_new_ontology.return_value = None
+        mock_client.post_new_ontology.return_value = "onto_iri"
         mock_serialise.return_value = {"@graph": []}
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
-        assert result is None
+        assert result == "onto_iri"
         mock_client.post_new_ontology.assert_called_once()
 
     @patch("dsp_vre._create.server.ontology.serialise_ontology_graph_for_request")
@@ -49,11 +49,11 @@ class TestCreateOneOntology:
     def test_success_after_retry(self, mock_should_retry_request, mock_serialise, onto_1):
         mock_client = MagicMock()
         first_response = ResponseCodeAndText(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, text="Server error")
-        mock_client.post_new_ontology.side_effect = [first_response, None]
+        mock_client.post_new_ontology.side_effect = [first_response, "onto_iri"]
         mock_serialise.return_value = {"@graph": []}
         mock_should_retry_request.return_value = True
         result = _create_one_ontology(onto_1, PROJECT_IRI, mock_client)
-        assert result is None
+        assert result == "onto_iri"
         assert mock_client.post_new_ontology.call_count == 2
         mock_should_retry_request.assert_called_once_with(first_response)
 

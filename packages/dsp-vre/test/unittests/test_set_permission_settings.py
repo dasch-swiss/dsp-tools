@@ -10,17 +10,17 @@ from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.vre_permissions import Visibility
 from dsp_vre.vre_results import CreatedItem
-from dsp_vre.vre_results import Failure
-from dsp_vre.vre_results import NotFound
 from dsp_vre.vre_results import PartialSuccess
 from dsp_vre.vre_results import PermissionSettingsContext
 from dsp_vre.vre_results import ProblemDetails
 from dsp_vre.vre_results import ProgressEvent
 from dsp_vre.vre_results import ProgressStep
 from dsp_vre.vre_results import ProjectContext
+from dsp_vre.vre_results import ProjectNotFound
 from dsp_vre.vre_results import StepFinished
 from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import Success
+from dsp_vre.vre_results import SummaryFailure
+from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_session import Session
 
 PROJECT_IRI = "http://rdfh.ch/projects/0854"
@@ -54,7 +54,7 @@ def read(monkeypatch: pytest.MonkeyPatch) -> Mock:
 @pytest.mark.usefixtures("project_client", "read")
 def test_a_private_project_gets_the_private_doap(replace: Mock) -> None:
     settings = vre_permissions.permission_settings(visibility=Visibility.PRIVATE)
-    assert operations.set_permission_settings(SESSION, shortcode="0854", settings=settings) == Success(
+    assert operations.set_permission_settings(SESSION, shortcode="0854", settings=settings) == SummarySuccess(
         created=(CREATED,)
     )
     assert replace.call_args.args[1:] == (["member"], DefaultPermissions.PRIVATE)
@@ -79,14 +79,16 @@ def test_a_project_that_does_not_exist_is_a_failure(project_client: Mock) -> Non
     result = operations.set_permission_settings(
         SESSION, shortcode="0854", settings=vre_permissions.permission_settings()
     )
-    assert result == Failure(problems=(ProblemDetails(detail=NotFound(), context=ProjectContext(shortcode="0854")),))
+    assert result == SummaryFailure(
+        problems=(ProblemDetails(detail=ProjectNotFound(), context=ProjectContext(shortcode="0854")),)
+    )
 
 
 @pytest.mark.usefixtures("project_client", "read")
 def test_invalid_settings_write_nothing(replace: Mock) -> None:
     settings = vre_permissions.permission_settings(restricted_view=vre_permissions.restricted_percent(percent=100))
     result = operations.set_permission_settings(SESSION, shortcode="0854", settings=settings)
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
     replace.assert_not_called()
 
 
@@ -106,7 +108,7 @@ def test_a_refused_read_of_the_doaps_writes_nothing_and_is_a_failure(read: Mock,
     result = operations.set_permission_settings(
         SESSION, shortcode="0854", settings=vre_permissions.permission_settings()
     )
-    assert isinstance(result, Failure)
+    assert isinstance(result, SummaryFailure)
     replace.assert_not_called()
 
 

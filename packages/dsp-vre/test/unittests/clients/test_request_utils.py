@@ -15,6 +15,7 @@ from dsp_vre.clients.request_utils import log_request_failure_and_sleep
 from dsp_vre.clients.request_utils import log_response
 from dsp_vre.clients.request_utils import notify_and_raise_timeouts
 from dsp_vre.clients.request_utils import parse_api_v3_error
+from dsp_vre.clients.request_utils import sanitize_headers
 from dsp_vre.clients.request_utils import should_retry_request
 
 
@@ -188,3 +189,8 @@ class TestParseApiV3Errors:
         assert result.status_code == 400
         assert result.text == response_message
         assert result.v3_errors is None
+
+
+def test_sanitize_headers_ignores_the_case_of_a_name() -> None:
+    headers: dict[str, str | bytes] = {"set-cookie": "secret", "authorization": "Bearer secret"}
+    assert sanitize_headers(headers) == {"set-cookie": "***", "authorization": "Bearer ***"}

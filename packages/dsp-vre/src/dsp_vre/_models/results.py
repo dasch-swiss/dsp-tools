@@ -138,7 +138,7 @@ type ProgressEvent = StepStarted | ItemDone | StepFinished
 
 
 @dataclass(frozen=True, kw_only=True)
-class Success:
+class SummarySuccess:
     """
     All items are written or exist on the server.
 
@@ -174,7 +174,7 @@ class PartialSuccess:
 
 
 @dataclass(frozen=True, kw_only=True)
-class Failure:
+class SummaryFailure:
     """
     Nothing was written. Invalid input, bad credentials or a rejection by the server.
 
@@ -185,5 +185,5 @@ class Failure:
     problems: tuple[ProblemDetails, ...]
 
 
-type Result = Success | PartialSuccess | Failure
+type SummaryResult = SummarySuccess | PartialSuccess | SummaryFailure
 """The result of an operation."""

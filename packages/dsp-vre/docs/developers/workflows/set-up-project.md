@@ -11,11 +11,11 @@ stateDiagram-v2
     state "project_iri" as iri
     state "read_groups<br/>read_controlled_vocabularies<br/>read_data_models" as read
     state "input_problems" as validate
-    state "Failure" as failure
-    state "empty Success" as dry
+    state "SummaryFailure" as failure
+    state "empty SummarySuccess" as dry
     state "write step" as write
     state "to_result" as toresult
-    state "Success or PartialSuccess" as result
+    state "SummarySuccess or PartialSuccess" as result
     [*] --> iri
     iri --> failure: no project, or error of the server
     iri --> read

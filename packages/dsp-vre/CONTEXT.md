@@ -71,11 +71,34 @@ The identifier that the user gives an item, which other items use to refer to it
 _Avoid_: ID, IRI
 
 **Result**:
-The return value of an operation: `Success`, `PartialSuccess` or `Failure`.
+The return value of an operation: a `Success` with a value, or a `Failure` with a problem.
+Until an operation is built on primitives, it returns a `SummaryResult`: lists of items and problems.
 
 **Problem**:
-One issue of one item: a problem type that says what is wrong and a context that says where.
-_Avoid_: error (for a runtime condition), validation error
+A failure that is part of the meaning of an operation, for example a project that does not exist.
+A context says where the problem is.
+_Avoid_: error (for a runtime condition)
+
+**Input problem**:
+One issue of the input, found before the first write. `InvalidInput` holds all of them.
+_Avoid_: validation error
+
+**Defect**:
+The reason why an operation cannot give an answer, for example a lost connection.
+_Avoid_: failure (a `Failure` can also hold a problem)
+
+**Primitive**:
+An internal function that takes one item, does one write to the server and returns one result.
+
+**Step**:
+One write in the run of an operation. It calls one primitive.
+
+**Report**:
+What an operation wrote: one entry for each step, with the item of the input and the outcome.
+
+**Known value**:
+A value of the server that a step keeps for a later step, for example the version of a data model.
+_Avoid_: token (only the login has a token)
 
 **Skipped item**:
 An item of the input that exists on the server, so that an `add_*` operation does not write it.
@@ -87,8 +110,9 @@ An item of the input that exists on the server, so that an `add_*` operation doe
 - A **Data model** has **Classes** and **Properties**. A **Class** has **Cardinalities**, each on one
   **Property**.
 - A **Membership** joins one **User account** to one **Project**, with one **Project role**.
-- An **Operation** takes a **Session** and returns a **Result**. A **Result** holds created items,
-  **Skipped items** and **Problems**.
+- An **Operation** takes a **Session** and returns a **Result**.
+- A **Report** has one entry for each **Step**. An item of the input can have several **Steps**.
+- A **Defect** ends the run. A **Problem** of a **Step** blocks only the **Steps** that need it.
 
 ## Example dialogue
 

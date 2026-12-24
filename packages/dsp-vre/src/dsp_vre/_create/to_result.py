@@ -1,4 +1,4 @@
-"""Builds the `Result` from the outcome of the server code."""
+"""Builds the `SummaryResult` from the outcome of the server code."""
 
 from __future__ import annotations
 
@@ -14,17 +14,17 @@ from dsp_vre._models.problem_types import RejectedByServer
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import PartialSuccess
-from dsp_vre._models.results import Success
+from dsp_vre._models.results import SummarySuccess
 
 
-def to_result(steps: Sequence[StepResult]) -> Success | PartialSuccess:
+def to_result(steps: Sequence[StepResult]) -> SummarySuccess | PartialSuccess:
     created = tuple(item for step in steps for item in step.created)
     updated = tuple(item for step in steps for item in step.updated)
     skipped = tuple(item for step in steps for item in step.skipped)
     failed = tuple(problem for step in steps for problem in step.failed)
     if failed:
         return PartialSuccess(created=created, updated=updated, skipped=skipped, failed=failed)
-    return Success(created=created, updated=updated, skipped=skipped)
+    return SummarySuccess(created=created, updated=updated, skipped=skipped)
 
 
 def listed(problems: CollectedProblems | None) -> list[CreateProblem]:

@@ -18,11 +18,11 @@ from dsp_vre._create.to_parsed import license_iri
 from dsp_vre._models.contexts import LegalSetting
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._models.contexts import ProjectContext
-from dsp_vre._models.results import Failure
 from dsp_vre._models.results import PartialSuccess
 from dsp_vre._models.results import ProgressStep
 from dsp_vre._models.results import SkippedItem
-from dsp_vre._models.results import Success
+from dsp_vre._models.results import SummaryFailure
+from dsp_vre._models.results import SummarySuccess
 from dsp_vre._project.models.legal_settings import ProjectLegalSettings
 from dsp_vre._project.models.project import Project
 from dsp_vre._server_errors import SERVER_ERRORS
@@ -33,20 +33,20 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dsp_vre._models.results import ProgressEvent
-    from dsp_vre._models.results import Result
+    from dsp_vre._models.results import SummaryResult
     from dsp_vre._models.session import Session
 
 
 def create_project(
     session: Session, *, project: Project, on_progress: Callable[[ProgressEvent], None] | None = None
-) -> Result:
+) -> SummaryResult:
     """
     Create the project on the server. Needs a system admin.
     Writes no legal settings and no permission settings. The project gets the defaults of the server.
     For example, the server enables the licenses that it recommends.
-    A project with the shortcode on the server is a [`Failure`][dsp_vre.vre_results.Failure] with
-    [`AlreadyExists`][dsp_vre.vre_results.AlreadyExists].
-    A project with the shortname on the server is a [`Failure`][dsp_vre.vre_results.Failure] with
+    A project with the shortcode on the server is a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] with
+    [`ProjectAlreadyExists`][dsp_vre.vre_results.ProjectAlreadyExists].
+    A project with the shortname on the server is a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] with
     [`RejectedByServer`][dsp_vre.vre_results.RejectedByServer].
 
     Args:
@@ -58,15 +58,15 @@ def create_project(
         The result of the run.
     """
     if problems := project.validate():
-        return Failure(problems=problems)
+        return SummaryFailure(problems=problems)
     try:
         created = writes.new_project(project, session, on_progress or ignore_event)
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
-    if isinstance(created, Failure):
+        return SummaryFailure(problems=(server_problem(error, session.server),))
+    if isinstance(created, SummaryFailure):
         return created
     _, step = created
-    return Success(created=step.created)
+    return SummarySuccess(created=step.created)
 
 
 # the key of each setting in the resource-side legal info of the server
@@ -83,19 +83,19 @@ def set_legal_settings(
     shortcode: str,
     settings: ProjectLegalSettings,
     on_progress: Callable[[ProgressEvent], None] | None = None,
-) -> Result:
+) -> SummaryResult:
     """
     Set the legal settings of the project. Needs a project admin or a system admin.
     If the server has a value for a setting, the setting exists. The run skips the setting and keeps the server value.
     A license that the project enabled before exists. The run disables no license.
     The run adds a new copyright holder to the allowed copyright holders of the project, then sets it.
-    [`Success`][dsp_vre.vre_results.Success] has no `created` items, only `skipped` items.
+    [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess] has no `created` items, only `skipped` items.
 
     Args:
         session: The session from [`connect`][dsp_vre.vre_session.connect].
         shortcode: The shortcode of the project. If no project has the shortcode, the result is a
-            [`Failure`][dsp_vre.vre_results.Failure] with
-            [`NotFound`][dsp_vre.vre_results.NotFound].
+            [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure] with
+            [`ProjectNotFound`][dsp_vre.vre_results.ProjectNotFound].
         settings: The legal settings to set. Build them with [`legal_settings`][dsp_vre.vre_project.legal_settings].
         on_progress: A function that gets each progress event. `None` sends no events.
 
@@ -103,15 +103,15 @@ def set_legal_settings(
         The result of the run.
     """
     if problems := settings.validate(ProjectContext(shortcode=shortcode)):
-        return Failure(problems=problems)
-    if isinstance(iri := read_project_iri(session, shortcode), Failure):
+        return SummaryFailure(problems=problems)
+    if isinstance(iri := read_project_iri(session, shortcode), SummaryFailure):
         return iri
     client = LegalInfoClientLive(session.server, shortcode, session.authentication)
     try:
         on_server = client.get_resource_side_legal_info()
         enabled = frozenset(x["id"] for x in client.get_licenses_of_a_project(enabled_only=True))
     except SERVER_ERRORS as error:
-        return Failure(problems=(server_problem(error, session.server),))
+        return SummaryFailure(problems=(server_problem(error, session.server),))
     planned = _legal_writes(shortcode, settings, on_server, enabled)
     tracker = StepTracker(
         send=on_progress or ignore_event,
@@ -123,7 +123,7 @@ def set_legal_settings(
         _write(planned, client, tracker)
     except SERVER_ERRORS as error:
         return PartialSuccess(skipped=planned.skipped, failed=(server_problem(error, session.server),))
-    return Success(skipped=planned.skipped)
+    return SummarySuccess(skipped=planned.skipped)
 
 
 def _legal_writes(

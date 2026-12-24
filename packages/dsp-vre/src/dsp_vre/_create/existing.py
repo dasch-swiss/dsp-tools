@@ -26,7 +26,6 @@ from dsp_vre._server_errors import SERVER_ERRORS
 from dsp_vre._server_errors import server_problem
 from dsp_vre.clients.exceptions import ProjectNotFoundError
 from dsp_vre.clients.exceptions import ProjectOntologyNotFoundError
-from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.list_client_live import ListGetClientLive
 from dsp_vre.clients.ontology_get_client_live import OntologyGetClientLive
 from dsp_vre.clients.project_client_live import ProjectClientLive
@@ -48,11 +47,6 @@ def read_project_iri(session: Session, shortcode: str) -> str | SummaryFailure:
         )
     except SERVER_ERRORS as error:
         return SummaryFailure(problems=(server_problem(error, session.server),))
-
-
-def read_groups(session: Session, project_iri: str) -> ExistingItems:
-    all_groups = GroupClientLive(session.server, session.authentication).get_all_groups()
-    return ExistingItems(groups=group_names(all_groups, project_iri))
 
 
 def read_controlled_vocabularies(session: Session, shortcode: str) -> ExistingItems:
@@ -137,7 +131,3 @@ def list_and_node_names(lists: Iterable[ListInfo]) -> tuple[frozenset[str], froz
 
 def _node_names(nodes: list[dict[str, Any]]) -> list[str]:
     return [name for node in nodes for name in [node["name"], *_node_names(node.get("children", []))]]
-
-
-def group_names(all_groups: Iterable[dict[str, Any]], project_iri: str) -> frozenset[str]:
-    return frozenset(group["name"] for group in all_groups if group["project"]["id"] == project_iri)

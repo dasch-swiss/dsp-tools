@@ -150,7 +150,6 @@ extend = "../../pyproject.toml"
 "dsp_vre._server_errors".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
 "dsp_vre._session".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
 "dsp_vre._texts".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
-"dsp_vre._user_match".msg = "internal to dsp_vre: import the public module, for example `from dsp_vre import vre_project` (ADR 0001 of dsp-vre)"
 
 
 [tool.vulture]

@@ -10,7 +10,8 @@ from dsp_vre._permissions.models.users import UserAccount
 def user_account(*, username: str, email: str) -> UserAccount:
     """
     Refer to a user on the server by username and email, for `membership`.
-    If the username and the email belong to different users on the server, the membership has a problem.
+    If the username and the email do not belong to one user, the problem of the membership is
+    [`UserMismatch`][dsp_vre.vre_results.UserMismatch].
 
     Args:
         username: The username of the user on the server.
@@ -32,8 +33,8 @@ def user(
     language: Language = Language.EN,
 ) -> User:
     """
-    Build a user for [`add_user`][dsp_vre.vre_permissions.add_user]. A user has no project. `membership` adds the user
-    to a project.
+    Build a user for [`create_users`][dsp_vre.vre_permissions.create_users]. A user has no project. `membership` adds
+    the user to a project.
 
     Args:
         username: 3 to 50 letters, digits, `_`, `-` or `.`. A `_`, `-` or `.` is not at the start or the end,

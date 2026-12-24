@@ -3,11 +3,9 @@
 The user guide gives the order of the operations.
 Each operation has its own code, in the module of its domain. Each one reads only what it needs from the server.
 
-[`create_project`][dsp_vre.vre_project.create_project],
-[`create_or_skip_project`][dsp_vre.vre_project.create_or_skip_project] and
-[`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] run a plan of steps on
+The operations for the project, its legal settings, the users, the groups and the memberships run a plan of steps on
 [the core](../working-with-dsp-vre/architecture.md#the-core).
-Their plan is on the page [Project](../project.md).
+Their plans are on the pages [Project](../project.md) and [Permissions](../permissions.md).
 Each other operation returns a [`SummaryResult`][dsp_vre.vre_results.SummaryResult] and works as this page shows:
 
 ```mermaid
@@ -16,7 +14,7 @@ title: One operation on a project that exists
 ---
 stateDiagram-v2
     state "project_iri" as iri
-    state "read_groups<br/>read_controlled_vocabularies<br/>read_data_models" as read
+    state "read_controlled_vocabularies<br/>read_data_models" as read
     state "input_problems" as validate
     state "SummaryFailure" as failure
     state "empty SummarySuccess" as dry
@@ -49,9 +47,6 @@ stateDiagram-v2
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [`set_permission_settings`][dsp_vre.vre_permissions.set_permission_settings]                 | `read_group_doaps`, `replace_group_doaps` (`_create/server/default_permissions.py`) |
 | [`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] | `controlled_vocabularies`                                                           |
-| [`add_group`][dsp_vre.vre_permissions.add_group]                                             | `groups`                                                                            |
-| [`add_user`][dsp_vre.vre_permissions.add_user]                                               | `write_users` (`_create/users.py`)                                                  |
-| [`add_membership`][dsp_vre.vre_permissions.add_membership]                                   | `read_membership_targets`, `write_memberships` (`_create/users.py`)                 |
 | [`add_data_model`][dsp_vre.vre_data_model.add_data_model]                                    | `data_model_items`: data models, classes, properties, cardinalities, overrules      |
 
 The domain pages show the conversions of each step:

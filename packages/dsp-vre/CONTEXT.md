@@ -61,7 +61,7 @@ _Avoid_: permission, default permission, DOAP
 The logged-in connection to one server, which each operation takes as its first argument.
 
 **Operation**:
-A public function that writes or reads items on the server, for example `add_group`.
+A public function that writes or reads items on the server, for example `create_or_skip_groups`.
 
 **Factory**:
 A public function that builds one input dataclass, for example `vre_permissions.group`.
@@ -118,8 +118,8 @@ An item of the input that exists on the server, so that an `add_*` operation doe
 
 > **Dev:** "The user gives a **Membership** for an account that is on the server. Do we update its
 > **Project role**?"
-> **Reviewer:** "No. `add_membership` skips the existing member and reports a **Skipped item**. An update is a
-> separate **Operation**."
+> **Reviewer:** "No. `add_or_skip_memberships` adds the missing parts, and its **Report** shows the others as `Existing`.
+> It removes no role. An update is a separate **Operation**."
 
 ## Flagged ambiguities
 

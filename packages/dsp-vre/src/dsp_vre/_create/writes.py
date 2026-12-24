@@ -9,7 +9,6 @@ from dsp_vre._create import to_parsed
 from dsp_vre._create.models.parsed_ontology import ParsedProperty
 from dsp_vre._create.models.parsed_project import GlobalLimitedViewPermission
 from dsp_vre._create.models.server_project_info import CreatedIriCollection
-from dsp_vre._create.models.server_project_info import GroupNameToIriLookup
 from dsp_vre._create.models.server_project_info import ListNameToIriLookup
 from dsp_vre._create.models.steps import DataModelOutcome
 from dsp_vre._create.models.steps import StepResult
@@ -19,8 +18,6 @@ from dsp_vre._create.models.steps import WrittenProperty
 from dsp_vre._create.server.cardinalities import add_all_cardinalities
 from dsp_vre._create.server.classes import create_all_classes
 from dsp_vre._create.server.default_permissions import create_overrules
-from dsp_vre._create.server.group_users import create_groups
-from dsp_vre._create.server.group_users import get_existing_group_to_iri_lookup
 from dsp_vre._create.server.lists import create_lists
 from dsp_vre._create.server.lists import get_existing_lists_on_server
 from dsp_vre._create.server.ontology import create_new_ontologies
@@ -37,7 +34,6 @@ from dsp_vre._models.contexts import PermissionSettingsContext
 from dsp_vre._models.results import ProgressStep
 from dsp_vre._models.results import SkippedItem
 from dsp_vre._part_of import custom_properties
-from dsp_vre.clients.group_user_clients_live import GroupClientLive
 from dsp_vre.clients.ontology_create_client_live import OntologyCreateClientLive
 from dsp_vre.clients.permissions_client_live import PermissionsClientLive
 
@@ -58,22 +54,6 @@ def controlled_vocabularies(ctx: WriteContext) -> tuple[StepResult, ListNameToIr
         created=created_items((x.as_context(), lookup.get_iri(x.name)) for x in new),
         skipped=tuple(SkippedItem(context=x.as_context()) for x in vocabularies if x not in new),
         failed=rejections(listed(problems), nodes | {x.name: x.as_context() for x in new}),
-    )
-    return result, lookup
-
-
-def groups(ctx: WriteContext) -> tuple[StepResult, GroupNameToIriLookup]:
-    items = ctx.project_input.groups
-    tracker = ctx.tracker(ProgressStep.GROUPS, len(items))
-    client = GroupClientLive(ctx.session.server, ctx.session.authentication)
-    # dsp-vre names a group by its name only, thus the lookup needs no shortname
-    lookup = get_existing_group_to_iri_lookup(client, ctx.project_iri, shortname="")
-    lookup, problems = create_groups(to_parsed.groups(items), client, ctx.project_iri, lookup, tracker.item_done)
-    new = [x for x in items if x.name not in ctx.existing.groups]
-    result = StepResult(
-        created=created_items((x.as_context(), lookup.get_iri(x.name)) for x in new),
-        skipped=tuple(SkippedItem(context=x.as_context()) for x in items if x not in new),
-        failed=rejections(listed(problems), {x.name: x.as_context() for x in new}),
     )
     return result, lookup
 

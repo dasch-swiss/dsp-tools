@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from dsp_vre._core.models.problems import NotFound
     from dsp_vre._core.models.problems import OutcomeUnknown
     from dsp_vre._core.models.problems import Rejected
+    from dsp_vre._core.models.problems import UserMismatch
     from dsp_vre._core.models.results import Problem
 
 
@@ -183,3 +184,14 @@ class RejectedError(ExpectationFailedError):
     """
 
     problem: Rejected
+
+
+class UserMismatchError(ExpectationFailedError):
+    """
+    The username and the email do not belong to one user on the server.
+
+    Attributes:
+        problem: The problem.
+    """
+
+    problem: UserMismatch

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from dataclasses import field
 from enum import Enum
 from enum import auto
 from typing import TYPE_CHECKING
 
 from dsp_vre._models import _formats
 from dsp_vre._models._type_check import raise_type_errors
+from dsp_vre._models._type_check import secret_type_error
 from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.contexts import GroupContext
@@ -43,7 +45,7 @@ class User:
     email: str
     given_name: str
     family_name: str
-    password: str
+    password: str = field(repr=False)
     language: Language = Language.EN
 
     def __post_init__(self) -> None:
@@ -52,7 +54,7 @@ class User:
             type_error(self.email, str, "email"),
             type_error(self.given_name, str, "given_name"),
             type_error(self.family_name, str, "family_name"),
-            type_error(self.password, str, "password"),
+            secret_type_error(self.password, str, "password"),
             type_error(self.language, Language, "language"),
         ]
         raise_type_errors(self, errors)
@@ -107,7 +109,7 @@ class Group:
     A custom group of the project. It holds members only. No visibility refers to a custom group.
 
     Attributes:
-        name: Unique in the project. Allowed characters: letters, digits, spaces, `_`, `-` and `.`.
+        name: Unique on the server. Allowed characters: letters, digits, spaces, `_`, `-` and `.`.
         description: The description of the custom group.
     """
 
@@ -151,8 +153,9 @@ class ProjectRole(Enum):
         READ: The member can see the private data of the project. Not supported yet: a membership with
             `READ` is a problem.
         WRITE: The member can create, change and delete data.
-        ADMIN: The member is a project admin. A project admin can also set the permission settings and the
-            legal settings, and add custom groups, data models and controlled vocabularies.
+        ADMIN: The member is a project admin. A project admin can also create users, add memberships, set the
+            permission settings and the legal settings, and add custom groups, data models and controlled
+            vocabularies.
     """
 
     READ = auto()
@@ -198,7 +201,8 @@ class ProjectMembership:
         """
         context = None if parent is None else MembershipContext(shortcode=parent.shortcode, username=self.user.username)
         return (
-            _formats.format_problems(self.user.email, _formats.EMAIL, "email", context)
+            _formats.format_problems(self.user.username, _formats.USERNAME, "username", context)
+            + _formats.format_problems(self.user.email, _formats.EMAIL, "email", context)
             + _formats.empty_item_problems(self.groups, "groups", context)
             + _duplicate_groups(self.groups, context)
         )

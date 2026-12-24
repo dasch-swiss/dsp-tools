@@ -18,24 +18,17 @@ from dsp_vre._models._type_check import tuple_type_error
 from dsp_vre._models._type_check import type_error
 from dsp_vre._models.names import ClassName
 from dsp_vre._models.names import PropertyName
-from dsp_vre._permissions.models.users import Group
-from dsp_vre._permissions.models.users import ProjectMembership
-from dsp_vre._permissions.models.users import User
-from dsp_vre._permissions.models.users import UserAccount
 
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectInput:
-    """The complete input of one operation. `shortcode` gives the context of the memberships."""
+    """The complete input of one operation."""
 
     shortcode: str
     controlled_vocabularies: tuple[ControlledVocabulary, ...] = ()
     data_models: tuple[DataModel, ...] = ()
     classes: tuple[ResourceClass, ...] = ()
     properties: tuple[Property, ...] = ()
-    groups: tuple[Group, ...] = ()
-    users: tuple[User, ...] = ()
-    memberships: tuple[ProjectMembership, ...] = ()
 
     def __post_init__(self) -> None:
         errors = [
@@ -44,9 +37,6 @@ class ProjectInput:
             tuple_type_error(self.data_models, DataModel, "data_models"),
             tuple_type_error(self.classes, ResourceClass.__value__, "classes"),
             tuple_type_error(self.properties, Property.__value__, "properties"),
-            tuple_type_error(self.groups, Group, "groups"),
-            tuple_type_error(self.users, User, "users"),
-            tuple_type_error(self.memberships, ProjectMembership, "memberships"),
         ]
         raise_type_errors(self, errors)
 
@@ -61,8 +51,6 @@ class ExistingItems:
     properties: frozenset[PropertyName] = frozenset()
     controlled_vocabularies: frozenset[str] = frozenset()
     node_names: frozenset[str] = frozenset()
-    groups: frozenset[str] = frozenset()
-    users: frozenset[UserAccount] = frozenset()
 
     def __post_init__(self) -> None:
         errors = [
@@ -72,7 +60,5 @@ class ExistingItems:
             frozenset_type_error(self.properties, PropertyName, "properties"),
             frozenset_type_error(self.controlled_vocabularies, str, "controlled_vocabularies"),
             frozenset_type_error(self.node_names, str, "node_names"),
-            frozenset_type_error(self.groups, str, "groups"),
-            frozenset_type_error(self.users, UserAccount, "users"),
         ]
         raise_type_errors(self, errors)

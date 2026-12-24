@@ -21,6 +21,7 @@ from dsp_vre._core.models.problems import OutcomeUnknown
 from dsp_vre._core.models.problems import Rejected
 from dsp_vre._core.models.problems import RequiredRole
 from dsp_vre._core.models.problems import Stopped
+from dsp_vre._core.models.problems import UserMismatch
 from dsp_vre._core.models.report import Report
 from dsp_vre._core.models.results import Created
 from dsp_vre._core.models.results import Done
@@ -63,6 +64,18 @@ PROBLEMS: list[tuple[Problem, str]] = [
     (NotFound(context=ITEM), f"{NAME}: does not exist on the server."),
     (OutcomeUnknown(context=ITEM), f"{NAME}: it is not known if the server did the write."),
     (Rejected(context=ITEM, reason="Too long."), f"{NAME}: the server rejected the item. Too long."),
+    (
+        UserMismatch(context=ITEM, email="a@b.ch", username_exists=True, email_exists=False),
+        f"{NAME}: the user on the server with this username does not have the email 'a@b.ch'.",
+    ),
+    (
+        UserMismatch(context=ITEM, email="a@b.ch", username_exists=False, email_exists=True),
+        f"{NAME}: the user on the server with the email 'a@b.ch' has another username.",
+    ),
+    (
+        UserMismatch(context=ITEM, email="a@b.ch", username_exists=True, email_exists=True),
+        f"{NAME}: the username and the email 'a@b.ch' belong to two different users on the server.",
+    ),
 ]
 
 

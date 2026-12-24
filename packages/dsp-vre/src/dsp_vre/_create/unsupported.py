@@ -6,26 +6,14 @@ from dsp_vre._data_model.models.classes import PlainClass
 from dsp_vre._data_model.models.classes import ResourceClass
 from dsp_vre._models.complete_input import ProjectInput
 from dsp_vre._models.contexts import Context
-from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.problem_types import NotSupportedYet
 from dsp_vre._models.problems import ProblemDetails
-from dsp_vre._permissions.models.users import ProjectRole
 from dsp_vre._permissions.models.visibility import FileVisibility
 from dsp_vre._permissions.models.visibility import Visibility
 
 
 def unsupported_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
-    return _membership_problems(project_input) + tuple(
-        problem for cls in project_input.classes for problem in _class_problems(cls)
-    )
-
-
-def _membership_problems(project_input: ProjectInput) -> tuple[ProblemDetails, ...]:
-    return tuple(
-        _problem("the role READ", MembershipContext(shortcode=project_input.shortcode, username=x.user.username))
-        for x in project_input.memberships
-        if x.role == ProjectRole.READ
-    )
+    return tuple(problem for cls in project_input.classes for problem in _class_problems(cls))
 
 
 def _class_problems(cls: ResourceClass) -> tuple[ProblemDetails, ...]:

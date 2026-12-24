@@ -9,6 +9,10 @@ An operation that returns a [`Report`][dsp_vre.vre_results.Report] sends one [`P
 for each entry, also for a write that it did not try. The event holds the entry, the count and the total.
 If the callback raises an exception, the run continues and sends no more events.
 
+```python
+{% include "../../examples/progress.py" %}
+```
+
 ## Progress of a SummaryResult
 
 An operation that returns a [`SummaryResult`][dsp_vre.vre_results.SummaryResult] sends these events:
@@ -21,10 +25,6 @@ An operation that returns a [`SummaryResult`][dsp_vre.vre_results.SummaryResult]
 A step without items sends no events.
 The steps are the members of [`ProgressStep`][dsp_vre.vre_results.ProgressStep].
 [`add_data_model`][dsp_vre.vre_data_model.add_data_model] sends several steps, each other operation one step.
-
-```python
-{% include "../../examples/progress.py" %}
-```
 
 ## Reference
 

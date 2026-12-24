@@ -15,9 +15,9 @@ flowchart LR
     project[create_project]
     legal[set_legal_settings]
     perms[set_permission_settings]
-    group[add_group]
-    user[add_user]
-    membership[add_membership]
+    group[create_or_skip_groups]
+    user[create_or_ensure_users]
+    membership[add_or_skip_memberships]
     cv[add_controlled_vocabulary]
     datamodel[add_data_model]
     project -.-> legal
@@ -34,7 +34,7 @@ flowchart LR
 [`create_project`][dsp_vre.vre_project.create_project] also takes the legal settings.
 Thus the dashed arrow is optional: call [`set_legal_settings`][dsp_vre.vre_project.set_legal_settings] to change them
 later.
-[`add_user`][dsp_vre.vre_permissions.add_user] needs no project.
+[`create_or_ensure_users`][dsp_vre.vre_permissions.create_or_ensure_users] needs no project.
 [`add_data_model`][dsp_vre.vre_data_model.add_data_model] writes the data models, their properties and classes
 together.
 
@@ -46,8 +46,8 @@ The example creates a project with one item of each kind in the diagram.
 {% include "../../examples/set_up_project.py" %}
 ```
 
-[`connect`][dsp_vre.vre_session.connect] and [`create_project`][dsp_vre.vre_project.create_project] return a
-[`Result`][dsp_vre.vre_results.Result]. `expect()` raises an exception for a problem.
+[`connect`][dsp_vre.vre_session.connect] and the operations for the project, the groups, the users and the memberships
+return a [`Result`][dsp_vre.vre_results.Result]. `expect()` raises an exception for a problem.
 Each other operation returns a [`SummarySuccess`][dsp_vre.vre_results.SummarySuccess],
 a [`PartialSuccess`][dsp_vre.vre_results.PartialSuccess] or a [`SummaryFailure`][dsp_vre.vre_results.SummaryFailure].
 The `match` statement covers these cases.
@@ -59,7 +59,11 @@ To run the script again, use [`create_or_skip_project`][dsp_vre.vre_project.crea
 It does not change the legal settings of a project that exists.
 The page [Project](../project.md#server-operations) shows the difference.
 
-The `add_*` operations do not change an item that exists. The result lists it in `skipped`.
+The operations with `or_skip` or `or_ensure` in their name accept an item that exists. Its entry in the report is
+[`Existing`][dsp_vre.vre_results.Existing].
+[`add_data_model`][dsp_vre.vre_data_model.add_data_model] and
+[`add_controlled_vocabulary`][dsp_vre.vre_controlled_vocabularies.add_controlled_vocabulary] do not change an item that
+exists. The result lists it in `skipped`.
 The section "Server Operations" of each domain page says when an item exists.
 
 ## Errors
@@ -80,10 +84,6 @@ An error during the writes stops the operation. The result is a
 It holds the items of the complete steps and the problem of the server.
 Call the operation with the same input to add the rest. The items that exist are skipped.
 
-[`add_membership`][dsp_vre.vre_permissions.add_membership] writes the other memberships if a user or a group of
-one membership is not on the server.
-The problem of that membership is in `failed`.
-
 [`add_data_model`][dsp_vre.vre_data_model.add_data_model] takes `dry_run=True`: it validates the input against
 the server and writes nothing.
 
@@ -96,8 +96,8 @@ the server and writes nothing.
 ## Not Supported Yet
 
 The input can describe some features that the operations cannot write yet.
-The validation reports them as [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet], and the result is a
-[`SummaryFailure`][dsp_vre.vre_results.SummaryFailure]:
+The validation reports them as [`NotSupportedYet`][dsp_vre.vre_results.NotSupportedYet], and the operation writes
+nothing:
 
 | Feature                                                                   | Context of the problem                                       |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------ |

@@ -121,13 +121,19 @@ def log_request(params: RequestParameters, extra_headers: dict[str, Any] | None 
         headers_to_log = headers_to_log | params.headers
     dumpobj["headers"] = sanitize_headers(headers_to_log)
     if params.data:
-        data = params.data.copy()
-        if "password" in data:
-            data["password"] = "***"
-        dumpobj["data"] = data
+        dumpobj["data"] = _mask_passwords(params.data)
     if params.files:
         dumpobj["files"] = [x.file_name for x in params.files.files]
     logger.debug(f"REQUEST: {json.dumps(dumpobj, cls=SetEncoder)}")
+
+
+def _mask_passwords(value: Any) -> Any:
+    """A copy of the payload that is safe to log. A password can be at any depth."""
+    if isinstance(value, dict):
+        return {k: "***" if "password" in str(k).lower() else _mask_passwords(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_mask_passwords(x) for x in value]
+    return value
 
 
 def log_response(response: Response, status_code: int, include_response_content: bool = True) -> None:

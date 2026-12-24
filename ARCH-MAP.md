@@ -691,15 +691,15 @@ this map found confirmed violations of both rules; see Conventions and each comp
   that write a project to a server. The public modules `vre_*` re-export the names of the internal modules `_*`.
   This entry also holds the package files, docs and tests.
 - **Key entities**: `connect()`, `Session`, `create_project()`, `create_or_skip_project()`,
-  `set_legal_settings()`, `add_user()`, `add_group()`,
-  `add_membership()`, `set_permission_settings()`, `allowed_operations()`, `add_data_model()`,
-  `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
+  `set_legal_settings()`, `create_users()`, `create_or_skip_users()`, `create_or_ensure_users()`,
+  `create_or_skip_groups()`, `add_or_skip_memberships()`, `set_permission_settings()`, `allowed_operations()`,
+  `add_data_model()`, `add_controlled_vocabulary()`, `check_complete_input()`, `ProjectInput`, `ExistingItems`,
   `SummaryResult`, `ProblemDetails`, `ProgressStep`, `ProgressEvent`, `PartOf`
   (`custom_properties()` in `_part_of.py`); in `_core/`: `Result`
   (`Success`, `Failure`), `Report`, `Stopped`,
   `DefectError`, `ExpectationFailedError`, `Step`, `run_steps()`, `call()`;
   in `_create/`: `WriteContext`, `StepTracker` (`models/steps.py`),
-  `data_model_items()` (`writes.py`), `write_users()`, `write_memberships()` (`users.py`), `ProjectIris`,
+  `data_model_items()` (`writes.py`), `ProjectIris`,
   `unsupported_problems()`, `to_result()`; `NullHandler` on the logger `dsp_vre`
 - **Public interface**: the `__all__` of the modules `vre_session`, `vre_project`, `vre_permissions`,
   `vre_data_model`, `vre_controlled_vocabularies`, `vre_results` and `vre_texts` (ADR 0001, addendum
@@ -710,7 +710,7 @@ this map found confirmed violations of both rules; see Conventions and each comp
   `test/unittests/test_public_modules.py`
 - **Depends on**: `clients` (`_core/`: the authentication protocol, `exceptions`,
   `request_utils`; `_create/`, `_permissions/` and
-  `_server_errors.py`: the project, list, group, user, ontology and permissions clients, plus
+  `_server_errors.py`: the project, list, user, ontology and permissions clients, plus
   `exceptions`, `client_warnings`, `request_utils`); true-external: `requests` (`_core/http.py`, and through `clients`),
   `urllib3` (its exceptions), `rdflib`, `regex`,
   `rustworkx` (`packages/dsp-vre/pyproject.toml`). Nothing in dsp-tools. Test-only: pytest,
@@ -748,12 +748,13 @@ this map found confirmed violations of both rules; see Conventions and each comp
     static-analysis, `test_logging_setup.py`)
     - `just vulture-vre` scans the package alone. A name that only dsp-tools or a Protocol uses goes into
     `.vulture_whitelist.py`. (enforcement: static-analysis, `just vulture` in `lint-code.yml`)
-- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. Three of them write
-  through the clients: `_create/writes.py` (controlled vocabularies, groups, data models, classes, properties,
-  cardinalities, DOAP overrules, in the order of `ProgressStep`), `_create/users.py` (users, memberships) and
+- **Durable state**: writes only to the DSP server. Four writers, one for each kind of item. Two of them write
+  through the clients: `_create/writes.py` (controlled vocabularies, data models, classes, properties,
+  cardinalities, DOAP overrules, in the order of `ProgressStep`) and
   `_create/server/default_permissions.py` (group DOAPs). `set_permission_settings` also writes directly through a client
-  (`set_restricted_view`). The fourth, `_project/primitives.py`, writes the project and its legal settings with
-  `_core/http.py`, without a client.
+  (`set_restricted_view`). The other two write with `_core/http.py`, without a client:
+  `_project/primitives.py` (the project and its legal settings) and `_permissions/primitives/` (users, groups,
+  memberships).
 - **Fingerprint**: `a3b2578d3d99`
 
 ## Cross-cutting concerns

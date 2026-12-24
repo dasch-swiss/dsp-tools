@@ -193,6 +193,48 @@ class MembershipContext:
 
 
 @dataclass(frozen=True, kw_only=True)
+class ProjectAdminContext:
+    """
+    The part of a membership that makes the member a project admin.
+
+    Attributes:
+        shortcode: The shortcode of the project.
+        username: The username of the user account.
+    """
+
+    shortcode: str
+    username: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
+
+    def to_string(self) -> str:
+        return f"project admin, {_serialisation.to_string(self)}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class GroupMembershipContext:
+    """
+    The part of a membership that adds the member to one custom group.
+
+    Attributes:
+        shortcode: The shortcode of the project.
+        group: The name of the custom group.
+        username: The username of the user account.
+    """
+
+    shortcode: str
+    group: str
+    username: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return _serialisation.to_dict(self)
+
+    def to_string(self) -> str:
+        return _serialisation.to_string(self)
+
+
+@dataclass(frozen=True, kw_only=True)
 class DataModelContext:
     """
     A data model.

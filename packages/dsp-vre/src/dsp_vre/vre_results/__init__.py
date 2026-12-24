@@ -17,6 +17,7 @@ from dsp_vre._core.models.errors import RejectedError
 from dsp_vre._core.models.errors import ServerError
 from dsp_vre._core.models.errors import UnexpectedStatusError
 from dsp_vre._core.models.errors import UnsupportedDataError
+from dsp_vre._core.models.errors import UserMismatchError
 from dsp_vre._core.models.problems import AlreadyExists
 from dsp_vre._core.models.problems import BadCredentials
 from dsp_vre._core.models.problems import InvalidInput
@@ -27,6 +28,7 @@ from dsp_vre._core.models.problems import OutcomeUnknown
 from dsp_vre._core.models.problems import Rejected
 from dsp_vre._core.models.problems import RequiredRole
 from dsp_vre._core.models.problems import Stopped
+from dsp_vre._core.models.problems import UserMismatch
 from dsp_vre._core.models.report import Entry
 from dsp_vre._core.models.report import Progress
 from dsp_vre._core.models.report import Report
@@ -42,11 +44,13 @@ from dsp_vre._models.contexts import Context
 from dsp_vre._models.contexts import ControlledVocabularyContext
 from dsp_vre._models.contexts import DataModelContext
 from dsp_vre._models.contexts import GroupContext
+from dsp_vre._models.contexts import GroupMembershipContext
 from dsp_vre._models.contexts import LegalSetting
 from dsp_vre._models.contexts import LegalSettingsContext
 from dsp_vre._models.contexts import MembershipContext
 from dsp_vre._models.contexts import NodeContext
 from dsp_vre._models.contexts import PermissionSettingsContext
+from dsp_vre._models.contexts import ProjectAdminContext
 from dsp_vre._models.contexts import ProjectContext
 from dsp_vre._models.contexts import ServerContext
 from dsp_vre._models.contexts import UserContext
@@ -75,7 +79,6 @@ from dsp_vre._models.problem_types import RejectedByServer
 from dsp_vre._models.problem_types import ServerUnreachable
 from dsp_vre._models.problem_types import UnresolvedReference
 from dsp_vre._models.problem_types import UnsupportedByServer
-from dsp_vre._models.problem_types import UserMismatch
 from dsp_vre._models.problems import ProblemDetails
 from dsp_vre._models.results import CreatedItem
 from dsp_vre._models.results import ItemDone
@@ -88,7 +91,6 @@ from dsp_vre._models.results import StepStarted
 from dsp_vre._models.results import SummaryFailure
 from dsp_vre._models.results import SummaryResult
 from dsp_vre._models.results import SummarySuccess
-from dsp_vre._models.results import UpdatedItem
 from dsp_vre._problems import sort_problems
 
 __all__ = [
@@ -116,6 +118,7 @@ __all__ = [
     "Failure",
     "FileVisibilityOnPrivateClass",
     "GroupContext",
+    "GroupMembershipContext",
     "InternalError",
     "InvalidFormat",
     "InvalidInput",
@@ -154,6 +157,7 @@ __all__ = [
     "Progress",
     "ProgressEvent",
     "ProgressStep",
+    "ProjectAdminContext",
     "ProjectContext",
     "ProjectNotFound",
     "Rejected",
@@ -177,9 +181,9 @@ __all__ = [
     "UnresolvedReference",
     "UnsupportedByServer",
     "UnsupportedDataError",
-    "UpdatedItem",
     "UserContext",
     "UserMismatch",
+    "UserMismatchError",
     "Written",
     "sort_problems",
 ]

@@ -35,8 +35,6 @@ class ProblemType(StrEnum): ...
 
 
 class UploadProblemType(ProblemType):
-    # Groups
-    GROUP_COULD_NOT_BE_CREATED = "The group could not be created."
     # Lists
     LIST_COULD_NOT_BE_CREATED = "The list could not be created on the server."
     LIST_NODE_COULD_NOT_BE_CREATED = "The list node could not be created on the server."

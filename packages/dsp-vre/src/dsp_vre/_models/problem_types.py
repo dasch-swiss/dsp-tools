@@ -142,17 +142,17 @@ class CircularInheritance:
 @dataclass(frozen=True, kw_only=True)
 class DuplicateName:
     """
-    A name occurs more than once where it must be unique.
+    A name, or the email of a user, occurs more than once where it must be unique.
     The name of a node must also differ from the names of the nodes of the project on the server.
 
     Attributes:
-        name: The name that occurs more than once.
+        name: The name or the email that occurs more than once.
     """
 
     name: str
 
     def to_string(self) -> str:
-        return f"The name '{self.name}' occurs more than once."
+        return f"'{self.name}' occurs more than once."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)
@@ -172,26 +172,6 @@ class UnresolvedReference:
 
     def to_string(self) -> str:
         return f"The reference to '{self.target}' does not resolve."
-
-    def to_dict(self) -> dict[str, Any]:
-        return _serialisation.problem_to_dict(self)
-
-
-@dataclass(frozen=True, kw_only=True)
-class UserMismatch:
-    """
-    A user on the server has the username or the email, but not both.
-
-    Attributes:
-        username: The username of the user in the input.
-        email: The email of the user in the input.
-    """
-
-    username: str
-    email: str
-
-    def to_string(self) -> str:
-        return f"No user on the server has both the username '{self.username}' and the email '{self.email}'."
 
     def to_dict(self) -> dict[str, Any]:
         return _serialisation.problem_to_dict(self)
@@ -484,7 +464,6 @@ type ProblemType = (
     | CircularInheritance
     | DuplicateName
     | UnresolvedReference
-    | UserMismatch
     | MissingLanguage
     | EmptyText
     | InvalidFormat

@@ -3,33 +3,19 @@ from unittest.mock import Mock
 import pytest
 
 from dsp_vre import vre_permissions
-from dsp_vre._permissions import operations
-from dsp_vre.clients.exceptions import DspApiRequestError
 from dsp_vre.vre_permissions import Group
 from dsp_vre.vre_permissions import ProjectMembership
 from dsp_vre.vre_permissions import ProjectRole
 from dsp_vre.vre_permissions import User
 from dsp_vre.vre_permissions import UserAccount
-from dsp_vre.vre_results import CreatedItem
 from dsp_vre.vre_results import DuplicateName
 from dsp_vre.vre_results import EmptyValue
 from dsp_vre.vre_results import GroupContext
 from dsp_vre.vre_results import InvalidFormat
-from dsp_vre.vre_results import ItemDone
 from dsp_vre.vre_results import MembershipContext
 from dsp_vre.vre_results import MissingLanguage
-from dsp_vre.vre_results import PartialSuccess
 from dsp_vre.vre_results import ProblemDetails
-from dsp_vre.vre_results import ProgressEvent
-from dsp_vre.vre_results import ProgressStep
 from dsp_vre.vre_results import ProjectContext
-from dsp_vre.vre_results import ServerContext
-from dsp_vre.vre_results import ServerUnreachable
-from dsp_vre.vre_results import SkippedItem
-from dsp_vre.vre_results import StepFinished
-from dsp_vre.vre_results import StepStarted
-from dsp_vre.vre_results import SummaryFailure
-from dsp_vre.vre_results import SummarySuccess
 from dsp_vre.vre_results import UserContext
 from dsp_vre.vre_session import Session
 from dsp_vre.vre_texts import Description
@@ -63,6 +49,16 @@ def test_user_factory() -> None:
         password="secret",
         language=Language.DE,
     )
+
+
+def test_the_text_of_a_user_has_no_password() -> None:
+    assert "secret" not in repr(_user())
+
+
+def test_the_type_error_of_a_password_does_not_show_it() -> None:
+    with pytest.raises(TypeError, match="password expects str, got a value of the type bytes") as error:
+        User(username="jdoe", email="e", given_name="Jane", family_name="Doe", password=b"secret")  # type: ignore[arg-type]
+    assert "secret" not in str(error.value)
 
 
 def test_user_wrong_types_raise() -> None:
@@ -164,10 +160,12 @@ def test_invalid_membership() -> None:
     assert membership.validate(PARENT) == expected
 
 
-def test_membership_with_an_invalid_email() -> None:
-    membership = ProjectMembership(user=UserAccount(username="jdoe", email="jdoe"), role=ProjectRole.WRITE)
+def test_membership_with_an_invalid_account() -> None:
+    membership = ProjectMembership(user=UserAccount(username="..", email="jdoe"), role=ProjectRole.WRITE)
+    context = MembershipContext(shortcode=PARENT.shortcode, username="..")
     assert membership.validate(PARENT) == (
-        ProblemDetails(detail=InvalidFormat(field="email", value="jdoe"), context=MEMBERSHIP),
+        ProblemDetails(detail=InvalidFormat(field="username", value=".."), context=context),
+        ProblemDetails(detail=InvalidFormat(field="email", value="jdoe"), context=context),
     )
 
 
@@ -185,51 +183,3 @@ def test_group_descriptions_without_text_are_a_problem() -> None:
     assert Group(name="editors", description=Description()).validate() == (
         ProblemDetails(detail=MissingLanguage(field="description"), context=GroupContext(group="editors")),
     )
-
-
-class TestAddUser:
-    @pytest.fixture
-    def client(self, monkeypatch: pytest.MonkeyPatch) -> Mock:
-        client = Mock(get_all_users=Mock(return_value=[]), post_new_user=Mock(return_value=JDOE_IRI))
-        monkeypatch.setattr(operations, "UserClientLive", Mock(return_value=client))
-        return client
-
-    def test_creates_one_user(self, client: Mock) -> None:
-        result = operations.add_user(SESSION, users=_user())
-        assert result == SummarySuccess(created=(CreatedItem(context=UserContext(username="jdoe"), iri=JDOE_IRI),))
-        client.post_new_user.assert_called_once()
-
-    def test_skips_a_user_that_exists(self, client: Mock) -> None:
-        client.get_all_users.return_value = [{"id": JDOE_IRI, "username": "other", "email": "jdoe@example.org"}]
-        result = operations.add_user(SESSION, users=[_user()])
-        assert result == SummarySuccess(skipped=(SkippedItem(context=UserContext(username="jdoe")),))
-        client.post_new_user.assert_not_called()
-
-    def test_invalid_input_writes_nothing(self, client: Mock) -> None:
-        invalid = User(username="j", email="jdoe@example.org", given_name="J", family_name="Doe", password="pw")
-        result = operations.add_user(SESSION, users=[invalid])
-        assert isinstance(result, SummaryFailure)
-        client.get_all_users.assert_not_called()
-        client.post_new_user.assert_not_called()
-
-    def test_an_error_before_the_write_is_a_failure(self, client: Mock) -> None:
-        client.get_all_users.side_effect = DspApiRequestError("lost")
-        result = operations.add_user(SESSION, users=_user())
-        unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
-        assert result == SummaryFailure(problems=(unreachable,))
-
-    def test_an_error_during_the_write_is_a_partial_success(self, client: Mock) -> None:
-        client.post_new_user.side_effect = DspApiRequestError("lost")
-        result = operations.add_user(SESSION, users=_user())
-        unreachable = ProblemDetails(detail=ServerUnreachable(), context=ServerContext(server=SESSION.server))
-        assert result == PartialSuccess(failed=(unreachable,))
-
-    @pytest.mark.usefixtures("client")
-    def test_sends_the_progress_of_its_step(self) -> None:
-        events: list[ProgressEvent] = []
-        operations.add_user(SESSION, users=_user(), on_progress=events.append)
-        assert events == [
-            StepStarted(step=ProgressStep.USERS, total=1),
-            ItemDone(step=ProgressStep.USERS, done=1, total=1),
-            StepFinished(step=ProgressStep.USERS),
-        ]

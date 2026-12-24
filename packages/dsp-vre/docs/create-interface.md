@@ -59,7 +59,7 @@ The checks have three steps:
 1. `__post_init__` checks the Python types when the object is built. A wrong type raises `TypeError`.
    It is the only code that raises.
 2. `validate()` of each dataclass checks its domain rules. It returns a tuple of `ProblemDetails`.
-3. `add_group`, `add_controlled_vocabulary` and `add_data_model` check the complete input.
+3. `add_controlled_vocabulary` and `add_data_model` check the complete input.
    For this, they get the items of the project from the server.
    This check finds the references that do not resolve and the other problems across items.
 
@@ -76,6 +76,7 @@ A reference resolves to an item of the input or to an item in `ExistingItems`.
 The check also reports these problems across items:
 
 - Two items of one kind with the same name, for example two classes `biblio:Book`, as `DuplicateName`.
+  Two users with the same email are also a `DuplicateName`.
 - A class or a property that inherits from itself, directly or not, as `CircularInheritance`.
 - The rules across items in the sections of the domains.
 - A feature that the interface has, but that `dsp-vre` cannot write yet, as `NotSupportedYet`.
@@ -178,13 +179,13 @@ Each operation needs exactly one right (ADR principle 10).
 | Projects                | `create_project`             | System admin  |
 | Projects                | `set_legal_settings`         | Project admin |
 | Permissions             | `set_permission_settings`    | Project admin |
-| Permissions             | `add_user`, `add_membership` | System admin  |
-| Permissions             | `add_group`                  | Project admin |
+| Permissions             | `create_or_ensure_users`     | Project admin |
+| Permissions             | `create_or_skip_groups`      | Project admin |
+| Permissions             | `add_or_skip_memberships`    | Project admin |
 | Data Model              | `add_data_model`             | Project admin |
 | Controlled Vocabularies | `add_controlled_vocabulary`  | Project admin |
 
-`add_user` and `add_membership` read all users of the server, to find the users that exist.
-DSP-API gives the usernames and emails of other users only to a system admin.
+A project admin of any project can create users.
 
 Each operation needs a `Session`. `connect()` returns a `Result` with it:
 
@@ -200,9 +201,9 @@ create_project(session, project=projects.project(shortcode="0854", shortname="da
 set_legal_settings(session, shortcode="0854", settings=legal.settings(...))
 set_permission_settings(session, shortcode="0854", settings=project_permissions.settings(...))
 add_controlled_vocabulary(session, shortcode="0854", controlled_vocabularies=(controlled_vocabulary_1,))
-add_group(session, shortcode="0854", groups=(...))
-add_user(session, users=(...))  # a user exists without a project
-add_membership(session, shortcode="0854", memberships=(...))
+create_or_skip_groups(session, "0854", [...])
+create_or_ensure_users(session, [...])  # a user exists without a project
+add_or_skip_memberships(session, "0854", [...])
 add_data_model(
     session,
     shortcode="0854",
@@ -220,13 +221,13 @@ The operations have these rules for the project:
 
 - `create_project` expects that the project does not exist.
   If it exists, the result is a `Failure` with `AlreadyExists` on the project, and nothing is written.
-- The other operations, except `add_user`, expect that the project exists.
+- The other operations, except `create_or_ensure_users`, expect that the project exists.
   If it does not exist, the result is a `Failure` with `NotFound` on the project, and nothing is written.
 
 `on_progress` gets a `ProgressEvent` for each step and for each item.
 The steps are a `ProgressStep` enum, in the order of the set-up:
-`PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license), `CONTROLLED_VOCABULARIES`, `GROUPS`,
-`USERS`, `MEMBERSHIPS`, `DATA_MODELS`, `CLASSES`, `PROPERTIES`,
+`PROJECT`, `LEGAL_SETTINGS` (one item for each setting and each license), `CONTROLLED_VOCABULARIES`,
+`DATA_MODELS`, `CLASSES`, `PROPERTIES`,
 `CARDINALITIES` (one item for each class with cardinalities) and `PERMISSIONS` (one item).
 Each operation sends the steps of its own items.
 `add_data_model` sends `PERMISSIONS` for the overrules of its new private items.
@@ -241,7 +242,7 @@ ItemDone(step: ProgressStep, done: int, total: int)  # after each item
 StepFinished(step: ProgressStep)  # after the last item. A caller can ignore it and use done == total
 ```
 
-A progress event does not name the item. The result names the created, updated and skipped items.
+A progress event does not name the item. The result names the created and skipped items.
 
 An operation adds items only. It skips each item of the input that exists on the server, and does not change it:
 
@@ -249,10 +250,11 @@ An operation adds items only. It skips each item of the input that exists on the
 - A class or a property that exists is skipped. A class that exists gets no cardinalities.
 - A controlled vocabulary that exists is skipped with all its nodes. The nodes are not compared.
 - A group that exists is skipped.
-- A user exists if a user on the server has its username or its email. It is skipped.
+- A user exists if a user on the server has its username or its email. `create_or_ensure_users` skips it if both belong
+  to one user. If not, the problem is `UserMismatch`.
 - A membership names a user on the server. That user must have both the username and the email.
-  A member of the project gets the missing admin role and groups, and the result lists the membership as updated.
-  No role or group is removed. A membership with no missing part is skipped.
+  A member of the project gets the missing admin role and groups. No role or group is removed.
+  Each part of the membership has its own entry in the report.
 - A legal setting that the server has is skipped, and the server keeps its value. An enabled license is skipped.
 
 `set_permission_settings` is the exception: it replaces the default permissions of `ProjectAdmin` and `ProjectMember`.
@@ -266,15 +268,14 @@ type Result = Success | PartialSuccess | Failure
 
 Success(
     created: tuple[CreatedItem, ...] = (),
-    updated: tuple[UpdatedItem, ...] = (),
     skipped: tuple[SkippedItem, ...] = (),
 )
-PartialSuccess(created: ..., updated: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
+PartialSuccess(created: ..., skipped: ..., failed: tuple[ProblemDetails, ...])
 Failure(problems: tuple[ProblemDetails, ...])
 ```
 
-`CreatedItem`, `UpdatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
-An `UpdatedItem` is an item on the server that the operation added parts to. It also has the `iri`:
+`CreatedItem` and `SkippedItem` identify the item by a `Context`, the same as a `ProblemDetails`.
+A `CreatedItem` also has the `iri`:
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -294,7 +295,7 @@ SkippedItem(context=ClassName(data_model="biblio", name="Book"))
 A created class is one `CreatedItem`, not one item for each of its cardinalities.
 The result lists the items in the order of the writes.
 An item without an IRI of its own has the IRI of its owner:
-the legal settings and the permission settings have the project IRI, and a membership has the user IRI.
+the permission settings have the project IRI.
 If the server rejects a data model, the run writes no classes, properties and cardinalities of it.
 The problem of the data model is the only problem for them.
 
@@ -559,7 +560,7 @@ project_permissions.settings(restricted_view=restricted_view.watermark())
 `User` is a person who can log in.
 `dsp-vre` always gets a password.
 If the JSON project file has no password, `dsp-tools` reads it from the environment variable `DSP_USER_PASSWORD`.
-`add_user` skips a user whose username or email is on the server. The result reports it as a `SkippedItem`.
+`create_or_ensure_users` accepts a user on the server that has both the username and the email.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -589,7 +590,7 @@ class Group:
 
 `ProjectMembership` connects a user to the project.
 `validate()` reports a group that occurs more than once as `DuplicateName`.
-The check on the complete input reports a user or a group that does not resolve.
+`add_or_skip_memberships` reports a user or a group that is not on the server as `NotFound`.
 It sets the project role of the user and the custom groups of the user.
 A user has one project role in a project.
 It is separate from `User`, because a user can exist before the project and be a member of many projects.

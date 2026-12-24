@@ -90,9 +90,6 @@ _.raw
 # Operations and their parameters
 _.add_controlled_vocabulary
 _.add_data_model
-_.add_group
-_.add_membership
-_.add_user
 _.allowed_operations
 _.connect
 _.set_permission_settings
@@ -105,9 +102,6 @@ _.skipped
 _.CARDINALITIES
 _.PERMISSIONS
 _.CONTROLLED_VOCABULARIES
-_.GROUPS
-_.USERS
-_.MEMBERSHIPS
 _.DATA_MODELS
 _.PROPERTIES
 # Operation members

@@ -41,6 +41,19 @@ def test_a_system_admin_can_do_everything(user_client: Mock) -> None:
 
 
 @pytest.mark.usefixtures("project_client")
+def test_the_field_system_admin_makes_a_system_admin_without_the_system_project(user_client: Mock) -> None:
+    user_client.get_user_by_email.return_value = {"systemAdmin": True} | _groups({})
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset(Operation)
+
+
+@pytest.mark.usefixtures("project_client")
+def test_the_field_system_admin_wins_over_the_system_project(user_client: Mock) -> None:
+    groups = _groups({f"{ADMIN}SystemProject": [f"{ADMIN}SystemAdmin"]})
+    user_client.get_user_by_email.return_value = {"systemAdmin": False} | groups
+    assert operations.allowed_operations(SESSION, shortcode="0854") == frozenset()
+
+
+@pytest.mark.usefixtures("project_client")
 def test_a_project_admin_cannot_create_a_project_or_add_users(user_client: Mock) -> None:
     user_client.get_user_by_email.return_value = _groups(
         {PROJECT_IRI: [f"{ADMIN}ProjectMember", f"{ADMIN}ProjectAdmin"]}

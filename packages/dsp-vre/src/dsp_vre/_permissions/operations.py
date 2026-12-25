@@ -296,7 +296,7 @@ def allowed_operations(session: Session, *, shortcode: str) -> frozenset[Operati
     except SERVER_ERRORS as error:
         return Failure(problems=(server_problem(error, session.server),))
     groups = user.get("permissions", {}).get("groupsPerProject", {})
-    if SYSTEM_ADMIN in groups.get(SYSTEM_PROJECT, []):
+    if user.get("systemAdmin", SYSTEM_ADMIN in groups.get(SYSTEM_PROJECT, [])):
         return frozenset(Operation) if project_iri else frozenset({Operation.CREATE_PROJECT, Operation.ADD_USER})
     if project_iri and PROJECT_ADMIN in groups.get(project_iri, []):
         return _FOR_A_PROJECT_ADMIN
